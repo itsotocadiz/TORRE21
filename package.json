@@ -1,6 +1,6 @@
 {
   "name": "blackjack-torre-del-21",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "description": "Black Jack: La Torre del 21 — Roguelike Mobile Edition",
   "main": "index.html",
   "scripts": {

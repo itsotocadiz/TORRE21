@@ -75,10 +75,11 @@ for (const f of svgFiles) {
   const noNaN = !content.includes('NaN');
   const noUndefined = !content.includes('undefined');
   const hasViewBox = content.includes('viewBox=');
+  const hasSize = content.includes('width=') && content.includes('height=');
 
-  if (!validStart || !validEnd || !noNaN || !noUndefined || !hasViewBox) {
+  if (!validStart || !validEnd || !noNaN || !noUndefined || !hasViewBox || !hasSize) {
     malformed++;
-    console.error(`    SVG defectuoso: ${f} (start:${validStart}, end:${validEnd}, noNaN:${noNaN}, noUndef:${noUndefined})`);
+    console.error(`    SVG defectuoso: ${f} (start:${validStart}, end:${validEnd}, noNaN:${noNaN}, noUndef:${noUndefined}, size:${hasSize})`);
   }
 }
 console.log('== 4. Validación de naipes y palos en assets/svg/cards ==');

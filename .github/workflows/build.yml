@@ -65,18 +65,17 @@ jobs:
         continue-on-error: true
         with:
           tag_name: build-${{ github.run_number }}
-          name: Black Jack Torre 21 — v2.0.1 (Build #${{ github.run_number }})
+          name: Black Jack Torre 21 — v2.1.0 (Build #${{ github.run_number }})
           body: |
-            ### ♠ Black Jack: La Torre del 21 — v2.0.1 (BUILD 58)
+            ### ♠ Black Jack: La Torre del 21 — v2.1.0 (BUILD 60 • Pixel Art 16-bit)
             Compilación continua generada automáticamente en GitHub Actions para Android.
             
-            * Toca `BlackjackTorre21.apk` para instalar o actualizar el juego en tu dispositivo móvil.
-            * Novedades v2.0.1:
-              - **BLOQUE 1**: Árbol de Talentos (28 nodos) completamente interconectado a las estadísticas permanentes base del héroe (`p.permanentBase`) y afinidades elementales en combate.
-              - **BLOQUE 2**: Catálogo de accesorios al 100% (Cinturón de Espinas, Amuleto Sangriento, Ojo del Vidente, Pata de Conejo, Guante de Plomo y Banda de Mercurio) con efecto en batalla y reflejo matemático en Ficha de Héroe (BUFF/NERF).
-              - **BLOQUE 3**: Modal 3D detallado de naipes en combate tanto para rival como para jugador (cartas estándar con valor Blackjack, afinidad de palo y sinergia de pareja; cartas especiales con sello y arte cósmico; botón táctil de cierre).
-              - **BLOQUE 4**: Pactos del Abismo persistidos en `player.activePacts` con aplicación inmediata de bonos y penalizaciones en atributos.
-              - **BLOQUE 5**: Rueda del Destino interconectada a Suerte (`player.luck`) con persistencia de estadísticas de run y recálculo en tiempo real.
-              - **BLOQUE 6**: Curva de dificultad y progresión equilibrada en Actos 1 y 2 (Dante de Picas 85 HP/11 PWR, Valquiria 115 HP/14 PWR, pools de enemigos ajustados y curación de descanso).
-            * APK `BlackjackTorre21.apk` y `TORRE21-v2.0.1.apk` listos para descargar.
+            * Toca `BlackjackTorre21.apk` para instalar o actualizar el juego en tu dispositivo móvil (`versionCode 52`).
+            * Novedades v2.1.0:
+              - **PIXEL ART 16-BIT COMPLETO**: 80 sprites (héroes con 4 poses + 12 skins, 22 enemigos y 6 jefes de Acto, 12 fondos de bioma, naipes/palos e iconos UI) + 7 paneles de cómic en Pixel Art gótico-vibrante con dimensiones intrínsecas HD para Android WebView.
+              - **NUEVO ICONO ANDROID PIXEL ART**: "El Naipe 21 en Llamas" instalado en todas las densidades nativas (`mdpi`–`xxxhdpi`, Adaptive Icon).
+              - **COMBATE INTUITIVO ANTI-TEXTO**: Termómetro visual del 21 + Semáforo de Riesgo, Globo de Intención del Enemigo, guía pulsante en botones, hit-flash arcade, partículas Canvas (`FXEngine`) y sonido ascendente tipo *Balatro*.
+              - **SETUPS ÁGILES & ARRANQUE RÁPIDO**: Barra de Inicio Rápido en 1 toque, velocidad `1x / 1.5x / 2x` persistente, temas ambientales por Acto (con StatusBar nativo Android), atajos de teclado y prólogo ágil sin frenar sesiones posteriores.
+              - **RELIQUIAS DEMONÍACAS & SED CARMESÍ**: Apartado exclusivo de Reliquias de Jefes (0/5), reconexión total de mejoras de ascenso y persistencia de artefactos.
+            * APK `BlackjackTorre21.apk` listo para descargar.
           files: BlackjackTorre21.apk

@@ -6,14 +6,14 @@ Roguelike táctico de cartas para Android y Web basado en la mística del 21, co
 
 ## 📱 Descarga del APK para Móviles
 
-👉 **[📥 DESCARGAR APK TORRE21 v2.0.1 (Click aquí para bajar en Android)](https://github.com/itsotocadiz/TORRE21/releases/latest/download/BlackjackTorre21.apk)**
+👉 **[📥 DESCARGAR APK TORRE21 v2.1.0 (Click aquí para bajar en Android)](https://github.com/itsotocadiz/TORRE21/releases/latest/download/BlackjackTorre21.apk)**
 
 El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante GitHub Actions. Cada actualización genera automáticamente un instalador APK listo para Android:
 
-👉 **[Descargar última versión v2.0.1 (APK) en GitHub Releases](https://github.com/itsotocadiz/TORRE21/releases)**  \
+👉 **[Descargar última versión v2.1.0 (APK) en GitHub Releases](https://github.com/itsotocadiz/TORRE21/releases)**  \
 📥 **[Enlace directo a GitHub Releases (Último APK compilado)](https://github.com/itsotocadiz/TORRE21/releases/latest)**
 
-1. Descarga el archivo `TORRE21-v2.0.1.apk` o `BlackjackTorre21.apk` desde tu celular Android.
+1. Descarga el archivo `BlackjackTorre21.apk` (`v2.1.0`) desde tu celular Android.
 2. Ábrelo para instalar o actualizar (permite la instalación de aplicaciones de fuentes confiables si tu dispositivo lo solicita). Preserva intactos todos tus progresos, talentos y partidas guardadas.
 3. ¡Asciende por la Torre!
 
@@ -67,7 +67,16 @@ El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante G
 
 ## 📜 Historial de Versiones (Changelog)
 
-### [v2.0.1] — Noviembre 2026 (Actual)
+### [v2.1.0] — Diciembre 2026 (Actual • BUILD 60 / versionCode 52)
+* **Nuevo Icono Nativo Android Pixel Art (`scripts/build-app-icon.js` — Opción 1 "El Naipe 21 en Llamas"):**
+  * Generados los 15 PNGs Pixel Art 16-bit puros (*nearest-neighbor*, sin borrosidad) en `android/app/src/main/res/mipmap-mdpi..xxxhdpi` (`ic_launcher.png`, `ic_launcher_round.png`, `ic_launcher_foreground.png`) + fondo adaptativo `#0E081A` y `assets/svg/app_icon.svg` / `icon.svg`.
+* **Fix Crítico de Renderizado Pixel Art en Android WebView:**
+  * Añadidos atributos intrínsecos `width` y `height` HD (`160×160` héroes/enemigos, `200×200` jefes, `640×400` fondos, `340×460` cómic, `48×48` iconos/palos, `120×170` carta) + `preserveAspectRatio` en todos los 80 sprites y 7 paneles de cómic (`scripts/build-sprites.js`, `scripts/build-comic-panels.js`), evitando que WebView colapse SVGs sin dimensiones explícitas.
+  * Añadida validación obligatoria de `width=` / `height=` en `scripts/test-sprites.js`.
+* **Subida Oficial a `v2.1.0` (`versionCode 52`):**
+  * Sincronizada en `android/app/build.gradle`, `package.json`, `index.html`, `js/game.js`, `js/improvements.js` y `.github/workflows/build.yml` para forzar actualización limpia y evitar caché vieja en Android.
+
+### [v2.0.1] — Noviembre 2026
 * **BLOQUE 0 — Auditoría y Conexión al 100% de Bendiciones Iniciales (STARTER_BLESSINGS):**
   * **Normalización Canónica de Lectura:** Implementados y expuestos en `window` los helpers universales `getActiveStarterBlessingId(player)`, `getActiveStarterBlessing(player)` y `hasStarterBlessing(id)` que soportan transparentemente estructuras de objeto `{ id }`, identificadores en string (`"oak_bark"`), fallbacks (`activeBlessing` / `blessing`) y normalización de alias históricos (`jagged_dagger`/`daga_mellada` ➔ `notched_dagger`, `shield_blessing` ➔ `dawn_aegis`).
   * **Integración en `recalculatePlayerStats`:** Las 16 bendiciones con estadísticas de run se calculan y suman con exactitud en `runMaxHp`, `runPwr`, `runDef`, `runCrit`, `runDodge` y `runLuck`, reflejando automáticamente la diferencia con la base permanente en la columna `BUFF / NERF` de la Ficha del Personaje (`openFighterInspect`) y en el HUD de combate.

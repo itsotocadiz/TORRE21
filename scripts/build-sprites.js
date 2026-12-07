@@ -114,7 +114,13 @@ class PixelCanvas {
         x += run;
       }
     }
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${this.w} ${this.h}" shape-rendering="crispEdges">${rects.join('')}${extraMarkup}</svg>`;
+    let outW = this.w * 5;
+    let outH = this.h * 5;
+    let par = 'xMidYMid meet';
+    if (this.w === 160 && this.h === 100) { outW = 640; outH = 400; par = 'xMidYMid slice'; }
+    else if (this.w === 16 && this.h === 16) { outW = 48; outH = 48; }
+    else if (this.w === 24 && this.h === 34) { outW = 120; outH = 170; }
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${this.w} ${this.h}" width="${outW}" height="${outH}" preserveAspectRatio="${par}" shape-rendering="crispEdges">${rects.join('')}${extraMarkup}</svg>`;
   }
 }
 
@@ -868,15 +874,37 @@ function drawTowerAndMisc(name) {
     const rip = '<text x="80" y="114" text-anchor="middle" font-family="monospace" font-weight="900" font-size="18" fill="#ffd166" stroke="#0b0710" stroke-width="2">R.I.P.</text>';
     return cv.toSVG().replace('viewBox="0 0 32 32"', 'viewBox="0 0 160 160"').replace('shape-rendering="crispEdges">', 'shape-rendering="crispEdges"><g transform="scale(5)">').replace('</svg>', `</g>${rip}</svg>`);
   } else {
-    // app_icon / icon
-    cv.rect(3, 3, 26, 26, '#1a102b');
-    cv.rect(4, 4, 24, 24, '#24143d');
-    cv.rect(4, 4, 24, 2, '#ffd166'); cv.rect(4, 26, 24, 2, '#ffd166');
-    cv.rect(4, 4, 2, 24, '#ffd166'); cv.rect(26, 4, 2, 24, '#ffd166');
-    // Pica + brillo 21
-    cv.ellipse(16, 15, 7, 7, '#ff4d6d');
-    cv.ellipse(16, 15, 4, 4, '#ffd166');
-    cv.rect(14, 20, 4, 4, '#ff4d6d');
+    // app_icon / icon — Opción 1: "El Naipe 21 en Llamas" (Balatro + Gótico 16-bit)
+    cv.rect(0, 0, 32, 32, '#0e081a');
+    cv.ditherRect(0, 18, 32, 14, '#0e081a', '#1f0d2e', 'checker');
+    // Llamas carmesí-naranja-oro detrás de la carta
+    cv.ellipse(16, 13, 12, 11, '#9b111e');
+    cv.ellipse(16, 12, 10, 9, '#e63946');
+    cv.ellipse(16, 10, 7, 7, '#ff9f1c');
+    cv.rect(12, 2, 2, 4, '#ffd166'); cv.rect(18, 1, 2, 5, '#ff4d6d'); cv.rect(22, 4, 2, 4, '#ff9f1c');
+    // Chispas píxel
+    cv.px(4, 6, '#ffd166'); cv.px(27, 7, '#66fcf1'); cv.px(3, 22, '#ff4d6d'); cv.px(28, 24, '#ffd166');
+    // Naipe de obsidiana con borde dorado
+    cv.rect(7, 5, 18, 24, '#0b0710');
+    cv.rect(8, 6, 16, 22, '#ffd166');
+    cv.rect(9, 7, 14, 20, '#160d26');
+    cv.rect(10, 8, 12, 18, '#1f1335');
+    // Número "21" en fuego dorado/blanco
+    // "2"
+    cv.rect(10, 9, 5, 1, '#fff3b0'); cv.rect(14, 10, 1, 2, '#ffd166');
+    cv.rect(10, 12, 5, 1, '#ff9f1c'); cv.rect(10, 13, 1, 2, '#ff4d6d');
+    cv.rect(10, 15, 5, 1, '#ffd166');
+    // "1"
+    cv.rect(18, 9, 2, 7, '#fff3b0'); cv.px(17, 10, '#ffd166'); cv.rect(17, 15, 4, 1, '#ffd166');
+    // Pica ♠ neón cian abajo en el naipe
+    cv.px(16, 18, '#ffffff');
+    cv.rect(15, 19, 3, 1, '#66fcf1');
+    cv.rect(14, 20, 5, 2, '#66fcf1');
+    cv.rect(13, 21, 7, 1, '#38bdf8');
+    cv.rect(15, 22, 3, 1, '#66fcf1');
+    cv.rect(16, 23, 1, 1, '#66fcf1');
+    cv.rect(15, 24, 3, 1, '#38bdf8');
+    return cv.toSVG();
   }
   cv.outline(INK);
   return cv.toSVG();

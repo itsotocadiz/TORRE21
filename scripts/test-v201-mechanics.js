@@ -98,17 +98,19 @@ check('initEnemyForCombat desactiva escudo acumulativo en Normal para pisos < 8'
 check('enemyDefeated otorga curación de descanso poscombate en Normal (+12 Acto 1, +8 Acto 2)',
   /curAct === 1\s*\?\s*12\s*:\s*8|curAct === 1\)\s*postHeal = 12/.test(gameJs));
 
-console.log('== 7. BLOQUE 7: Versiones y Sincronización v2.0.1 (BUILD 58) ==');
-check('package.json tiene versión 2.0.1', /"version":\s*"2\.0\.1"/.test(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8')));
-check('index.html meta version y settings-version muestran v2.0.1 (BUILD 58)',
-  /content="v2\.0\.1 \(BUILD 58\)"/.test(indexHtml) && /v2\.0\.1 \(BUILD 58\)/.test(indexHtml));
-check('game.js tiene GAME_VERSION = "v2.0.1"', /const GAME_VERSION\s*=\s*"v2\.0\.1"/.test(gameJs));
-check('improvements.js tiene IMPROVEMENTS_VERSION = "v2.0.1"', /IMPROVEMENTS_VERSION\s*=\s*"v2\.0\.1"/.test(improvementsJs));
-check('build.gradle tiene versionCode 51 y versionName "2.0.1"',
-  /versionCode\s+51/.test(buildGradle) && /versionName\s+"2\.0\.1"/.test(buildGradle));
-check('build.yml tiene release v2.0.1 (BUILD 58)', /v2\.0\.1 \(BUILD 58\)/.test(buildYml));
-check('README.md tiene enlace a TORRE21-v2.0.1.apk y changelog [v2.0.1]',
-  /TORRE21-v2\.0\.1\.apk/.test(readme) && /### \[v2\.0\.1\]/.test(readme));
+console.log('== 7. BLOQUE 7: Versiones y Sincronización (>= v2.0.1 / versionCode >= 51) ==');
+const pkgVer = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8')).version;
+const vTag = 'v' + pkgVer;
+check(`package.json tiene versión válida (${pkgVer})`, /^2\.(0\.1|[1-9]\d*\.\d+)$/.test(pkgVer));
+check(`index.html muestra versión sincronizada (${vTag})`, indexHtml.includes(vTag));
+check(`game.js tiene GAME_VERSION = "${vTag}"`, gameJs.includes(`const GAME_VERSION = "${vTag}"`));
+check(`improvements.js tiene IMPROVEMENTS_VERSION = "${vTag}"`, improvementsJs.includes(`IMPROVEMENTS_VERSION = "${vTag}"`));
+const vcMatch = buildGradle.match(/versionCode\s+(\d+)/);
+check(`build.gradle tiene versionCode >= 51 y versionName "${pkgVer}"`,
+  Boolean(vcMatch && Number(vcMatch[1]) >= 51) && buildGradle.includes(`versionName "${pkgVer}"`));
+check(`build.yml publica release ${vTag}`, buildYml.includes(vTag));
+check('README.md conserva historial [v2.0.1] y enlace de descarga APK',
+  /BlackjackTorre21\.apk/.test(readme) && /### \[v2\.0\.1\]/.test(readme));
 
 console.log('\n---------------------------------------');
 console.log('RESULTADO: ' + passed + ' pass / ' + (total - passed) + ' fail\n');

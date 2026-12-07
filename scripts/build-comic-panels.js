@@ -51,7 +51,7 @@ class Px {
         x += r;
       }
     }
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${this.w} ${this.h}" shape-rendering="crispEdges">${out.join('')}</svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${this.w} ${this.h}" width="340" height="460" preserveAspectRatio="xMidYMid meet" shape-rendering="crispEdges">${out.join('')}</svg>`;
   }
 }
 
