@@ -155,6 +155,13 @@ El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante G
   * **Motor de *Game Juice* sobre Canvas (`js/core/fx-engine.js`):** Capa `#fx-canvas` (0% CPU en reposo) con 9 presets de partículas elementales por palo (♠♦♥♣), Crítico, Blackjack 21, Bust y Reliquias Demoníacas, más *screen shake* calibrado y destellos de impacto.
   * **Laboratorio Local Estilo Pillowfort (`sandbox/lab.html`, `sandbox/presets.json`) y Datos JSON (`data/theme-tokens.json`, `data/balance.json`):** Entorno de desarrollo (excluido del APK) para saltar a presets de jefes, probar temas/VFX en vivo, dibujar anotaciones sobre el lienzo y exportar briefs JSON para iteración asistida por IA.
   * **Suite #50 Automatizada:** Creada `scripts/test-v21-ux-architecture.js` e integrada en `npm run verify` (**50/50 suites**).
+* **BLOQUE 10 — Rediseño Completo Pixel Art 16-bit Gótico-Vibrante + Combate Intuitivo Anti-Texto:**
+  * **Motor Pixel Art 16-bit (`scripts/build-sprites.js` + `scripts/build-comic-panels.js`):** Regenerados **los 80 sprites de `assets/svg/`** (4 héroes × 4 poses, 12 skins, 22 enemigos y jefes de Acto, 12 fondos de bioma/escena, 5 cartas/palos, 8 iconos UI y 5 extras) y **los 7 paneles del cómic** (`assets/comic_panel_1..7.svg`) en Pixel Art 16-bit (`shape-rendering="crispEdges"`, estilo híbrido gótico *Blasphemous/Loop Hero* + neón arcade *Balatro/Shovel Knight*).
+  * **Historia Concisa y Cero Fricción en el Arranque:** Viñetas del prólogo reescritas a frases breves y directas con botón `JUGAR YA ▶`. Tras verse una vez, el juego recuerda `torre21_prologue_seen` para entrar directo al Menú Principal en < 2 s (con botón `📖 HIST.` siempre disponible para rever el cómic).
+  * **HUD Visual Intuitivo (Sin Leer Logs):**
+    * **Termómetro Visual del 21 + Semáforo de Riesgo** (`#score-meter-21-fill`, `#score-risk-pill`: `✓ SEGURO`, `⚠️ RIESGO`, `⚡ PLANTAR`, `👑 ¡21!`, `💥 BUST`).
+    * **Globo de Intención del Enemigo** (`#enemy-intent-badge`) sobre el rival mostrando su ataque proyectado, escudo o Furia en tiempo real.
+    * **Guía visual pulsante** en `#btn-hit` / `#btn-stand` según la puntuación de la mano, **hit-flash blanco arcade** al recibir daño, **entrada animada de cartas** y **sonido ascendente estilo *Balatro*** al acercarse al 21.
 * **Versión v2.0.1 Sincronizada y Compilación APK Android:**
   * Incremento a `versionCode 51` y `versionName "2.0.1"` en `android/app/build.gradle`, `package.json`, `js/game.js`, `js/improvements.js` e `index.html`.
   * Publicación y distribución de `TORRE21-v2.0.1.apk` y `BlackjackTorre21.apk`.

@@ -2044,7 +2044,6 @@
   }
 
 })();// Mejoras Fases 1 a 5
-try { localStorage.removeItem("torre21_prologue_seen"); } catch(e){}
 window.PVP_CONFIG = { autoStart: true, coinMessage: "COMIENZA" };
 window.MINIGAME_CONFIG = { maxThrows: 5 };
 window.FRENZY_CONFIG = { duration: 15, conversionRate: 7, multiplier: 3 };

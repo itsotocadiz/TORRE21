@@ -162,5 +162,21 @@ ok(Array.isArray(presetsJson.presets) && presetsJson.presets.length >= 5, 'sandb
 ok(fs.existsSync(path.join(root, 'sandbox', 'lab.html')), 'sandbox/lab.html existe para prototipado local');
 ok(!fs.existsSync(path.join(root, 'www', 'sandbox')), 'sandbox/ NO se empaqueta en www/ ni en el APK');
 
+console.log('\n== 6. Pixel Art 16-bit, Historia Concisa y HUD Visual (Termómetro 21 + Intención) ==');
+const knightSvg = read('assets/svg/knight_idle.svg');
+const danteSvg = read('assets/svg/enemy_dante_spades.svg');
+const bgArenaSvg = read('assets/svg/bg_arena.svg');
+const comic1Svg = read('assets/comic_panel_1.svg');
+ok(knightSvg.includes('shape-rendering="crispEdges"'), 'Héroes generados en Pixel Art 16-bit (crispEdges)');
+ok(danteSvg.includes('shape-rendering="crispEdges"'), 'Jefes y enemigos generados en Pixel Art 16-bit');
+ok(bgArenaSvg.includes('shape-rendering="crispEdges"'), 'Fondos de escenario generados en Pixel Art 16-bit');
+ok(comic1Svg.includes('shape-rendering="crispEdges"'), 'Paneles de cómic generados en Pixel Art 16-bit');
+ok(tokensCss.includes('image-rendering: pixelated') && tokensCss.includes('.meter-21-wrap') && tokensCss.includes('.enemy-intent-badge'), 'CSS incluye pixelated, Termómetro 21, Intención rival y Hit-Flash');
+ok(htmlSrc.includes('id="score-meter-21-fill"') && htmlSrc.includes('id="score-risk-pill"') && htmlSrc.includes('id="enemy-intent-badge"'), 'index.html incluye Termómetro 21, Semáforo de Riesgo y Globo de Intención');
+ok(htmlSrc.includes('id="btn-quick-story"'), 'index.html expone botón Historia opcional en Inicio Rápido');
+ok(gameSrc.includes('window.updateVisualCombatHints = updateVisualCombatHints'), 'game.js expone updateVisualCombatHints');
+ok(gameSrc.includes('localStorage.setItem("torre21_prologue_seen", "1")'), 'Prólogo se guarda como visto para no bloquear arranques posteriores');
+ok(gameSrc.includes('pixel-hit-flash'), 'Hit-flash blanco arcade integrado en impactos');
+
 console.log(`\nRESULTADO: ${pass} pass / ${fail} fail`);
 process.exit(fail ? 1 : 0);

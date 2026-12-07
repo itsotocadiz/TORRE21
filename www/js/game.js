@@ -1252,6 +1252,11 @@
         src.start(t);
         src.stop(t + 0.07);
       }
+      // Micro-tono ascendente estilo Balatro según cercanía al 21
+      const curScore = (gameState && gameState.player && typeof gameState.player.playerScore === "number") ? gameState.player.playerScore : 0;
+      const pitchStep = Math.min(21, Math.max(0, curScore));
+      const freq = 310 + pitchStep * 24;
+      playTone(freq, 0.055, "square", 0.14);
     } catch (_) {}
   }
   window.playCardDealSound = playCardDealSound;
@@ -3759,6 +3764,13 @@
     ];
     sp.classList.remove(...allEnemyAnim);
     if (animClass) sp.classList.add(animClass);
+
+    if (state === "hit_weak" || state === "hit_normal" || state === "hurt" || state === "hit_crit") {
+      sp.classList.remove("pixel-hit-flash");
+      try { void sp.offsetWidth; } catch (_) {}
+      sp.classList.add("pixel-hit-flash");
+      setTimeout(() => sp.classList.remove("pixel-hit-flash"), 140);
+    }
 
     const tempEnemyStates = ["windup", "strike", "attack", "recover", "block", "blocked", "hit_weak", "hit_normal", "hurt", "hit_crit"];
     if (tempEnemyStates.includes(state) && (!e || e.hp > 0)) {
@@ -9430,6 +9442,7 @@
         heroTag.title = (isUnlocked && skill && skill.desc) ? `Habilidad Activa: ${skill.name} - ${skill.desc}` : "Habilidad de Combate bloqueada — Se desbloquea automáticamente al alcanzar el Nivel 6";
       }
     }
+    if (typeof updateVisualCombatHints === "function") updateVisualCombatHints();
   }
 
   function getPlayerHeroBadgeText(p) {
@@ -23461,8 +23474,27 @@
     if (!splash) return;
     try { playBaritaChimeSound(); } catch (_) {}
 
-    // El cómic se prepara y activa DEBAJO del splash antes del fade-out para eliminar todo parpadeo (BUG-01)
-    openComicPrologue();
+    let alreadySeen = false;
+    try {
+      alreadySeen = localStorage.getItem("torre21_prologue_seen") === "1";
+      if (!alreadySeen) {
+        const raw = localStorage.getItem(TORRE21_ACTIVE_RUN_KEY) || localStorage.getItem(MID_RUN_STORAGE_KEY);
+        if (raw) {
+          const saved = JSON.parse(raw);
+          if (saved && saved.inRun && saved.player && saved.player.hp > 0) alreadySeen = true;
+        }
+      }
+    } catch (_) {}
+
+    if (alreadySeen) {
+      const titleEl = document.getElementById("screen-title");
+      if (titleEl) titleEl.classList.remove("hidden");
+      if (typeof renderHeroBook === "function") renderHeroBook();
+      if (typeof checkResumeRunButton === "function") checkResumeRunButton();
+      if (typeof updateQuickLaunchBar === "function") updateQuickLaunchBar();
+    } else {
+      openComicPrologue();
+    }
 
     splash.classList.add("fade-out");
     setTimeout(() => {
@@ -23471,7 +23503,7 @@
         if (typeof ensureAudio === "function") ensureAudio();
         if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
       } catch (_) {}
-    }, 450);
+    }, 380);
   }
   window.dismissSplashStudio = dismissSplashStudio;
 
@@ -23529,20 +23561,75 @@
 
   function finishComicPrologue() {
     try {
-      localStorage.removeItem("torre21_prologue_seen");
+      localStorage.setItem("torre21_prologue_seen", "1");
     } catch (_) {}
     const comicScreen = document.getElementById("screen-comic-prologue") || document.getElementById("screen-prologue-comic");
     if (comicScreen) comicScreen.classList.add("hidden");
     const introScreen = document.getElementById("screen-intro");
-    if (introScreen) introScreen.classList.remove("hidden");
+    if (introScreen) introScreen.classList.add("hidden");
+    const titleEl = document.getElementById("screen-title");
+    if (titleEl) titleEl.classList.remove("hidden");
     try {
-      if (typeof initIntroMinigame === "function") initIntroMinigame();
+      if (typeof renderHeroBook === "function") renderHeroBook();
+      if (typeof checkResumeRunButton === "function") checkResumeRunButton();
+      if (typeof updateQuickLaunchBar === "function") updateQuickLaunchBar();
     } catch (_) {}
     try {
       if (typeof playButtonClickSound === "function") playButtonClickSound();
     } catch (_) {}
   }
   window.finishComicPrologue = finishComicPrologue;
+
+  function updateVisualCombatHints() {
+    const p = gameState && gameState.player;
+    const e = gameState && gameState.enemy;
+    const fill = document.getElementById("score-meter-21-fill");
+    const riskPill = document.getElementById("score-risk-pill");
+    const intentEl = document.getElementById("enemy-intent-badge");
+    const hitBtn = document.getElementById("btn-hit");
+    const standBtn = document.getElementById("btn-stand");
+
+    if (p && fill && riskPill) {
+      const score = Number(p.playerScore) || 0;
+      const pct = Math.max(0, Math.min(100, Math.round((score / 21) * 100)));
+      fill.style.width = `${pct}%`;
+
+      let cls = "safe";
+      let txt = "SEGURO";
+      if (score === 0) { cls = "safe"; txt = "LISTO"; }
+      else if (score > 21) { cls = "bust"; txt = "💥 BUST"; }
+      else if (score === 21) { cls = "perfect"; txt = "👑 ¡21!"; }
+      else if (score >= 18) { cls = "strong"; txt = "⚡ PLANTAR"; }
+      else if (score >= 12) { cls = "mid"; txt = "⚠️ RIESGO"; }
+      else { cls = "safe"; txt = "✓ SEGURO"; }
+
+      fill.className = `meter-21-fill ${cls}`;
+      riskPill.className = `score-risk-pill ${cls}`;
+      riskPill.innerText = txt;
+
+      // Guía visual sutil en botones sin muro de texto
+      if (hitBtn) hitBtn.classList.toggle("hint-pulse", !hitBtn.disabled && score > 0 && score <= 11);
+      if (standBtn) standBtn.classList.toggle("hint-pulse", !standBtn.disabled && score >= 18 && score <= 21);
+    }
+
+    if (intentEl && e) {
+      const isSD = p && typeof TURNS_PER_FLOOR === "number" && (p.handNumber >= TURNS_PER_FLOOR);
+      const sdMult = isSD ? (1 + (p.handNumber - TURNS_PER_FLOOR + 1)) : 1;
+      const basePwr = Math.max(1, (Number(e.pwr) || 6) * sdMult);
+      const isBoss = Boolean(e.isBoss || e.isActBoss);
+      if (isSD) {
+        intentEl.className = "enemy-intent-badge fury";
+        intentEl.innerText = `🔥 x${sdMult} • ⚔️ ${basePwr}`;
+      } else if ((e.shield || 0) > 0 || (gameState.status && gameState.status.enemyShield > 0)) {
+        intentEl.className = "enemy-intent-badge guarded";
+        intentEl.innerText = `${isBoss ? "👑 " : ""}⚔️ ${basePwr} • 🛡️`;
+      } else {
+        intentEl.className = `enemy-intent-badge${isBoss ? " boss" : ""}`;
+        intentEl.innerText = `${isBoss ? "👑 " : ""}⚔️ ${basePwr}`;
+      }
+    }
+  }
+  window.updateVisualCombatHints = updateVisualCombatHints;
 
   function initIntro() {
     const splash = document.getElementById("screen-splash-studio");

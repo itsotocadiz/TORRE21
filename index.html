@@ -42,8 +42,8 @@
           <span class="comic-dot"></span>
           <span class="comic-dot"></span>
         </div>
-        <button type="button" class="comic-skip-btn" onclick="skipComicPrologue(event)" title="Saltar cómic al juego">
-          SALTAR ⏭
+        <button type="button" class="comic-skip-btn" onclick="skipComicPrologue(event)" title="Ir directo a jugar">
+          JUGAR YA ▶
         </button>
       </div>
 
@@ -56,8 +56,8 @@
               <img src="assets/comic_panel_1.svg" class="comic-illustration comic-img-panel" alt="La Maldición del 21">
             </div>
             <div class="comic-caption-box">
-              <span class="comic-act-tag">ACTO I: LA MALDICIÓN DEL 21</span>
-              <p class="comic-text">«Quien suba los 21 pisos reclamará su alma... o perecerá en las sombras del Abismo.»</p>
+              <span class="comic-act-tag">I • LA TORRE DEL 21</span>
+              <p class="comic-text">Sube los 21 pisos... o pierde tu alma en el Abismo.</p>
             </div>
           </div>
         </div>
@@ -69,8 +69,8 @@
               <img src="assets/comic_panel_2.svg" class="comic-illustration comic-img-panel" alt="Los Heraldos de la Luz">
             </div>
             <div class="comic-caption-box">
-              <span class="comic-act-tag">ACTO II: EL LLAMADO DE LOS HERALDOS</span>
-              <p class="comic-text">«Cuatro almas elegidas con dones astrales acuden a quebrar el reinado de las sombras.»</p>
+              <span class="comic-act-tag">II • CUATRO HERALDOS</span>
+              <p class="comic-text">Caballero, Pícaro, Monje y Nigromante retan a la Torre.</p>
             </div>
           </div>
         </div>
@@ -82,8 +82,8 @@
               <img src="assets/comic_panel_3.svg" class="comic-illustration comic-img-panel" alt="Sellos Arcanos">
             </div>
             <div class="comic-caption-box">
-              <span class="comic-act-tag">ACTO III: LOS CUATRO SELLOS ARCANOS</span>
-              <p class="comic-text">«Picas de filo letal, Corazones de vida, Diamantes de égida y Tréboles del azar.»</p>
+              <span class="comic-act-tag">III • PODER DE LOS PALOS</span>
+              <p class="comic-text">♠ Daño • ♦ Escudo • ♥ Vida • ♣ Fortuna.</p>
             </div>
           </div>
         </div>
@@ -95,8 +95,8 @@
               <img src="assets/comic_panel_4.svg" class="comic-illustration comic-img-panel" alt="Guardianes del Abismo">
             </div>
             <div class="comic-caption-box">
-              <span class="comic-act-tag">ACTO IV: GUARDIANES DEL ABISMO</span>
-              <p class="comic-text">«Bestias y espectros corrompidos custodian cada peldaño exigiendo tributo de sangre.»</p>
+              <span class="comic-act-tag">IV • JEFES DE ACTO</span>
+              <p class="comic-text">Seis señores oscuros custodian cada peldaño.</p>
             </div>
           </div>
         </div>
@@ -108,8 +108,8 @@
               <img src="assets/comic_panel_5.svg" class="comic-illustration comic-img-panel" alt="El Filo del 21">
             </div>
             <div class="comic-caption-box">
-              <span class="comic-act-tag">ACTO V: EL FILO DEL 21</span>
-              <p class="comic-text">«Alcanza el 21 perfecto para desatar golpes celestiales. ¡Si te pasas, el BUST te destruirá!»</p>
+              <span class="comic-act-tag">V • EL FILO DEL 21</span>
+              <p class="comic-text">Clava el 21 para un golpe brutal. Si te pasas, caes.</p>
             </div>
           </div>
         </div>
@@ -121,8 +121,8 @@
               <img src="assets/comic_panel_6.svg" class="comic-illustration comic-img-panel" alt="Reliquias y Pactos">
             </div>
             <div class="comic-caption-box">
-              <span class="comic-act-tag">ACTO VI: RELIQUIAS Y PACTOS</span>
-              <p class="comic-text">«En el bazar y la hoguera del vacío, sella pactos prohibidos y forja tu baraja.»</p>
+              <span class="comic-act-tag">VI • RELIQUIAS DEMONÍACAS</span>
+              <p class="comic-text">Arranca reliquias a los jefes y forja tu mazo.</p>
             </div>
           </div>
         </div>
@@ -134,8 +134,8 @@
               <img src="assets/comic_panel_7.svg" class="comic-illustration comic-img-panel" alt="El Trono de Black Jack">
             </div>
             <div class="comic-caption-box">
-              <span class="comic-act-tag">ACTO VII: EL TRONO DE BLACK JACK</span>
-              <p class="comic-text">«En la cúspide aguarda el amo de la baraja. ¿Quebrarás su pacto o serás su esclavo eterno?»</p>
+              <span class="comic-act-tag">VII • EL MANDINGA</span>
+              <p class="comic-text">El trono del 21 aguarda en la cima. ¡Juega tu destino!</p>
             </div>
           </div>
         </div>
@@ -279,6 +279,10 @@
           <button type="button" id="btn-quick-speed" class="quick-speed-btn" onclick="cycleGameSpeed()" title="Cambiar velocidad de combate (1x / 1.5x / 2x)">
             <span id="quick-speed-val">1x</span>
             <small>VEL</small>
+          </button>
+          <button type="button" id="btn-quick-story" class="quick-speed-btn" onclick="openComicPrologue()" title="Ver cómic introductorio Pixel Art">
+            <span>📖</span>
+            <small>HIST.</small>
           </button>
         </div>
         <div class="quick-launch-meta">
@@ -1214,6 +1218,10 @@
           <div class="hand-label player">◆ TU MANO</div>
           <div class="cards-hand" id="player-cards"></div>
           <div class="hand-total" id="player-total">0</div>
+          <div class="meter-21-wrap" id="score-meter-21-wrap" title="Termómetro visual hacia el 21 perfecto">
+            <div class="meter-21-track"><div class="meter-21-fill" id="score-meter-21-fill" style="width:0%;"></div></div>
+            <span class="score-risk-pill safe" id="score-risk-pill">SEGURO</span>
+          </div>
         </div>
         <div class="battle-enemy enemy-hand-col">
           <div class="hand-label enemy">◇ MANO RIVAL</div>
@@ -1277,6 +1285,7 @@
 
         <!-- COLUMNA RIVAL -->
         <div class="fighter-col enemy-fighter" onclick="openFighterInspect('enemy')" title="Toca para ver ficha de combate">
+          <div id="enemy-intent-badge" class="enemy-intent-badge" title="Intención y ataque proyectado del rival en este turno">⚔️ 8</div>
           <div class="sprite enemy-avatar" id="enemy-sprite"><img src="assets/svg/enemy_goblin.svg" class="sprite-img" alt="Rival"></div>
           <div class="fighter-meta">
             <div class="fighter-title-row" style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
