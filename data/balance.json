@@ -1,0 +1,33 @@
+{
+  "version": "2.1.0",
+  "description": "Parámetros de balance y progresión de Black Jack: La Torre del 21 (referencia data-driven para iteración y futuras exportaciones).",
+  "speeds": [1, 1.5, 2],
+  "tower": {
+    "campaignFloors": 21,
+    "acts": 6,
+    "maxCommonArtifacts": 5,
+    "maxDemonicRelics": 5,
+    "shopMaxGoldPurchasesPerFloor": 2,
+    "shopMaxPerPotionTypePerFloor": 1
+  },
+  "economy": {
+    "towerVictoryCryptCoins": 100,
+    "legendaryPactCryptCoins": 15,
+    "dailyLoginMinCryptCoins": 2,
+    "dailyLoginMaxCryptCoins": 10
+  },
+  "actBossBaselineNormal": {
+    "act1_dante": { "floor": 3, "hp": 85, "pwr": 11, "def": 2 },
+    "act2_valkyrie": { "floor": 7, "hp": 115, "pwr": 14, "def": 3 }
+  },
+  "keyboardBindings": {
+    "hit": ["H", "1"],
+    "stand": ["S", "2"],
+    "double": ["D", "3"],
+    "reroll": ["R", "4"],
+    "potion": ["P", "5"],
+    "heroSkill": ["Q", "6"],
+    "nextRound": ["Space", "Enter"],
+    "backOrPause": ["Escape"]
+  }
+}

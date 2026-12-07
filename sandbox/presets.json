@@ -1,0 +1,55 @@
+{
+  "version": "1.0.0",
+  "presets": [
+    {
+      "id": "act1_dante",
+      "name": "Acto I — Dante de Picas (Piso 3)",
+      "act": "1",
+      "hero": "knight",
+      "difficulty": "normal",
+      "floor": 3,
+      "speed": 1,
+      "notes": "Prueba de curva inicial, escudo base del Caballero y jefe Acto I (85 HP / 11 PWR)."
+    },
+    {
+      "id": "act2_valkyrie",
+      "name": "Acto II — Valquiria de Diamantes (Piso 7)",
+      "act": "2",
+      "hero": "rogue",
+      "difficulty": "normal",
+      "floor": 7,
+      "speed": 1.5,
+      "notes": "Valida Sed Carmesí (+6% Vampirismo), crítico de Pícaro y paleta ámbar Acto II."
+    },
+    {
+      "id": "act4_void_boss",
+      "name": "Acto IV — Ciudadela del Vacío (Piso 15)",
+      "act": "4",
+      "hero": "necromancer",
+      "difficulty": "hard",
+      "floor": 15,
+      "speed": 1.5,
+      "notes": "Valida apartado exclusivo de Reliquias Demoníacas, VFX carmesí y paleta púrpura."
+    },
+    {
+      "id": "act6_mandinga",
+      "name": "Acto VI — El Mandinga Final (Piso 21)",
+      "act": "6",
+      "hero": "knight",
+      "difficulty": "mythic",
+      "floor": 21,
+      "speed": 2,
+      "notes": "Clímax final, modo 2x Turbo, partículas de Blackjack 21 y Furia."
+    },
+    {
+      "id": "endless_astral",
+      "name": "Endless — Abismo Astral (Piso 30)",
+      "act": "endless",
+      "hero": "monk",
+      "difficulty": "hell",
+      "floor": 30,
+      "speed": 2,
+      "notes": "Modo Sin Fin, contraste astral y estrés de HUD."
+    }
+  ]
+}

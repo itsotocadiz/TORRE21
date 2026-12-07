@@ -9,22 +9,23 @@ const rootDir = path.resolve(__dirname, '..');
 const wwwDir = path.join(rootDir, 'www');
 const androidDir = path.join(rootDir, 'android', 'app', 'src', 'main', 'assets', 'public');
 
-const STATIC_FILES = ['index.html', 'js/game.js', 'js/improvements.js', 'css/style.css'];
+const STATIC_FILES = ['index.html', 'js/game.js', 'js/improvements.js', 'css/style.css', 'css/tokens.css'];
 
-function walkAssets(dir, base) {
+function walkDir(dir, base) {
   const out = [];
   if (!fs.existsSync(dir)) return out;
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const abs = path.join(dir, entry.name);
     const rel = path.join(base, entry.name);
-    if (entry.isDirectory()) out.push(...walkAssets(abs, rel));
+    if (entry.isDirectory()) out.push(...walkDir(abs, rel));
     else out.push(rel);
   }
   return out;
 }
 
-const ASSET_FILES = walkAssets(path.join(rootDir, 'assets'), 'assets').map(p => p.replace(/\\/g, '/'));
-const FILES = STATIC_FILES.concat(ASSET_FILES);
+const SYNC_DIRS = ['assets', 'js/core', 'data'];
+const DYNAMIC_FILES = SYNC_DIRS.flatMap(d => walkDir(path.join(rootDir, d), d).map(p => p.replace(/\\/g, '/')));
+const FILES = STATIC_FILES.concat(DYNAMIC_FILES);
 
 const checkOnly = process.argv.includes('--check');
 
@@ -63,22 +64,24 @@ for (const rel of FILES) {
   }
 }
 
-// Detectar (y podar salvo en --check) archivos fantasma en www/assets y android/.../public/assets
-const expectedAssets = new Set(ASSET_FILES);
+// Detectar (y podar salvo en --check) archivos fantasma en directorios sincronizados
+const expectedDynamic = new Set(DYNAMIC_FILES);
 for (const baseDir of [wwwDir, androidDir]) {
-  const targetAssetsDir = path.join(baseDir, 'assets');
-  const existing = walkAssets(targetAssetsDir, 'assets').map(p => p.replace(/\\/g, '/'));
-  for (const rel of existing) {
-    if (!expectedAssets.has(rel)) {
-      const abs = path.join(baseDir, rel);
-      const label = path.relative(rootDir, abs).replace(/\\/g, '/');
-      if (checkOnly) {
-        console.log(`✗ HUÉRFANO ${label} (no existe en raíz)`);
-        errors++;
-      } else {
-        fs.rmSync(abs, { force: true });
-        pruned++;
-        console.log(`✂ PODADO   ${label}`);
+  for (const syncSub of SYNC_DIRS) {
+    const targetSubDir = path.join(baseDir, syncSub);
+    const existing = walkDir(targetSubDir, syncSub).map(p => p.replace(/\\/g, '/'));
+    for (const rel of existing) {
+      if (!expectedDynamic.has(rel)) {
+        const abs = path.join(baseDir, rel);
+        const label = path.relative(rootDir, abs).replace(/\\/g, '/');
+        if (checkOnly) {
+          console.log(`✗ HUÉRFANO ${label} (no existe en raíz)`);
+          errors++;
+        } else {
+          fs.rmSync(abs, { force: true });
+          pruned++;
+          console.log(`✂ PODADO   ${label}`);
+        }
       }
     }
   }

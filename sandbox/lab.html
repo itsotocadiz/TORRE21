@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TORRE 21 — Laboratorio Visual & Prototipado (Estilo Pillowfort)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #070a12;
+      color: #e2e8f0;
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      min-height: 100vh;
+    }
+    aside {
+      background: #0f1624;
+      border-right: 1px solid rgba(102, 252, 241, 0.25);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+      max-height: 100vh;
+    }
+    h1 { font-size: 16px; color: #ffd166; letter-spacing: 0.3px; }
+    .sub { font-size: 11px; color: #94a3b8; line-height: 1.4; }
+    .card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card h2 { font-size: 12px; text-transform: uppercase; color: #66fcf1; letter-spacing: 0.6px; }
+    .row { display: flex; gap: 6px; flex-wrap: wrap; }
+    button, select, textarea, input[type="color"] {
+      font-family: inherit;
+      font-size: 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: #172033;
+      color: #f8fafc;
+      padding: 8px 10px;
+      cursor: pointer;
+    }
+    button:hover { border-color: #ffd166; background: #1e293b; }
+    button.active { border-color: #ffd166; background: rgba(255, 209, 102, 0.2); color: #ffd166; font-weight: 700; }
+    button.primary { background: linear-gradient(135deg, #f4a261, #e63946); border-color: #ffd166; font-weight: 700; }
+    textarea { width: 100%; min-height: 64px; resize: vertical; cursor: text; }
+    main {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      gap: 10px;
+      position: relative;
+    }
+    .viewport-bar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .stage-wrap {
+      position: relative;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75);
+      border: 2px solid #45a29e;
+      transition: width 0.2s ease, height 0.2s ease;
+    }
+    iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+      background: #07090e;
+    }
+    #annot-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 20;
+    }
+    #annot-canvas.drawing {
+      pointer-events: auto;
+      cursor: crosshair;
+      background: rgba(255, 209, 102, 0.04);
+    }
+    .log-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      background: #090d16;
+      border-radius: 6px;
+      padding: 8px;
+      color: #66fcf1;
+      max-height: 110px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <aside>
+    <div>
+      <h1>🏰 TORRE 21 • Sandbox Lab</h1>
+      <p class="sub">Laboratorio local estilo Pillowfort/Playground: prueba presets, temas de Acto, VFX y anotaciones sobre el juego real sin afectar el APK.</p>
+    </div>
+
+    <div class="card">
+      <h2>1. Presets de Escenario</h2>
+      <select id="preset-select"></select>
+      <div class="row">
+        <button class="primary" id="btn-apply-preset" style="flex:1;">▶ Aplicar Preset</button>
+        <button id="btn-reload-game">↻ Recargar</button>
+      </div>
+      <div id="preset-notes" class="sub"></div>
+    </div>
+
+    <div class="card">
+      <h2>2. Tema de Acto & Accesibilidad</h2>
+      <div class="row" id="act-buttons">
+        <button data-act="1">Acto I</button>
+        <button data-act="2">Acto II</button>
+        <button data-act="3">Acto III</button>
+        <button data-act="4">Acto IV</button>
+        <button data-act="5">Acto V</button>
+        <button data-act="6">Acto VI</button>
+        <button data-act="endless">Endless</button>
+      </div>
+      <div class="row">
+        <button data-speed="1">1x</button>
+        <button data-speed="1.5">1.5x</button>
+        <button data-speed="2">2x</button>
+        <button id="btn-toggle-rm">Reducir Mov.</button>
+        <button id="btn-toggle-hc">Alto Contraste</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>3. Disparador VFX (FXEngine)</h2>
+      <div class="row" id="vfx-buttons">
+        <button data-vfx="spades">♠ Picas</button>
+        <button data-vfx="diamonds">♦ Diamantes</button>
+        <button data-vfx="hearts">♥ Corazones</button>
+        <button data-vfx="clubs">♣ Tréboles</button>
+        <button data-vfx="crit">⚡ Crítico</button>
+        <button data-vfx="blackjack">👑 21</button>
+        <button data-vfx="bust">💥 Bust</button>
+        <button data-vfx="demonic">👹 Demoníaca</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>4. Anotación Visual (Tipo Pillowfort)</h2>
+      <div class="row">
+        <button id="btn-draw-mode">✏️ Dibujar sobre escena</button>
+        <button id="btn-clear-draw">🧹 Borrar</button>
+      </div>
+      <textarea id="annot-note" placeholder="Escribe qué quieres ajustar en el área encerrada (ej. 'Subir contraste del botón Doblar y añadir brillo dorado')..."></textarea>
+      <button id="btn-export-brief" class="primary">📋 Copiar Brief JSON para IA</button>
+    </div>
+
+    <div class="log-box" id="lab-log">[LAB] Listo. Abre este archivo con un servidor local para interactuar con el iframe.</div>
+  </aside>
+
+  <main>
+    <div class="viewport-bar">
+      <span class="sub">Viewport:</span>
+      <button class="vp-btn active" data-w="390" data-h="844">📱 Móvil 390×844</button>
+      <button class="vp-btn" data-w="360" data-h="740">📱 Compacto 360×740</button>
+      <button class="vp-btn" data-w="540" data-h="900">💻 Desktop 540×900</button>
+    </div>
+
+    <div class="stage-wrap" id="stage-wrap" style="width:390px;height:844px;">
+      <iframe id="game-frame" src="../index.html" title="Black Jack: La Torre del 21"></iframe>
+      <canvas id="annot-canvas" width="390" height="844"></canvas>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const frame = document.getElementById('game-frame');
+      const wrap = document.getElementById('stage-wrap');
+      const annotCanvas = document.getElementById('annot-canvas');
+      const actx = annotCanvas.getContext('2d');
+      const logEl = document.getElementById('lab-log');
+      const presetSelect = document.getElementById('preset-select');
+      const presetNotes = document.getElementById('preset-notes');
+      let presets = [];
+      let drawingMode = false;
+      let isDrawing = false;
+      let strokes = [];
+      let currentStroke = [];
+
+      function log(msg) {
+        logEl.textContent = `[${new Date().toLocaleTimeString()}] ${msg}\n` + logEl.textContent;
+      }
+
+      function getGameWindow() {
+        try { return frame.contentWindow; } catch (_) { return null; }
+      }
+
+      fetch('presets.json')
+        .then(r => r.json())
+        .then(data => {
+          presets = data.presets || [];
+          presetSelect.innerHTML = presets.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+          if (presets[0]) presetNotes.textContent = presets[0].notes;
+        })
+        .catch(() => {
+          presets = [{ id: 'act1_dante', name: 'Acto I — Dante (Piso 3)', act: '1', hero: 'knight', difficulty: 'normal', floor: 3, speed: 1, notes: 'Preset embebido de respaldo.' }];
+          presetSelect.innerHTML = `<option value="act1_dante">Acto I — Dante (Piso 3)</option>`;
+        });
+
+      presetSelect.addEventListener('change', () => {
+        const p = presets.find(x => x.id === presetSelect.value);
+        presetNotes.textContent = p ? p.notes : '';
+      });
+
+      document.getElementById('btn-reload-game').addEventListener('click', () => {
+        frame.src = '../index.html?t=' + Date.now();
+        log('Juego recargado.');
+      });
+
+      document.getElementById('btn-apply-preset').addEventListener('click', () => {
+        const p = presets.find(x => x.id === presetSelect.value);
+        const gw = getGameWindow();
+        if (!p || !gw) return log('No se pudo acceder a contentWindow (usa servidor HTTP local).');
+        try {
+          if (gw.UIRouter) gw.UIRouter.setActTheme(p.act === 'endless' ? 6 : Number(p.act), p.act === 'endless');
+          if (typeof gw.setGameSpeed === 'function') gw.setGameSpeed(p.speed || 1);
+          if (typeof gw.setGameDifficulty === 'function') gw.setGameDifficulty(p.difficulty || 'normal');
+          if (typeof gw.startGame === 'function') gw.startGame(p.hero || 'knight', true, p.floor || 1);
+          log(`Preset aplicado: ${p.name}`);
+        } catch (err) {
+          log('Error aplicando preset: ' + err.message);
+        }
+      });
+
+      document.getElementById('act-buttons').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-act]');
+        if (!btn) return;
+        const gw = getGameWindow();
+        const act = btn.dataset.act;
+        if (gw && gw.UIRouter) {
+          gw.UIRouter.setActTheme(act === 'endless' ? 6 : Number(act), act === 'endless');
+          log(`Tema aplicado: Acto ${act}`);
+        }
+      });
+
+      document.querySelectorAll('button[data-speed]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const gw = getGameWindow();
+          const spd = parseFloat(btn.dataset.speed);
+          if (gw && typeof gw.setGameSpeed === 'function') {
+            gw.setGameSpeed(spd);
+            log(`Velocidad: ${spd}x`);
+          }
+        });
+      });
+
+      document.getElementById('btn-toggle-rm').addEventListener('click', () => {
+        const gw = getGameWindow();
+        if (gw && gw.UIRouter) {
+          const next = gw.UIRouter.applyReducedMotion(!gw.UIRouter.isReducedMotion());
+          log(`Reducir movimiento: ${next ? 'ON' : 'OFF'}`);
+        }
+      });
+
+      document.getElementById('btn-toggle-hc').addEventListener('click', () => {
+        const gw = getGameWindow();
+        if (gw && gw.UIRouter) {
+          const next = gw.UIRouter.applyHighContrast(!gw.UIRouter.isHighContrast());
+          log(`Alto contraste: ${next ? 'ON' : 'OFF'}`);
+        }
+      });
+
+      document.getElementById('vfx-buttons').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-vfx]');
+        if (!btn) return;
+        const gw = getGameWindow();
+        if (gw && gw.FXEngine) {
+          gw.FXEngine.burst(btn.dataset.vfx, { xRatio: 0.5, yRatio: 0.42 });
+          log(`VFX disparado: ${btn.dataset.vfx}`);
+        }
+      });
+
+      document.querySelectorAll('.vp-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.vp-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const w = Number(btn.dataset.w);
+          const h = Number(btn.dataset.h);
+          wrap.style.width = w + 'px';
+          wrap.style.height = h + 'px';
+          annotCanvas.width = w;
+          annotCanvas.height = h;
+          log(`Viewport cambiado a ${w}x${h}`);
+        });
+      });
+
+      const drawBtn = document.getElementById('btn-draw-mode');
+      drawBtn.addEventListener('click', () => {
+        drawingMode = !drawingMode;
+        drawBtn.classList.toggle('active', drawingMode);
+        annotCanvas.classList.toggle('drawing', drawingMode);
+        log(drawingMode ? 'Modo anotación ACTIVO (dibuja sobre la escena).' : 'Modo anotación desactivado.');
+      });
+
+      document.getElementById('btn-clear-draw').addEventListener('click', () => {
+        actx.clearRect(0, 0, annotCanvas.width, annotCanvas.height);
+        strokes = [];
+        log('Anotaciones borradas.');
+      });
+
+      annotCanvas.addEventListener('pointerdown', (e) => {
+        if (!drawingMode) return;
+        isDrawing = true;
+        const r = annotCanvas.getBoundingClientRect();
+        currentStroke = [{ x: Math.round(e.clientX - r.left), y: Math.round(e.clientY - r.top) }];
+        actx.strokeStyle = '#ffd166';
+        actx.lineWidth = 3;
+        actx.lineCap = 'round';
+        actx.beginPath();
+        actx.moveTo(currentStroke[0].x, currentStroke[0].y);
+      });
+
+      annotCanvas.addEventListener('pointermove', (e) => {
+        if (!isDrawing) return;
+        const r = annotCanvas.getBoundingClientRect();
+        const pt = { x: Math.round(e.clientX - r.left), y: Math.round(e.clientY - r.top) };
+        currentStroke.push(pt);
+        actx.lineTo(pt.x, pt.y);
+        actx.stroke();
+      });
+
+      window.addEventListener('pointerup', () => {
+        if (!isDrawing) return;
+        isDrawing = false;
+        if (currentStroke.length > 1) strokes.push(currentStroke);
+      });
+
+      document.getElementById('btn-export-brief').addEventListener('click', () => {
+        const brief = {
+          tool: 'TORRE21-Sandbox-Lab',
+          viewport: { width: annotCanvas.width, height: annotCanvas.height },
+          preset: presetSelect.value,
+          note: document.getElementById('annot-note').value.trim(),
+          strokeCount: strokes.length,
+          boundingBoxes: strokes.map(s => {
+            const xs = s.map(p => p.x), ys = s.map(p => p.y);
+            return { xMin: Math.min(...xs), yMin: Math.min(...ys), xMax: Math.max(...xs), yMax: Math.max(...ys) };
+          })
+        };
+        const json = JSON.stringify(brief, null, 2);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(json).then(() => log('Brief JSON copiado al portapapeles.'));
+        } else {
+          log(json);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{
+  "version": "2.1.0",
+  "description": "Tokens visuales y paletas por Acto de Black Jack: La Torre del 21 (compatibles con CSS, Sandbox, Pillowfort y Unity).",
+  "zIndexScale": {
+    "base": 1,
+    "hud": 50,
+    "fx": 450,
+    "overlay": 1000,
+    "modal": 5000,
+    "toast": 20000,
+    "critical": 100000
+  },
+  "acts": {
+    "1": { "name": "Criptas de Picas", "boss": "Dante de Picas", "accent": "#45a29e", "bright": "#66fcf1", "statusBar": "#0b131a" },
+    "2": { "name": "Arenas de Diamante", "boss": "Valquiria de Diamantes", "accent": "#f4a261", "bright": "#ffd166", "statusBar": "#1a1209" },
+    "3": { "name": "Pantano del Trébol", "boss": "Archimago del Trébol", "accent": "#2a9d8f", "bright": "#4ade80", "statusBar": "#091814" },
+    "4": { "name": "Ciudadela del Vacío", "boss": "Malfas del Vacío", "accent": "#9b5de5", "bright": "#c084fc", "statusBar": "#130b1f" },
+    "5": { "name": "Cumbres de la Sombra", "boss": "Sombra del 21", "accent": "#e63946", "bright": "#ff4d6d", "statusBar": "#1c090e" },
+    "6": { "name": "Sagrario del Mandinga", "boss": "El Mandinga", "accent": "#ff9f1c", "bright": "#ffbe0b", "statusBar": "#1c1206" },
+    "endless": { "name": "Abismo Astral Sin Fin", "boss": "Heraldos del Vacío", "accent": "#38bdf8", "bright": "#e879f9", "statusBar": "#0c1021" }
+  }
+}

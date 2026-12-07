@@ -3,13 +3,13 @@
 ## Verificación (obligatoria tras cualquier cambio)
 
 ```powershell
-& npm.cmd run verify      # tests (49 suites) + check-integrity + sync --check
+& npm.cmd run verify      # tests (50 suites) + check-integrity + sync --check
 & npm.cmd test            # solo tests
 node scripts\check-integrity.js
 node scripts\sync-all.js  # copia raíz -> www/ -> android/public
 ```
 
-`verify` debe salir con **exit 0, 0 errores / 0 advertencias, 49/49 suites**.
+`verify` debe salir con **exit 0, 0 errores / 0 advertencias, 50/50 suites**.
 
 ## Reglas duras
 
@@ -35,8 +35,12 @@ node scripts\sync-all.js  # copia raíz -> www/ -> android/public
 
 ## Estructura
 
-- `js/game.js` — motor (~13.500 líneas): estados, combate, tienda, catálogos, HUD.
+- `js/game.js` — motor (~27.000 líneas): estados, combate, tienda, catálogos, HUD.
 - `js/improvements.js` — IIFE con utilidades UI, pactos del Abismo, facturación, privacidad.
+- `js/core/` — módulos desacoplados (`state-router.js`, `input-manager.js`, `fx-engine.js`).
+- `css/` — `style.css` + Design System `tokens.css` (temas por Acto, 7 capas `z-index`, accesibilidad y responsive).
+- `data/` — configuraciones data-driven (`theme-tokens.json`, `balance.json`).
+- `sandbox/` — laboratorio visual local estilo Pillowfort (`lab.html`, `presets.json`); NO se sincroniza ni empaqueta en el APK.
 - `assets/` — SVGs "papel recortado" (`assets/svg/`, `assets/comic_panel_1..7.svg`, `assets/barita_logo.svg`), audio MP3 (`assets/audio/musica/`) y fuentes WOFF2 locales (`assets/fonts/`). Los sprites los genera `scripts/build-sprites.js` y los paneles de cómic `scripts/build-comic-panels.js`.
 - `scripts/` — SOLO herramientas vivas: `sync-all`, `check-integrity`, `build-*` y los `test-*` referenciados en `package.json`. No añadir scripts de un solo uso.
 

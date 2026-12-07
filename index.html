@@ -9,10 +9,13 @@
   <title>TORRE 21: EL PACTO DE BLACK JACK — Roguelike</title>
   <!-- Tipografías locales offline (Fredoka y Nunito) embebidas en css/style.css -->
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/tokens.css">
 </head>
 <body>
 <div id="low-hp-vignette"></div>
 <div id="game-container">
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
+  <div id="fx-flash-overlay" aria-hidden="true"></div>
   <!-- ===== PANTALLA SPLASH DE ESTUDIO: BARITA (INSPIRADO EN HARRY POTTER) ===== -->
   <div id="screen-splash-studio" class="splash-studio-screen" onclick="dismissSplashStudio()" title="Toca para continuar">
     <div class="splash-studio-content">
@@ -266,6 +269,23 @@
       <!-- BANNER DE EVENTO SEMANAL: SIEMPRE ARRIBA PARA QUE SEA VISIBLE -->
       <div id="weekly-event-banner" class="hidden" style="margin:6px auto;max-width:390px;width:95%;"></div>
 
+
+      <!-- BARRA DE INICIO RÁPIDO (SETUP ÁGIL EN 1 TOQUE) -->
+      <div id="quick-launch-bar" class="quick-launch-bar">
+        <div class="quick-launch-main-row">
+          <button type="button" id="btn-quick-launch" class="btn-quick-launch" onclick="quickLaunchTower()">
+            <span>⚔️</span> <span id="quick-launch-label">INICIO RÁPIDO</span>
+          </button>
+          <button type="button" id="btn-quick-speed" class="quick-speed-btn" onclick="cycleGameSpeed()" title="Cambiar velocidad de combate (1x / 1.5x / 2x)">
+            <span id="quick-speed-val">1x</span>
+            <small>VEL</small>
+          </button>
+        </div>
+        <div class="quick-launch-meta">
+          <span class="quick-launch-pill" id="ql-hero-pill">🛡️ Caballero</span>
+          <span class="quick-launch-pill" id="ql-diff-pill">🟢 Normal</span>
+        </div>
+      </div>
 
       <!-- SELECTOR DE HÉROES ESTILO LIBRO / GRIMORIO -->
       <div class="hero-book-wrapper">
@@ -1613,12 +1633,12 @@
     <div id="active-synergies-shelf" class="active-synergies-shelf hidden"></div>
 
     <div class="action-grid" id="action-grid">
-      <button id="btn-hit" onclick="playerAction('hit')" title="Pide una carta más de la baraja para acercarte a 21. Cuidado con pasarte (Bust)."><img src="assets/svg/ui/icon_card_draw.svg" class="btn-icon" alt=""> PEDIR CARTA</button>
-      <button id="btn-stand" onclick="playerAction('stand')" title="Conserva tu puntuación actual y resuelve el enfrentamiento contra el rival."><img src="assets/svg/ui/icon_stand.svg" class="btn-icon" alt=""> PLANTARSE</button>
-      <button id="btn-double" class="btn-double" onclick="playerAction('double')" title="⚡ Dobla la apuesta de impacto: roba 1 única carta y te plantas. Daño x2 si ganas (¡o contraataque x2 si pierdes!)." disabled><span class="btn-badge-mult">x2</span> ⚡ ¡DOBLAR!</button>
-      <button id="btn-reroll" onclick="playerAction('reroll')" title="Descarta tu mano actual y roba 2 naipes nuevos (consume 1 Reroll)." disabled><img src="assets/svg/ui/icon_reroll.svg" class="btn-icon" alt=""> REROLL (0)</button>
-      <button id="btn-potion" onclick="playerAction('potion')" title="Consume una poción curativa para restaurar vida inmediatamente."><img src="assets/svg/ui/icon_potion.svg" class="btn-icon" alt=""> POCIÓN (<span id="ui-potions">2</span>)</button>
-      <button id="btn-hero-skill" class="btn-hero-skill" onclick="triggerHeroSkill()" title="⚡ Activa la Habilidad Potente de tu Héroe en este turno."><span class="skill-icon" id="hero-skill-icon">⚡</span> <span class="skill-label" id="hero-skill-label">HABILIDAD</span> <span class="skill-status-pill" id="hero-skill-status">LISTA ⚡</span></button>
+      <button id="btn-hit" onclick="playerAction('hit')" title="Pide una carta más de la baraja para acercarte a 21. Cuidado con pasarte (Bust)."><img src="assets/svg/ui/icon_card_draw.svg" class="btn-icon" alt=""> PEDIR CARTA <span class="kbd-hint">H</span></button>
+      <button id="btn-stand" onclick="playerAction('stand')" title="Conserva tu puntuación actual y resuelve el enfrentamiento contra el rival."><img src="assets/svg/ui/icon_stand.svg" class="btn-icon" alt=""> PLANTARSE <span class="kbd-hint">S</span></button>
+      <button id="btn-double" class="btn-double" onclick="playerAction('double')" title="⚡ Dobla la apuesta de impacto: roba 1 única carta y te plantas. Daño x2 si ganas (¡o contraataque x2 si pierdes!)." disabled><span class="btn-badge-mult">x2</span> ⚡ ¡DOBLAR! <span class="kbd-hint">D</span></button>
+      <button id="btn-reroll" onclick="playerAction('reroll')" title="Descarta tu mano actual y roba 2 naipes nuevos (consume 1 Reroll)." disabled><img src="assets/svg/ui/icon_reroll.svg" class="btn-icon" alt=""> REROLL (0) <span class="kbd-hint">R</span></button>
+      <button id="btn-potion" onclick="playerAction('potion')" title="Consume una poción curativa para restaurar vida inmediatamente."><img src="assets/svg/ui/icon_potion.svg" class="btn-icon" alt=""> POCIÓN (<span id="ui-potions">2</span>) <span class="kbd-hint">P</span></button>
+      <button id="btn-hero-skill" class="btn-hero-skill" onclick="triggerHeroSkill()" title="⚡ Activa la Habilidad Potente de tu Héroe en este turno."><span class="skill-icon" id="hero-skill-icon">⚡</span> <span class="skill-label" id="hero-skill-label">HABILIDAD</span> <span class="skill-status-pill" id="hero-skill-status">LISTA ⚡</span> <span class="kbd-hint">Q</span></button>
     </div>
     <div id="next-round-container" class="next-round-container hidden">
       <button id="btn-next-round" class="btn-next-round" onclick="advanceToNextRound()">▶ SIGUIENTE RONDA</button>
@@ -2085,6 +2105,9 @@
 </div>
 
 <script src="js/game.js"></script>
+<script src="js/core/state-router.js"></script>
+<script src="js/core/input-manager.js"></script>
+<script src="js/core/fx-engine.js"></script>
 <!-- ===== ANUNCIO RECOMPENSADO MODAL ===== -->
 <div id="screen-rewarded-ad" class="overlay hidden" style="z-index:10000;align-items:center;justify-content:center;display:flex;background:rgba(0,0,0,0.92);">
   <div style="background:linear-gradient(160deg,#1a1f2e,#0d1117);border:1.5px solid rgba(255,209,102,0.45);border-radius:16px;padding:24px 20px 20px;max-width:320px;width:90vw;text-align:center;">

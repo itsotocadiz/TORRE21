@@ -5285,6 +5285,7 @@
       grid.style.display = "grid";
     }
     renderCampaignChaptersUI();
+    if (typeof updateQuickLaunchBar === "function") updateQuickLaunchBar();
   }
   window.toggleCampaignChapters = toggleCampaignChapters;
 
@@ -6273,6 +6274,7 @@
       }
     }
     renderCampaignChaptersUI();
+    if (typeof updateQuickLaunchBar === "function") updateQuickLaunchBar();
   }
   window.updateDifficultySelectorUI = updateDifficultySelectorUI;
 
@@ -7150,6 +7152,9 @@
 
     if (typeof updateDifficultySelectorUI === "function") {
       updateDifficultySelectorUI();
+    }
+    if (typeof updateQuickLaunchBar === "function") {
+      updateQuickLaunchBar();
     }
   }
   window.renderHeroBook = renderHeroBook;
@@ -9640,9 +9645,11 @@
 
         if (p.blackjack) {
           try { playBlackjackFanfareSound(); } catch (_) {}
+          if (window.FXEngine) window.FXEngine.burst("blackjack", { targetId: "player-sprite" });
           await resolveHandResult(true);
         } else if (p.bust) {
           try { playBustSound(); } catch (_) {}
+          if (window.FXEngine) window.FXEngine.burst("bust", { targetId: "player-sprite" });
           await resolveHandResult(false);
         }
         return;
@@ -16316,6 +16323,9 @@
 
   function setGameSpeed(speed) {
     gameSpeedMultiplier = speed;
+    if (window.UIRouter && typeof window.UIRouter.saveSpeed === "function") {
+      window.UIRouter.saveSpeed(speed);
+    }
     ["speed-btn-1", "speed-btn-15", "speed-btn-2"].forEach(id => {
       const b = document.getElementById(id);
       if (b) b.classList.remove("active");
@@ -16334,8 +16344,103 @@
     if (badge) {
       badge.innerText = speed === 1 ? "1x Normal" : (speed === 1.5 ? "1.5x Rápido" : "2x Turbo");
     }
+    const qVal = document.getElementById("quick-speed-val");
+    if (qVal) {
+      qVal.innerText = speed === 1 ? "1x" : (speed === 1.5 ? "1.5x" : "2x");
+    }
   }
   window.setGameSpeed = setGameSpeed;
+
+  function cycleGameSpeed() {
+    const next = gameSpeedMultiplier === 1 ? 1.5 : (gameSpeedMultiplier === 1.5 ? 2 : 1);
+    setGameSpeed(next);
+    try { playTone(next === 2 ? 780 : (next === 1.5 ? 620 : 480), 0.07, "triangle", 0.35); } catch (_) {}
+    try { triggerHaptic("button_click"); } catch (_) {}
+    return next;
+  }
+  window.cycleGameSpeed = cycleGameSpeed;
+
+  function updateQuickLaunchBar() {
+    const heroPill = document.getElementById("ql-hero-pill");
+    const diffPill = document.getElementById("ql-diff-pill");
+    const labelEl = document.getElementById("quick-launch-label");
+    const qVal = document.getElementById("quick-speed-val");
+
+    const heroKey = (typeof HERO_KEYS !== "undefined" && typeof currentHeroBookIndex === "number" && HERO_KEYS[currentHeroBookIndex]) ? HERO_KEYS[currentHeroBookIndex] : "knight";
+    const heroObj = (typeof HERO_DATA !== "undefined" && HERO_DATA[heroKey]) ? HERO_DATA[heroKey] : { name: "Caballero" };
+    const heroIcons = { knight: "🛡️", rogue: "🗡️", monk: "🧘", necromancer: "💀" };
+
+    if (heroPill) {
+      heroPill.innerText = `${heroIcons[heroKey] || "⚔️"} ${heroObj.name}`;
+    }
+
+    const curDiff = typeof getGameDifficulty === "function" ? getGameDifficulty() : "normal";
+    const diffCfg = (typeof DIFFICULTY_CONFIGS !== "undefined" && DIFFICULTY_CONFIGS[curDiff]) ? DIFFICULTY_CONFIGS[curDiff] : { label: "Normal", icon: "🟢" };
+    if (diffPill) {
+      diffPill.innerText = `${diffCfg.icon || "🟢"} ${diffCfg.label || curDiff.toUpperCase()}`;
+    }
+
+    if (qVal) {
+      qVal.innerText = gameSpeedMultiplier === 1 ? "1x" : (gameSpeedMultiplier === 1.5 ? "1.5x" : "2x");
+    }
+
+    if (labelEl) {
+      let hasResume = false;
+      try {
+        const raw = localStorage.getItem(TORRE21_ACTIVE_RUN_KEY) || localStorage.getItem(MID_RUN_STORAGE_KEY);
+        if (raw) {
+          const saved = JSON.parse(raw);
+          hasResume = Boolean(saved && saved.inRun === true && saved.player && saved.player.hp > 0 && saved.floor >= 1);
+        }
+      } catch (_) {}
+      labelEl.innerText = hasResume ? "REANUDAR ASCENSO" : `JUGAR • ${heroObj.name.toUpperCase()}`;
+    }
+  }
+  window.updateQuickLaunchBar = updateQuickLaunchBar;
+
+  function quickLaunchTower() {
+    try { playButtonClickSound(); } catch (_) {}
+    try { triggerHaptic("button_click"); } catch (_) {}
+    let hasResume = false;
+    try {
+      const raw = localStorage.getItem(TORRE21_ACTIVE_RUN_KEY) || localStorage.getItem(MID_RUN_STORAGE_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw);
+        hasResume = Boolean(saved && saved.inRun === true && saved.player && saved.player.hp > 0 && saved.floor >= 1);
+      }
+    } catch (_) {}
+    if (hasResume && typeof resumeSavedRun === "function") {
+      resumeSavedRun();
+      return;
+    }
+    const heroKey = (typeof HERO_KEYS !== "undefined" && typeof currentHeroBookIndex === "number" && HERO_KEYS[currentHeroBookIndex]) ? HERO_KEYS[currentHeroBookIndex] : "knight";
+    const unlocks = typeof getHeroUnlocks === "function" ? getHeroUnlocks() : null;
+    const isUnlocked = unlocks && unlocks[heroKey] ? unlocks[heroKey].unlocked : (heroKey === "knight");
+    const targetHero = isUnlocked ? heroKey : "knight";
+    startGame(targetHero);
+  }
+  window.quickLaunchTower = quickLaunchTower;
+
+  function toggleVfxPref() {
+    if (!window.UIRouter) return;
+    window.UIRouter.setVfxEnabled(!window.UIRouter.isVfxEnabled());
+    showConfig();
+  }
+  window.toggleVfxPref = toggleVfxPref;
+
+  function toggleReducedMotionPref() {
+    if (!window.UIRouter) return;
+    window.UIRouter.applyReducedMotion(!window.UIRouter.isReducedMotion());
+    showConfig();
+  }
+  window.toggleReducedMotionPref = toggleReducedMotionPref;
+
+  function toggleHighContrastPref() {
+    if (!window.UIRouter) return;
+    window.UIRouter.applyHighContrast(!window.UIRouter.isHighContrast());
+    showConfig();
+  }
+  window.toggleHighContrastPref = toggleHighContrastPref;
 
   function toggleHapticsFromPause() {
     hapticsActive = !hapticsActive;
@@ -18885,6 +18990,24 @@
       </div>
 
       <div class="config-group">
+        <label>⚡ RITMO, EFECTOS Y ACCESIBILIDAD</label>
+        <div class="status-row" style="margin-bottom:6px;">
+          <span>Velocidad de combate</span>
+          <span style="color:#66fcf1;font-weight:bold;">${gameSpeedMultiplier === 1 ? "1x Normal" : (gameSpeedMultiplier === 1.5 ? "1.5x Rápido" : "2x Turbo")}</span>
+        </div>
+        <div style="display:flex;gap:6px;margin-bottom:8px;">
+          <button type="button" class="toggle-btn ${gameSpeedMultiplier === 1 ? 'on' : ''}" onclick="setGameSpeed(1); showConfig();" style="flex:1;min-height:44px;font-size:10px;">1x Normal</button>
+          <button type="button" class="toggle-btn ${gameSpeedMultiplier === 1.5 ? 'on' : ''}" onclick="setGameSpeed(1.5); showConfig();" style="flex:1;min-height:44px;font-size:10px;">1.5x Rápido</button>
+          <button type="button" class="toggle-btn ${gameSpeedMultiplier === 2 ? 'on' : ''}" onclick="setGameSpeed(2); showConfig();" style="flex:1;min-height:44px;font-size:10px;">2x Turbo</button>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="toggle-btn ${(!window.UIRouter || window.UIRouter.isVfxEnabled()) ? 'on' : ''}" onclick="toggleVfxPref()" style="flex:1;min-height:44px;font-size:9px;">✨ Partículas VFX: ${(!window.UIRouter || window.UIRouter.isVfxEnabled()) ? "ON" : "OFF"}</button>
+          <button type="button" class="toggle-btn ${(window.UIRouter && window.UIRouter.isReducedMotion()) ? 'on' : ''}" onclick="toggleReducedMotionPref()" style="flex:1;min-height:44px;font-size:9px;">🧘 Reducir Mov.: ${(window.UIRouter && window.UIRouter.isReducedMotion()) ? "ON" : "OFF"}</button>
+          <button type="button" class="toggle-btn ${(window.UIRouter && window.UIRouter.isHighContrast()) ? 'on' : ''}" onclick="toggleHighContrastPref()" style="flex:1;min-height:44px;font-size:9px;">🌓 Contraste: ${(window.UIRouter && window.UIRouter.isHighContrast()) ? "ALTO" : "NORMAL"}</button>
+        </div>
+      </div>
+
+      <div class="config-group">
         <label>🌐 IDIOMA / LANGUAGE</label>
         <div style="display:flex;gap:8px;margin-top:6px;">
           <button type="button" class="lang-select-btn ${(typeof getGameLanguage === 'function' ? getGameLanguage() : 'es') === 'es' ? 'active' : ''}" onclick="setGameLanguage('es'); showConfig();" style="flex:1;min-height:38px;padding:6px;border-radius:6px;border:1px solid #ffd166;background:${(typeof getGameLanguage === 'function' ? getGameLanguage() : 'es') === 'es' ? 'rgba(255,209,102,0.2)' : 'rgba(255,255,255,0.05)'};color:#ffd166;font-family:inherit;font-size:9.5px;font-weight:bold;cursor:pointer;">🇪🇸 ESPAÑOL</button>
@@ -20671,6 +20794,7 @@
         if (isNatural21) {
           triggerHaptic("blackjack");
           triggerScreenShake("heavy");
+          if (window.FXEngine) window.FXEngine.burst("blackjack", { targetId: "enemy-sprite" });
           if (p.gem === "blackjack_heritage") {
             p.hp = Math.min(p.maxHp, p.hp + 16);
             spawnFloatingText("player-sprite", "+16 HP", "heal");
@@ -20682,6 +20806,10 @@
         } else {
           triggerHaptic("hit_enemy");
           triggerScreenShake(isSuddenDeath ? "heavy" : "light");
+          if (window.FXEngine) {
+            if (isCrit) window.FXEngine.burst("crit", { targetId: "enemy-sprite" });
+            else window.FXEngine.emitSuitBurst(p.playerHand, "enemy-sprite");
+          }
         }
 
         setPlayerSpriteState("windup");
@@ -22207,6 +22335,10 @@
     if (typeof closeCombatLogModal === "function") closeCombatLogModal();
     if (typeof updateCombatGearModalUI === "function") updateCombatGearModalUI();
     try { updateBattleZoneAtmosphere(gameState.floor); } catch (_) {}
+    if (window.UIRouter && typeof window.UIRouter.setActTheme === "function") {
+      const actNum = (typeof getActForFloor === "function") ? getActForFloor(gameState.floor) : 1;
+      window.UIRouter.setActTheme(actNum, gameState.floor > 21);
+    }
     const p = gameState.player;
     const e = gameState.enemy;
 
