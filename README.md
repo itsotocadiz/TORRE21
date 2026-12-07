@@ -6,14 +6,14 @@ Roguelike táctico de cartas para Android y Web basado en la mística del 21, co
 
 ## 📱 Descarga del APK para Móviles
 
-👉 **[📥 DESCARGAR APK TORRE21 v2.1.0 (Click aquí para bajar en Android)](https://github.com/itsotocadiz/TORRE21/releases/latest/download/BlackjackTorre21.apk)**
+👉 **[📥 DESCARGAR APK TORRE21 v2.1.1 (Click aquí para bajar en Android)](https://github.com/itsotocadiz/TORRE21/releases/latest/download/BlackjackTorre21.apk)**
 
 El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante GitHub Actions. Cada actualización genera automáticamente un instalador APK listo para Android:
 
-👉 **[Descargar última versión v2.1.0 (APK) en GitHub Releases](https://github.com/itsotocadiz/TORRE21/releases)**  \
+👉 **[Descargar última versión v2.1.1 (APK) en GitHub Releases](https://github.com/itsotocadiz/TORRE21/releases)**  \
 📥 **[Enlace directo a GitHub Releases (Último APK compilado)](https://github.com/itsotocadiz/TORRE21/releases/latest)**
 
-1. Descarga el archivo `BlackjackTorre21.apk` (`v2.1.0`) desde tu celular Android.
+1. Descarga el archivo `BlackjackTorre21.apk` (`v2.1.1`) desde tu celular Android.
 2. Ábrelo para instalar o actualizar (permite la instalación de aplicaciones de fuentes confiables si tu dispositivo lo solicita). Preserva intactos todos tus progresos, talentos y partidas guardadas.
 3. ¡Asciende por la Torre!
 
@@ -67,7 +67,16 @@ El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante G
 
 ## 📜 Historial de Versiones (Changelog)
 
-### [v2.1.0] — Diciembre 2026 (Actual • BUILD 60 / versionCode 52)
+### [v2.1.1] — Diciembre 2026 (Actual • BUILD 61 / versionCode 53)
+* **Menú Móvil Rediseñado en 3 Pasos (*Balatro + Dawncaster + Slay the Spire + Slice & Dice*):**
+  * Eliminada la barra redundante de "Inicio Caballero" y dividida la pestaña de juego en 3 vistas limpias sin scroll excesivo: **Paso 0 (Portada Limpia `JUGAR` / `REANUDAR` + `HISTORIA` + `VEL`)** ➔ **Paso 1 (Selección de Personaje + accesos directos a `🌳 ÁRBOL`, `📊 FICHA/HABILIDADES` y `🎨 ASPECTOS`)** ➔ **Paso 2 (Selección de Dificultad y Piso/Acto según personaje y progreso)**.
+* **Fix Completo de Alineación Móvil (Cómic + Combate):**
+  * Centrado total del prólogo de cómic (`#screen-comic-prologue`) dentro de `#game-container` eliminando el desplazamiento lateral (`translateX(30px)` / `position: absolute`) para lectura nítida y centrada.
+  * Restaurada la simetría axial 50/50 entre héroe y rival haciendo flotante el Globo de Intención (`#enemy-intent-badge`) sin empujar la columna enemiga.
+* **Banda Sonora Inspirada en Midwest Emo (`js/core/midwest-emo-synth.js`):**
+  * Sintetizador Web Audio de guitarra eléctrica limpia tipo Telecaster en afinación abierta **FACGCE** (`Fmaj9 → Gadd11 → Am9 → Cmaj7`) con arpegios *twinkly*, pedal de eco/delay espacial, bajo cálido e indie drums para Menú, Combate y Fogata (activado por defecto e intercambiable con la banda sonora clásica MP3 desde Ajustes).
+
+### [v2.1.0] — Diciembre 2026 (BUILD 60 / versionCode 52)
 * **Nuevo Icono Nativo Android Pixel Art (`scripts/build-app-icon.js` — Opción 1 "El Naipe 21 en Llamas"):**
   * Generados los 15 PNGs Pixel Art 16-bit puros (*nearest-neighbor*, sin borrosidad) en `android/app/src/main/res/mipmap-mdpi..xxxhdpi` (`ic_launcher.png`, `ic_launcher_round.png`, `ic_launcher_foreground.png`) + fondo adaptativo `#0E081A` y `assets/svg/app_icon.svg` / `icon.svg`.
 * **Fix Crítico de Renderizado Pixel Art en Android WebView:**

@@ -155,7 +155,7 @@ if (domStack.length > 0) {
 console.log('\n== 9. Copias sincronizadas ==');
 const crypto = require('crypto');
 const md5 = (f) => crypto.createHash('md5').update(fs.readFileSync(f)).digest('hex');
-for (const rel of ['index.html', 'js/game.js', 'js/improvements.js', 'css/style.css', 'css/tokens.css', 'js/core/state-router.js', 'js/core/input-manager.js', 'js/core/fx-engine.js', 'data/theme-tokens.json', 'data/balance.json']) {
+for (const rel of ['index.html', 'js/game.js', 'js/improvements.js', 'css/style.css', 'css/tokens.css', 'js/core/state-router.js', 'js/core/input-manager.js', 'js/core/fx-engine.js', 'js/core/midwest-emo-synth.js', 'data/theme-tokens.json', 'data/balance.json']) {
   const src = path.join(rootDir, rel);
   for (const base of [path.join(rootDir, 'www'), path.join(rootDir, 'android', 'app', 'src', 'main', 'assets', 'public')]) {
     const dest = path.join(base, rel);

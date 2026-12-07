@@ -1,8 +1,8 @@
 "use strict";
-  const GAME_VERSION = "v2.1.0";
+  const GAME_VERSION = "v2.1.1";
   window.GAME_VERSION = GAME_VERSION;
   /* ============================================================
-     TORRE DEL BLACKJACK 21 — ROGUELIKE (v2.1.0)
+     TORRE DEL BLACKJACK 21 — ROGUELIKE (v2.1.1)
      ============================================================ */
 
   const HERO_DATA = {
@@ -2169,6 +2169,9 @@
 
   function stopSceneMusic(fadeSec = MUSIC_CROSSFADE_SEC) {
     stopProceduralSceneMusic();
+    if (window.MidwestEmoSynth && typeof window.MidwestEmoSynth.stop === "function") {
+      window.MidwestEmoSynth.stop();
+    }
     const src = currentMusicSource;
     const scene = currentMusicScene;
     currentMusicSource = null;
@@ -2195,6 +2198,9 @@
     sceneMusicToken[sceneKey] = (sceneMusicToken[sceneKey] || 0) + 1;
     if (currentMusicScene === sceneKey) stopSceneMusic(fadeSec);
     if (activeProceduralScene === sceneKey) stopProceduralSceneMusic();
+    if (window.MidwestEmoSynth && window.MidwestEmoSynth.getCurrentScene() === sceneKey) {
+      window.MidwestEmoSynth.stop();
+    }
   }
 
   /* Intenta reproducir la pista de archivo de una escena.
@@ -2204,10 +2210,20 @@
   function startTrackedSceneMusic(sceneKey, fallbackFn) {
     const url = MUSIC_TRACKS[sceneKey];
     if (!url) return false;
-    if (currentMusicScene === sceneKey && currentMusicSource) return true;
     if (!gameState.audioEnabled) return true;
     const channel = ensureMusicChannel();
     if (!audioCtx || !channel) return false;
+
+    // Banda sonora Midwest Emo FACGCE (activada por defecto; intercambiable en Ajustes)
+    if (window.MidwestEmoSynth && window.MidwestEmoSynth.getStyle() === "midwest_emo") {
+      if (currentMusicScene === sceneKey && window.MidwestEmoSynth.getCurrentScene() === sceneKey) return true;
+      stopSceneMusic(0.15);
+      currentMusicScene = sceneKey;
+      window.MidwestEmoSynth.start(sceneKey, audioCtx, channel);
+      return true;
+    }
+
+    if (currentMusicScene === sceneKey && currentMusicSource) return true;
     const token = (sceneMusicToken[sceneKey] = (sceneMusicToken[sceneKey] || 0) + 1);
     loadMusicBuffer(url).then((buffer) => {
       if (!audioCtx || !gameState.audioEnabled) return;
@@ -7040,6 +7056,11 @@
     if (talentBadge && typeof getHeroAvailableTalentPoints === "function") {
       const avail = getHeroAvailableTalentPoints(heroKey);
       talentBadge.innerText = avail > 0 ? `+${avail} PTS` : "ÁRBOL";
+    }
+    const selTalentBadge = document.getElementById("hero-select-talent-pts");
+    if (selTalentBadge && typeof getHeroAvailableTalentPoints === "function") {
+      const avail = getHeroAvailableTalentPoints(heroKey);
+      selTalentBadge.innerText = avail > 0 ? `+${avail} PTS` : "TALENTOS";
     }
 
     // Actualizar dots indicadores
@@ -16374,39 +16395,9 @@
   window.cycleGameSpeed = cycleGameSpeed;
 
   function updateQuickLaunchBar() {
-    const heroPill = document.getElementById("ql-hero-pill");
-    const diffPill = document.getElementById("ql-diff-pill");
-    const labelEl = document.getElementById("quick-launch-label");
     const qVal = document.getElementById("quick-speed-val");
-
-    const heroKey = (typeof HERO_KEYS !== "undefined" && typeof currentHeroBookIndex === "number" && HERO_KEYS[currentHeroBookIndex]) ? HERO_KEYS[currentHeroBookIndex] : "knight";
-    const heroObj = (typeof HERO_DATA !== "undefined" && HERO_DATA[heroKey]) ? HERO_DATA[heroKey] : { name: "Caballero" };
-    const heroIcons = { knight: "🛡️", rogue: "🗡️", monk: "🧘", necromancer: "💀" };
-
-    if (heroPill) {
-      heroPill.innerText = `${heroIcons[heroKey] || "⚔️"} ${heroObj.name}`;
-    }
-
-    const curDiff = typeof getGameDifficulty === "function" ? getGameDifficulty() : "normal";
-    const diffCfg = (typeof DIFFICULTY_CONFIGS !== "undefined" && DIFFICULTY_CONFIGS[curDiff]) ? DIFFICULTY_CONFIGS[curDiff] : { label: "Normal", icon: "🟢" };
-    if (diffPill) {
-      diffPill.innerText = `${diffCfg.icon || "🟢"} ${diffCfg.label || curDiff.toUpperCase()}`;
-    }
-
     if (qVal) {
       qVal.innerText = gameSpeedMultiplier === 1 ? "1x" : (gameSpeedMultiplier === 1.5 ? "1.5x" : "2x");
-    }
-
-    if (labelEl) {
-      let hasResume = false;
-      try {
-        const raw = localStorage.getItem(TORRE21_ACTIVE_RUN_KEY) || localStorage.getItem(MID_RUN_STORAGE_KEY);
-        if (raw) {
-          const saved = JSON.parse(raw);
-          hasResume = Boolean(saved && saved.inRun === true && saved.player && saved.player.hp > 0 && saved.floor >= 1);
-        }
-      } catch (_) {}
-      labelEl.innerText = hasResume ? "REANUDAR ASCENSO" : `JUGAR • ${heroObj.name.toUpperCase()}`;
     }
   }
   window.updateQuickLaunchBar = updateQuickLaunchBar;
@@ -16454,6 +16445,102 @@
     showConfig();
   }
   window.toggleHighContrastPref = toggleHighContrastPref;
+
+  function toggleMusicStyle() {
+    if (!window.MidwestEmoSynth) return;
+    const next = window.MidwestEmoSynth.getStyle() === "midwest_emo" ? "classic" : "midwest_emo";
+    window.MidwestEmoSynth.setStyle(next);
+    const prevScene = currentMusicScene || "title";
+    stopSceneMusic(0.1);
+    if (prevScene === "combat" || prevScene === "boss") {
+      startCombatMusic();
+    } else {
+      startIntroMusic();
+    }
+    showConfig();
+  }
+  window.toggleMusicStyle = toggleMusicStyle;
+
+  function getSelectedHeroKeySafe() {
+    return (typeof HERO_KEYS !== "undefined" && typeof currentHeroBookIndex === "number" && HERO_KEYS[currentHeroBookIndex])
+      ? HERO_KEYS[currentHeroBookIndex]
+      : "knight";
+  }
+
+  function goPlayStep(step) {
+    try { playButtonClickSound(); } catch (_) {}
+    try { triggerHaptic("button_click"); } catch (_) {}
+    const valid = (step === "hero" || step === "tower") ? step : "home";
+
+    if (valid === "tower") {
+      const hKey = getSelectedHeroKeySafe();
+      const unlocks = typeof getHeroUnlocks === "function" ? getHeroUnlocks() : null;
+      const isUnlocked = unlocks && unlocks[hKey] ? unlocks[hKey].unlocked : (hKey === "knight");
+      if (!isUnlocked) {
+        if (typeof showGameToast === "function") {
+          showGameToast("🔒 Desbloquea este héroe completando su misión o elige otro personaje.", "warning");
+        }
+        return false;
+      }
+      const sumEl = document.getElementById("tower-hero-summary");
+      if (sumEl) {
+        const hObj = (typeof HERO_DATA !== "undefined" && HERO_DATA[hKey]) ? HERO_DATA[hKey] : { name: "Caballero" };
+        const meta = typeof getHeroMeta === "function" ? getHeroMeta() : {};
+        const hLvl = (meta[hKey] && (meta[hKey].level || meta[hKey].masteryLevel)) || 1;
+        const hIcons = { knight: "🛡️", rogue: "🗡️", monk: "🧘", necromancer: "💀" };
+        sumEl.innerText = `${hIcons[hKey] || "⚔️"} ${hObj.name.toUpperCase()} • NIVEL ${hLvl}`;
+      }
+      if (typeof updateDifficultySelectorUI === "function") updateDifficultySelectorUI();
+      if (typeof renderCampaignChaptersUI === "function") renderCampaignChaptersUI();
+    }
+
+    if (valid === "hero") {
+      if (typeof renderHeroBook === "function") renderHeroBook();
+    }
+
+    ["home", "hero", "tower"].forEach(s => {
+      const el = document.getElementById(`play-step-${s}`);
+      if (!el) return;
+      if (s === valid) {
+        el.classList.remove("hidden");
+        el.classList.add("active");
+      } else {
+        el.classList.add("hidden");
+        el.classList.remove("active");
+      }
+    });
+
+    const titleEl = document.getElementById("screen-title");
+    if (titleEl) titleEl.scrollTop = 0;
+    return true;
+  }
+  window.goPlayStep = goPlayStep;
+
+  function openSelectedHeroTalents() {
+    const hKey = getSelectedHeroKeySafe();
+    if (typeof openHeroTalentsModal === "function") openHeroTalentsModal(hKey);
+  }
+  window.openSelectedHeroTalents = openSelectedHeroTalents;
+
+  function openSelectedHeroSheet() {
+    const hKey = getSelectedHeroKeySafe();
+    if (typeof openHeroSheet === "function") openHeroSheet(hKey);
+  }
+  window.openSelectedHeroSheet = openSelectedHeroSheet;
+
+  function openSelectedHeroSkins() {
+    const hKey = getSelectedHeroKeySafe();
+    if (typeof openHeroSkinModal === "function") openHeroSkinModal(hKey);
+  }
+  window.openSelectedHeroSkins = openSelectedHeroSkins;
+
+  function launchSelectedHeroRun() {
+    const hKey = getSelectedHeroKeySafe();
+    const unlocks = typeof getHeroUnlocks === "function" ? getHeroUnlocks() : null;
+    const isUnlocked = unlocks && unlocks[hKey] ? unlocks[hKey].unlocked : (hKey === "knight");
+    startGame(isUnlocked ? hKey : "knight");
+  }
+  window.launchSelectedHeroRun = launchSelectedHeroRun;
 
   function toggleHapticsFromPause() {
     hapticsActive = !hapticsActive;
@@ -18996,9 +19083,10 @@
         <!-- Retrocompatibilidad con tests del sistema -->
         <span id="vol-val" style="display:none;">${mastPct}%</span>
 
-        <div style="margin-top:10px;display:flex;gap:6px;justify-content:space-between;align-items:center;">
+        <div style="margin-top:10px;display:flex;gap:6px;justify-content:space-between;align-items:center;flex-wrap:wrap;">
           <button class="toggle-btn ${gameState.audioEnabled ? 'on' : ''}" onclick="toggleSound()" style="font-size: 9px;">${gameState.audioEnabled ? "Audio General: ON" : "Audio General: OFF"}</button>
           <button class="toggle-btn ${gameState.hapticsEnabled !== false ? 'on' : ''}" onclick="toggleHaptics()" style="font-size: 9px;">${gameState.hapticsEnabled !== false ? "Vibración: ON" : "Vibración: OFF"}</button>
+          <button class="toggle-btn ${(!window.MidwestEmoSynth || window.MidwestEmoSynth.getStyle() === 'midwest_emo') ? 'on' : ''}" onclick="toggleMusicStyle()" style="font-size: 9px;width:100%;margin-top:4px;min-height:44px;">🎸 Banda Sonora: ${(!window.MidwestEmoSynth || window.MidwestEmoSynth.getStyle() === 'midwest_emo') ? "MIDWEST EMO (FACGCE)" : "CLÁSICA (MP3)"}</button>
         </div>
       </div>
 

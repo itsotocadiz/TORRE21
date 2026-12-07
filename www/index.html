@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: gap: https://ssl.gstatic.com 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; media-src 'self' data: blob:; img-src 'self' data: blob:;">
   <meta name="theme-color" content="#07090e">
-  <meta name="version" content="v2.1.0 (BUILD 60)">
+  <meta name="version" content="v2.1.1 (BUILD 61)">
   <title>TORRE 21: EL PACTO DE BLACK JACK — Roguelike</title>
   <!-- Tipografías locales offline (Fredoka y Nunito) embebidas en css/style.css -->
   <link rel="stylesheet" href="css/style.css">
@@ -215,7 +215,7 @@
   <!-- ===== PANTALLA DE TÍTULO EXTENDIDA: LOS CUATRO HERALDOS ===== -->
   <div id="screen-title" class="overlay hidden">
     <h2>♠ TORRE 21: EL PACTO DE BLACK JACK ♥</h2>
-    <div style="text-align:center;margin:-6px 0 8px 0;"><span style="font-size:11px;font-weight:700;color:#94a3b8;background:rgba(15,23,42,0.6);border:1px solid rgba(148,163,184,0.25);border-radius:12px;padding:3px 10px;letter-spacing:0.5px;">v2.1.0</span></div>
+    <div style="text-align:center;margin:-6px 0 8px 0;"><span style="font-size:11px;font-weight:700;color:#94a3b8;background:rgba(15,23,42,0.6);border:1px solid rgba(148,163,184,0.25);border-radius:12px;padding:3px 10px;letter-spacing:0.5px;">v2.1.1</span></div>
 
     <!-- CHIP DE PERFIL / CUENTA (FASE 4) -->
     <div id="user-profile-chip" class="user-profile-chip" onclick="switchTitleTab('config')">
@@ -270,55 +270,96 @@
       <div id="weekly-event-banner" class="hidden" style="margin:6px auto;max-width:390px;width:95%;"></div>
 
 
-      <!-- BARRA DE INICIO RÁPIDO (SETUP ÁGIL EN 1 TOQUE) -->
-      <div id="quick-launch-bar" class="quick-launch-bar">
-        <div class="quick-launch-main-row">
-          <button type="button" id="btn-quick-launch" class="btn-quick-launch" onclick="quickLaunchTower()">
-            <span>⚔️</span> <span id="quick-launch-label">INICIO RÁPIDO</span>
+      <!-- ===== PASO 0: PORTADA LIMPIA (MENÚ PRINCIPAL ESTILO BALATRO + DAWNCASTER) ===== -->
+      <div id="play-step-home" class="play-step-pane active">
+        <div class="home-hero-card">
+          <div class="home-emblem-wrap">
+            <img src="assets/svg/app_icon.svg" class="home-emblem-img" alt="Torre 21">
+          </div>
+          <div class="home-tagline">ROGUELIKE PIXEL 16-BIT • 21 PISOS • 6 ACTOS</div>
+
+          <!-- Reanudación automática si hay partida activa -->
+          <div id="container-resume-run" style="width:100%;margin:4px 0;"></div>
+
+          <!-- Botón Protagonista Principal -->
+          <button type="button" id="btn-home-play" class="btn-home-play" onclick="goPlayStep('hero')">
+            <span>⚔️</span> <span>JUGAR</span>
           </button>
-          <button type="button" id="btn-quick-speed" class="quick-speed-btn" onclick="cycleGameSpeed()" title="Cambiar velocidad de combate (1x / 1.5x / 2x)">
-            <span id="quick-speed-val">1x</span>
-            <small>VEL</small>
-          </button>
-          <button type="button" id="btn-quick-story" class="quick-speed-btn" onclick="openComicPrologue()" title="Ver cómic introductorio Pixel Art">
-            <span>📖</span>
-            <small>HIST.</small>
-          </button>
-        </div>
-        <div class="quick-launch-meta">
-          <span class="quick-launch-pill" id="ql-hero-pill">🛡️ Caballero</span>
-          <span class="quick-launch-pill" id="ql-diff-pill">🟢 Normal</span>
+
+          <!-- Accesos secundarios compactos -->
+          <div class="home-secondary-row">
+            <button type="button" id="btn-quick-story" class="home-sec-btn" onclick="openComicPrologue()" title="Ver cómic introductorio Pixel Art">
+              <span>📖</span> <span>HISTORIA</span>
+            </button>
+            <button type="button" id="btn-quick-speed" class="home-sec-btn" onclick="cycleGameSpeed()" title="Velocidad de combate (1x / 1.5x / 2x)">
+              <span>⚡</span> <span>VEL: <b id="quick-speed-val">1x</b></span>
+            </button>
+          </div>
         </div>
       </div>
 
-      <!-- SELECTOR DE HÉROES ESTILO LIBRO / GRIMORIO -->
-      <div class="hero-book-wrapper">
-        <div class="hero-book-header">
-          <div class="hero-book-page-badge" id="hero-book-page-badge">📖 LIBRO DE HÉROES • 1 / 4</div>
+      <!-- ===== PASO 1: SELECCIÓN DE PERSONAJE + ÁRBOL, HABILIDADES Y ASPECTOS ===== -->
+      <div id="play-step-hero" class="play-step-pane hidden">
+        <div class="step-topbar">
+          <button type="button" class="step-back-btn" onclick="goPlayStep('home')">◀ INICIO</button>
+          <span class="step-pill">PASO 1/2 • PERSONAJE</span>
         </div>
 
-        <div class="hero-book-main">
-          <button class="hero-book-arrow prev" id="btn-hero-book-prev" onclick="prevHeroBook()" title="Héroe anterior" aria-label="Anterior">◀</button>
-
-          <div class="hero-book-stage" id="hero-book-stage">
-            <!-- Renderizado dinámicamente un héroe a la vez -->
+        <div class="hero-book-wrapper">
+          <div class="hero-book-header">
+            <div class="hero-book-page-badge" id="hero-book-page-badge">📖 LIBRO DE HÉROES • 1 / 4</div>
           </div>
 
-          <button class="hero-book-arrow next" id="btn-hero-book-next" onclick="nextHeroBook()" title="Siguiente héroe" aria-label="Siguiente">▶</button>
+          <div class="hero-book-main">
+            <button class="hero-book-arrow prev" id="btn-hero-book-prev" onclick="prevHeroBook()" title="Héroe anterior" aria-label="Anterior">◀</button>
+
+            <div class="hero-book-stage" id="hero-book-stage">
+              <!-- Renderizado dinámicamente un héroe a la vez -->
+            </div>
+
+            <button class="hero-book-arrow next" id="btn-hero-book-next" onclick="nextHeroBook()" title="Siguiente héroe" aria-label="Siguiente">▶</button>
+          </div>
+
+          <div class="hero-book-dots" id="hero-book-dots">
+            <button class="hero-dot active" onclick="setHeroBookIndex(0)" title="Caballero"></button>
+            <button class="hero-dot" onclick="setHeroBookIndex(1)" title="Pícaro"></button>
+            <button class="hero-dot" onclick="setHeroBookIndex(2)" title="Monje"></button>
+            <button class="hero-dot" onclick="setHeroBookIndex(3)" title="Nigromante"></button>
+          </div>
+
+          <!-- Accesos directos del personaje: Árbol de Crecimiento, Habilidades y Aspectos -->
+          <div class="hero-progression-bar">
+            <button type="button" class="hero-prog-btn talent" onclick="openSelectedHeroTalents()">
+              <span>🌳 ÁRBOL</span>
+              <small id="hero-select-talent-pts">TALENTOS</small>
+            </button>
+            <button type="button" class="hero-prog-btn sheet" onclick="openSelectedHeroSheet()">
+              <span>📊 FICHA</span>
+              <small>HABILIDADES</small>
+            </button>
+            <button type="button" class="hero-prog-btn skins" onclick="openSelectedHeroSkins()">
+              <span>🎨 ASPECTOS</span>
+              <small>SKINS</small>
+            </button>
+          </div>
+
+          <button type="button" id="btn-step-to-tower" class="btn-step-next" onclick="goPlayStep('tower')">
+            SIGUIENTE: ELEGIR TORRE Y PISO ➔
+          </button>
+        </div>
+      </div>
+
+      <!-- ===== PASO 2: SELECCIÓN DE DIFICULTAD Y PISO / ACTO SEGÚN PERSONAJE ===== -->
+      <div id="play-step-tower" class="play-step-pane hidden">
+        <div class="step-topbar">
+          <button type="button" class="step-back-btn" onclick="goPlayStep('hero')">◀ PERSONAJE</button>
+          <span class="step-pill">PASO 2/2 • TORRE Y PISO</span>
         </div>
 
-        <!-- Indicadores de páginas (Dots) -->
-        <div class="hero-book-dots" id="hero-book-dots">
-          <button class="hero-dot active" onclick="setHeroBookIndex(0)" title="Caballero"></button>
-          <button class="hero-dot" onclick="setHeroBookIndex(1)" title="Pícaro"></button>
-          <button class="hero-dot" onclick="setHeroBookIndex(2)" title="Monje"></button>
-          <button class="hero-dot" onclick="setHeroBookIndex(3)" title="Nigromante"></button>
+        <div id="tower-hero-summary" class="tower-hero-summary">
+          🛡️ CABALLERO • NIVEL 1
         </div>
 
-        <!-- Contenedor dinámico de reanudación automática de partida (Flujo: Héroe -> Reanudar -> Dificultad) -->
-        <div id="container-resume-run" style="margin:8px auto;max-width:380px;width:100%;"></div>
-
-        <!-- SELECTOR DE DIFICULTAD DE LA TORRE (SISTEMA DE ASCENSIÓN) -->
         <div class="difficulty-selection-container">
           <div class="difficulty-title-label">⚔️ DIFICULTAD DE LA ASCENSIÓN</div>
           <div class="difficulty-selector-bar" id="difficulty-selector-bar">
@@ -350,14 +391,17 @@
           </div>
         </div>
 
-        <!-- CAMPAÑA DEL 21: 6 CAPÍTULOS CON WAYPOINTS PERSISTENTES -->
         <div class="campaign-chapters-panel" id="campaign-chapters-panel">
           <div class="campaign-chapters-header">
-            <span class="campaign-badge">🗺️ CAMPAÑA DEL 21 • ACTOS I AL VI</span>
-            <span class="campaign-sub">Puntos de control (Waypoints) persistentes</span>
+            <span class="campaign-badge">🗺️ SELECCIONA TU PISO / ACTO</span>
+            <span class="campaign-sub">Waypoints desbloqueados según tu progreso</span>
           </div>
           <div class="campaign-chapters-grid" id="campaign-chapters-grid"></div>
         </div>
+
+        <button type="button" id="btn-launch-tower-final" class="btn-home-play" style="margin-top:8px;" onclick="launchSelectedHeroRun()">
+          ⚔️ ENTRAR A LA TORRE
+        </button>
       </div>
 
       <div id="hero-locked-toast" class="hero-locked-toast hidden"></div>
@@ -521,7 +565,7 @@
         </details>
 
         <div style="margin-top:14px;padding:10px 12px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:8px;font-size:11px;color:#94a3b8;display:flex;justify-content:space-between;align-items:center;min-height:38px;">
-          <span id="settings-version">📱 VERSIÓN v2.1.0 (BUILD 60)</span>
+          <span id="settings-version">📱 VERSIÓN v2.1.1 (BUILD 61)</span>
           <span style="color:#2a9d8f;">● 100% OFFLINE READY</span>
         </div>
       </div>
@@ -2117,6 +2161,7 @@
 <script src="js/core/state-router.js"></script>
 <script src="js/core/input-manager.js"></script>
 <script src="js/core/fx-engine.js"></script>
+<script src="js/core/midwest-emo-synth.js"></script>
 <!-- ===== ANUNCIO RECOMPENSADO MODAL ===== -->
 <div id="screen-rewarded-ad" class="overlay hidden" style="z-index:10000;align-items:center;justify-content:center;display:flex;background:rgba(0,0,0,0.92);">
   <div style="background:linear-gradient(160deg,#1a1f2e,#0d1117);border:1.5px solid rgba(255,209,102,0.45);border-radius:16px;padding:24px 20px 20px;max-width:320px;width:90vw;text-align:center;">

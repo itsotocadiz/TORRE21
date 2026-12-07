@@ -148,10 +148,18 @@ console.log('\n== 5. Integración en index.html, game.js, data/*.json y sandbox/
 const htmlSrc = read('index.html');
 const gameSrc = read('js/game.js');
 ok(htmlSrc.includes('href="css/tokens.css"') && htmlSrc.includes('id="fx-canvas"'), 'index.html carga tokens.css y capa #fx-canvas');
-ok(htmlSrc.includes('id="quick-launch-bar"') && htmlSrc.includes('id="btn-quick-speed"'), 'index.html integra barra de Inicio Rápido');
-ok(htmlSrc.includes('js/core/state-router.js') && htmlSrc.includes('js/core/input-manager.js') && htmlSrc.includes('js/core/fx-engine.js'), 'index.html carga los 3 módulos core');
-ok(gameSrc.includes('window.quickLaunchTower = quickLaunchTower') && gameSrc.includes('window.cycleGameSpeed = cycleGameSpeed'), 'game.js expone quickLaunchTower y cycleGameSpeed');
+ok(htmlSrc.includes('id="play-step-home"') && htmlSrc.includes('id="play-step-hero"') && htmlSrc.includes('id="play-step-tower"'), 'index.html implementa menú guiado en 3 pasos (Inicio -> Héroe -> Torre)');
+ok(htmlSrc.includes('js/core/state-router.js') && htmlSrc.includes('js/core/input-manager.js') && htmlSrc.includes('js/core/fx-engine.js') && htmlSrc.includes('js/core/midwest-emo-synth.js'), 'index.html carga los 4 módulos core (incluyendo MidwestEmoSynth)');
+ok(gameSrc.includes('window.goPlayStep = goPlayStep') && gameSrc.includes('window.toggleMusicStyle = toggleMusicStyle') && gameSrc.includes('window.cycleGameSpeed = cycleGameSpeed'), 'game.js expone goPlayStep, toggleMusicStyle y cycleGameSpeed');
 ok(gameSrc.includes('RITMO, EFECTOS Y ACCESIBILIDAD'), 'showConfig() incluye controles de velocidad, VFX y accesibilidad');
+
+console.log('\n== 5b. Sintetizador Midwest Emo (js/core/midwest-emo-synth.js) ==');
+const emoSrc = read('js/core/midwest-emo-synth.js');
+const emoSandbox = { localStorage: { getItem: () => null, setItem: () => {} }, setInterval: () => 1, clearInterval: () => {} };
+emoSandbox.window = emoSandbox;
+vm.runInNewContext(emoSrc, emoSandbox);
+ok(Boolean(emoSandbox.MidwestEmoSynth) && emoSandbox.MidwestEmoSynth.getStyle() === 'midwest_emo', 'MidwestEmoSynth activo por defecto en estilo midwest_emo');
+ok(Boolean(emoSandbox.MidwestEmoSynth.SCENES.title && emoSandbox.MidwestEmoSynth.SCENES.combat && emoSandbox.MidwestEmoSynth.SCENES.campfire), 'MidwestEmoSynth define patrones FACGCE para title, combat y campfire');
 
 const themeJson = JSON.parse(read('data/theme-tokens.json'));
 const balanceJson = JSON.parse(read('data/balance.json'));

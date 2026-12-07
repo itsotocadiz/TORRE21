@@ -65,17 +65,16 @@ jobs:
         continue-on-error: true
         with:
           tag_name: build-${{ github.run_number }}
-          name: Black Jack Torre 21 — v2.1.0 (Build #${{ github.run_number }})
+          name: Black Jack Torre 21 — v2.1.1 (Build #${{ github.run_number }})
           body: |
-            ### ♠ Black Jack: La Torre del 21 — v2.1.0 (BUILD 60 • Pixel Art 16-bit)
+            ### ♠ Black Jack: La Torre del 21 — v2.1.1 (BUILD 61 • Menú 3 Pasos + Midwest Emo)
             Compilación continua generada automáticamente en GitHub Actions para Android.
             
-            * Toca `BlackjackTorre21.apk` para instalar o actualizar el juego en tu dispositivo móvil (`versionCode 52`).
-            * Novedades v2.1.0:
-              - **PIXEL ART 16-BIT COMPLETO**: 80 sprites (héroes con 4 poses + 12 skins, 22 enemigos y 6 jefes de Acto, 12 fondos de bioma, naipes/palos e iconos UI) + 7 paneles de cómic en Pixel Art gótico-vibrante con dimensiones intrínsecas HD para Android WebView.
-              - **NUEVO ICONO ANDROID PIXEL ART**: "El Naipe 21 en Llamas" instalado en todas las densidades nativas (`mdpi`–`xxxhdpi`, Adaptive Icon).
-              - **COMBATE INTUITIVO ANTI-TEXTO**: Termómetro visual del 21 + Semáforo de Riesgo, Globo de Intención del Enemigo, guía pulsante en botones, hit-flash arcade, partículas Canvas (`FXEngine`) y sonido ascendente tipo *Balatro*.
-              - **SETUPS ÁGILES & ARRANQUE RÁPIDO**: Barra de Inicio Rápido en 1 toque, velocidad `1x / 1.5x / 2x` persistente, temas ambientales por Acto (con StatusBar nativo Android), atajos de teclado y prólogo ágil sin frenar sesiones posteriores.
-              - **RELIQUIAS DEMONÍACAS & SED CARMESÍ**: Apartado exclusivo de Reliquias de Jefes (0/5), reconexión total de mejoras de ascenso y persistencia de artefactos.
+            * Toca `BlackjackTorre21.apk` para instalar o actualizar el juego en tu dispositivo móvil (`versionCode 53`).
+            * Novedades v2.1.1:
+              - **MENÚ MÓVIL REDISEÑADO EN 3 PASOS** (*Balatro + Dawncaster + Slay the Spire*): Portada limpia (`JUGAR` / `REANUDAR`) ➔ Selección de Personaje con acceso directo a Árbol de Talentos, Habilidades y Aspectos ➔ Selección de Dificultad y Piso/Acto.
+              - **ALINEACIÓN MÓVIL CORREGIDA AL 100%**: Cómic perfectamente centrado dentro de pantalla (sin desplazamiento lateral) y simetría 50/50 en combate con Globo de Intención flotante.
+              - **BANDA SONORA MIDWEST EMO (FACGCE)**: Nuevo sintetizador de guitarra limpia *twinkly* en afinación abierta (`Fmaj9 → G6 → Am9 → Cmaj7`) con eco/delay y bajo cálido para Menú, Combate y Fogata (intercambiable con Clásica MP3 en Ajustes).
+              - **PIXEL ART 16-BIT + ICONO ANDROID**: 80 sprites, 12 fondos, 7 paneles de cómic e Icono "El Naipe 21 en Llamas".
             * APK `BlackjackTorre21.apk` listo para descargar.
           files: BlackjackTorre21.apk
