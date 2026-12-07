@@ -4,7 +4,7 @@
   "description": "Black Jack: La Torre del 21 — Roguelike Mobile Edition",
   "main": "index.html",
   "scripts": {
-    "build": "node scripts/build-mobile.js",
+    "build": "node scripts/sync-all.js",
     "sync": "node scripts/sync-all.js",
     "check": "node scripts/check-integrity.js",
     "cap:sync": "npm run build && npx cap sync android",

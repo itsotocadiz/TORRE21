@@ -144,6 +144,11 @@ El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante G
       * *Guante de Plomo Demoníaco* (`_leadGlovePwr`): Confiere +2 PWR directo a las estadísticas del héroe.
   * **Suite de Pruebas Automatizada:**
     * Creada la suite `scripts/test-demonic-relics-and-ascension.js` que verifica el apartado de reliquias de jefes, la persistencia de `_runBuffs` (incluida Sed Carmesí), stats de artefactos y las 14 mecánicas demoníacas, integrada en `package.json` (49/49 suites con éxito).
+* **BLOQUE 8 — Saneamiento y Optimización del Repositorio (~73 MB liberados):**
+  * **Eliminación de binarios `.apk` rastreados en Git (54.1 MB):** Removidos `BlackjackTorre21.apk`, `TORRE21-v1.9.8.apk`, `TORRE21-v1.9.9.apk` y `TORRE21-v2.0.0.apk` del repositorio (los APKs oficiales se compilan y distribuyen desde GitHub Releases).
+  * **Eliminación de assets raster heredados y huérfanos (~18.5 MB en repo, ~919 KB menos en el APK):** Removida la carpeta `originales/` (19 JPG/PNG previos al rediseño SVG) y los 4 JPGs reemplazados por SVG (`barita_logo_hp.jpg`, `comic_panel_1..3.jpg`) en raíz, `www/` y `android/app/src/main/assets/public/`.
+  * **Consolidación de scripts y blindaje de sincronización:** Eliminados `scripts/build-apk.ps1` (duplicado de `build-apk.bat`) y `scripts/build-mobile.js` (unificado en `scripts/sync-all.js`). Mejorado `scripts/sync-all.js` para detectar y podar automáticamente archivos fantasma en `www/assets/` y `android/.../public/assets/`.
+  * **Limpieza de documentos obsoletos:** Eliminados `.hermes/`, `plan_trabajo_antigravity_torre21.md`, `docs/auditoria/` (v1.0.0) y `docs/analisis-audio.md`; conservados `docs/GUIA_PUBLICACION_PLAY_STORE.md` y `privacy-policy.html`.
 * **Versión v2.0.1 Sincronizada y Compilación APK Android:**
   * Incremento a `versionCode 51` y `versionName "2.0.1"` en `android/app/build.gradle`, `package.json`, `js/game.js`, `js/improvements.js` e `index.html`.
   * Publicación y distribución de `TORRE21-v2.0.1.apk` y `BlackjackTorre21.apk`.

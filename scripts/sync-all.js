@@ -45,6 +45,7 @@ function relTargets(rel) {
 
 let errors = 0;
 let copied = 0;
+let pruned = 0;
 
 for (const rel of FILES) {
   const src = path.join(rootDir, rel);
@@ -62,7 +63,28 @@ for (const rel of FILES) {
   }
 }
 
-console.log(checkOnly ? '[SYNC --check] Verificando copias...' : `[SYNC] ${copied} archivo(s) copiado(s).`);
+// Detectar (y podar salvo en --check) archivos fantasma en www/assets y android/.../public/assets
+const expectedAssets = new Set(ASSET_FILES);
+for (const baseDir of [wwwDir, androidDir]) {
+  const targetAssetsDir = path.join(baseDir, 'assets');
+  const existing = walkAssets(targetAssetsDir, 'assets').map(p => p.replace(/\\/g, '/'));
+  for (const rel of existing) {
+    if (!expectedAssets.has(rel)) {
+      const abs = path.join(baseDir, rel);
+      const label = path.relative(rootDir, abs).replace(/\\/g, '/');
+      if (checkOnly) {
+        console.log(`✗ HUÉRFANO ${label} (no existe en raíz)`);
+        errors++;
+      } else {
+        fs.rmSync(abs, { force: true });
+        pruned++;
+        console.log(`✂ PODADO   ${label}`);
+      }
+    }
+  }
+}
+
+console.log(checkOnly ? '[SYNC --check] Verificando copias...' : `[SYNC] ${copied} archivo(s) copiado(s), ${pruned} huérfano(s) podado(s).`);
 
 for (const rel of FILES) {
   const src = path.join(rootDir, rel);

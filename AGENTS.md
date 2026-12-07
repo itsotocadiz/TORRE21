@@ -3,13 +3,13 @@
 ## Verificación (obligatoria tras cualquier cambio)
 
 ```powershell
-& npm.cmd run verify      # tests (38 suites) + check-integrity + sync --check
+& npm.cmd run verify      # tests (49 suites) + check-integrity + sync --check
 & npm.cmd test            # solo tests
 node scripts\check-integrity.js
 node scripts\sync-all.js  # copia raíz -> www/ -> android/public
 ```
 
-`verify` debe salir con **exit 0, 0 errores / 0 advertencias, 38/38 suites**.
+`verify` debe salir con **exit 0, 0 errores / 0 advertencias, 49/49 suites**.
 
 ## Reglas duras
 
@@ -37,8 +37,7 @@ node scripts\sync-all.js  # copia raíz -> www/ -> android/public
 
 - `js/game.js` — motor (~13.500 líneas): estados, combate, tienda, catálogos, HUD.
 - `js/improvements.js` — IIFE con utilidades UI, pactos del Abismo, facturación, privacidad.
-- `assets/` — **57 SVG** "papel recortado" (44 en la raíz, 5 en `cards/`, 8 en `ui/`); los de héroes/poses/skins/enemigos/fondos los genera `scripts/build-sprites.js`. Los 19 JPG/PNG originales están en `originales/` (raíz): NO se empaquetan ni se sincronizan.
-- `originales/` — arte original previo al rediseño vectorial. Solo para consulta humana.
+- `assets/` — SVGs "papel recortado" (`assets/svg/`, `assets/comic_panel_1..7.svg`, `assets/barita_logo.svg`), audio MP3 (`assets/audio/musica/`) y fuentes WOFF2 locales (`assets/fonts/`). Los sprites los genera `scripts/build-sprites.js` y los paneles de cómic `scripts/build-comic-panels.js`.
 - `scripts/` — SOLO herramientas vivas: `sync-all`, `check-integrity`, `build-*` y los `test-*` referenciados en `package.json`. No añadir scripts de un solo uso.
 
 ## Tests

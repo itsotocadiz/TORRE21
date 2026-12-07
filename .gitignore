@@ -33,6 +33,7 @@ android/build*.log
 android/build_apk.log
 scratch/
 backup-pre-improvements/
+.hermes/
 
 # IDEs y SO
 .idea/
