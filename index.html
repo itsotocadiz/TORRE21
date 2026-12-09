@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: gap: https://ssl.gstatic.com 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; media-src 'self' data: blob:; img-src 'self' data: blob:;">
   <meta name="theme-color" content="#07090e">
-  <meta name="version" content="v2.5.0 (BUILD 65)">
+  <meta name="version" content="v2.6.0 (BUILD 66)">
   <title>TORRE 21: EL PACTO DE BLACK JACK — Roguelike</title>
   <!-- Tipografías locales offline (Fredoka y Nunito) embebidas en css/style.css -->
   <link rel="stylesheet" href="css/style.css">
@@ -16,14 +16,20 @@
 <div id="game-container">
   <canvas id="fx-canvas" aria-hidden="true"></canvas>
   <div id="fx-flash-overlay" aria-hidden="true"></div>
-  <!-- ===== PANTALLA SPLASH DE ESTUDIO: BARITA (INSPIRADO EN HARRY POTTER) ===== -->
+  <!-- ===== PANTALLA SPLASH DE ESTUDIO: BARITA (ANIMACIÓN MÁGICA PIXEL) ===== -->
   <div id="screen-splash-studio" class="splash-studio-screen" onclick="dismissSplashStudio()" title="Toca para continuar">
     <div class="splash-studio-content">
+      <div class="splash-rune-circle" aria-hidden="true"></div>
       <span class="splash-developed-by">DESARROLLADO POR</span>
       <div class="splash-logo-art-wrap">
         <img src="assets/barita_logo.svg" class="splash-barita-logo-img" alt="BARITA">
+        <div class="splash-logo-sheen" aria-hidden="true"></div>
+        <div class="splash-wand-sparks" aria-hidden="true">
+          <span class="ws s1"></span><span class="ws s2"></span><span class="ws s3"></span><span class="ws s4"></span>
+          <span class="ws s5"></span><span class="ws s6"></span><span class="ws s7"></span><span class="ws s8"></span>
+        </div>
       </div>
-      <div class="splash-tap-hint">⚡ Toca la pantalla para conjurar ▸</div>
+      <div class="splash-tap-hint">✦ Toca para entrar a la Torre ▸</div>
     </div>
   </div>
 
@@ -210,7 +216,7 @@
     <div class="title-top-header">
       <div class="title-brand-row">
         <h2>♠ TORRE 21 ♥</h2>
-        <span class="title-version-pill">v2.5.0</span>
+        <span class="title-version-pill">v2.6.0</span>
       </div>
       <!-- CHIP DE PERFIL / CUENTA -->
       <div id="user-profile-chip" class="user-profile-chip" onclick="switchTitleTab('config')">
@@ -472,7 +478,7 @@
         </details>
 
         <div class="menu-version-footer">
-          <span id="settings-version">📱 VERSIÓN v2.5.0 (BUILD 65)</span>
+          <span id="settings-version">📱 VERSIÓN v2.6.0 (BUILD 66)</span>
           <span style="color:#2a9d8f;">● OFFLINE READY</span>
         </div>
       </div>
@@ -1716,8 +1722,12 @@
     </div>
 
     <div class="arena-rank-banner">
-      <span class="arb-tag">RANGO DE LA TORRE</span>
-      <div class="arb-rank-name" id="arena-rank-title">GLADIADOR DE PICAS</div>
+      <div class="arb-top-row">
+        <span class="arb-tag">RANGO DEL COLISEO</span>
+        <span class="arb-next-goal" id="arena-league-next-label">Siguiente: Liga Oro (1,500)</span>
+      </div>
+      <div class="arb-rank-name" id="arena-rank-title">🥈 LIGA PLATA • GLADIADOR</div>
+      <div class="arb-progress-track"><div class="arb-progress-fill" id="arena-league-bar-fill" style="width:20%;"></div></div>
     </div>
 
     <!-- PESTAÑAS DE NAVEGACIÓN DE LA ARENA -->
@@ -1778,10 +1788,10 @@
           </div>
         </div>
 
+        <div class="arena-forged-deck-pill" id="arena-forged-deck-summary" onclick="switchArenaTab('market')" title="Cartas potenciadas y sellos de la Torre que entran a tu baraja PvP">🃏 MAZO FORJADO: 0 Sellos • 0 Cartas de Jefe</div>
         <div class="arena-rules-card">
-          <div>⚡ <b>1. Reflejos & Doblar:</b> Decide antes de 1.8s para +20% daño. ¡Usa <b>DOBLAR</b> para daño x2!</div>
-          <div>🔥 <b>2. Trance Arcano (Overdrive):</b> Llena la barra y desata 3 poderes definitivos de remontada.</div>
-          <div>🎭 <b>3. Duelo Psicológico:</b> Plántate con audacia para inducir al rival a cometer BUST (Daño de Humillación).</div>
+          <div>⚡ <b>Reflejos & Doblar:</b> Decide rápido (&lt;1.8s) para +20% daño o usa <b>DOBLAR x2</b>.</div>
+          <div>🔥 <b>Mazo de la Torre + Overdrive:</b> Tus cartas selladas y de jefe disparan sus bonos en el duelo.</div>
         </div>
         <button class="arena-start-btn" onclick="startArenaMatch()">⚔️ ENTRAR A LA ARENA Y LANZAR MONEDA</button>
       </div>
@@ -1902,14 +1912,11 @@
           </button>
         </div>
 
-        <!-- BOTONERA DE ACCIONES DE COMBATE (CON BOTÓN DOBLAR - PLAN A) -->
+        <!-- BOTONERA DE ACCIONES DE COMBATE (PIXEL ART UNIFICADO) -->
         <div class="arena-actions-grid" id="arena-actions">
-          <button type="button" class="arena-act-btn hit" onclick="arenaPlayerHit()">🂠 PEDIR CARTA</button>
-          <button type="button" class="arena-act-btn double" id="btn-arena-double" onclick="arenaPlayerDouble()">
-            <span class="aab-mult">x2 DMG</span>
-            ⚡ ¡DOBLAR!
-          </button>
-          <button type="button" class="arena-act-btn stand" onclick="arenaPlayerStand()">✋ PLANTARSE</button>
+          <button type="button" class="arena-act-btn hit" onclick="arenaPlayerHit()"><img src="assets/svg/ui/icon_card_draw.svg" class="btn-icon" alt=""> PEDIR</button>
+          <button type="button" class="arena-act-btn double" id="btn-arena-double" onclick="arenaPlayerDouble()"><img src="assets/svg/items/item_bolt.svg" class="btn-icon pixel-item-icon" alt=""><span class="aab-mult">x2</span> DOBLAR</button>
+          <button type="button" class="arena-act-btn stand" onclick="arenaPlayerStand()"><img src="assets/svg/ui/icon_stand.svg" class="btn-icon" alt=""> PLANTAR</button>
         </div>
         <div class="arena-skills-grid" id="arena-skills">
           <button type="button" class="arena-act-btn skill hidden" id="btn-arena-spy" onclick="arenaPlayerSpy()">👁️ ESPIAR</button>
@@ -1950,7 +1957,10 @@
                 <b id="aoc-streak-val" style="color:#ff758f;">1 Victoria</b>
               </div>
             </div>
-            <button type="button" class="aoc-confirm-btn" onclick="closeArenaOutcomeModal()">CONTINUAR AL COLISEO</button>
+            <div class="aoc-actions-row">
+              <button type="button" class="aoc-rematch-btn" id="btn-arena-quick-rematch" onclick="arenaQuickRematch()">⚔️ SIGUIENTE DUELO</button>
+              <button type="button" class="aoc-confirm-btn" onclick="closeArenaOutcomeModal()">COLISEO</button>
+            </div>
           </div>
         </div>
       </div>

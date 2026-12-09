@@ -222,5 +222,11 @@ ok(htmlSrc.includes('action-grid-v25') && tokensCss.includes('grid-template-colu
 ok(htmlSrc.includes('battle-top-hud-row') && tokensCss.includes('.battle-top-hud-row'), 'Franja táctica superior unificada en 1 fila horizontal');
 ok(gameSrc.includes('window.renderPixelSuitIcon = renderPixelSuitIcon') && tokensCss.includes('.card-cosmetic-bg') && tokensCss.includes('pixel-suit-icon'), 'Cartas mejoradas, palos y cosméticos renderizados en 100% Pixel Art');
 
+console.log('\n== 9. v2.6.0: Logo BARITA Mágico, Tipografía/Paleta Unificada y Arena PvP Competitivo ==');
+ok(htmlSrc.includes('splash-rune-circle') && htmlSrc.includes('splash-wand-sparks') && tokensCss.includes('@keyframes wandSparkOrbit'), 'Splash BARITA implementa animación mágica con círculo rúnico, barrido y chispas de varita');
+ok(tokensCss.includes('--font-pixel:   var(--font-display)') && tokensCss.includes('--bg-obsidian:'), 'Tipografía (Fredoka + Nunito) y paleta Gótica × Pixel unificadas globalmente');
+ok(tokensCss.includes('#btn-hero-skill.skill-btn-locked') && tokensCss.includes('justify-content: center !important'), 'Botón de Habilidad bloqueada centra icono y texto');
+ok(gameSrc.includes('window.getArenaLeagueInfo = getArenaLeagueInfo') && gameSrc.includes('window.arenaQuickRematch = arenaQuickRematch') && htmlSrc.includes('id="arena-forged-deck-summary"'), 'Arena PvP integra ligas con barra de puntos, Mazo Forjado de la Torre y revancha en 1 toque');
+
 console.log(`\nRESULTADO: ${pass} pass / ${fail} fail`);
 process.exit(fail ? 1 : 0);

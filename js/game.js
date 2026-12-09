@@ -1,8 +1,8 @@
 "use strict";
-  const GAME_VERSION = "v2.5.0";
+  const GAME_VERSION = "v2.6.0";
   window.GAME_VERSION = GAME_VERSION;
   /* ============================================================
-     TORRE DEL BLACKJACK 21 — ROGUELIKE (v2.5.0)
+     TORRE DEL BLACKJACK 21 — ROGUELIKE (v2.6.0)
      ============================================================ */
 
   const HERO_DATA = {
@@ -22068,6 +22068,7 @@
     if (banner) {
       banner.classList.remove("hidden", "active", "sudden-death");
       try { void banner.offsetWidth; } catch (_) {}
+      banner.onclick = null;
       if (isSudden) {
         banner.classList.add("sudden-death");
         if (kickerEl) kickerEl.innerText = `🔥 MODO FURIA • ASALTO ${suddenRound}`;
@@ -22082,12 +22083,17 @@
         try { if (window.FXEngine) window.FXEngine.burst("diamonds", { xRatio: 0.5, yRatio: 0.44 }); } catch (_) {}
       }
       banner.classList.add("active");
+      const openedAt = Date.now();
+      banner.onclick = () => {
+        if (Date.now() - openedAt < 450) return; // escudo anti-toque accidental
+        advanceToNextRound();
+      };
     }
 
-    // Auto-avance veloz tras la animación (reintenta si está en pausa para no atascarse jamás)
+    // Auto-avance con tiempo cómodo de lectura (1.42s normal / 1.88s Muerte Súbita)
     const speed = (typeof gameSpeedMultiplier === "number" && gameSpeedMultiplier > 0) ? gameSpeedMultiplier : 1;
-    const baseMs = isSudden ? 1050 : 760;
-    const autoDelay = Math.max(420, Math.round(baseMs / speed));
+    const baseMs = isSudden ? 1880 : 1420;
+    const autoDelay = Math.max(700, Math.round(baseMs / speed));
 
     const scheduleAdvance = (delayMs) => {
       nextRoundAutoTimer = setTimeout(() => {
@@ -26147,6 +26153,70 @@
 
   let arenaMatch = null;
 
+  const ARENA_LEAGUES = [
+    { id: "bronze",   name: "LIGA BRONCE",    min: 1000, icon: "shield", cryptMilestone: 5,  reward: "+25 Criptas / hito +5 💀" },
+    { id: "silver",   name: "LIGA PLATA",     min: 1200, icon: "sword",  cryptMilestone: 10, reward: "+50 Criptas / hito +10 💀" },
+    { id: "gold",     name: "LIGA ORO",       min: 1500, icon: "coin",   cryptMilestone: 15, reward: "+75 Criptas / hito +15 💀" },
+    { id: "diamond",  name: "LIGA DIAMANTE",  min: 1800, icon: "gem",    cryptMilestone: 20, reward: "+100 Criptas / hito +20 💀" },
+    { id: "master",   name: "LIGA MAESTRO",   min: 2100, icon: "amulet", cryptMilestone: 25, reward: "+125 Criptas / hito +25 💀" },
+    { id: "apex",     name: "CÚSPIDE SUPREMA",min: 2400, icon: "crown",  cryptMilestone: 35, reward: "+150 Criptas / hito +35 💀" }
+  ];
+
+  function getArenaLeagueInfo(trophies) {
+    let cur = ARENA_LEAGUES[0];
+    let next = ARENA_LEAGUES[1];
+    for (let i = 0; i < ARENA_LEAGUES.length; i++) {
+      if (trophies >= ARENA_LEAGUES[i].min) {
+        cur = ARENA_LEAGUES[i];
+        next = ARENA_LEAGUES[i + 1] || null;
+      }
+    }
+    const pct = next
+      ? Math.max(4, Math.min(100, Math.round(((trophies - cur.min) / Math.max(1, next.min - cur.min)) * 100)))
+      : 100;
+    return { current: cur, next, pct };
+  }
+  window.getArenaLeagueInfo = getArenaLeagueInfo;
+
+  function claimArenaLeagueMilestones(trophies) {
+    try {
+      const claimed = JSON.parse(localStorage.getItem("bj_arena_league_claims") || "{}") || {};
+      let totalBonus = 0;
+      let promotedName = null;
+      ARENA_LEAGUES.forEach(lg => {
+        if (lg.id !== "bronze" && trophies >= lg.min && !claimed[lg.id]) {
+          claimed[lg.id] = true;
+          totalBonus += lg.cryptMilestone;
+          promotedName = lg.name;
+        }
+      });
+      if (totalBonus > 0) {
+        localStorage.setItem("bj_arena_league_claims", JSON.stringify(claimed));
+        if (typeof addPlayerCryptCoins === "function") addPlayerCryptCoins(totalBonus);
+        if (typeof showGameToast === "function") {
+          showGameToast(`👑 ¡ASCENSO A ${promotedName}! +${totalBonus} Monedas de Cripta 💀`, "gold");
+        }
+      }
+      return totalBonus;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  function updateArenaLeagueHeaderUI(trophies) {
+    const info = getArenaLeagueInfo(trophies);
+    const rankTitle = document.getElementById("arena-rank-title");
+    const nextLbl = document.getElementById("arena-league-next-label");
+    const barFill = document.getElementById("arena-league-bar-fill");
+    if (rankTitle) rankTitle.innerHTML = `${renderPixelItemIcon(info.current.icon, false)} ${info.current.name} • ${trophies.toLocaleString()} PTS`;
+    if (nextLbl) {
+      nextLbl.innerText = info.next
+        ? `Faltan ${Math.max(0, info.next.min - trophies)} pts → ${info.next.name}`
+        : "★ RANGO MÁXIMO DE LA TORRE";
+    }
+    if (barFill) barFill.style.width = `${info.pct}%`;
+  }
+
   function openArenaPvpModal() {
     const modal = document.getElementById("screen-arena-pvp-modal");
     const trophies = parseInt(localStorage.getItem("blackjack_arena_trophies") || "1250", 10);
@@ -26155,6 +26225,16 @@
     const skullEl = document.getElementById("arena-skulls-val");
     if (trophEl) trophEl.innerText = trophies.toLocaleString();
     if (skullEl) skullEl.innerText = skulls.toLocaleString();
+    updateArenaLeagueHeaderUI(trophies);
+
+    // Mostrar resumen real del Mazo Forjado que traes de la Torre (sellos + cartas de botín)
+    const forgedEl = document.getElementById("arena-forged-deck-summary");
+    if (forgedEl) {
+      const extraCards = (typeof getPersistentExtraCards === "function") ? (getPersistentExtraCards() || []) : [];
+      const pSeals = (typeof getPersistentDeckSeals === "function") ? (getPersistentDeckSeals() || {}) : {};
+      const sealCount = Object.keys(pSeals).length;
+      forgedEl.innerHTML = `${renderPixelItemIcon("star", false)} <span>MAZO FORJADO DE LA TORRE: <b>${sealCount} Sellos</b> • <b>${extraCards.length} Cartas Arcanas</b> activas en PvP</span>`;
+    }
 
     // Seleccionar rival dinámico para el lobby
     const rival = ARENA_RIVALS[Math.floor(Math.random() * ARENA_RIVALS.length)];
@@ -26776,13 +26856,17 @@
       pCardsEl.innerHTML = arenaMatch.playerHand.map(c => {
         const isAbility = c.cardType === "ability" || c.abilityAction || c.fusion || c.dynamicValues;
         const isSeal = c.cardType === "seal" || c.sealEffect || c.enchantment;
-        const sTheme = c.sealTheme || (c.rarity === "legendary" ? "gold" : (c.badgeClass === "mult" ? "crimson" : "emerald"));
-        const sealBadge = isSeal ? `<span class="card-seal-stamp ${sTheme}">${sTheme === 'crimson' ? '⚔️' : (sTheme === 'emerald' ? '🛡️' : '✨')}</span>` : (isAbility ? `<span class="card-seal-stamp arcane">⚡</span>` : '');
+        const sTheme = c.sealTheme || (c.enchantment && c.enchantment.element) || (c.rarity === "legendary" ? "gold" : (c.badgeClass === "mult" ? "crimson" : "emerald"));
+        const sealIconKey = c.enchantment ? `${c.enchantment.icon || ''} ${c.enchantment.id || ''} ${c.enchantment.element || ''}` : (sTheme === 'crimson' ? 'sword' : (sTheme === 'emerald' ? 'shield' : 'star'));
+        const sealBadge = isSeal
+          ? `<span class="card-seal-icon card-seal-stamp ${sTheme}">${renderPixelItemIcon(sealIconKey, false)}</span>`
+          : (isAbility ? `<span class="card-seal-icon card-seal-stamp arcane">${renderPixelItemIcon("bolt", false)}</span>` : '');
+        const suitCls = (c.suit === "♥" || c.suit === "♦") ? "suit-red" : "";
         return `
-          <div class="card-face player-card ${c.isWonCard ? 'won-loot-card' : ''} ${isAbility ? 'card-has-ability' : ''} ${isSeal ? 'card-has-seal' : ''}">
+          <div class="card-face player-card ${suitCls} ${c.isWonCard ? 'won-loot-card card-holographic' : ''} ${isAbility ? 'card-has-ability' : ''} ${isSeal ? 'card-has-seal enchanted' : ''}">
             ${sealBadge}
             <span class="card-value">${c.rank}</span>
-            <span class="suit">${c.suit}</span>
+            <span class="suit">${renderPixelSuitIcon(c.suit, 15)}</span>
             ${c.name ? `<span class="card-spec-name">${c.name}</span>` : ''}
           </div>
         `;
@@ -26792,21 +26876,26 @@
 
     if (rCardsEl) {
       if (showAllRival) {
-        rCardsEl.innerHTML = arenaMatch.rivalHand.map(c => `
-          <div class="card-face enemy-card">
+        rCardsEl.innerHTML = arenaMatch.rivalHand.map(c => {
+          const suitCls = (c.suit === "♥" || c.suit === "♦") ? "suit-red" : "";
+          return `
+          <div class="card-face enemy-card ${suitCls}">
             <span class="card-value">${c.rank}</span>
-            <span class="suit">${c.suit}</span>
+            <span class="suit">${renderPixelSuitIcon(c.suit, 15)}</span>
           </div>
-        `).join("");
+        `;
+        }).join("");
         if (rSumEl) rSumEl.innerText = rScore > maxLim ? `${rScore} (BUST)` : rScore;
       } else {
+        const firstCard = arenaMatch.rivalHand[0];
+        const firstSuitCls = (firstCard && (firstCard.suit === "♥" || firstCard.suit === "♦")) ? "suit-red" : "";
         rCardsEl.innerHTML = `
-          <div class="card-face enemy-card">
-            <span class="card-value">${arenaMatch.rivalHand[0]?.rank || "?"}</span>
-            <span class="suit">${arenaMatch.rivalHand[0]?.suit || ""}</span>
+          <div class="card-face enemy-card ${firstSuitCls}">
+            <span class="card-value">${firstCard?.rank || "?"}</span>
+            <span class="suit">${firstCard ? renderPixelSuitIcon(firstCard.suit, 15) : ""}</span>
           </div>
-          <div class="card-face enemy-card card-back-cover" style="background:linear-gradient(135deg,#1f2833,#0b0c10);border:1px dashed #45a29e;">
-            <span style="font-size:12px;">🂠</span>
+          <div class="card-face enemy-card cover">
+            <span>?</span>
           </div>
         `;
         if (rSumEl) rSumEl.innerText = "?";
@@ -27110,6 +27199,42 @@
       isDraw = true;
     }
 
+    // Efectos activos de tus Cartas Mejoradas y Sellos forjados en la Torre dentro del PvP
+    if (playerWonRound && Array.isArray(arenaMatch.playerHand)) {
+      if (pNaturalBJ || pScore === maxLim) {
+        arenaMatch.bjCount = (arenaMatch.bjCount || 0) + 1;
+      }
+      let extraSealDmg = 0;
+      let extraSealHeal = 0;
+      let extraSealShield = 0;
+      arenaMatch.playerHand.forEach(c => {
+        if (!c) return;
+        const ench = c.enchantment || null;
+        if (ench) {
+          const el = String(ench.element || ench.type || "").toLowerCase();
+          if (el.includes("blade") || el.includes("sharp") || el.includes("fire") || el.includes("ignite")) extraSealDmg += 4;
+          else if (el.includes("shield") || el.includes("steel")) extraSealShield += 6;
+          else if (el.includes("blood") || el.includes("heal") || el.includes("vital")) extraSealHeal += 6;
+          else extraSealDmg += 3;
+        } else if (c.isWonCard || c.specialId || c.dynamicValues) {
+          extraSealDmg += 3;
+        }
+      });
+      if (extraSealDmg > 0) {
+        arenaMatch.rivalHp = Math.max(0, arenaMatch.rivalHp - extraSealDmg);
+        title += ` ✨ (+${extraSealDmg} Sellos Torre)`;
+        if (typeof spawnFloatingText === "function") spawnFloatingText("arena-combat-enemy-avatar", `✨ -${extraSealDmg} SELLO`, "crit");
+      }
+      if (extraSealShield > 0) {
+        arenaMatch.playerShield = (arenaMatch.playerShield || 0) + extraSealShield;
+        if (typeof spawnFloatingText === "function") spawnFloatingText("arena-combat-player-avatar", `🛡️ +${extraSealShield} ESCUDO`, "defense");
+      }
+      if (extraSealHeal > 0) {
+        arenaMatch.playerStats.hp = Math.min(arenaMatch.playerStats.maxHp, arenaMatch.playerStats.hp + extraSealHeal);
+        if (typeof spawnFloatingText === "function") spawnFloatingText("arena-combat-player-avatar", `❤️ +${extraSealHeal} SELLO`, "heal");
+      }
+    }
+
     // Drenaje Vampírico de Overdrive (Plan C)
     if (playerWonRound && arenaMatch.overdriveDrain) {
       const healAmt = Math.max(8, Math.round(18 * 0.6));
@@ -27232,11 +27357,11 @@
         badge.style.color = "#ffd166";
         badge.style.borderColor = "#ffd166";
       }
-      if (icon) icon.innerText = "👑";
+      if (icon) icon.innerHTML = renderPixelItemIcon("crown", false);
       if (title) title.innerText = "¡K.O. CONTUNDENTE!";
       if (desc) desc.innerText = `Has aplastado a ${data.rivalName} en el Coliseo de la Torre.`;
       if (potVal) potVal.innerText = `+${data.potLabel}`;
-      if (trofVal) trofVal.innerText = `+${data.trophiesWon} Trofeos (Total: ${data.totalTrophies})`;
+      if (trofVal) trofVal.innerText = `+${data.trophiesWon} PTS (${data.pointsBreakdown || "Victoria"} • Total: ${data.totalTrophies.toLocaleString()})`;
       if (streakRow) {
         if (data.streak >= 2) {
           streakRow.style.display = "flex";
@@ -27256,11 +27381,11 @@
         badge.style.color = "#ff6b6b";
         badge.style.borderColor = "#ff6b6b";
       }
-      if (icon) icon.innerText = "💀";
+      if (icon) icon.innerHTML = renderPixelItemIcon("skull", true);
       if (title) title.innerText = "CAÍSTE EN COMBATE";
       if (desc) desc.innerText = `${data.rivalName} rompió tu defensa y te arrebató la victoria.`;
       if (potVal) potVal.innerText = "0 🪙 (Perdido)";
-      if (trofVal) trofVal.innerText = `-15 Trofeos (Total: ${data.totalTrophies})`;
+      if (trofVal) trofVal.innerText = `-15 PTS (Total: ${data.totalTrophies.toLocaleString()})`;
       if (streakRow) {
         streakRow.style.display = "none";
       }
@@ -27279,6 +27404,15 @@
     }
   }
   window.closeArenaOutcomeModal = closeArenaOutcomeModal;
+
+  function arenaQuickRematch() {
+    const modal = document.getElementById("modal-arena-match-outcome");
+    if (modal) modal.classList.add("hidden");
+    const trophies = parseInt(localStorage.getItem("blackjack_arena_trophies") || "1250", 10);
+    updateArenaLeagueHeaderUI(trophies);
+    startArenaMatch();
+  }
+  window.arenaQuickRematch = arenaQuickRematch;
 
   function arenaNextRound() {
     if (!arenaMatch) return;
@@ -27301,10 +27435,19 @@
       localStorage.setItem("blackjack_arena_streak", curStreak.toString());
 
       const streakBonusTrophies = Math.min(50, curStreak * 5);
+      const bjBonusTrophies = (arenaMatch.bjCount || 0) * 8;
+      const cleanKoBonus = (arenaMatch.rivalHp <= 0 && arenaMatch.round <= 3) ? 12 : 0;
       const baseTrophies = tier.trophyGain || 35;
-      const totalTrophiesWon = baseTrophies + streakBonusTrophies;
+      const totalTrophiesWon = baseTrophies + streakBonusTrophies + bjBonusTrophies + cleanKoBonus;
       const trophies = parseInt(localStorage.getItem("blackjack_arena_trophies") || "1250", 10) + totalTrophiesWon;
       localStorage.setItem("blackjack_arena_trophies", trophies.toString());
+      claimArenaLeagueMilestones(trophies);
+      updateArenaLeagueHeaderUI(trophies);
+
+      const bdParts = [`Base +${baseTrophies}`];
+      if (streakBonusTrophies > 0) bdParts.push(`Racha +${streakBonusTrophies}`);
+      if (bjBonusTrophies > 0) bdParts.push(`21 +${bjBonusTrophies}`);
+      if (cleanKoBonus > 0) bdParts.push(`K.O. +${cleanKoBonus}`);
 
       // Animación de explosión del bote
       const potBadge = document.getElementById("arena-pot-badge");
@@ -27331,7 +27474,8 @@
         trophiesWon: totalTrophiesWon,
         totalTrophies: trophies,
         streak: curStreak,
-        streakBonus: streakBonusTrophies
+        streakBonus: streakBonusTrophies,
+        pointsBreakdown: bdParts.join(" · ")
       });
       return;
     } else if (isRivalWin || (arenaMatch.isSuddenDeath && arenaMatch.rivalWins > arenaMatch.playerWins && arenaMatch.playerStats.hp <= 0)) {
@@ -27595,58 +27739,66 @@
     if (!listEl) return;
     const trophies = parseInt(localStorage.getItem("blackjack_arena_trophies") || "1250", 10);
     const history = parseJSONArray(localStorage.getItem("bj_arena_history"), []);
-
-    const tiers = [
-      { name: "👑 CÚSPIDE SUPREMA", minTrophies: 2200, reward: "+150 Criptas por Victoria", icon: "👑" },
-      { name: "💎 LIGA DIAMANTE", minTrophies: 1800, reward: "+100 Criptas por Victoria", icon: "💎" },
-      { name: "🥇 LIGA ORO", minTrophies: 1500, reward: "+75 Criptas por Victoria", icon: "🥇" },
-      { name: "🥈 LIGA PLATA", minTrophies: 1200, reward: "+50 Criptas por Victoria", icon: "🥈" },
-      { name: "🥉 LIGA BRONCE", minTrophies: 1000, reward: "+25 Criptas por Victoria", icon: "🥉" }
-    ];
+    const leagueInfo = getArenaLeagueInfo(trophies);
+    updateArenaLeagueHeaderUI(trophies);
 
     const topRankings = [
-      { rank: 1, name: "LORD CORONA", avatar: "👑", trophies: 2450, tag: "LIGA SUPREMA" },
-      { rank: 2, name: "VÍBORA NEGRA", avatar: "🐍", trophies: 2180, tag: "LIGA MAESTRO" },
-      { rank: 3, name: "SHADOW_JACK", avatar: "🎭", trophies: 1950, tag: "LIGA DIAMANTE" },
-      { rank: 4, name: "HERALDO DEL 21 (TÚ)", avatar: "🛡️", trophies: trophies, tag: "TU ESCALAFÓN", isPlayer: true },
-      { rank: 5, name: "DANTE DE PICAS", avatar: "🗡️", trophies: 1280, tag: "LIGA ORO" },
-      { rank: 6, name: "CABALLERO NOCTURNO", avatar: "🌑", trophies: 1120, tag: "LIGA PLATA" }
+      { name: "EL MANDINGA",      icon: "crown",  trophies: 2580, tag: "CÚSPIDE SUPREMA" },
+      { name: "LORD CORONA",      icon: "crown",  trophies: 2420, tag: "CÚSPIDE SUPREMA" },
+      { name: "VÍBORA NEGRA",     icon: "dagger", trophies: 2210, tag: "LIGA MAESTRO" },
+      { name: "MALFAS DEL VACÍO", icon: "skull",  trophies: 2040, tag: "LIGA DIAMANTE" },
+      { name: "SHADOW_JACK",      icon: "amulet", trophies: 1920, tag: "LIGA DIAMANTE" },
+      { name: "ARCHIMAGO TRÉBOL", icon: "clover", trophies: 1740, tag: "LIGA ORO" },
+      { name: "VALQUIRIA AURA",   icon: "gem",    trophies: 1580, tag: "LIGA ORO" },
+      { name: "REINA DE PICAS",   icon: "sword",  trophies: 1410, tag: "LIGA PLATA" },
+      { name: "DANTE DE PICAS",   icon: "dagger", trophies: 1290, tag: "LIGA PLATA" },
+      { name: "HERALDO DEL 21 (TÚ)", icon: "shield", trophies: trophies, tag: leagueInfo.current.name, isPlayer: true },
+      { name: "CABALLERO GRIS",   icon: "shield", trophies: 1140, tag: "LIGA BRONCE" },
+      { name: "TAHÚR ERRANTE",    icon: "dice",   trophies: 1030, tag: "LIGA BRONCE" }
     ].sort((a, b) => b.trophies - a.trophies);
 
-    let html = `<div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">`;
-    html += tiers.map(t => {
-      const isCurrent = trophies >= t.minTrophies && (t.minTrophies === 2200 || trophies < t.minTrophies + 300);
+    const myIdx = topRankings.findIndex(r => r.isPlayer);
+    const nextRival = myIdx > 0 ? topRankings[myIdx - 1] : null;
+    const chaseHtml = nextRival
+      ? `<div class="arena-chase-banner">🎯 Posición <b>#${myIdx + 1}</b> • ¡Te faltan <b>${Math.max(1, nextRival.trophies - trophies)} pts</b> para superar a <b>${nextRival.name}</b>!</div>`
+      : `<div class="arena-chase-banner apex">👑 ¡ERES EL #1 SUPREMO DEL COLISEO DE LA TORRE!</div>`;
+
+    let html = chaseHtml;
+    html += `<div class="arena-leagues-strip">`;
+    html += [...ARENA_LEAGUES].reverse().map(t => {
+      const isCurrent = t.id === leagueInfo.current.id;
+      const isPassed = trophies > t.min && !isCurrent;
       return `
-        <div class="arena-rank-tier-row ${isCurrent ? 'current-tier' : ''}">
+        <div class="arena-rank-tier-row ${isCurrent ? 'current-tier' : (isPassed ? 'passed-tier' : '')}">
           <div style="display:flex;align-items:center;gap:8px;">
-            <span style="font-size:18px;">${t.icon}</span>
+            ${renderPixelItemIcon(t.icon, false)}
             <div>
-              <div style="font-family:var(--font-pixel);font-size: 9px;color:${isCurrent ? '#ffd166' : '#fff'};font-weight:bold;">${t.name}</div>
-              <div style="font-size: 9px;color:#94a3b8;">${t.minTrophies}+ Trofeos • ${t.reward}</div>
+              <div style="font-family:var(--font-display);font-size:10.5px;color:${isCurrent ? '#ffd166' : '#f1f5f9'};font-weight:800;">${t.name}</div>
+              <div style="font-size:9.5px;color:#94a3b8;">${t.min}+ PTS • ${t.reward}</div>
             </div>
           </div>
-          <div style="font-family:var(--font-pixel);font-size: 9px;color:${isCurrent ? '#ffd166' : '#64748b'};">
-            ${isCurrent ? '★ TU LIGA ACTUAL' : 'BLOQUEADO'}
+          <div style="font-family:var(--font-display);font-size:9.5px;font-weight:800;color:${isCurrent ? '#ffd166' : (isPassed ? '#2a9d8f' : '#64748b')};">
+            ${isCurrent ? '★ TU LIGA' : (isPassed ? '✓ SUPERADA' : '🔒')}
           </div>
         </div>
       `;
     }).join("");
     html += `</div>`;
 
-    html += `<div style="font-family:var(--font-pixel);font-size:8.5px;color:#66fcf1;margin-bottom:6px;">🏆 ESCALAFÓN DE GLADIADORES</div>`;
+    html += `<div style="font-family:var(--font-display);font-size:10.5px;font-weight:900;color:#66fcf1;margin:10px 0 6px;">🏆 TOP 12 GLADIADORES DEL 21</div>`;
     html += `<div class="arena-ranking-table">`;
     html += topRankings.map((p, idx) => `
-      <div class="ranking-row ${p.isPlayer ? 'player-row' : ''}" style="display:flex;align-items:center;justify-content:space-between;padding:8px;border-bottom:1px solid rgba(255,255,255,0.06);${p.isPlayer ? 'background:rgba(42,157,143,0.18);border:1px solid #2a9d8f;border-radius:6px;' : ''}">
+      <div class="ranking-row ${p.isPlayer ? 'player-row' : ''}">
         <div style="display:flex;align-items:center;gap:8px;">
-          <b style="color:${idx === 0 ? '#ffd166' : '#cbd5e1'};width:18px;">#${idx + 1}</b>
-          <span style="font-size:14px;">${p.avatar}</span>
+          <b style="color:${idx === 0 ? '#ffd166' : (idx < 3 ? '#66fcf1' : '#94a3b8')};width:24px;font-family:var(--font-display);">#${idx + 1}</b>
+          ${renderPixelItemIcon(p.icon, false)}
           <div>
-            <div style="font-size:9px;font-weight:bold;${p.isPlayer ? 'color:#66fcf1;' : 'color:#f8f9fa;'}">${p.name}</div>
-            <div style="font-size:7px;opacity:0.6;">${p.tag}</div>
+            <div style="font-size:10.5px;font-weight:800;color:${p.isPlayer ? '#66fcf1' : '#f1f5f9'};">${p.name}</div>
+            <div style="font-size:8.5px;color:#94a3b8;">${p.tag}</div>
           </div>
         </div>
         <div style="text-align:right;">
-          <b style="color:#ffd166;font-size:10px;">🏆 ${p.trophies.toLocaleString()}</b>
+          <b style="color:#ffd166;font-size:11px;font-family:var(--font-display);">${p.trophies.toLocaleString()} PTS</b>
         </div>
       </div>
     `).join("");
@@ -27655,11 +27807,11 @@
     if (history.length > 0) {
       html += `
         <div style="margin-top:12px;">
-          <div style="font-family:var(--font-pixel);font-size:8px;color:#a8dadc;margin-bottom:4px;">📜 ÚLTIMOS DUELOS</div>
-          ${history.slice(0, 4).map(h => `
-            <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(0,0,0,0.3);padding:4px 8px;margin-bottom:3px;border-radius:4px;font-size:8px;">
+          <div style="font-family:var(--font-display);font-size:10px;font-weight:800;color:#ffd166;margin-bottom:5px;">📜 ÚLTIMOS DUELOS</div>
+          ${history.slice(0, 5).map(h => `
+            <div class="arena-history-row">
               <span>${h.result === 'win' ? '🟢 Victoria' : '🔴 Derrota'} vs ${h.rival}</span>
-              <b style="color:${h.trophiesDelta > 0 ? '#2a9d8f' : '#e63946'};">${h.trophiesDelta > 0 ? '+' : ''}${h.trophiesDelta} 🏆</b>
+              <b style="color:${h.trophiesDelta > 0 ? '#2a9d8f' : '#e63946'};">${h.trophiesDelta > 0 ? '+' : ''}${h.trophiesDelta} PTS</b>
             </div>
           `).join("")}
         </div>

@@ -2061,3 +2061,341 @@ header .header-btn.header-btn-icon {
   width: 44px !important;
   height: 44px !important;
 }
+
+/* ============================================================
+   v2.6.0 — TIPOGRAFÍA Y PALETA UNIFICADAS, LOGO BARITA MÁGICO,
+   BANNER LEGIBLE, HABILIDAD BLOQUEADA CENTRADA Y ARENA PVP PRO
+   ============================================================ */
+
+/* 1. UNIFICACIÓN GLOBAL DE TIPOGRAFÍA Y PALETA GÓTICA × PIXEL */
+:root {
+  --font-display: 'Fredoka', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body:    'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-pixel:   var(--font-display);
+  --font-ui:      var(--font-body);
+
+  --bg-obsidian:  #0a0c16;
+  --bg-slate:     #121626;
+  --ink-ivory:    #f1f5f9;
+  --ink-silver:   #94a3b8;
+  --gold-old:     #ffd166;
+  --cyan-arcane:  #66fcf1;
+  --emerald-rune: #2a9d8f;
+  --crimson-blood:#e63946;
+  --amethyst-void:#c084fc;
+}
+
+body {
+  font-family: var(--font-body) !important;
+  color: var(--ink-ivory);
+  background: var(--bg-obsidian);
+}
+h1, h2, h3, h4, button, .hand-total, .fighter-name, .step-pill, .title-tab-btn {
+  font-family: var(--font-display) !important;
+}
+input, select, textarea, p, .cac-desc, .hero-book-passive-desc {
+  font-family: var(--font-body) !important;
+}
+
+/* 2. DURACIÓN LEGIBLE DEL BANNER CENTRAL DE RONDA Y MUERTE SÚBITA */
+.round-transition-banner.active .rtb-slash-box {
+  animation: roundSlashPop 1340ms cubic-bezier(0.2, 0.9, 0.25, 1) both !important;
+}
+.round-transition-banner.sudden-death .rtb-slash-box {
+  animation: suddenDeathBurst 1800ms cubic-bezier(0.2, 0.9, 0.25, 1) both !important;
+}
+
+/* 3. BOTÓN DE HABILIDAD BLOQUEADA PERFECTAMENTE CENTRADO */
+#controls .action-grid.action-grid-v25 #btn-hero-skill.skill-btn-locked {
+  justify-content: center !important;
+  gap: 8px !important;
+  opacity: 0.72;
+  border-color: rgba(148, 163, 184, 0.4) !important;
+  background: rgba(18, 22, 38, 0.88) !important;
+  color: #94a3b8 !important;
+}
+#controls .action-grid.action-grid-v25 #btn-hero-skill.skill-btn-locked .skill-label {
+  flex: 0 1 auto !important;
+  text-align: center !important;
+}
+
+/* 4. ANIMACIÓN MÁGICA DEL LOGO BARITA (SOBRE assets/barita_logo.svg) */
+#screen-splash-studio {
+  background: radial-gradient(circle at 50% 44%, #1e1838 0%, #0d0c1a 55%, #06060e 100%) !important;
+}
+.splash-studio-content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.splash-rune-circle {
+  position: absolute;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  border: 2px dashed rgba(255, 209, 102, 0.34);
+  box-shadow: 0 0 36px rgba(102, 252, 241, 0.16), inset 0 0 28px rgba(255, 209, 102, 0.12);
+  pointer-events: none;
+  animation: baritaRuneSpin 16s linear infinite;
+}
+.splash-rune-circle::after {
+  content: "";
+  position: absolute;
+  inset: 16px;
+  border-radius: 50%;
+  border: 2px dotted rgba(102, 252, 241, 0.32);
+  animation: baritaRuneSpin 11s linear infinite reverse;
+}
+.splash-logo-art-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+}
+.splash-barita-logo-img {
+  position: relative;
+  z-index: 2;
+  animation: baritaFloatMagic 2.8s ease-in-out infinite, baritaEntrance 780ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+  filter: drop-shadow(0 0 18px rgba(255, 209, 102, 0.45)) drop-shadow(0 0 8px rgba(102, 252, 241, 0.35));
+}
+.splash-logo-sheen {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 248, 196, 0.42) 50%, transparent 65%);
+  background-size: 240% 100%;
+  mix-blend-mode: screen;
+  animation: baritaSheenSweep 2.6s ease-in-out infinite;
+}
+.splash-wand-sparks {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+.splash-wand-sparks .ws {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  background: #66fcf1;
+  box-shadow: 0 0 8px #66fcf1, 0 0 14px #ffd166;
+  opacity: 0;
+  animation: wandSparkOrbit 2.1s ease-out infinite;
+}
+.splash-wand-sparks .ws.s1 { left: 68%; top: 20%; background: #ffffff; animation-delay: 0.0s; --dx: 26px; --dy: -34px; }
+.splash-wand-sparks .ws.s2 { left: 70%; top: 24%; background: #ffd166; animation-delay: 0.25s; --dx: 42px; --dy: -16px; }
+.splash-wand-sparks .ws.s3 { left: 66%; top: 22%; background: #66fcf1; animation-delay: 0.55s; --dx: -24px; --dy: -38px; }
+.splash-wand-sparks .ws.s4 { left: 72%; top: 26%; background: #fef08a; animation-delay: 0.85s; --dx: 34px; --dy: 18px; }
+.splash-wand-sparks .ws.s5 { left: 64%; top: 28%; background: #c084fc; animation-delay: 1.10s; --dx: -36px; --dy: -18px; }
+.splash-wand-sparks .ws.s6 { left: 71%; top: 18%; background: #66fcf1; animation-delay: 1.35s; --dx: 12px; --dy: -46px; }
+.splash-wand-sparks .ws.s7 { left: 62%; top: 32%; background: #ffd166; animation-delay: 1.65s; --dx: -42px; --dy: 10px; }
+.splash-wand-sparks .ws.s8 { left: 74%; top: 22%; background: #ffffff; animation-delay: 1.90s; --dx: 46px; --dy: -28px; }
+
+@keyframes baritaRuneSpin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+@keyframes baritaEntrance {
+  0%   { opacity: 0; transform: scale(0.76) translateY(14px); filter: brightness(2.2) drop-shadow(0 0 28px #66fcf1); }
+  65%  { opacity: 1; transform: scale(1.04) translateY(-2px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes baritaFloatMagic {
+  0%, 100% { transform: translateY(0px); }
+  50%      { transform: translateY(-6px); }
+}
+@keyframes baritaSheenSweep {
+  0%   { background-position: 180% 0; opacity: 0; }
+  30%  { opacity: 0.85; }
+  70%  { opacity: 0.85; }
+  100% { background-position: -80% 0; opacity: 0; }
+}
+@keyframes wandSparkOrbit {
+  0%   { opacity: 0; transform: translate(0, 0) scale(0.4); }
+  20%  { opacity: 1; transform: translate(calc(var(--dx) * 0.25), calc(var(--dy) * 0.25)) scale(1.15); }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.2); }
+}
+
+/* 5. ARENA PVP UNIFICADO: ACUARELA GÓTICA × PIXEL ART + RANKING COMPETITIVO */
+#screen-arena-pvp-modal .arena-pvp-card {
+  background:
+    linear-gradient(180deg, rgba(10, 12, 22, 0.84) 0%, rgba(12, 14, 26, 0.90) 60%, rgba(8, 10, 18, 0.96) 100%),
+    url('../assets/svg/bg_arena.svg') center/cover no-repeat !important;
+  border: 2px solid var(--gold-old) !important;
+  border-radius: 4px !important;
+  box-shadow: 0 6px 0 #05060c, 0 0 32px rgba(0, 0, 0, 0.85) !important;
+}
+.arena-rank-banner {
+  border-radius: 4px !important;
+  border: 2px solid rgba(255, 209, 102, 0.45) !important;
+  background: rgba(12, 16, 28, 0.9) !important;
+  padding: 8px 10px !important;
+}
+.arb-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 9.5px;
+  margin-bottom: 3px;
+}
+.arb-next-goal {
+  color: var(--cyan-arcane);
+  font-weight: 800;
+}
+.arena-rank-banner .arb-rank-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 13px !important;
+  color: var(--gold-old) !important;
+}
+.arena-rank-banner .arb-rank-name img {
+  width: 20px !important;
+  height: 20px !important;
+}
+.arb-progress-track {
+  width: 100%;
+  height: 6px;
+  margin-top: 6px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 209, 102, 0.3);
+  overflow: hidden;
+}
+.arb-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--emerald-rune), var(--gold-old));
+  transition: width 320ms ease;
+}
+.arena-forged-deck-pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 10px;
+  margin: 6px 0;
+  border-radius: 4px;
+  border: 2px solid rgba(102, 252, 241, 0.45);
+  background: rgba(12, 20, 34, 0.9);
+  color: var(--ink-ivory);
+  font-size: 10.5px;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #05070e;
+}
+.arena-forged-deck-pill img {
+  width: 18px !important;
+  height: 18px !important;
+}
+.arena-forged-deck-pill b {
+  color: var(--gold-old);
+}
+.arena-chase-banner {
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  border-radius: 4px;
+  border: 2px solid var(--cyan-arcane);
+  background: rgba(15, 32, 46, 0.92);
+  color: var(--ink-ivory);
+  font-size: 11px;
+  text-align: center;
+  box-shadow: 0 3px 0 #05070e;
+}
+.arena-chase-banner.apex {
+  border-color: var(--gold-old);
+  background: rgba(54, 34, 8, 0.92);
+  color: var(--gold-old);
+}
+.arena-leagues-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.arena-rank-tier-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 9px;
+  border-radius: 4px;
+  border: 1.5px solid rgba(148, 163, 184, 0.25);
+  background: rgba(14, 18, 32, 0.88);
+}
+.arena-rank-tier-row.current-tier {
+  border-color: var(--gold-old);
+  background: rgba(48, 34, 12, 0.65);
+}
+.arena-rank-tier-row.passed-tier {
+  border-color: rgba(42, 157, 143, 0.45);
+}
+.arena-rank-tier-row img,
+.arena-ranking-table .ranking-row img {
+  width: 22px !important;
+  height: 22px !important;
+}
+.arena-ranking-table .ranking-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.arena-ranking-table .ranking-row.player-row {
+  background: rgba(42, 157, 143, 0.22);
+  border: 2px solid var(--emerald-rune);
+  border-radius: 4px;
+}
+.arena-history-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(10, 12, 22, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  padding: 5px 8px;
+  margin-bottom: 4px;
+  border-radius: 4px;
+  font-size: 10px;
+}
+.aoc-actions-row {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 8px;
+  width: 100%;
+  margin-top: 10px;
+}
+.aoc-rematch-btn {
+  min-height: 46px;
+  padding: 8px 10px;
+  border-radius: 4px;
+  border: 2px solid var(--gold-old);
+  background: linear-gradient(135deg, #c92a2a, var(--crimson-blood));
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #450a0a;
+}
+.aoc-actions-row .aoc-confirm-btn {
+  min-height: 46px;
+  margin-top: 0 !important;
+  border-radius: 4px !important;
+}
+.arena-act-btn {
+  border-radius: 4px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  min-height: 46px !important;
+}
+.arena-act-btn .btn-icon {
+  width: 16px !important;
+  height: 16px !important;
+}

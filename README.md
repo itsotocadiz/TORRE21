@@ -6,14 +6,14 @@ Roguelike táctico de cartas para Android y Web basado en la mística del 21, co
 
 ## 📱 Descarga del APK para Móviles
 
-👉 **[📥 DESCARGAR APK TORRE21 v2.5.0 (Click aquí para bajar en Android)](https://github.com/itsotocadiz/TORRE21/releases/latest/download/BlackjackTorre21.apk)**
+👉 **[📥 DESCARGAR APK TORRE21 v2.6.0 (Click aquí para bajar en Android)](https://github.com/itsotocadiz/TORRE21/releases/latest/download/BlackjackTorre21.apk)**
 
 El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante GitHub Actions. Cada actualización genera automáticamente un instalador APK listo para Android:
 
-👉 **[Descargar última versión v2.5.0 (APK) en GitHub Releases](https://github.com/itsotocadiz/TORRE21/releases)**  \
+👉 **[Descargar última versión v2.6.0 (APK) en GitHub Releases](https://github.com/itsotocadiz/TORRE21/releases)**  \
 📥 **[Enlace directo a GitHub Releases (Último APK compilado)](https://github.com/itsotocadiz/TORRE21/releases/latest)**
 
-1. Descarga el archivo `BlackjackTorre21.apk` (`v2.5.0`) desde tu celular Android.
+1. Descarga el archivo `BlackjackTorre21.apk` (`v2.6.0`) desde tu celular Android.
 2. Ábrelo para instalar o actualizar (permite la instalación de aplicaciones de fuentes confiables si tu dispositivo lo solicita). Preserva intactos todos tus progresos, talentos y partidas guardadas.
 3. ¡Asciende por la Torre!
 
@@ -67,7 +67,20 @@ El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante G
 
 ## 📜 Historial de Versiones (Changelog)
 
-### [v2.5.0] — Diciembre 2026 (Actual • BUILD 65 / versionCode 57)
+### [v2.6.0] — Diciembre 2026 (Actual • BUILD 66 / versionCode 58)
+* **Rediseño Sustancial del Arena PvP (Adictivo + Ranking por Puntos + Cartas Potenciadas de la Torre):**
+  * Estética unificada con la Torre: fondo Acuarela Gótica (`bg_arena.svg`), cartas de mano y rival 100% Pixel Art (`renderPixelSuitIcon` + `renderPixelItemIcon` + `card_back.svg`) y botones Pixel Art.
+  * **Efectos activos del Mazo Forjado de la Torre en PvP:** los sellos y cartas arcanas que ganaste en la Torre se muestran en el resumen del Lobby (`#arena-forged-deck-summary`) y disparan daño, escudo y curación extra reales durante las rondas PvP.
+  * **Ranking Competitivo por Puntos (`ARENA_LEAGUES` + Top 12 Gladiadores):** 6 Ligas progresivas con barra de progreso en vivo, desglose de puntos (Base + Racha + Blackjack 21 + K.O. Rápido), hitos de ascenso con Monedas de Cripta, meta directa contra el rival superior y botón **`⚔️ SIGUIENTE DUELO`** (`arenaQuickRematch`) para revancha en 1 toque.
+* **Animación Mágica del Logo `BARITA` (`#screen-splash-studio`):**
+  * Mantiene `assets/barita_logo.svg` como base sumando círculo rúnico arcano giratorio, levitación mágica, barrido luminoso dorado y 8 chispas/estrellas pixeladas emanando desde la punta de la varita.
+* **Banner Central Más Legible y Botón de Habilidad Bloqueada Centrado:**
+  * Ampliada la duración de lectura del banner central a **~1.42 s** en ronda normal y **~1.88 s** en Muerte Súbita (con salto rápido al toque tras 450 ms anti-misclick).
+  * Centrado perfecto del icono + texto en `#btn-hero-skill.skill-btn-locked`.
+* **Unificación Total de Tipografía y Paleta Gótica × Pixel:**
+  * Unificadas todas las variables tipográficas a `Fredoka` (`--font-display` / `--font-pixel`) y `Nunito` (`--font-body` / `--font-ui`) bajo la paleta oficial en `:root`.
+
+### [v2.5.0] — Diciembre 2026 (BUILD 65 / versionCode 57)
 * **Animación Central Cinematográfica de Siguiente Ronda y Muerte Súbita (`#round-transition-banner`):**
   * Eliminado visualmente el botón inferior `#next-round-container` que ocupaba espacio y hacía saltar los controles. Ahora entre manos aparece una banda diagonal Pixel Art en el centro de la arena (`⚔️ MANO X/5` o impacto carmesí `🔥 ¡MUERTE SÚBITA xN!` con sacudida y fuego `FXEngine`), bloqueando toques accidentales durante ~0.75–1.05 s antes de repartir la nueva mano automáticamente.
 * **Controles 100% Simétricos sin Huecos + Aprovechamiento Visual Completo:**

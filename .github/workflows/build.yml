@@ -65,16 +65,16 @@ jobs:
         continue-on-error: true
         with:
           tag_name: build-${{ github.run_number }}
-          name: Black Jack Torre 21 — v2.5.0 (Build #${{ github.run_number }})
+          name: Black Jack Torre 21 — v2.6.0 (Build #${{ github.run_number }})
           body: |
-            ### ♠ Black Jack: La Torre del 21 — v2.5.0 (BUILD 65 • Animación Central de Ronda + Habilidad 100% Ancho + Cartas Mejoradas Pixel Art)
+            ### ♠ Black Jack: La Torre del 21 — v2.6.0 (BUILD 66 • Arena PvP Competitivo + Logo BARITA Mágico + Tipografía/Paleta Unificada)
             Compilación continua generada automáticamente en GitHub Actions para Android.
             
-            * Toca `BlackjackTorre21.apk` para instalar o actualizar el juego en tu dispositivo móvil (`versionCode 57`).
-            * Novedades v2.5.0:
-              - **ANIMACIÓN CENTRAL CINEMATOGRÁFICA DE SIGUIENTE RONDA Y MUERTE SÚBITA**: Eliminado el botón inferior que ocupaba espacio; ahora cruza una banda diagonal arcade en el centro de la arena (`⚔️ MANO X/5` o impacto carmesí `🔥 ¡MUERTE SÚBITA xN!` con partículas de fuego y escudo anti-clics accidentales).
-              - **CONTROLES 100% SIMÉTRICOS SIN HUECOS (GRID DE 6 COLUMNAS)**: Botón de **Habilidad del Héroe** al **100% del ancho** mostrando nombre completo + estado, 3 utilidades en tercios exactos (`DOBLAR`, `REROLL`, `POCIÓN`) y `PEDIR CARTA` + `PLANTARSE` grandes pegados abajo.
-              - **HEADER Y FRANJA TÁCTICA OPTIMIZADOS**: Botones superiores compactos y `MANO 1/5` + `⚔️ ATAQUE` fusionados en una sola fila horizontal (+28 px extra de escenario).
-              - **CARTAS MEJORADAS, PALOS, SOBRES Y BENDICIONES 100% PIXEL ART**: Palos con sprites `assets/svg/cards/suit_*.svg`, sellos/coronas/sobres/medallón con sprites Pixel Art 16×16 y fondos `.card-cosmetic-bg` en `image-rendering: pixelated`.
+            * Toca `BlackjackTorre21.apk` para instalar o actualizar el juego en tu dispositivo móvil (`versionCode 58`).
+            * Novedades v2.6.0:
+              - **ARENA PVP REDISEÑADO Y ADICTIVO**: Fondo Acuarela Gótica (`bg_arena.svg`), cartas 100% Pixel Art con tus **sellos y cartas de jefe de la Torre activando sus bonos reales en combate PvP**, resumen de Mazo Forjado, **6 Ligas progresivas con barra de puntos e hitos de Criptas**, **Top 12 Gladiadores** con meta directa y **revancha en 1 toque (`⚔️ SIGUIENTE DUELO`)**.
+              - **ANIMACIÓN MÁGICA DEL LOGO `BARITA`**: Círculo rúnico giratorio, levitación luminosa, barrido dorado y 8 chispas/estrellas pixeladas emanando de la varita manteniendo tu logo base Pixel Art.
+              - **BANNER CENTRAL MÁS LEGIBLE + HABILIDAD BLOQUEADA CENTRADA**: Duración ampliada a ~1.42 s (Ronda) / ~1.88 s (Muerte Súbita) con toque rápido tras 450 ms, y texto centrado en el botón de Habilidad cuando está bloqueada.
+              - **TIPOGRAFÍA Y PALETA 100% UNIFICADAS**: Todo el proyecto bajo `Fredoka` (títulos/botones/números) + `Nunito` (textos) y paleta oficial Gótica × Pixel.
             * APK `BlackjackTorre21.apk` listo para descargar.
           files: BlackjackTorre21.apk
