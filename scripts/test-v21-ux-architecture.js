@@ -216,5 +216,11 @@ ok(htmlSrc.includes('action-grid-compact') && tokensCss.includes('grid-template-
 ok(tokensCss.includes('grid-template-columns: 44px 1fr 44px'), 'Cómic inicial alinea los 7 puntos centrados y la X en grid simétrico');
 ok(gameSrc.includes('TALENT_TREE_EDGES') && gameSrc.includes('window.selectTalentBranch = selectTalentBranch') && gameSrc.includes('tt-branches-svg'), 'Árbol de Talentos rediseñado como árbol interactivo con ramas SVG y nodos Pixel Art');
 
+console.log('\n== 8. v2.5.0: Banner Central de Ronda/Muerte Súbita, Habilidad 100% y Cartas Pixel Art ==');
+ok(htmlSrc.includes('id="round-transition-banner"') && tokensCss.includes('@keyframes roundSlashPop') && tokensCss.includes('@keyframes suddenDeathBurst'), 'Banner central cinematográfico de Siguiente Ronda y Muerte Súbita implementado');
+ok(htmlSrc.includes('action-grid-v25') && tokensCss.includes('grid-template-columns: repeat(6, 1fr)') && tokensCss.includes('#btn-hero-skill'), 'Controles en grid simétrico de 6 columnas con Habilidad al 100% y 0 huecos');
+ok(htmlSrc.includes('battle-top-hud-row') && tokensCss.includes('.battle-top-hud-row'), 'Franja táctica superior unificada en 1 fila horizontal');
+ok(gameSrc.includes('window.renderPixelSuitIcon = renderPixelSuitIcon') && tokensCss.includes('.card-cosmetic-bg') && tokensCss.includes('pixel-suit-icon'), 'Cartas mejoradas, palos y cosméticos renderizados en 100% Pixel Art');
+
 console.log(`\nRESULTADO: ${pass} pass / ${fail} fail`);
 process.exit(fail ? 1 : 0);

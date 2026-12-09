@@ -65,17 +65,16 @@ jobs:
         continue-on-error: true
         with:
           tag_name: build-${{ github.run_number }}
-          name: Black Jack Torre 21 — v2.4.0 (Build #${{ github.run_number }})
+          name: Black Jack Torre 21 — v2.5.0 (Build #${{ github.run_number }})
           body: |
-            ### ♠ Black Jack: La Torre del 21 — v2.4.0 (BUILD 64 • Tirachinas Corregido + Árbol con Ramas + Batalla Pantalla Completa)
+            ### ♠ Black Jack: La Torre del 21 — v2.5.0 (BUILD 65 • Animación Central de Ronda + Habilidad 100% Ancho + Cartas Mejoradas Pixel Art)
             Compilación continua generada automáticamente en GitHub Actions para Android.
             
-            * Toca `BlackjackTorre21.apk` para instalar o actualizar el juego en tu dispositivo móvil (`versionCode 56`).
-            * Novedades v2.4.0:
-              - **MINIJUEGO TIRACHINAS 100% FUNCIONAL EN ANDROID**: Corregido el bug de inicialización oculta (`0×0`), añadido hit-test táctil real sobre el medallón, `touch-action: none` y reflow automático al abrir.
-              - **ÁRBOL DE TALENTOS INTERACTIVO CON RAMAS SVG LUMINOSAS**: Reemplazada la lista plana por un árbol visual con tronco y ramas bifurcadas (T1→T7), 4 pestañas elementales, nodos Pixel Art 16×16 e inspector inferior.
-              - **CONTROLES DE BATALLA ABAJO EN 2 FILAS + PANTALLA COMPLETA `100dvh`**: `PEDIR CARTA` y `PLANTARSE` anclados abajo para los pulgares y utilidades (`x2`, `Reroll`, `Poción`, `Skill`) en fila compacta superior, liberando +65 px de arena.
-              - **5 PESTAÑAS SOLO EN PORTADA + CÓMIC PERFECTAMENTE ALINEADO**: Las pestañas desaparecen al entrar a Selección de Héroe y Torre; puntos de progreso centrados y botón `✕` alineado en el cómic.
-              - **24 SPRITES PIXEL ART 16×16 CONECTADOS A TODO**: Tienda, Recompensas, Bendiciones, Reliquias Demoníacas, Mochila, Códice, Bestiario, Fogata y Botones de Combate.
+            * Toca `BlackjackTorre21.apk` para instalar o actualizar el juego en tu dispositivo móvil (`versionCode 57`).
+            * Novedades v2.5.0:
+              - **ANIMACIÓN CENTRAL CINEMATOGRÁFICA DE SIGUIENTE RONDA Y MUERTE SÚBITA**: Eliminado el botón inferior que ocupaba espacio; ahora cruza una banda diagonal arcade en el centro de la arena (`⚔️ MANO X/5` o impacto carmesí `🔥 ¡MUERTE SÚBITA xN!` con partículas de fuego y escudo anti-clics accidentales).
+              - **CONTROLES 100% SIMÉTRICOS SIN HUECOS (GRID DE 6 COLUMNAS)**: Botón de **Habilidad del Héroe** al **100% del ancho** mostrando nombre completo + estado, 3 utilidades en tercios exactos (`DOBLAR`, `REROLL`, `POCIÓN`) y `PEDIR CARTA` + `PLANTARSE` grandes pegados abajo.
+              - **HEADER Y FRANJA TÁCTICA OPTIMIZADOS**: Botones superiores compactos y `MANO 1/5` + `⚔️ ATAQUE` fusionados en una sola fila horizontal (+28 px extra de escenario).
+              - **CARTAS MEJORADAS, PALOS, SOBRES Y BENDICIONES 100% PIXEL ART**: Palos con sprites `assets/svg/cards/suit_*.svg`, sellos/coronas/sobres/medallón con sprites Pixel Art 16×16 y fondos `.card-cosmetic-bg` en `image-rendering: pixelated`.
             * APK `BlackjackTorre21.apk` listo para descargar.
           files: BlackjackTorre21.apk

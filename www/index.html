@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: gap: https://ssl.gstatic.com 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; media-src 'self' data: blob:; img-src 'self' data: blob:;">
   <meta name="theme-color" content="#07090e">
-  <meta name="version" content="v2.4.0 (BUILD 64)">
+  <meta name="version" content="v2.5.0 (BUILD 65)">
   <title>TORRE 21: EL PACTO DE BLACK JACK — Roguelike</title>
   <!-- Tipografías locales offline (Fredoka y Nunito) embebidas en css/style.css -->
   <link rel="stylesheet" href="css/style.css">
@@ -210,7 +210,7 @@
     <div class="title-top-header">
       <div class="title-brand-row">
         <h2>♠ TORRE 21 ♥</h2>
-        <span class="title-version-pill">v2.4.0</span>
+        <span class="title-version-pill">v2.5.0</span>
       </div>
       <!-- CHIP DE PERFIL / CUENTA -->
       <div id="user-profile-chip" class="user-profile-chip" onclick="switchTitleTab('config')">
@@ -472,7 +472,7 @@
         </details>
 
         <div class="menu-version-footer">
-          <span id="settings-version">📱 VERSIÓN v2.4.0 (BUILD 64)</span>
+          <span id="settings-version">📱 VERSIÓN v2.5.0 (BUILD 65)</span>
           <span style="color:#2a9d8f;">● OFFLINE READY</span>
         </div>
       </div>
@@ -1127,9 +1127,9 @@
       <span id="ui-kills" class="interactive-term hidden" style="display:none;" onclick="explainCryptKills()" title="Bajas para Cofre de Cripta: Cada 5 rivales vencidos recibes recompensas abisales">💀 0/5</span>
     </div>
     <div class="header-right">
-      <button id="btn-header-codex" onclick="openCodex()" class="header-btn" title="Códice de Colección">📜 CÓDICE</button>
-      <button id="btn-header-pause" onclick="openInGamePauseMenu(event)" class="header-btn" title="Menú de Pausa y Ajustes">⚙️ AJUSTES</button>
-      <button id="btn-header-sound" onclick="toggleSound()" class="header-btn" title="Alternar Sonido">🔊</button>
+      <button id="btn-header-codex" onclick="openCodex()" class="header-btn header-btn-icon" title="Códice de Colección" aria-label="Códice"><img src="assets/svg/items/item_book.svg" class="pixel-item-icon" alt="" width="18" height="18"></button>
+      <button id="btn-header-pause" onclick="openInGamePauseMenu(event)" class="header-btn header-btn-icon" title="Menú de Pausa y Ajustes" aria-label="Ajustes">⚙️</button>
+      <button id="btn-header-sound" onclick="toggleSound()" class="header-btn header-btn-icon" title="Alternar Sonido" aria-label="Sonido">🔊</button>
     </div>
   </header>
 
@@ -1151,15 +1151,24 @@
       <div class="combat-banner-detail" id="combat-banner-detail">Mano 20 vs 17 | 14 de daño infligido</div>
     </div>
 
+    <!-- OVERLAY CINEMATOGRÁFICO CENTRAL DE SIGUIENTE RONDA / MUERTE SÚBITA (v2.5.0) -->
+    <div id="round-transition-banner" class="round-transition-banner hidden" aria-live="assertive">
+      <div class="rtb-slash-box" id="rtb-slash-box">
+        <div class="rtb-kicker" id="rtb-kicker">SIGUIENTE ASALTO</div>
+        <div class="rtb-title" id="rtb-title">⚔️ MANO 2 / 5</div>
+        <div class="rtb-sub" id="rtb-sub">Prepara tu mano</div>
+      </div>
+    </div>
+
     <!-- ESCENARIO DE COMBATE: cartas arriba (enfrentadas), personajes abajo al centro -->
     <div class="battle-scene">
-      <!-- SPRINT 2: CONTADOR DE MANOS TRASLÚCIDO EN EL CENTRO SUPERIOR DE LA MESA -->
-      <div id="table-hand-pill" class="table-hand-pill" onclick="explainTableHands()" title="Mano actual de combate. Al llegar al límite inicia la Muerte Súbita (daño x2 y cartas con fuego)">MANO 1/5</div>
-
-      <!-- VISOR TÁCTICO DE COMBATE: RANGO DE ATAQUE PREDICTIVO -->
-      <div id="dnd-tactical-odds-hud" class="dnd-tactical-odds-hud" title="Toca para ver el desglose de tu Daño">
-        <span class="dnd-odds-pill crit interactive" id="dnd-crit-odds" style="display:none;" onclick="explainTacticalOdds('crit')">⚡ CRÍTICO: --%</span>
-        <span class="dnd-odds-pill dmg interactive" id="dnd-projected-dmg" onclick="explainTacticalOdds('dmg')">⚔️ ATAQUE: -- HP</span>
+      <!-- FRANJA TÁCTICA UNIFICADA EN 1 SOLA FILA (ahorra espacio vertical) -->
+      <div class="battle-top-hud-row">
+        <div id="table-hand-pill" class="table-hand-pill" onclick="explainTableHands()" title="Mano actual de combate. Al llegar al límite inicia la Muerte Súbita (daño x2 y cartas con fuego)">MANO 1/5</div>
+        <div id="dnd-tactical-odds-hud" class="dnd-tactical-odds-hud" title="Toca para ver el desglose de tu Daño">
+          <span class="dnd-odds-pill crit interactive" id="dnd-crit-odds" style="display:none;" onclick="explainTacticalOdds('crit')">⚡ CRÍTICO: --%</span>
+          <span class="dnd-odds-pill dmg interactive" id="dnd-projected-dmg" onclick="explainTacticalOdds('dmg')">⚔️ ATAQUE: -- HP</span>
+        </div>
       </div>
       <div id="combat-crit-signal" class="combat-crit-signal hidden" style="display:none;"></div>
 
@@ -1226,7 +1235,7 @@
                 </div>
               </div>
               <button type="button" class="combat-compact-icon-btn btn-combat-gear" id="btn-combat-gear-toggle" onclick="event.stopPropagation(); openCombatGearModal()" title="Mochila: Artefactos, Equipamiento y Perks (Toca para abrir)">
-                <span class="combat-compact-icon">🎒</span>
+                <span class="combat-compact-icon"><img src="assets/svg/items/item_chest.svg" class="pixel-item-icon" alt="" width="20" height="20"></span>
                 <span class="combat-compact-badge" id="combat-gear-badge">0/5</span>
               </button>
             </div>
@@ -1248,7 +1257,7 @@
             <div id="enemy-status-badges" class="status-badges"></div>
             <div class="fighter-energy-row" style="display:flex;align-items:center;gap:4px;width:100%;">
               <button type="button" class="combat-compact-icon-btn btn-combat-log" id="btn-combat-log-toggle" onclick="event.stopPropagation(); openCombatLogModal()" title="Descripción del Turno (Toca para ver resumen)">
-                <span class="combat-compact-icon">📜</span>
+                <span class="combat-compact-icon"><img src="assets/svg/items/item_scroll.svg" class="pixel-item-icon" alt="" width="20" height="20"></span>
                 <span class="combat-compact-dot hidden" id="combat-log-unread-dot"></span>
               </button>
               <div class="fighter-meters-panel" style="flex:1;">
@@ -1592,11 +1601,11 @@
     <!-- BANNER DISCRETO DE SINERGIAS ACTIVAS -->
     <div id="active-synergies-shelf" class="active-synergies-shelf hidden"></div>
 
-    <div class="action-grid action-grid-compact" id="action-grid">
+    <div class="action-grid action-grid-compact action-grid-v25" id="action-grid">
+      <button id="btn-hero-skill" class="btn-hero-skill btn-skill-full" onclick="triggerHeroSkill()" title="Activa la Habilidad de tu Héroe"><span class="skill-icon" id="hero-skill-icon"><img src="assets/svg/items/item_star.svg" class="btn-icon pixel-item-icon" alt=""></span><span class="skill-label" id="hero-skill-label">HABILIDAD</span><span class="skill-status-pill" id="hero-skill-status">LISTA ⚡</span><span class="kbd-hint">Q</span></button>
       <button id="btn-double" class="btn-double btn-util-compact" onclick="playerAction('double')" title="Dobla la apuesta: roba 1 carta y te plantas (Daño x2 o riesgo x2)" disabled><img src="assets/svg/items/item_bolt.svg" class="btn-icon pixel-item-icon" alt=""><span class="btn-badge-mult">x2</span><span class="util-lbl">DOBLAR</span><span class="kbd-hint">D</span></button>
       <button id="btn-reroll" class="btn-util-compact" onclick="playerAction('reroll')" title="Descarta tu mano actual y roba 2 naipes nuevos" disabled><img src="assets/svg/ui/icon_reroll.svg" class="btn-icon" alt=""><span class="util-lbl">REROLL (0)</span><span class="kbd-hint">R</span></button>
       <button id="btn-potion" class="btn-util-compact" onclick="playerAction('potion')" title="Consume una poción curativa para restaurar vida"><img src="assets/svg/ui/icon_potion.svg" class="btn-icon" alt=""><span class="util-lbl">POCIÓN (<span id="ui-potions">2</span>)</span><span class="kbd-hint">P</span></button>
-      <button id="btn-hero-skill" class="btn-hero-skill btn-util-compact" onclick="triggerHeroSkill()" title="Activa la Habilidad de tu Héroe"><span class="skill-icon" id="hero-skill-icon"><img src="assets/svg/items/item_star.svg" class="btn-icon pixel-item-icon" alt=""></span><span class="skill-label util-lbl" id="hero-skill-label">SKILL</span><span class="skill-status-pill" id="hero-skill-status">⚡</span><span class="kbd-hint">Q</span></button>
       <button id="btn-hit" class="btn-primary-action" onclick="playerAction('hit')" title="Pide una carta más de la baraja para acercarte a 21"><img src="assets/svg/ui/icon_card_draw.svg" class="btn-icon" alt=""> PEDIR CARTA <span class="kbd-hint">H</span></button>
       <button id="btn-stand" class="btn-primary-action" onclick="playerAction('stand')" title="Conserva tu mano y resuelve el enfrentamiento contra el rival"><img src="assets/svg/ui/icon_stand.svg" class="btn-icon" alt=""> PLANTARSE <span class="kbd-hint">S</span></button>
     </div>

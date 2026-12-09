@@ -6,14 +6,14 @@ Roguelike táctico de cartas para Android y Web basado en la mística del 21, co
 
 ## 📱 Descarga del APK para Móviles
 
-👉 **[📥 DESCARGAR APK TORRE21 v2.4.0 (Click aquí para bajar en Android)](https://github.com/itsotocadiz/TORRE21/releases/latest/download/BlackjackTorre21.apk)**
+👉 **[📥 DESCARGAR APK TORRE21 v2.5.0 (Click aquí para bajar en Android)](https://github.com/itsotocadiz/TORRE21/releases/latest/download/BlackjackTorre21.apk)**
 
 El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante GitHub Actions. Cada actualización genera automáticamente un instalador APK listo para Android:
 
-👉 **[Descargar última versión v2.4.0 (APK) en GitHub Releases](https://github.com/itsotocadiz/TORRE21/releases)**  \
+👉 **[Descargar última versión v2.5.0 (APK) en GitHub Releases](https://github.com/itsotocadiz/TORRE21/releases)**  \
 📥 **[Enlace directo a GitHub Releases (Último APK compilado)](https://github.com/itsotocadiz/TORRE21/releases/latest)**
 
-1. Descarga el archivo `BlackjackTorre21.apk` (`v2.4.0`) desde tu celular Android.
+1. Descarga el archivo `BlackjackTorre21.apk` (`v2.5.0`) desde tu celular Android.
 2. Ábrelo para instalar o actualizar (permite la instalación de aplicaciones de fuentes confiables si tu dispositivo lo solicita). Preserva intactos todos tus progresos, talentos y partidas guardadas.
 3. ¡Asciende por la Torre!
 
@@ -67,7 +67,17 @@ El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante G
 
 ## 📜 Historial de Versiones (Changelog)
 
-### [v2.4.0] — Diciembre 2026 (Actual • BUILD 64 / versionCode 56)
+### [v2.5.0] — Diciembre 2026 (Actual • BUILD 65 / versionCode 57)
+* **Animación Central Cinematográfica de Siguiente Ronda y Muerte Súbita (`#round-transition-banner`):**
+  * Eliminado visualmente el botón inferior `#next-round-container` que ocupaba espacio y hacía saltar los controles. Ahora entre manos aparece una banda diagonal Pixel Art en el centro de la arena (`⚔️ MANO X/5` o impacto carmesí `🔥 ¡MUERTE SÚBITA xN!` con sacudida y fuego `FXEngine`), bloqueando toques accidentales durante ~0.75–1.05 s antes de repartir la nueva mano automáticamente.
+* **Controles 100% Simétricos sin Huecos + Aprovechamiento Visual Completo:**
+  * Grid de 6 columnas en `#controls` (`action-grid-v25`): **Habilidad del Héroe** al **100% del ancho** (`1 / -1`) con icono Pixel Art, nombre completo y estado; 3 utilidades en tercios exactos (`DOBLAR`, `REROLL`, `POCIÓN`); y **`PEDIR CARTA`** + **`PLANTARSE`** grandes abajo del todo.
+  * Header compacto en 1 línea y franja superior táctica unificada (`.battle-top-hud-row`) que fusiona `MANO 1/5` y `⚔️ ATAQUE` en una sola fila (+28 px verticales extra).
+* **Cartas Mejoradas, Palos, Sobres y Bendiciones 100% Pixel Art:**
+  * Palos en mano, enemigo y Detalle 3D renderizados con sprites Pixel Art (`assets/svg/cards/suit_*.svg` vía `renderPixelSuitIcon`).
+  * Sellos/encantamientos en cartas, coronas cosméticas, insignias oscuras, sobres de artefactos/amuletos, medallón de bendición en combate y botones mochila/log conectados a sprites Pixel Art 16×16 (`assets/svg/items/*.svg`), con `.card-cosmetic-bg` nítido en `image-rendering: pixelated`.
+
+### [v2.4.0] — Diciembre 2026 (BUILD 64 / versionCode 56)
 * **Fix Definitivo del Minijuego Tirachinas en Android (`initIntroMinigame` / `openIntroMinigame`):**
   * Solucionado el bug de dimensiones `0×0` cuando se inicializaba oculto: ahora realiza *reflow* automático al abrirse, hit-test táctil robusto sobre el bounding box real del medallón (radio 92 px) y `touch-action: none` + `preventDefault()` para evitar que Android WebView capture el arrastre como scroll.
 * **Nuevo Árbol de Talentos Interactivo con Ramas SVG Luminosas (`renderHeroTalentsUI`):**

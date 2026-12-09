@@ -1,8 +1,8 @@
 "use strict";
-  const GAME_VERSION = "v2.4.0";
+  const GAME_VERSION = "v2.5.0";
   window.GAME_VERSION = GAME_VERSION;
   /* ============================================================
-     TORRE DEL BLACKJACK 21 — ROGUELIKE (v2.4.0)
+     TORRE DEL BLACKJACK 21 — ROGUELIKE (v2.5.0)
      ============================================================ */
 
   const HERO_DATA = {
@@ -9344,7 +9344,8 @@
       }
       const effectiveVal = (typeof card.currentAdaptedValue === "number") ? card.currentAdaptedValue : card.value;
       const lootPill = card.badgeText ? `<span class="card-trait-pill ${card.badgeClass || ''}">${card.badgeText}</span>` : '';
-      const sealMarkup = card.enchantment ? `<span class="card-seal-icon">${card.enchantment.icon}</span>` : '';
+      const sealMarkup = card.enchantment ? `<span class="card-seal-icon">${renderPixelItemIcon(`${card.enchantment.icon || ''} ${card.enchantment.id || ''} ${card.enchantment.element || ''}`, false)}</span>` : '';
+      const suitMarkup = renderPixelSuitIcon(card.suit, 15);
 
       let cosmeticMarkup = "";
       if (cosmetic) {
@@ -9352,7 +9353,7 @@
         cosmeticMarkup = `
           <div class="card-cosmetic-bg" style="background-image: url('${bgImg}');"></div>
           <div class="card-cosmetic-vignette"></div>
-          <span class="card-cosmetic-crown" title="Carta Cosmética: ${cosmetic.enemyName}">👑</span>
+          <span class="card-cosmetic-crown" title="Carta Cosmética: ${cosmetic.enemyName}"><img src="assets/svg/items/item_crown.svg" class="pixel-item-icon pixel-mini" alt="" width="14" height="14"></span>
         `;
       }
 
@@ -9368,7 +9369,7 @@
           ${lootBadge}
           ${sealMarkup}
           <span class="card-value">${card.rank}</span>
-          <span class="suit" style="font-size:14px;opacity:0.85;">${card.suit}</span>
+          <span class="suit">${suitMarkup}</span>
           ${labelMarkup}
           ${lootPill}
         `;
@@ -9377,7 +9378,7 @@
           ${cosmeticMarkup}
           ${lootBadge}
           <span class="card-value">${card.rank}</span>
-          <span class="suit" style="font-size:14px;opacity:0.85;">${card.suit}</span>
+          <span class="suit">${suitMarkup}</span>
           ${labelMarkup}
           ${lootPill}
         `;
@@ -9431,10 +9432,10 @@
         el.className = "card-face cover";
         el.innerHTML = `<span>?</span>`;
       } else {
-        const darkBadge = card.isEnemySpecialCard ? `<span class="card-loot-badge dark-enemy-sigil" title="${card.name || 'Carta Oscura del Rival'}">💀</span>` : '';
+        const darkBadge = card.isEnemySpecialCard ? `<span class="card-loot-badge dark-enemy-sigil" title="${card.name || 'Carta Oscura del Rival'}"><img src="assets/svg/items/item_skull.svg" class="pixel-item-icon pixel-mini" alt="" width="13" height="13"></span>` : '';
         const isEnemyAce = (card.rank === "A" || card.value === 11 || card.isAce);
         const eLabelMarkup = isEnemyAce ? "" : `<span class="card-label">${card.value}</span>`;
-        el.innerHTML = `<span class="card-value">${card.rank}</span><span class="suit" style="font-size:14px;opacity:0.8;">${card.suit}</span>${eLabelMarkup}${darkBadge}`;
+        el.innerHTML = `<span class="card-value">${card.rank}</span><span class="suit">${renderPixelSuitIcon(card.suit, 15)}</span>${eLabelMarkup}${darkBadge}`;
         el.classList.add("interactive-card");
         el.style.cursor = "pointer";
         el.title = card.name || `${card.rank} de ${card.suit} (Toca para inspeccionar)`;
@@ -12445,13 +12446,13 @@
     const activeB = (typeof getActiveStarterBlessing === "function") ? getActiveStarterBlessing(p) : (p ? p.starterBlessing : null);
     if (activeB) {
       const b = activeB;
-      accSlot.innerHTML = `<span class="acc-blessing-icon" style="font-size:11px;line-height:1;display:block;">${b.icon || "🔮"}</span>`;
+      accSlot.innerHTML = `<span class="acc-blessing-icon">${renderPixelItemIcon(`${b.icon || ''} ${b.id || ''} ${b.name || ''}`, false)}</span>`;
       accSlot.className = `player-acc-slot equipped blessing-tier-${b.tier || 1}`;
       accSlot.style.display = "flex";
       accSlot.title = `🔮 ${b.name} (${b.tierLabel || 'TIER ' + b.tier}): ${b.desc} (Toca para ver)`;
     } else if (p && p.accessory) {
       const accInfo = (typeof AMULET_INFO !== "undefined" && AMULET_INFO[p.accessory]) ? AMULET_INFO[p.accessory] : { icon: "💍", name: p.accessory, desc: "" };
-      accSlot.innerHTML = `<span class="acc-blessing-icon" style="font-size:14px;line-height:1;display:block;">${accInfo.icon || "💍"}</span>`;
+      accSlot.innerHTML = `<span class="acc-blessing-icon">${renderPixelItemIcon(`${accInfo.icon || ''} ${p.accessory} ${accInfo.name || ''}`, false)}</span>`;
       accSlot.className = "player-acc-slot equipped";
       accSlot.style.display = "flex";
       accSlot.title = `💍 ${accInfo.name}: ${accInfo.desc}`;
@@ -12477,18 +12478,18 @@
     const activeB = (typeof getActiveStarterBlessing === "function") ? getActiveStarterBlessing(p) : (p ? p.starterBlessing : null);
     if (activeB) {
       const b = activeB;
-      if (iconEl) iconEl.innerText = b.icon || "🔮";
+      if (iconEl) iconEl.innerHTML = renderPixelItemIcon(`${b.icon || ''} ${b.id || ''} ${b.name || ''}`, false);
       if (titleEl) titleEl.innerText = (b.name || "BENDICIÓN").toUpperCase();
       if (tagEl) tagEl.innerText = (b.tierLabel || ("TIER " + (b.tier || "I"))) + " • PASIVA PERMANENTE";
       if (descEl) descEl.innerText = b.desc || "Efecto activo durante toda la ascensión.";
     } else if (p.accessory) {
       const acc = (typeof AMULET_INFO !== "undefined" && AMULET_INFO[p.accessory]) ? AMULET_INFO[p.accessory] : { icon: "💍", name: p.accessory, desc: "Accesorio de combate." };
-      if (iconEl) iconEl.innerText = acc.icon || "💍";
+      if (iconEl) iconEl.innerHTML = renderPixelItemIcon(`${acc.icon || ''} ${p.accessory} ${acc.name || ''}`, false);
       if (titleEl) titleEl.innerText = (acc.name || "ACCESORIO").toUpperCase();
       if (tagEl) tagEl.innerText = "ACCESORIO EQUIPADO";
       if (descEl) descEl.innerText = acc.desc || "Accesorio de combate incrustado.";
     } else {
-      if (iconEl) iconEl.innerText = "🔮";
+      if (iconEl) iconEl.innerHTML = renderPixelItemIcon("amulet", false);
       if (titleEl) titleEl.innerText = "MEDALLÓN DEL DESTINO";
       if (tagEl) tagEl.innerText = "RANURA VACÍA";
       if (descEl) descEl.innerText = "Al comenzar tu partida en el Piso 1, la Torre te ofrece elegir 1 Bendición entre 3 opciones para incrustarla aquí.";
@@ -13778,31 +13779,31 @@
 
     if (packType === "artifacts") {
       if (badgeEl) badgeEl.innerText = "🎴 SOBRE DE ARTEFACTOS";
-      if (foilArt) foilArt.innerText = "🎴";
+      if (foilArt) foilArt.innerHTML = renderPixelItemIcon("chest", false);
       if (foilTitle) foilTitle.innerText = "SOBRE DE ARTEFACTOS";
       if (foilSub) foilSub.innerText = "CONTIENE 3 ARTEFACTOS • ELIGE 1";
       if (packInstructions) packInstructions.innerText = "✨ Selecciona 1 de las 3 recompensas reveladas:";
     } else if (packType === "accessories") {
       if (badgeEl) badgeEl.innerText = "💍 SOBRE DE ACCESORIOS";
-      if (foilArt) foilArt.innerText = "💍";
+      if (foilArt) foilArt.innerHTML = renderPixelItemIcon("ring", false);
       if (foilTitle) foilTitle.innerText = "SOBRE DE ACCESORIOS";
       if (foilSub) foilSub.innerText = "CONTIENE 3 AMULETOS • ELIGE 1";
       if (packInstructions) packInstructions.innerText = "✨ Selecciona 1 de las 3 recompensas reveladas:";
     } else if (packType === "arcane_group") {
       if (badgeEl) badgeEl.innerText = "🎰 APUESTA GANADA • FORJA ARQUETÍPICA";
-      if (foilArt) foilArt.innerText = "⚡🔨";
+      if (foilArt) foilArt.innerHTML = renderPixelItemIcon("bolt", false);
       if (foilTitle) foilTitle.innerText = "FORJA ARQUETÍPICA DE LOTE";
       if (foilSub) foilSub.innerText = "3 BENDICIONES DE GRUPO • ELIGE 1";
       if (packInstructions) packInstructions.innerText = "✨ Elige 1 Bendición Arquetípica: ¡encantará a TODO el grupo de cartas!";
     } else if (packType === "skills") {
       if (badgeEl) badgeEl.innerText = "⚡ FORJA • SOBRE DE HABILIDADES";
-      if (foilArt) foilArt.innerText = "⚡📜";
+      if (foilArt) foilArt.innerHTML = renderPixelItemIcon("scroll", false);
       if (foilTitle) foilTitle.innerText = "SOBRE DE HABILIDADES DE COMBATE";
       if (foilSub) foilSub.innerText = "CONTIENE 3 HABILIDADES • ELIGE 1";
       if (packInstructions) packInstructions.innerText = "✨ Elige 1 Habilidad de Combate para equipar en tu héroe:";
     } else {
       if (badgeEl) badgeEl.innerText = isFree ? "✨ FORJA • SOBRE GRATUITO" : "📦 SOBRE DE SELLOS ARCANOS";
-      if (foilArt) foilArt.innerText = "✨";
+      if (foilArt) foilArt.innerHTML = renderPixelItemIcon("star", false);
       if (foilTitle) foilTitle.innerText = isFree ? "SOBRE DE SELLOS DE LA TORRE" : "SOBRE DE SELLOS ARCANOS";
       if (foilSub) foilSub.innerText = "CONTIENE 3 SELLOS • ELIGE 1 PARA 1 CARTA";
       if (packInstructions) packInstructions.innerText = "✨ Elige 1 Sello Arcano para imbuir en 1 sola carta de tu mazo:";
@@ -13870,12 +13871,12 @@
         <div class="pack-card-item" id="pack-card-${idx}" onclick="choosePackOption(${idx})">
           <div class="pack-card-inner">
             <div class="pack-card-face pack-card-back">
-              <div class="pack-card-back-seal">🎴</div>
+              <div class="pack-card-back-seal">${renderPixelItemIcon("star", false)}</div>
               <div class="pack-card-back-text">TORRE DEL 21</div>
             </div>
             <div class="pack-card-face pack-card-front rarity-${item.rarity}">
               <div class="pack-card-rarity-badge ${item.rarity}">${item.rarityLabel}</div>
-              <div class="pack-card-icon">${item.icon}</div>
+              <div class="pack-card-icon">${renderPixelItemIcon(`${item.icon || ''} ${item.id || ''} ${item.name || ''}`, false)}</div>
               <div class="pack-card-title">${item.name.toUpperCase()}</div>
               <div class="pack-card-desc">${item.desc}</div>
               <button class="pack-card-choose-btn" onclick="event.stopPropagation(); choosePackOption(${idx})">
@@ -16093,18 +16094,18 @@
     }
 
     if (rankEl) rankEl.innerText = rank;
-    if (suitEl) suitEl.innerText = suit;
+    if (suitEl) suitEl.innerHTML = renderPixelSuitIcon(suit, 34);
     if (valEl) valEl.innerText = data.value || (rank === "A" ? "1 u 11" : (["K", "Q", "J"].includes(rank) ? "10" : rank));
 
     if (nameEl) nameEl.innerText = `${rankName.toUpperCase()} DE ${suitName.toUpperCase()}`;
-    if (backIconEl) backIconEl.innerText = isRed ? "♦" : "♠";
+    if (backIconEl) backIconEl.innerHTML = renderPixelSuitIcon(suit, 28);
 
     // Cartas de Jefes / Oscuras / Botín de Torre
     if (data.isEnemySpecialCard || data.darkSigil || (data.name && (data.name.includes("Sentencia") || data.name.includes("Vórtice") || data.name.includes("Obsidiana") || data.name.includes("Tiránico") || data.name.includes("Malaquita")))) {
       if (nameEl) nameEl.innerText = (data.name || "CARTA OSCURA DE JEFE").toUpperCase();
-      if (backIconEl) backIconEl.innerText = "💀";
+      if (backIconEl) backIconEl.innerHTML = renderPixelItemIcon("skull", true);
       if (sealIconEl) {
-        sealIconEl.innerText = "💀";
+        sealIconEl.innerHTML = renderPixelItemIcon("skull", true);
         sealIconEl.style.display = "";
       }
       if (sealBadgeEl) {
@@ -16131,9 +16132,9 @@
       if (synergyEl) synergyEl.innerText = "Efecto de impacto abisal. Se ejecuta inmediatamente al salir al tapete.";
     } else if (data.name && !seal) {
       if (nameEl) nameEl.innerText = data.name.toUpperCase();
-      if (backIconEl) backIconEl.innerText = "⭐";
+      if (backIconEl) backIconEl.innerHTML = renderPixelItemIcon("star", false);
       if (sealIconEl) {
-        sealIconEl.innerText = "⭐";
+        sealIconEl.innerHTML = renderPixelItemIcon("star", false);
         sealIconEl.style.display = "";
       }
       if (sealBadgeEl) {
@@ -16143,9 +16144,9 @@
       if (descEl) descEl.innerText = data.desc || "Naipe legendario ganado al conquistar la Torre del 21.";
       if (synergyEl) synergyEl.innerText = "Habilidad arcana permanente activa en combate.";
     } else if (seal) {
-      if (backIconEl) backIconEl.innerText = seal.icon || "✨";
+      if (backIconEl) backIconEl.innerHTML = renderPixelItemIcon(`${seal.icon || ''} ${seal.id || ''} ${seal.element || ''}`, false);
       if (sealIconEl) {
-        sealIconEl.innerText = seal.icon || "✨";
+        sealIconEl.innerHTML = renderPixelItemIcon(`${seal.icon || ''} ${seal.id || ''} ${seal.element || ''}`, false);
         sealIconEl.style.display = "";
       }
       if (sealBadgeEl) {
@@ -18258,6 +18259,16 @@
     if (raw.includes("🌙") || raw.includes("luna") || raw.includes("moon") || raw.includes("noche")) return "assets/svg/items/item_moon.svg";
     return "assets/svg/items/item_amulet.svg";
   }
+
+  function renderPixelSuitIcon(suit, size = 16) {
+    const s = String(suit || "♠").toLowerCase();
+    let file = "suit_spades.svg";
+    if (s === "♥" || s === "hearts" || s.includes("♥")) file = "suit_hearts.svg";
+    else if (s === "♦" || s === "diamonds" || s.includes("♦")) file = "suit_diamonds.svg";
+    else if (s === "♣" || s === "clubs" || s.includes("♣")) file = "suit_clubs.svg";
+    return `<img src="assets/svg/cards/${file}" class="pixel-suit-icon" alt="${suit || ''}" width="${size}" height="${size}">`;
+  }
+  window.renderPixelSuitIcon = renderPixelSuitIcon;
 
   function renderPixelItemIcon(keyOrEmoji, isDemonic) {
     const src = getPixelItemSvg(keyOrEmoji, isDemonic);
@@ -22002,7 +22013,8 @@
   window.showStreakInfoModal = showStreakInfoModal;
 
   /* ============================================================
-     CONTROL ÁGIL DE RONDAS DE COMBATE (AUTO-AVANCE SUAVE + TOQUE INSTANTÁNEO)
+     TRANSICIÓN CENTRAL PRO DE RONDA Y MUERTE SÚBITA (v2.5.0)
+     Bloquea clics accidentales sin mover los botones inferiores.
      ============================================================ */
   let nextRoundAutoTimer = null;
   function clearNextRoundAutoTimer() {
@@ -22012,22 +22024,39 @@
     }
   }
 
+  function hideRoundTransitionBanner() {
+    const banner = document.getElementById("round-transition-banner");
+    if (banner) {
+      banner.classList.add("hidden");
+      banner.classList.remove("active", "sudden-death");
+    }
+  }
+
   function showNextRoundButton() {
     gameState.isRolling = false;
     clearNextRoundAutoTimer();
     const actionGrid = document.getElementById("action-grid");
     const nextRoundCont = document.getElementById("next-round-container");
     const btnNextRound = document.getElementById("btn-next-round");
+    const banner = document.getElementById("round-transition-banner");
+    const kickerEl = document.getElementById("rtb-kicker");
+    const titleEl = document.getElementById("rtb-title");
+    const subEl = document.getElementById("rtb-sub");
 
-    if (actionGrid) actionGrid.classList.add("hidden");
-    if (nextRoundCont) nextRoundCont.classList.remove("hidden");
+    // Mantener la botonera fija abajo (deshabilitada para evitar clics accidentales)
+    if (actionGrid) actionGrid.classList.remove("hidden");
+    try { if (typeof setButtonsDisabled === "function") setButtonsDisabled(true); } catch (_) {}
+    if (nextRoundCont) nextRoundCont.classList.add("hidden");
+
+    const nextHandNum = gameState.player ? (gameState.player.handNumber + 2) : 2;
+    const isSudden = nextHandNum > TURNS_PER_FLOOR;
+    const suddenRound = isSudden ? (nextHandNum - TURNS_PER_FLOOR) : 0;
+    const suddenMult = isSudden ? (1 + suddenRound) : 1;
+
     if (btnNextRound) {
       btnNextRound.disabled = false;
       btnNextRound.removeAttribute("disabled");
-      const nextHandNum = gameState.player.handNumber + 2;
-      if (nextHandNum > TURNS_PER_FLOOR) {
-        const suddenRound = nextHandNum - TURNS_PER_FLOOR;
-        const suddenMult = 1 + suddenRound;
+      if (isSudden) {
         btnNextRound.classList.add("sudden-death");
         btnNextRound.innerText = `🔥 ASALTO ${suddenRound} (¡MUERTE SÚBITA x${suddenMult}!)`;
       } else {
@@ -22036,23 +22065,50 @@
       }
     }
 
-    // Auto-avance suave para ritmo ágil (cancelable tocando el botón o pausando)
-    const speed = (typeof gameSpeedMultiplier === "number" && gameSpeedMultiplier > 0) ? gameSpeedMultiplier : 1;
-    const autoDelay = Math.max(650, Math.round(1250 / speed));
-    nextRoundAutoTimer = setTimeout(() => {
-      nextRoundAutoTimer = null;
-      if (window.gamePaused || gamePaused) return;
-      if (window.UIRouter && window.UIRouter.isAnyModalOpen && window.UIRouter.isAnyModalOpen()) return;
-      const cont = document.getElementById("next-round-container");
-      const btn = document.getElementById("btn-next-round");
-      if (cont && !cont.classList.contains("hidden") && btn && !btn.disabled && gameState.player && gameState.player.hp > 0 && gameState.enemy && gameState.enemy.hp > 0) {
-        advanceToNextRound();
+    if (banner) {
+      banner.classList.remove("hidden", "active", "sudden-death");
+      try { void banner.offsetWidth; } catch (_) {}
+      if (isSudden) {
+        banner.classList.add("sudden-death");
+        if (kickerEl) kickerEl.innerText = `🔥 MODO FURIA • ASALTO ${suddenRound}`;
+        if (titleEl) titleEl.innerText = `⚡ ¡MUERTE SÚBITA x${suddenMult}!`;
+        if (subEl) subEl.innerText = `Daño x${suddenMult} para ambos bandos`;
+        try { triggerScreenShake("heavy"); } catch (_) {}
+        try { if (window.FXEngine) window.FXEngine.burst("fire", { xRatio: 0.5, yRatio: 0.44 }); } catch (_) {}
+      } else {
+        if (kickerEl) kickerEl.innerText = "SIGUIENTE ASALTO";
+        if (titleEl) titleEl.innerText = `⚔️ MANO ${nextHandNum} / ${TURNS_PER_FLOOR}`;
+        if (subEl) subEl.innerText = "Prepara tu jugada";
+        try { if (window.FXEngine) window.FXEngine.burst("diamonds", { xRatio: 0.5, yRatio: 0.44 }); } catch (_) {}
       }
-    }, autoDelay);
+      banner.classList.add("active");
+    }
+
+    // Auto-avance veloz tras la animación (reintenta si está en pausa para no atascarse jamás)
+    const speed = (typeof gameSpeedMultiplier === "number" && gameSpeedMultiplier > 0) ? gameSpeedMultiplier : 1;
+    const baseMs = isSudden ? 1050 : 760;
+    const autoDelay = Math.max(420, Math.round(baseMs / speed));
+
+    const scheduleAdvance = (delayMs) => {
+      nextRoundAutoTimer = setTimeout(() => {
+        nextRoundAutoTimer = null;
+        if (window.gamePaused || gamePaused || (window.UIRouter && window.UIRouter.isAnyModalOpen && window.UIRouter.isAnyModalOpen())) {
+          scheduleAdvance(240);
+          return;
+        }
+        if (gameState.player && gameState.player.hp > 0 && gameState.enemy && gameState.enemy.hp > 0) {
+          advanceToNextRound();
+        } else {
+          hideRoundTransitionBanner();
+        }
+      }, delayMs);
+    };
+    scheduleAdvance(autoDelay);
   }
 
   function advanceToNextRound() {
     clearNextRoundAutoTimer();
+    hideRoundTransitionBanner();
     gameState.isRolling = false;
     const btnNextRound = document.getElementById("btn-next-round");
     if (btnNextRound) {
