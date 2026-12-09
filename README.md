@@ -6,14 +6,14 @@ Roguelike táctico de cartas para Android y Web basado en la mística del 21, co
 
 ## 📱 Descarga del APK para Móviles
 
-👉 **[📥 DESCARGAR APK TORRE21 v2.8.0 (Click aquí para bajar en Android)](https://github.com/itsotocadiz/TORRE21/releases/latest/download/BlackjackTorre21.apk)**
+👉 **[📥 DESCARGAR APK TORRE21 v2.8.1 (Click aquí para bajar en Android)](https://github.com/itsotocadiz/TORRE21/releases/latest/download/BlackjackTorre21.apk)**
 
 El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante GitHub Actions. Cada actualización genera automáticamente un instalador APK listo para Android:
 
-👉 **[Descargar última versión v2.8.0 (APK) en GitHub Releases](https://github.com/itsotocadiz/TORRE21/releases)**  \
+👉 **[Descargar última versión v2.8.1 (APK) en GitHub Releases](https://github.com/itsotocadiz/TORRE21/releases)**  \
 📥 **[Enlace directo a GitHub Releases (Último APK compilado)](https://github.com/itsotocadiz/TORRE21/releases/latest)**
 
-1. Descarga el archivo `BlackjackTorre21.apk` (`v2.8.0`) desde tu celular Android.
+1. Descarga el archivo `BlackjackTorre21.apk` (`v2.8.1`) desde tu celular Android.
 2. Ábrelo para instalar o actualizar (permite la instalación de aplicaciones de fuentes confiables si tu dispositivo lo solicita). Preserva intactos todos tus progresos, talentos y partidas guardadas.
 3. ¡Asciende por la Torre!
 
@@ -67,7 +67,16 @@ El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante G
 
 ## 📜 Historial de Versiones (Changelog)
 
-### [v2.8.0] — Diciembre 2026 (Actual • BUILD 68 / versionCode 60)
+### [v2.8.1] — Diciembre 2026 (Actual • BUILD 69 / versionCode 61)
+* **Sellado al 100% de todas las Potenciaciones (Personaje Permanente + Run Temporal):**
+  * **Protección contra sobrescritura de `ALL_RELICS`:** `emerald`, `blood_chalice`, `crypt_goblet`, `prism_shard`, `pact_blood`, `heavy_chains`, `glass_dagger`, `greed_skull` y `scholar_pact` ahora persisten sus bonos/penalizaciones dentro de `p._runBuffs` para sobrevivir a `recalculatePlayerStats()`.
+  * **Fuente única de Stats Permanentes:** Unificada la fórmula `HERO_DATA + _calcLevelGrowth + legacy` entre la Ficha del Héroe (`getHeroDisplayStats`), `startGame` y combate (`recalculatePlayerStats`), eliminando desfases entre ficha y batalla.
+  * **Pacto del Abismo Blackjack x4 conectado:** `p._synergyNextBJx4` ahora dispara realmente el multiplicador **x4** en manos de 21/Blackjack.
+  * **Reliquias Demoníacas y Fogata blindadas:** `relic_valk_eye` conserva su `+12% Suerte` al recalcular; `relic_dante_thorn` y `relic_valk_thorns` registran sus espinas en `p._runBuffs.thorns` sin contaminar `levelUpStats`; Purificar en la Fogata preserva `relic_shadow_olympus` (x3.5 en 21).
+  * **21/21 Cartas Especiales conectadas:** `golden_ace_vault` (`+15 🪙` al plantarte sin BUST) y `phantom_four_dodge` (amortigua 5 de daño al plantarte) activas tanto en Torre como en Arena PvP.
+  * **Limpieza de código:** eliminadas 10 propiedades residuales muertas de `applyHeroTalentsToPlayer`.
+
+### [v2.8.0] — Diciembre 2026 (BUILD 68 / versionCode 60)
 * **Poda Profesional del "Mercado del Destino Ideal" (Simple, Completo y Sin Duplicidades):**
   * **Provisiones & Vitrina del Piso:** Unificadas las pociones de armadura Menor/Mayor en **1 sola Poción de Armadura (+15 Escudo, 18 🪙)** junto a Poción Curativa (+30 HP), Dado de Reroll (+1), Vitrina directa del Piso (2 Artefactos + 1 Amuleto con -30% Oferta Relámpago + Re-roll) e Interés del Mercader.
   * **Artefactos & Conjuntos (Sin Sobres Ciegos):** Eliminados del Bazar los 3 sobres redundantes (*Sobre de Artefactos*, *Sobre de Amuletos*, *Cofre de Reliquias Sagradas*), dejando vista directa a tus 5 ranuras con **Reciclaje 50%**, Amuleto activo y el panel de los **5 Conjuntos de Artefactos**.

@@ -1,8 +1,8 @@
 "use strict";
-  const GAME_VERSION = "v2.8.0";
+  const GAME_VERSION = "v2.8.1";
   window.GAME_VERSION = GAME_VERSION;
   /* ============================================================
-     TORRE DEL BLACKJACK 21 — ROGUELIKE (v2.8.0)
+     TORRE DEL BLACKJACK 21 — ROGUELIKE (v2.8.1)
      ============================================================ */
 
   /* ============================================================
@@ -5743,13 +5743,8 @@
     p.affinityHearts = !!(ranks["hearts_1"] && ranks["hearts_1"] > 0);
     p.affinityClubs = !!(ranks["clubs_1"] && ranks["clubs_1"] > 0);
     p._spadesRank = ranks["spades_1"] || 0;
-    p._diamondsRank = ranks["diamonds_1"] || 0;
-    p._heartsRank = ranks["hearts_1"] || 0;
-    p._clubsRank = ranks["clubs_1"] || 0;
 
-    // ♠️ Rama del Filo (Picas)
-    p._spadesAfinidadBonus = (ranks["spades_1"] || 0) * 1;
-    p._treeCritChanceBonus = (ranks["spades_2"] || 0) * 4;
+    // ♠️ Rama del Filo (Picas) — stats planos aplicados en recalculatePlayerStats
     p._spadesArmorShred = (ranks["spades_3"] || 0) * 1;
     p._spadesVorpalBonus = (ranks["spades_4"] || 0) * 0.15;
     p._spadesCritLifesteal = (ranks["spades_5"] || 0) * 0.12;
@@ -5757,32 +5752,26 @@
     p._spadesDeathSentence = (ranks["spades_7"] || 0) > 0;
 
     // ♦️ Rama del Baluarte (Diamantes)
-    p._diamondsAfinidadShield = (ranks["diamonds_1"] || 0) * 1;
     p._diamondsCounterMitigate = (ranks["diamonds_2"] || 0) * 2;
     p._diamondsFloorShield = (ranks["diamonds_3"] || 0) * 8;
     p._diamondsThornReflect = (ranks["diamonds_4"] || 0) * 0.25;
-    p._diamondsTalentDef = (ranks["diamonds_5"] || 0) * 2;
     p._diamondsAceShield = (ranks["diamonds_6"] || 0) * 10;
     p._diamondsAegisRevive = (ranks["diamonds_7"] || 0) > 0;
 
     // ♥️ Rama de la Vitalidad (Corazones)
-    p._heartsAfinidadHeal = (ranks["hearts_1"] || 0) * 1;
     p._heartsFloorRegen = (ranks["hearts_2"] || 0) * 4;
-    p._heartsTitanHp = (ranks["hearts_3"] || 0) * 15;
     p._heartsPotionBoost = (ranks["hearts_4"] || 0) * 0.35;
     p._heartsKillRegen = (ranks["hearts_5"] || 0) * 8;
     p._heartsDoubleTide = (ranks["hearts_6"] || 0) > 0;
     p._heartsSolarCleanse = (ranks["hearts_7"] || 0) > 0;
 
     // ♣️ Rama de la Fortuna (Tréboles)
-    p._clubsAfinidadGold = (ranks["clubs_1"] || 0) * 1;
     p._clubsClutchLuck = (ranks["clubs_2"] || 0) * 0.06;
     p._clubsStartingGold = (ranks["clubs_3"] || 0) * 20;
     p._clubsFloorRerolls = (ranks["clubs_4"] || 0) * 1;
     p._clubsFreePotionChance = (ranks["clubs_5"] || 0) * 0.25;
     p._clubsDoublePayout = (ranks["clubs_6"] || 0) > 0;
-    p._clubsBlackjackSovereign = (ranks["clubs_7"] || 0) > 0;
-    p._clubsSovereignJack = p._clubsBlackjackSovereign;
+    p._clubsSovereignJack = (ranks["clubs_7"] || 0) > 0;
 
     recalculatePlayerStats(p);
   }
@@ -5846,7 +5835,7 @@
     baseLifesteal += (p.levelUpStats.lifesteal || 0);
     baseThorns += (p.levelUpStats.thorns || 0);
 
-    // 2.5. CRECIMIENTO POR NIVEL PERMANENTE (Problema 1 FIX)
+    // 2.5. CRECIMIENTO POR NIVEL PERMANENTE + LEGADO DEL HÉROE (v2.8.1 fuente única)
     const lvlBonus = Math.max(0, (p.level || 1) - 1);
     const _lg = _calcLevelGrowth(heroKey, p.level);
     baseMaxHp += _lg.maxHp;
@@ -5856,6 +5845,16 @@
     baseDodge += _lg.dodgeChance;
     baseLifesteal += _lg.lifesteal;
     baseLuck += _lg.luck;
+
+    if (typeof getHeroMeta === "function") {
+      const _hmAll = getHeroMeta();
+      const _hm = _hmAll && _hmAll[heroKey];
+      if (_hm) {
+        baseMaxHp += (_hm.legacyHp || 0) * 3;
+        basePwr += (_hm.legacyPwr || 0) * 1;
+        baseDef += (_hm.legacyDef || 0) * 1;
+      }
+    }
 
     // 3. AUDITORÍA TOTAL DE LOS 28 NODOS DEL ÁRBOL DE TALENTOS (PERMANENTES)
     if (typeof getHeroTalentTree === "function") {
@@ -6044,6 +6043,7 @@
       if (rid === "relic_dante_blood") runMaxHp += 25;
       if (rid === "relic_valk_light") runPwr += 3;
       if (rid === "relic_valk_core") runDef += 3;
+      if (rid === "relic_valk_eye") runLuck += 12;
       if (rid === "relic_archmage_eye") runPwr += 4;
       if (rid === "relic_archmage_heart") runMaxHp += 30;
       if (rid === "relic_necro_scythe") runPwr += 5;
@@ -6058,7 +6058,7 @@
       if ((sets.verdugo || 0) >= 2) runCrit += 10;
     }
 
-    // 10.5. MEJORAS DE ASCENSO TEMPORALES DE LA RUN (_runBuffs: Sed Carmesí, etc.)
+    // 10.5. MEJORAS Y MALDICIONES TEMPORALES DE LA RUN (_runBuffs: Ascenso, ALL_RELICS, Demoníacas — soporta positivos y negativos)
     if (p._runBuffs) {
       if (p._runBuffs.pwr) runPwr += p._runBuffs.pwr;
       if (p._runBuffs.def) runDef += p._runBuffs.def;
@@ -6103,15 +6103,16 @@
     const legPwr = (hMeta.legacyPwr || 0) * 1;
     const legDef = (hMeta.legacyDef || 0) * 1;
 
-    const baseMaxHpRaw = (typeof hMeta.baseMaxHp === "number" && hMeta.baseMaxHp > 0) ? hMeta.baseMaxHp : (heroCfg.maxHp + bonuses.hp);
-    const basePwrRaw = (typeof hMeta.basePwr === "number" && hMeta.basePwr >= 0) ? hMeta.basePwr : (heroCfg.pwr + bonuses.pwr);
-    const baseDefRaw = (typeof hMeta.baseDef === "number" && hMeta.baseDef >= 0) ? hMeta.baseDef : (heroCfg.def + bonuses.def);
+    // Fuente única v2.8.1: Ficha del Héroe usa HERO_DATA + _calcLevelGrowth (+ legacy), igual que recalculatePlayerStats
+    const baseMaxHpRaw = (typeof hMeta.baseMaxHp === "number" && hMeta.baseMaxHp > 0) ? hMeta.baseMaxHp : heroCfg.maxHp;
+    const basePwrRaw = (typeof hMeta.basePwr === "number" && hMeta.basePwr >= 0) ? hMeta.basePwr : heroCfg.pwr;
+    const baseDefRaw = (typeof hMeta.baseDef === "number" && hMeta.baseDef >= 0) ? hMeta.baseDef : heroCfg.def;
     let startingShield = heroCfg.startingShield || 0;
 
     // CRECIMIENTO POR NIVEL PERMANENTE (Problema 1 FIX)
     const _lgDisplay = _calcLevelGrowth(heroKey, permLevel);
     // Si saveHeroRunProgress ya aplicó crecimiento (hMeta.baseMaxHp > hero.maxHp), no duplicar
-    const _hasLvlGrowth = (typeof hMeta.baseMaxHp === "number" && hMeta.baseMaxHp > heroCfg.maxHp + bonuses.hp + 0.5);
+    const _hasLvlGrowth = (typeof hMeta.baseMaxHp === "number" && hMeta.baseMaxHp > heroCfg.maxHp + 0.5);
     let baseMaxHp = baseMaxHpRaw;
     let basePwr = basePwrRaw;
     let baseDef = baseDefRaw;
@@ -6280,14 +6281,14 @@
       { id: "relic_dante_blade", name: "Filo Sangriento de Dante", icon: "🗡️", desc: "+3 PWR permanente y aplica 2 Veneno al rival con cada 21.", apply: (p) => { p.pwr += 3; if (p.levelUpStats) p.levelUpStats.pwr = (p.levelUpStats.pwr || 0) + 3; p._dantePoison21 = true; } },
       { id: "relic_dante_spades", name: "Cota de Picas del Conquistador", icon: "♠️", desc: "+2 DEF permanente y cada carta de ♠ otorga +2 de Escudo.", apply: (p) => { p.def += 2; if (p.levelUpStats) p.levelUpStats.def = (p.levelUpStats.def || 0) + 2; p._spadesShieldBonus = 2; } },
       { id: "relic_dante_blood", name: "Frasco de Sangre Pura", icon: "🩸", desc: "+25 HP Máximo y restaura 2 Pociones de salud completas.", apply: (p) => { p.maxHp += 25; p.hp += 25; if (p.levelUpStats) p.levelUpStats.hp = (p.levelUpStats.hp || 0) + 25; p.potions = (p.potions || 0) + 2; } },
-      { id: "relic_dante_thorn", name: "Corona de Espinas Vorpales", icon: "🌵", desc: "+1 Espina directa de contraataque y +10% de Probabilidad Crítica.", apply: (p) => { p.thorns = (p.thorns || 0) + 1; p._sacrificeCrit = (p._sacrificeCrit || 0) + 10; if (p.levelUpStats) p.levelUpStats.thorns = (p.levelUpStats.thorns || 0) + 1; } },
+      { id: "relic_dante_thorn", name: "Corona de Espinas Vorpales", icon: "🌵", desc: "+1 Espina directa de contraataque y +10% de Probabilidad Crítica.", apply: (p) => { p._runBuffs = p._runBuffs || {}; p._runBuffs.thorns = (p._runBuffs.thorns || 0) + 1; p.thorns = (p.thorns || 0) + 1; p._sacrificeCrit = (p._sacrificeCrit || 0) + 10; } },
       { id: "relic_dante_purse", name: "Bolsa de las Criptas Abisales", icon: "🪙", desc: "+40 de Oro ensangrentado y +1 Dado de Reroll permanente por piso.", apply: (p) => { gameState.gold = (gameState.gold || 0) + 40; p.rerollsAvailable = (p.rerollsAvailable || 0) + 1; p._bonusRerollsPerFloor = (p._bonusRerollsPerFloor || 0) + 1; } }
     ],
     2: [
       { id: "relic_valk_aegis", name: "Baluarte de Diamantes", icon: "🛡️", desc: "+10 de Escudo azul protector al comenzar cada mano.", apply: (p) => { p._valkAegisShield = 10; } },
       { id: "relic_valk_light", name: "Relicario de la Luz", icon: "✨", desc: "+3 PWR y te cura +6 HP automáticamente si ganas una mano con 19 o 20.", apply: (p) => { p.pwr += 3; if (p.levelUpStats) p.levelUpStats.pwr = (p.levelUpStats.pwr || 0) + 3; p._valkHealOnHighWin = true; } },
       { id: "relic_valk_core", name: "Núcleo Diamantino", icon: "💎", desc: "+3 DEF permanente y 2 Rerolls adicionales de inmediato.", apply: (p) => { p.def += 3; if (p.levelUpStats) p.levelUpStats.def = (p.levelUpStats.def || 0) + 3; p.rerollsAvailable = (p.rerollsAvailable || 0) + 2; } },
-      { id: "relic_valk_thorns", name: "Escudo de Represalia Pétrea", icon: "🗿", desc: "+1 Espina y mitiga 3 de daño en cualquier contraataque rival.", apply: (p) => { p.thorns = (p.thorns || 0) + 1; p._valkCounterMitigate = 3; if (p.levelUpStats) p.levelUpStats.thorns = (p.levelUpStats.thorns || 0) + 1; } },
+      { id: "relic_valk_thorns", name: "Escudo de Represalia Pétrea", icon: "🗿", desc: "+1 Espina y mitiga 3 de daño en cualquier contraataque rival.", apply: (p) => { p._runBuffs = p._runBuffs || {}; p._runBuffs.thorns = (p._runBuffs.thorns || 0) + 1; p.thorns = (p.thorns || 0) + 1; p._valkCounterMitigate = 3; } },
       { id: "relic_valk_eye", name: "Ojo del Destino Lúcido", icon: "👁️", desc: "+12% Suerte y revela 1 carta oculta del rival en cada mano.", apply: (p) => { p.luck = (p.luck || 0) + 12; p._valkRevealCard = true; } },
       { id: "relic_arcanum_hourglass", name: "Reloj de Arena Arcano", icon: "⏳", desc: "+1 Dado de Reroll permanente por piso y +8% Esquiva permanente.", apply: (p) => { p._bonusRerollsPerFloor = (p._bonusRerollsPerFloor || 0) + 1; p._arcanumDodge = 8; } },
       { id: "relic_lead_glove", name: "Guante de Plomo", icon: "🧤", desc: "+3 PWR permanente contra enemigos aturdidos.", apply: (p) => { p._leadGlovePwr = 3; } }
@@ -9081,16 +9082,17 @@
     const legHp = (heroMeta.legacyHp || 0) * 3;
     const legPwr = (heroMeta.legacyPwr || 0) * 1;
     const legDef = (heroMeta.legacyDef || 0) * 1;
-    // SPRINT 1: NIVEL PERMANENTE REAL — el héroe arranca con su nivel, EXP y stats acumulados.
+    // SPRINT 1 / v2.8.1: NIVEL PERMANENTE REAL — fuente única HERO_DATA + _calcLevelGrowth + legacy
     p.level = heroLevel;
     p.exp = heroMeta.exp || 0;
     p.nextLevelExp = getExpRequiredForLevel(p.level);
-    p.maxHp = ((typeof heroMeta.baseMaxHp === "number" && heroMeta.baseMaxHp > 0) ? heroMeta.baseMaxHp : (hero.maxHp + masteryBonuses.hp)) + legHp;
+    const _startLg = _calcLevelGrowth(heroKey, heroLevel);
+    p.maxHp = ((typeof heroMeta.baseMaxHp === "number" && heroMeta.baseMaxHp > 0) ? heroMeta.baseMaxHp : (hero.maxHp + _startLg.maxHp)) + legHp;
     p.hp = p.maxHp;
     p.expMultiplier = 1;
     p.bonusKillExp = 0;
-    p.pwr = Math.max(hero.pwr, ((typeof heroMeta.basePwr === "number" && heroMeta.basePwr >= hero.pwr) ? heroMeta.basePwr : hero.pwr) + (masteryBonuses.pwr || 0)) + legPwr;
-    p.def = Math.max(hero.def, ((typeof heroMeta.baseDef === "number" && heroMeta.baseDef >= hero.def) ? heroMeta.baseDef : hero.def) + (masteryBonuses.def || 0)) + legDef;
+    p.pwr = Math.max(hero.pwr, ((typeof heroMeta.basePwr === "number" && heroMeta.basePwr >= hero.pwr) ? heroMeta.basePwr : (hero.pwr + _startLg.pwr))) + legPwr;
+    p.def = Math.max(hero.def, ((typeof heroMeta.baseDef === "number" && heroMeta.baseDef >= hero.def) ? heroMeta.baseDef : (hero.def + _startLg.def))) + legDef;
     p.potions = 2 + (masteryBonuses.potions || 0) + ((gameState.chapter > 1) ? Math.floor(gameState.chapter / 2) : 0);
     p.rerollsAvailable = (masteryBonuses.rerolls || 0);
     p.gem = null;
@@ -9988,7 +9990,24 @@
           addLog(`¡Monje: Tu concentración mental ajusta tu puntuación a ${p.playerScore}!`, "heal");
         }
 
-        p.stand = true;
+        // Cartas Especiales al plantarse sin BUST (v2.8.1): golden_ace_vault & phantom_four_dodge
+      if (!p.bust && p.playerScore <= BUST_LIMIT && Array.isArray(p.playerHand)) {
+        const hasGoldenVault = p.playerHand.some(c => c && ((c.specialId || c.id) === "golden_ace_vault" || c.sealEffect === "bonus_gold"));
+        if (hasGoldenVault) {
+          gameState.gold = (gameState.gold || 0) + 15;
+          spawnFloatingText("player-sprite", "🪙 +15 ORO ÁUREO", "gold");
+          addLog("🪙 As Áureo del Tesoro: +15 de Oro obtenidos al plantarte sin pasarte de 21.", "gold");
+          try { playCoinSound(); } catch (_) {}
+        }
+        const hasPhantomFour = p.playerHand.some(c => c && ((c.specialId || c.id) === "phantom_four_dodge" || c.sealEffect === "damage_cushion"));
+        if (hasPhantomFour) {
+          p._phantomCushion = (p._phantomCushion || 0) + 5;
+          spawnFloatingText("player-sprite", "👻 AMORTIGUA -5 DMG", "shield");
+          addLog("👻 4 Fantasmal Evasivo: Amortiguará 5 puntos del próximo ataque rival.", "heal");
+        }
+      }
+
+      p.stand = true;
         gameState.isRolling = true;
         setButtonsDisabled(true);
 
@@ -10218,6 +10237,23 @@
         p.playerScore += 1;
         spawnFloatingText("player-sprite", "+1 CONCENTRACIÓN", "heal");
         addLog(`¡Monje: Tu concentración mental ajusta tu puntuación a ${p.playerScore}!`, "heal");
+      }
+
+      // Cartas Especiales al plantarse sin BUST (v2.8.1): golden_ace_vault & phantom_four_dodge
+      if (!p.bust && p.playerScore <= BUST_LIMIT && Array.isArray(p.playerHand)) {
+        const hasGoldenVault = p.playerHand.some(c => c && ((c.specialId || c.id) === "golden_ace_vault" || c.sealEffect === "bonus_gold"));
+        if (hasGoldenVault) {
+          gameState.gold = (gameState.gold || 0) + 15;
+          spawnFloatingText("player-sprite", "🪙 +15 ORO ÁUREO", "gold");
+          addLog("🪙 As Áureo del Tesoro: +15 de Oro obtenidos al plantarte sin pasarte de 21.", "gold");
+          try { playCoinSound(); } catch (_) {}
+        }
+        const hasPhantomFour = p.playerHand.some(c => c && ((c.specialId || c.id) === "phantom_four_dodge" || c.sealEffect === "damage_cushion"));
+        if (hasPhantomFour) {
+          p._phantomCushion = (p._phantomCushion || 0) + 5;
+          spawnFloatingText("player-sprite", "👻 AMORTIGUA -5 DMG", "shield");
+          addLog("👻 4 Fantasmal Evasivo: Amortiguará 5 puntos del próximo ataque rival.", "heal");
+        }
       }
 
       p.stand = true;
@@ -11377,6 +11413,8 @@
       badge: "🟢 BENDICIÓN",
       desc: "+1 PWR permanente (Poder de ataque aumentado para siempre).",
       apply: (p) => {
+        p._runBuffs = p._runBuffs || {};
+        p._runBuffs.pwr = (p._runBuffs.pwr || 0) + 1;
         p.pwr += 1;
         p.gem = "emerald";
         addLog(`Obtuviste Esmeralda del Destino: PWR +1 (Ataque total: ${p.pwr}).`, "heal");
@@ -11439,6 +11477,8 @@
       badge: "🟢 BENDICIÓN",
       desc: "+12 HP Máximo y te restaura +20 HP de vida inmediatamente.",
       apply: (p) => {
+        p._runBuffs = p._runBuffs || {};
+        p._runBuffs.hp = (p._runBuffs.hp || 0) + 12;
         p.maxHp += 12;
         p.hp = Math.min(p.maxHp, p.hp + 20);
         addLog(`Obtuviste Cáliz de Vitalidad: +12 HP Máx y +20 HP curados (${p.hp}/${p.maxHp} HP).`, "heal");
@@ -11517,6 +11557,9 @@
       badge: "🟢 BENDICIÓN",
       desc: "+15 HP Máximo permanente y aumenta tu PWR en +2.",
       apply: (p) => {
+        p._runBuffs = p._runBuffs || {};
+        p._runBuffs.hp = (p._runBuffs.hp || 0) + 15;
+        p._runBuffs.pwr = (p._runBuffs.pwr || 0) + 2;
         p.maxHp += 15;
         p.pwr += 2;
         p.hp = Math.min(p.maxHp, p.hp + 15);
@@ -11531,6 +11574,8 @@
       badge: "🟢 BENDICIÓN",
       desc: "+2 DEF permanente y +10 de Escudo azul protector inmediato.",
       apply: (p) => {
+        p._runBuffs = p._runBuffs || {};
+        p._runBuffs.def = (p._runBuffs.def || 0) + 2;
         p.def += 2;
         if (!gameState.status) gameState.status = { playerShield: 0 };
         gameState.status.playerShield = (gameState.status.playerShield || 0) + 10;
@@ -11547,6 +11592,9 @@
       badge: "🔴 MALDICIÓN / PACTO",
       desc: "Ganas +3 PWR de ataque masivo, pero pierdes -15 HP de vida máxima y sufres 10 daño.",
       apply: (p) => {
+        p._runBuffs = p._runBuffs || {};
+        p._runBuffs.pwr = (p._runBuffs.pwr || 0) + 3;
+        p._runBuffs.hp = (p._runBuffs.hp || 0) - 15;
         p.pwr += 3;
         p.maxHp = Math.max(25, p.maxHp - 15);
         p.hp = Math.max(1, Math.min(p.hp - 10, p.maxHp));
@@ -11561,6 +11609,8 @@
       badge: "🔴 NERF PURO",
       desc: "Maldición pesada: -1 DEF permanente y pierdes 15 de Oro.",
       apply: (p) => {
+        p._runBuffs = p._runBuffs || {};
+        p._runBuffs.def = (p._runBuffs.def || 0) - 1;
         p.def = Math.max(0, p.def - 1);
         gameState.gold = Math.max(0, gameState.gold - 15);
         addLog(`Grilletes de Plomo: -1 DEF (Defensa actual: ${p.def}) y pierdes 15 de Oro.`, "damage");
@@ -11586,6 +11636,9 @@
       badge: "🔴 MALDICIÓN / PACTO",
       desc: "Ganas +4 PWR de impacto letal, pero tu armadura se quiebra: -2 DEF permanente.",
       apply: (p) => {
+        p._runBuffs = p._runBuffs || {};
+        p._runBuffs.pwr = (p._runBuffs.pwr || 0) + 4;
+        p._runBuffs.def = (p._runBuffs.def || 0) - 2;
         p.pwr += 4;
         p.def = Math.max(0, p.def - 2);
         addLog(`Daga de Cristal: +4 PWR pero sufres -2 DEF permanente (DEF: ${p.def}).`, "damage");
@@ -11599,6 +11652,8 @@
       badge: "🔴 MALDICIÓN / PACTO",
       desc: "Ganas +50 de Oro inmediato, pero la codicia te debilita: -1 DEF permanente.",
       apply: (p) => {
+        p._runBuffs = p._runBuffs || {};
+        p._runBuffs.def = (p._runBuffs.def || 0) - 1;
         gameState.gold += 50;
         p.def = Math.max(0, p.def - 1);
         addLog(`Cráneo de la Codicia: +50 Oro pero sufres -1 DEF (DEF actual: ${p.def}).`, "damage");
@@ -11652,6 +11707,8 @@
       badge: "🔴 MALDICIÓN / PACTO",
       desc: "Ganas el doble de EXP (+100% adicional) por cada rival eliminado, pero tu fragilidad mental reduce tu HP Máximo en -10.",
       apply: (p) => {
+        p._runBuffs = p._runBuffs || {};
+        p._runBuffs.hp = (p._runBuffs.hp || 0) - 10;
         p.expMultiplier = (p.expMultiplier || 1) + 1.0;
         p.maxHp = Math.max(25, p.maxHp - 10);
         p.hp = Math.min(p.hp, p.maxHp);
@@ -12117,7 +12174,8 @@
         const curseName = (typeof CURSE_NAMES !== "undefined" && CURSE_NAMES[p.curse]) ? CURSE_NAMES[p.curse] : p.curse;
         addLog(`✨ La Llama Sagrada ha purgado la maldición [${curseName}].`, "heal");
         p.curse = null;
-        p.blackjackMultiplier = 1;
+        const hasOlympus = Array.isArray(p.demonRelics) && p.demonRelics.some(r => (typeof r === "string" ? r : (r && r.id)) === "relic_shadow_olympus");
+        p.blackjackMultiplier = hasOlympus ? 3.5 : 1;
       }
       gameState.status.playerShield = (gameState.status.playerShield || 0) + 10;
       const heal = Math.min(p.maxHp - p.hp, 15);
@@ -20111,6 +20169,7 @@
     p._handObsidianThorns = 0;
     p._handDragonDouble20 = false;
     p._handMidasBonus = 0;
+    p._phantomCushion = 0;
     if (typeof updateFeverStreakHUD === "function") updateFeverStreakHUD();
 
     e.enemyHand = [drawCard(null, "enemy"), drawCard(null, "enemy")];
@@ -21417,6 +21476,12 @@
         spawnFloatingText("player-sprite", `🎲 x${mult} BLACKJACK TAHÚR`, "crit");
         addLog(`🎲 Juramento del Gran Tahúr: ¡Blackjack demoledor amplifica tu impacto x${mult}!`, "critical");
       }
+      if (isBlackjackImpact && p._synergyNextBJx4 && dmg > 0) {
+        p._synergyNextBJx4 = false;
+        dmg = Math.max(1, Math.round(dmg * 4));
+        spawnFloatingText("enemy-sprite", "🕳️ x4 PACTO DEL ABISMO", "crit");
+        addLog("🕳️ Pacto del Abismo (Blackjack x4): ¡Tu 21 perfecto multiplica el daño final x4!", "critical");
+      }
 
       if (p.turnDoubleDamage && dmg > 0) {
         const doubleMult = (p.curse === "gambler_pact") ? 3.0 : 2.0;
@@ -21971,6 +22036,15 @@
         }
         const hadShieldBeforeHit = (gameState.status && (gameState.status.playerShield || 0) > 0);
         const preShieldIncomingDmg = incomingDmg;
+
+        // Amortiguación de 4 Fantasmal Evasivo (phantom_four_dodge, v2.8.1)
+        if (p._phantomCushion > 0 && incomingDmg > 0) {
+          const cushioned = Math.min(p._phantomCushion, incomingDmg);
+          incomingDmg -= cushioned;
+          p._phantomCushion = 0;
+          spawnFloatingText("player-sprite", `👻 -${cushioned} FANTASMAL`, "shield");
+          addLog(`👻 4 Fantasmal Evasivo: Amortiguó ${cushioned} puntos del ataque rival.`, "heal");
+        }
 
         // Subfase 1: Absorción por Escudo azul del jugador
         if (gameState.status.playerShield > 0 && incomingDmg > 0) {
@@ -27693,8 +27767,9 @@
           else extraSealDmg += Math.round(3 * multLvl);
         } else {
           const te = (typeof resolveTransmutedCardEffect === "function") ? resolveTransmutedCardEffect(c) : null;
-          if (te === "titan_barrier" || te === "obsidian_aura") extraSealShield += 6;
+          if (te === "titan_barrier" || te === "obsidian_aura" || c.specialId === "phantom_four_dodge" || c.sealEffect === "damage_cushion") extraSealShield += 6;
           else if (te === "arcane_drain" || te === "sacred_resonance") extraSealHeal += 6;
+          else if (c.specialId === "golden_ace_vault" || c.sealEffect === "bonus_gold") extraSealDmg += 5;
           else if (te || c.isWonCard || c.specialId || c.dynamicValues) extraSealDmg += (te === "lightning_flash" || te === "vorpal_strike") ? 6 : 3;
         }
       });

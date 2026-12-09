@@ -65,17 +65,18 @@ jobs:
         continue-on-error: true
         with:
           tag_name: build-${{ github.run_number }}
-          name: Black Jack Torre 21 — v2.8.0 (Build #${{ github.run_number }})
+          name: Black Jack Torre 21 — v2.8.1 (Build #${{ github.run_number }})
           body: |
-            ### ♠ Black Jack: La Torre del 21 — v2.8.0 (BUILD 68 • Poda del Mercado del Destino Ideal)
+            ### ♠ Black Jack: La Torre del 21 — v2.8.1 (BUILD 69 • Sellado 100% de Potenciaciones Personaje + Run)
             Compilación continua generada automáticamente en GitHub Actions para Android.
             
-            * Toca `BlackjackTorre21.apk` para instalar o actualizar el juego en tu dispositivo móvil (`versionCode 60`).
-            * Novedades v2.8.0:
-              - **MERCADO DEL DESTINO IDEAL (LIMPIO Y SIN DUPLICIDADES)**:
-                * **Provisiones & Vitrina:** 2 Artefactos visibles (1 con -30% Oferta Relámpago) + 1 Amuleto visible + Re-roll de Vitrina + **1 sola Poción de Armadura (+15 Escudo)** unificada (adiós Menor/Mayor duplicadas) + Poción HP + Dado de Reroll + Interés del Mercader.
-                * **Artefactos & Conjuntos:** Eliminados los 3 sobres ciegos redundantes (*Sobre Artefactos, Sobre Amuletos, Cofre Reliquias Sagradas*); ahora ves al instante tus 5 ranuras con **Reciclaje 50%**, Amuleto y los **5 Conjuntos de Artefactos**.
-                * **Sobres & Fragua (100% Oro de la Run):** Eliminados el Re-roll de Habilidad (200 🪙) y la Forja de Cripta duplicada (18 💀); añadido el **Panel de Sinergias Elementales de tu Baraja** junto al Sobre de Sellos y la Fusión Nv.1→Nv.3.
-                * **Separación limpia de Economías:** Metamonedas de Cripta 💀 (*Cartas Transmutadas 12 💀* y *Sellos Permanentes 10 💀*) viven ahora exclusivamente en la **Tienda Permanente del Campamento**, dejando el Bazar enfocado al 100% en tu partida.
+            * Toca `BlackjackTorre21.apk` para instalar o actualizar el juego en tu dispositivo móvil (`versionCode 61`).
+            * Novedades v2.8.1:
+              - **100% DE POTENCIACIONES SELLADAS SIN FUGAS**:
+                * **8 Reliquias/Maldiciones de `ALL_RELICS`** (*Esmeralda*, *Cáliz de Vitalidad*, *Cáliz de la Cripta*, *Prisma Astral*, *Pacto de Sangre*, *Grilletes*, *Daga de Cristal*, *Cráneo de la Codicia*, *Pacto del Erudito*) ahora se registran en `p._runBuffs` para que `recalculatePlayerStats` nunca las borre en la siguiente mano.
+                * **Fuente única de Stats Permanentes**: la Ficha del Héroe, `startGame` y `recalculatePlayerStats` comparten exactamente la misma fórmula (`HERO_DATA + _calcLevelGrowth + legacy`), eliminando desfases entre ficha y combate.
+                * **Pacto del Abismo Blackjack x4 (`_synergyNextBJx4`)** conectado en combate.
+                * **Reliquias Demoníacas y Fogata blindadas**: `relic_valk_eye` conserva su `+12% Suerte` al recalcular; `relic_dante_thorn` y `relic_valk_thorns` ya no contaminan `levelUpStats` permanente; Purificar en la Fogata preserva `relic_shadow_olympus` (x3.5 en 21).
+                * **Cartas Especiales 21/21 conectadas**: `golden_ace_vault` (+15 🪙 al plantarte sin BUST) y `phantom_four_dodge` (amortigua 5 de daño al plantarte) activas en Torre y Arena PvP.
             * APK `BlackjackTorre21.apk` listo para descargar.
           files: BlackjackTorre21.apk

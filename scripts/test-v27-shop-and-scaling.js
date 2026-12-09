@@ -131,5 +131,23 @@ check('showShopModal incluye Panel de Sinergias Elementales en Fragua (.shop-ele
 check('showShopModal separa Metamonedas hacia la Tienda Permanente del Campamento',
   !shopFn.includes('buyHeroTransmutedCard') && html.includes('Mercado de Cripta'));
 
-console.log(`\nRESULTADO v2.7.0/v2.8.0: ${passed}/${total} checks superados.`);
+console.log('== 6. Sellado v2.8.1 de Potenciaciones Personaje + Run ==');
+check('Pacto del Abismo Blackjack x4 (_synergyNextBJx4) conectado en combate',
+  /if\s*\(isBlackjackImpact && p\._synergyNextBJx4/.test(gameJs));
+check('Cartas especiales golden_ace_vault y phantom_four_dodge conectadas en Torre y Arena',
+  gameJs.includes('hasGoldenVault') && gameJs.includes('hasPhantomFour') && gameJs.includes('p._phantomCushion'));
+check('relic_valk_eye conserva +12% Suerte en recalculatePlayerStats',
+  /rid === "relic_valk_eye"\)\s*runLuck \+= 12/.test(gameJs));
+check('Fogata preserva relic_shadow_olympus al purificar maldiciones',
+  /finishCampfireRest[\s\S]*?relic_shadow_olympus[\s\S]*?3\.5 : 1/.test(gameJs));
+check('ALL_RELICS (emerald, crypt_goblet, prism_shard, glass_dagger, scholar_pact) persisten en _runBuffs',
+  /id:\s*"emerald"[\s\S]*?_runBuffs\.pwr/.test(gameJs) &&
+  /id:\s*"crypt_goblet"[\s\S]*?_runBuffs\.hp/.test(gameJs) &&
+  /id:\s*"prism_shard"[\s\S]*?_runBuffs\.def/.test(gameJs) &&
+  /id:\s*"glass_dagger"[\s\S]*?_runBuffs\.def/.test(gameJs) &&
+  /id:\s*"scholar_pact"[\s\S]*?_runBuffs\.hp/.test(gameJs));
+check('recalculatePlayerStats incluye legacyHp/legacyPwr/legacyDef',
+  /recalculatePlayerStats[\s\S]*?legacyHp[\s\S]*?legacyPwr[\s\S]*?legacyDef/.test(gameJs));
+
+console.log(`\nRESULTADO v2.7.0/v2.8.1: ${passed}/${total} checks superados.`);
 if (passed < total) process.exit(1);
