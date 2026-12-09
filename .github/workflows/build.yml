@@ -65,15 +65,17 @@ jobs:
         continue-on-error: true
         with:
           tag_name: build-${{ github.run_number }}
-          name: Black Jack Torre 21 — v2.7.0 (Build #${{ github.run_number }})
+          name: Black Jack Torre 21 — v2.8.0 (Build #${{ github.run_number }})
           body: |
-            ### ♠ Black Jack: La Torre del 21 — v2.7.0 (BUILD 67 • Tienda Táctica 4 Pilares + Sinergias & Fiebre del 21 + Saneamiento Total)
+            ### ♠ Black Jack: La Torre del 21 — v2.8.0 (BUILD 68 • Poda del Mercado del Destino Ideal)
             Compilación continua generada automáticamente en GitHub Actions para Android.
             
-            * Toca `BlackjackTorre21.apk` para instalar o actualizar el juego en tu dispositivo móvil (`versionCode 59`).
-            * Novedades v2.7.0:
-              - **SANEAMIENTO Y CONEXIÓN 100% REAL**: Todos los Sellos de Alto Nivel y Cartas Transmutadas del Mercado de Metamonedas ahora disparan sus efectos reales en combate y Arena PvP; corregido el bug `"necro"` → `"necromancer"`, precios unificados (`12/5/10/5 💀`), talentos `clubs_7` (Soberanía Tahúr) y `diamonds_4` (Reflejo Diamantino) conectados, 0 colisiones de IDs entre catálogos y 0 funciones duplicadas.
-              - **TIENDA TÁCTICA DE 4 PILARES (`VITRINA`, `EQUIPO`, `FRAGUA`, `CRIPTA`)**: Vitrina directa del piso con Oferta Relámpago (-30%) y botón **Re-roll de Vitrina**, **Reciclaje de Artefactos (50% oro)**, **Fusión de Sellos (Nv.1 ★ → Nv.3 ★★★)** e **Interés del Mercader (+10% del oro guardado al salir)**.
-              - **ESCALADO MULTIPLICATIVO Y ADICTIVO**: Medidor **Fiebre del 21** (`x1.0 → x1.75` por racha de manos ganadoras), **5 Conjuntos de Artefactos** (*Verdugo*, *Bastión*, *Carmesí*, *Fortuna*, *Arcano* con bonos de 2 y 3 piezas) y **Sinergias Elementales de Mano escalables** por piso y nivel de sello.
+            * Toca `BlackjackTorre21.apk` para instalar o actualizar el juego en tu dispositivo móvil (`versionCode 60`).
+            * Novedades v2.8.0:
+              - **MERCADO DEL DESTINO IDEAL (LIMPIO Y SIN DUPLICIDADES)**:
+                * **Provisiones & Vitrina:** 2 Artefactos visibles (1 con -30% Oferta Relámpago) + 1 Amuleto visible + Re-roll de Vitrina + **1 sola Poción de Armadura (+15 Escudo)** unificada (adiós Menor/Mayor duplicadas) + Poción HP + Dado de Reroll + Interés del Mercader.
+                * **Artefactos & Conjuntos:** Eliminados los 3 sobres ciegos redundantes (*Sobre Artefactos, Sobre Amuletos, Cofre Reliquias Sagradas*); ahora ves al instante tus 5 ranuras con **Reciclaje 50%**, Amuleto y los **5 Conjuntos de Artefactos**.
+                * **Sobres & Fragua (100% Oro de la Run):** Eliminados el Re-roll de Habilidad (200 🪙) y la Forja de Cripta duplicada (18 💀); añadido el **Panel de Sinergias Elementales de tu Baraja** junto al Sobre de Sellos y la Fusión Nv.1→Nv.3.
+                * **Separación limpia de Economías:** Metamonedas de Cripta 💀 (*Cartas Transmutadas 12 💀* y *Sellos Permanentes 10 💀*) viven ahora exclusivamente en la **Tienda Permanente del Campamento**, dejando el Bazar enfocado al 100% en tu partida.
             * APK `BlackjackTorre21.apk` listo para descargar.
           files: BlackjackTorre21.apk

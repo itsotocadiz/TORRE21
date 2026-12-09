@@ -1,8 +1,8 @@
 "use strict";
-  const GAME_VERSION = "v2.7.0";
+  const GAME_VERSION = "v2.8.0";
   window.GAME_VERSION = GAME_VERSION;
   /* ============================================================
-     TORRE DEL BLACKJACK 21 — ROGUELIKE (v2.7.0)
+     TORRE DEL BLACKJACK 21 — ROGUELIKE (v2.8.0)
      ============================================================ */
 
   /* ============================================================
@@ -15049,20 +15049,17 @@
 
     const shopDiscount = (hasArtifact("merchant_coin") || hasArtifact("golden_horseshoe")) ? 0.8 : 1.0;
     const potionPrice = Math.round(20 * shopDiscount);
-    const shieldMinorPrice = Math.round(15 * shopDiscount);
-    const shieldMajorPrice = Math.round(28 * shopDiscount);
+    const shieldPrice = Math.round(18 * shopDiscount);
     const rerollPrice = Math.round(15 * shopDiscount);
 
     const canP = gameState.gold >= potionPrice;
-    const canShieldMinor = gameState.gold >= shieldMinorPrice;
-    const canShieldMajor = gameState.gold >= shieldMajorPrice;
+    const canShield = gameState.gold >= shieldPrice;
     const canR = gameState.gold >= rerollPrice;
 
     // BLOQUE 3: Estado de compra por ítem en este piso (máx 1 por tipo)
     const boughtPotions = (p.shopBoughtItemsThisFloor || {});
     const potionBought = !!boughtPotions["potion"];
-    const shieldMinorBought = !!boughtPotions["shield_minor"];
-    const shieldMajorBought = !!boughtPotions["shield_major"];
+    const shieldBought = !!(boughtPotions["shield"] || boughtPotions["shield_minor"] || boughtPotions["shield_major"]);
     const rerollBought = !!boughtPotions["reroll"];
 
     const showcase = getFloorShopShowcase(false);
@@ -15183,61 +15180,31 @@
         </div>
       </div>
 
-      <!-- POCIÓN DE ARMADURA MENOR -->
-      <div class="shop-card ${canShieldMinor ? 'affordable' : 'unaffordable'}">
-        <div class="shop-card-left">
-          <div class="shop-item-icon-box shield-potion" style="border-color:#48cae4;background:rgba(72,202,228,0.12);">${renderPixelItemIcon("shield", false)}</div>
-          <div class="shop-item-details">
-            <div class="shop-item-badge" style="background:rgba(72,202,228,0.2);color:#90e0ef;border-color:#48cae4;">ARMADURA (+10)</div>
-            <div class="shop-item-name">Poción de Armadura Menor</div>
-            <div class="shop-item-desc">Impregna a tu héroe con <b>+10 de Escudo azul</b> protector que absorbe daño.</div>
-            <div class="shop-item-stock">Escudo activo: <b style="color:#48cae4;">${gameState.status.playerShield || 0} DEF</b></div>
-          </div>
-        </div>
-        <div class="shop-card-right">
-          ${shieldMinorBought
-            ? `<button class="shop-action-btn locked shop-locked" disabled title="✓ COMPRADO EN ESTE PISO">
-                 <span class="shop-btn-price">🪙 ${shieldMinorPrice} ORO</span>
-                 <span class="shop-btn-action">✓ COMPRADO EN ESTE PISO</span>
-               </button>`
-            : canShieldMinor
-            ? `<button class="shop-action-btn buy" onclick="buyShieldPotion(10, ${shieldMinorPrice})">
-                 <span class="shop-btn-price">🪙 ${shieldMinorPrice} ORO</span>
-                 <span class="shop-btn-action">BEBER (+10)</span>
-               </button>`
-            : `<button class="shop-action-btn locked" disabled>
-                 <span class="shop-btn-price">🪙 ${shieldMinorPrice} ORO</span>
-                 <span class="shop-btn-action">FALTAN ${shieldMinorPrice - gameState.gold} 🪙</span>
-               </button>`
-          }
-        </div>
-      </div>
-
-      <!-- POCIÓN DE ARMADURA MAYOR -->
-      <div class="shop-card ${canShieldMajor ? 'affordable' : 'unaffordable'}">
+      <!-- POCIÓN DE ARMADURA UNIFICADA (+15 ESCUDO • v2.8.0) -->
+      <div class="shop-card ${canShield ? 'affordable' : 'unaffordable'}">
         <div class="shop-card-left">
           <div class="shop-item-icon-box shield-potion" style="border-color:#66fcf1;background:rgba(102,252,241,0.14);">${renderPixelItemIcon("shield", false)}</div>
           <div class="shop-item-details">
-            <div class="shop-item-badge" style="background:rgba(102,252,241,0.2);color:#66fcf1;border-color:#66fcf1;">ARMADURA MAYOR (+20)</div>
-            <div class="shop-item-name">Poción de Armadura Mayor</div>
-            <div class="shop-item-desc">Refuerzo titánico: otorga <b>+20 de Escudo azul</b> protector para resistir ataques devastadores.</div>
+            <div class="shop-item-badge" style="background:rgba(102,252,241,0.2);color:#66fcf1;border-color:#66fcf1;">ARMADURA (+15)</div>
+            <div class="shop-item-name">Poción de Armadura</div>
+            <div class="shop-item-desc">Otorga <b>+15 de Escudo azul</b> protector inmediato para absorber los golpes del siguiente combate.</div>
             <div class="shop-item-stock">Escudo activo: <b style="color:#66fcf1;">${gameState.status.playerShield || 0} DEF</b></div>
           </div>
         </div>
         <div class="shop-card-right">
-          ${shieldMajorBought
+          ${shieldBought
             ? `<button class="shop-action-btn locked shop-locked" disabled title="✓ COMPRADO EN ESTE PISO">
-                 <span class="shop-btn-price">🪙 ${shieldMajorPrice} ORO</span>
+                 <span class="shop-btn-price">🪙 ${shieldPrice} ORO</span>
                  <span class="shop-btn-action">✓ COMPRADO EN ESTE PISO</span>
                </button>`
-            : canShieldMajor
-            ? `<button class="shop-action-btn buy" onclick="buyShieldPotion(20, ${shieldMajorPrice})">
-                 <span class="shop-btn-price">🪙 ${shieldMajorPrice} ORO</span>
-                 <span class="shop-btn-action">BEBER (+20)</span>
+            : canShield
+            ? `<button class="shop-action-btn buy" onclick="buyShieldPotion(15, ${shieldPrice})">
+                 <span class="shop-btn-price">🪙 ${shieldPrice} ORO</span>
+                 <span class="shop-btn-action">BEBER (+15)</span>
                </button>`
             : `<button class="shop-action-btn locked" disabled>
-                 <span class="shop-btn-price">🪙 ${shieldMajorPrice} ORO</span>
-                 <span class="shop-btn-action">FALTAN ${shieldMajorPrice - gameState.gold} 🪙</span>
+                 <span class="shop-btn-price">🪙 ${shieldPrice} ORO</span>
+                 <span class="shop-btn-action">FALTAN ${shieldPrice - gameState.gold} 🪙</span>
                </button>`
           }
         </div>
@@ -15275,12 +15242,6 @@
     `;
 
     const cleanArts = sanitizePlayerArtifacts(p);
-    const isSlotsFull = cleanArts.length >= maxSlots;
-    const artPackPrice = Math.round(40 * shopDiscount);
-    const accPackPrice = Math.round(40 * shopDiscount);
-    const canBuyArtPack = gameState.gold >= artPackPrice;
-    const canBuyAccPack = gameState.gold >= accPackPrice;
-
     const ownedArtifactsList = cleanArts.map(artId => {
       const shopItem = SHOP_ARTIFACTS.find(a => a.id === artId);
       if (shopItem) return shopItem;
@@ -15294,92 +15255,13 @@
     });
     const currentAccInfo = (p.accessory && AMULET_INFO[p.accessory]) ? AMULET_INFO[p.accessory] : null;
 
+    // PESTAÑA 2 (v2.8.0 PODADA): Equipo, Reciclaje 50% y Conjuntos de Artefactos (sin sobres ciegos redundantes)
     const artifactsHtml = `
-      <!-- SOBRE DE ARTEFACTOS (RELIQUIAS) -->
-      <div class="shop-card ${canBuyArtPack ? 'affordable' : 'unaffordable'}" style="border: 2px solid #66fcf1; background: radial-gradient(circle at 10% 10%, rgba(102,252,241,0.12), rgba(13,18,28,0.95)); margin-bottom:10px;">
-        <div class="shop-card-left">
-          <div class="shop-item-icon-box artifact" style="border-color:#66fcf1;font-size:26px;">${renderPixelItemIcon("chest", false)}</div>
-          <div class="shop-item-details">
-            <div class="shop-item-badge" style="display:flex;gap:4px;align-items:center;background:rgba(102,252,241,0.2);color:#66fcf1;border-color:#66fcf1;">
-              <span class="card-tier-badge rare">ARTEFACTOS</span>
-              <span>3 OPCIONES • ELIGE 1</span>
-            </div>
-            <div class="shop-item-name" style="color:#66fcf1;">Sobre de Artefactos de la Torre</div>
-            <div class="shop-item-desc">Abre este sobre de artefactos escalado por piso y nivel para elegir 1 artefacto permanente entre 3 revelaciones.</div>
-            <div class="shop-item-stock" style="color:#ffd166;">Ranuras: <b>${shownArtifactCount} / ${maxSlots}</b> ${isSlotsFull ? '(Al límite: reemplazará una)' : '(Espacio libre)'}</div>
-          </div>
-        </div>
-        <div class="shop-card-right">
-          ${canBuyArtPack 
-            ? `<button class="shop-action-btn buy gold-relic" onclick="openBoosterPackBySource('artifacts')">
-                 <span class="shop-btn-price">🪙 ${artPackPrice} ORO</span>
-                 <span class="shop-btn-action">ABRIR SOBRE</span>
-               </button>`
-            : `<button class="shop-action-btn locked" disabled>
-                 <span class="shop-btn-price">🪙 ${artPackPrice} ORO</span>
-                 <span class="shop-btn-action">FALTAN ${artPackPrice - gameState.gold} 🪙</span>
-               </button>`
-          }
-        </div>
+      <div class="shop-camp-note" style="margin-bottom:8px;">
+        ✨ Compra Artefactos y Amuletos visibles en la <b>Vitrina del Piso</b> (pestaña Provisiones) o recicla aquí para liberar ranuras.
       </div>
 
-      <!-- SOBRE DE ACCESORIOS (AMULETOS) -->
-      <div class="shop-card ${canBuyAccPack ? 'affordable' : 'unaffordable'}" style="border: 2px solid #c77dff; background: radial-gradient(circle at 10% 10%, rgba(199,125,255,0.12), rgba(13,18,28,0.95)); margin-bottom:12px;">
-        <div class="shop-card-left">
-          <div class="shop-item-icon-box amulet" style="border-color:#c77dff;font-size:26px;">${renderPixelItemIcon("ring", false)}</div>
-          <div class="shop-item-details">
-            <div class="shop-item-badge accessory" style="display:flex;gap:4px;align-items:center;background:rgba(199,125,255,0.2);color:#c77dff;border-color:#c77dff;">
-              <span>ACCESORIOS DE COMBATE</span>
-              <span>3 AMULETOS • ELIGE 1</span>
-            </div>
-            <div class="shop-item-name" style="color:#c77dff;">Sobre de Amuletos y Joyas</div>
-            <div class="shop-item-desc">Abre este sobre de accesorios de combate con rarezas escaladas para forjar tu talismán protector o de asalto.</div>
-            <div class="shop-item-stock" style="color:#ffd166;">Equipado: <b>${currentAccInfo ? currentAccInfo.name : 'Ninguno'}</b></div>
-          </div>
-        </div>
-        <div class="shop-card-right">
-          ${canBuyAccPack 
-            ? `<button class="shop-action-btn buy" style="border-color:#c77dff;color:#c77dff;" onclick="openBoosterPackBySource('accessories')">
-                 <span class="shop-btn-price">🪙 ${accPackPrice} ORO</span>
-                 <span class="shop-btn-action">ABRIR SOBRE</span>
-               </button>`
-            : `<button class="shop-action-btn locked" disabled>
-                 <span class="shop-btn-price">🪙 ${accPackPrice} ORO</span>
-                 <span class="shop-btn-action">FALTAN ${accPackPrice - gameState.gold} 🪙</span>
-               </button>`
-          }
-        </div>
-      </div>
-
-      <!-- COFRE DE RELIQUIAS SAGRADAS (ALL_RELICS) -->
-      <div class="shop-card ${gameState.gold >= 45 ? 'affordable' : 'unaffordable'}" style="border: 2px solid #ffd166; background: radial-gradient(circle at 10% 10%, rgba(255,209,102,0.12), rgba(13,18,28,0.95)); margin-bottom:12px;">
-        <div class="shop-card-left">
-          <div class="shop-item-icon-box golden-die" style="border-color:#ffd166;font-size:26px;">${renderPixelItemIcon("gem", false)}</div>
-          <div class="shop-item-details">
-            <div class="shop-item-badge tactic" style="display:flex;gap:4px;align-items:center;">
-              <span>RELIQUIA ARCANA</span>
-              <span>BENDICIÓN PASIVA</span>
-            </div>
-            <div class="shop-item-name" style="color:#ffd166;">Cofre de Reliquias Sagradas</div>
-            <div class="shop-item-desc">Desbloquea e integra de inmediato una bendición arcana de las Reliquias de la Torre a tu personaje.</div>
-            <div class="shop-item-stock" style="color:#ffd166;">Bendición: <b>${p.gem ? (ITEM_INFO[p.gem] || p.gem).toUpperCase() : 'Ninguna'}</b></div>
-          </div>
-        </div>
-        <div class="shop-card-right">
-          ${gameState.gold >= 45 
-            ? `<button class="shop-action-btn buy gold-relic" onclick="buyRelicBoosterPack()">
-                 <span class="shop-btn-price">🪙 45 ORO</span>
-                 <span class="shop-btn-action">EXTRAER</span>
-               </button>`
-            : `<button class="shop-action-btn locked" disabled>
-                 <span class="shop-btn-price">🪙 45 ORO</span>
-                 <span class="shop-btn-action">FALTAN ${45 - gameState.gold} 🪙</span>
-               </button>`
-          }
-        </div>
-      </div>
-
-      <!-- RESUMEN DE EQUIPAMIENTO ACTIVO, RECICLAJE Y CONJUNTOS (v2.7.0) -->
+      <!-- RESUMEN DE EQUIPAMIENTO ACTIVO, RECICLAJE Y CONJUNTOS (v2.8.0) -->
       <div style="background:rgba(0,0,0,0.38);border:1px solid rgba(102,252,241,0.22);border-radius:10px;padding:10px;text-align:left;">
         <div style="font-family:var(--font-pixel);font-size: 10px;color:#66fcf1;margin-bottom:6px;display:flex;justify-content:space-between;">
           <span>🎴 ARTEFACTOS EQUIPADOS (${shownArtifactCount}/${maxSlots}):</span>
@@ -15481,41 +15363,41 @@
       `;
     }
 
-    const cryptForgePrice = 18;
-    const playerCrypts = (typeof getPlayerCryptCoins === "function") ? getPlayerCryptCoins() : 0;
-    const canBuyCryptForge = playerCrypts >= cryptForgePrice;
-
-    const cryptForgeCardHtml = `
-      <!-- FORJA ARCANA DE LA CRIPTA (18 CRIPTAS • PERMANENTE EN EL MAZO DEL HÉROE) -->
-      <div class="shop-card ${canBuyCryptForge ? 'affordable' : 'unaffordable'}" style="border: 2px solid #f87171; background: radial-gradient(circle at 10% 10%, rgba(239,68,68,0.15), rgba(13,18,28,0.95)); margin-top:8px;">
-        <div class="shop-card-left">
-          <div class="shop-item-icon-box card-forge" style="border-color:#f87171;font-size:28px;">💀⚡</div>
-          <div class="shop-item-details">
-            <div class="shop-item-badge" style="display:flex;gap:4px;align-items:center;background:rgba(239,68,68,0.2);color:#fca5a5;border-color:#f87171;">
-              <span class="card-tier-badge legendary">OFRENDA DE CRIPTA</span>
-              <span>SELLO PERMANENTE DE HÉROE</span>
-            </div>
-            <div class="shop-item-name" style="color:#fca5a5;">Forja Arcana de la Cripta</div>
-            <div class="shop-item-desc">Ofrenda 18 Monedas de Cripta 💀 para forjar un <b>Sello Arcano Eterno</b> en 1 naipe de tu baraja. Queda <b>grabado para siempre</b> en el mazo exclusivo del Héroe activo para todas las partidas.</div>
-            <div class="shop-item-stock" style="color:#ffd166;">💀 Tienes ${playerCrypts} Monedas de Cripta • Grabado permanente en el mazo</div>
-          </div>
-        </div>
-        <div class="shop-card-right">
-          ${canBuyCryptForge
-            ? `<button class="shop-action-btn buy" style="border-color:#f87171;color:#fca5a5;background:rgba(239,68,68,0.18);" onclick="buyCryptForgeBoosterPack()">
-                 <span class="shop-btn-price">💀 ${cryptForgePrice} CRIPTAS</span>
-                 <span class="shop-btn-action">FORJAR PERMANENTE</span>
-               </button>`
-            : `<button class="shop-action-btn locked" disabled>
-                 <span class="shop-btn-price">💀 ${cryptForgePrice} CRIPTAS</span>
-                 <span class="shop-btn-action">FALTAN ${cryptForgePrice - playerCrypts} 💀</span>
-               </button>`
-          }
+    // Resumen de Sinergias Elementales en la baraja (v2.8.0)
+    const deckElemCounts = { fire: 0, blood: 0, shield: 0, blade: 0, toxic: 0, arcane: 0 };
+    enchantedList.forEach(cid => {
+      const s = enchantedMap[cid];
+      if (!s) return;
+      const sid = (typeof resolveSealCanonicalId === "function") ? resolveSealCanonicalId(s) : (s.id || s.type);
+      const hDef = sid && HIGH_LEVEL_SEALS && HIGH_LEVEL_SEALS[sid];
+      const el = s.element || (hDef && hDef.element) || "";
+      if (deckElemCounts[el] !== undefined) deckElemCounts[el]++;
+    });
+    const elemMetaList = [
+      { key: "fire",   ico: "🔥", label: "Fuego",  tip: "2+ en mano: Explosión + Quemadura" },
+      { key: "blood",  ico: "🩸", label: "Sangre", tip: "2+ en mano: Pacto Vital + Purga" },
+      { key: "shield", ico: "🛡️", label: "Acero",  tip: "2+ en mano: Fortaleza de Escudo" },
+      { key: "blade",  ico: "⚔️", label: "Filo",   tip: "2+ en mano: Frenesí de Daño" },
+      { key: "toxic",  ico: "☠️", label: "Veneno", tip: "2+ en mano: Peste Virulenta" },
+      { key: "arcane", ico: "🔮", label: "Arcano", tip: "2+ en mano: +1 Reroll + Daño x2 en 21" }
+    ];
+    const deckElementSynergiesHtml = `
+      <div style="margin-top:10px;text-align:left;">
+        <div style="font-family:var(--font-pixel);font-size:9.5px;color:#66fcf1;margin-bottom:5px;">⚡ SINERGIAS ELEMENTALES EN TU BARAJA (2+ CARTAS EN MANO = COMBO)</div>
+        <div class="shop-element-synergies-grid">
+          ${elemMetaList.map(em => {
+            const cnt = deckElemCounts[em.key] || 0;
+            return `
+              <div class="shop-elem-chip ${cnt >= 2 ? 'active' : ''}" title="${em.tip}">
+                <span class="shop-elem-head">${em.ico} ${em.label} <b>${cnt}</b></span>
+                <span class="shop-elem-sub">${cnt >= 2 ? '★ COMBO LISTO' : em.tip}</span>
+              </div>`;
+          }).join("")}
         </div>
       </div>
     `;
 
-    // TAB 3: SOBRES ARCANOS (APLICA A 1 CARTA INDIVIDUAL • SOLO RUN ACTUAL)
+    // TAB 3 (v2.8.0 PODADA): FRAGUA DE BARAJA (100% Oro de la Run: Sobre de Sellos + Fusión Nv.1->3 + Sinergias Elementales)
     const cardsBoosterHtml = `
       <!-- SOBRE DE SELLOS ARCANOS (1 CARTA INDIVIDUAL • SOLO RUN ACTUAL) -->
       <div class="shop-card ${canBuyBooster ? 'affordable' : 'unaffordable'}" style="border: 2px solid #ffd166; background: radial-gradient(circle at 10% 10%, rgba(255,209,102,0.12), rgba(13,18,28,0.95));">
@@ -15527,15 +15409,15 @@
               <span>SOLO ESTA RUN ACTUAL</span>
             </div>
             <div class="shop-item-name" style="color:#ffd166;">Sobre de Sellos Arcanos</div>
-            <div class="shop-item-desc">Abre este sobre para revelar 3 <b>Sellos Arcanos</b> legendarios. Escoge 1 para imbuirlo en <b>1 sola carta</b>. Activo <b>solo durante esta ascensión actual</b> (se disipa al finalizar la run).</div>
-            <div class="shop-item-stock" style="color:#66fcf1;">✨ Revelación 3D • Encantamiento temporal para esta run</div>
+            <div class="shop-item-desc">Abre este sobre para revelar 3 <b>Sellos Arcanos</b>. Escoge 1 para imbuirlo en <b>1 sola carta</b> durante esta run (o fusiona un sello repetido a Nv.2/Nv.3).</div>
+            <div class="shop-item-stock" style="color:#66fcf1;">✨ Encantamiento de run • Activa sinergias al combinar elementos</div>
           </div>
         </div>
         <div class="shop-card-right">
           ${canBuyBooster
             ? `<button class="shop-action-btn buy gold-relic" onclick="openBoosterPackBySource('arcane')">
                  <span class="shop-btn-price">🪙 ${boosterPrice} ORO</span>
-                 <span class="shop-btn-action">ABRIR SOBRE (RUN)</span>
+                 <span class="shop-btn-action">ABRIR SOBRE</span>
                </button>`
             : `<button class="shop-action-btn locked" disabled>
                  <span class="shop-btn-price">🪙 ${boosterPrice} ORO</span>
@@ -15545,9 +15427,9 @@
         </div>
       </div>
 
-      ${cryptForgeCardHtml}
+      ${deckElementSynergiesHtml}
 
-      <!-- COLECCIÓN DE CARTAS ENCANTADAS EN BARAJA -->
+      <!-- COLECCIÓN DE CARTAS ENCANTADAS Y FUSIÓN (Nv.1 -> Nv.3) -->
       <div style="margin-top:12px;text-align:left;">
         <div style="font-family:var(--font-pixel);font-size: 9px;color:#ffd166;margin-bottom:6px;display:flex;justify-content:space-between;">
           <span>🃏 CARTAS CON SELLOS ARCANOS (${enchantedList.length})</span>
@@ -15557,176 +15439,12 @@
       </div>
     `;
 
-    // TAB 4: FORJA DE HABILIDADES DE COMBATE (EXCLUSIVA POR 200 MONEDAS DE ORO • RE-ROLL EN NIVEL 6+)
-    const skillPackPrice = 200;
-    const isLevelEligibleForSkill = ((p.level || 1) >= 6);
-    const canBuySkillPack = isLevelEligibleForSkill && (gameState.gold >= skillPackPrice);
-    const isSkillUnlocked = !!(p.skillUnlocked && p.activeSkill);
-    const currentHeroSkill = (isSkillUnlocked && HERO_SKILLS[p.activeSkill]) ? HERO_SKILLS[p.activeSkill] : null;
-
-    const forgeTabHtml = `
-      <div style="text-align:left;">
-        <div style="font-family:var(--font-pixel);font-size: 10px;color:#ffd166;margin-bottom:10px;border-bottom:1px solid rgba(255,209,102,0.3);padding-bottom:6px;display:flex;justify-content:space-between;align-items:center;">
-          <span>🔨 FORJA ANCESTRAL: HABILIDADES DE COMBATE</span>
-          <span style="color:#66fcf1;font-size: 9px;">🪙 ${gameState.gold} ORO</span>
-        </div>
-
-        <!-- SOBRE DE HABILIDADES DE COMBATE (200 ORO • RE-ROLL DE HABILIDAD) -->
-        <div class="shop-card ${(!isLevelEligibleForSkill || !canBuySkillPack) ? 'unaffordable' : 'affordable'}" style="border: 2px solid #ffd166; background: radial-gradient(circle at 10% 10%, rgba(255,209,102,0.18), rgba(13,18,28,0.98)); margin-bottom:12px;">
-          <div class="shop-card-left">
-            <div class="shop-item-icon-box card-forge" style="border-color:#ffd166;font-size:32px;">⚡📜</div>
-            <div class="shop-item-details">
-              <div class="shop-item-badge" style="display:flex;gap:4px;align-items:center;background:rgba(255,209,102,0.25);color:#ffd166;border-color:#ffd166;">
-                <span class="card-tier-badge legendary">PODER HEROICO</span>
-                <span>3 HABILIDADES • ELIGE 1</span>
-              </div>
-              <div class="shop-item-name" style="color:#ffd166;font-size:12px;">Re-roll de Habilidad de Combate</div>
-              <div class="shop-item-desc">Abre este sobre especial para revelar <b>3 Habilidades de Combate al azar</b> y cambiar tu habilidad activa durante esta ascensión. Al comenzar una nueva run volverás a tener tu habilidad inicial propia.</div>
-              <div class="shop-item-stock" style="color:#66fcf1;margin-top:4px;">
-                ${isLevelEligibleForSkill
-                  ? (currentHeroSkill 
-                      ? `⚡ Habilidad actual: <b style="color:#ffd166;">${currentHeroSkill.icon || '⚡'} ${currentHeroSkill.name}</b>`
-                      : `⚡ Habilidad desbloqueada: Lista para re-rollear`)
-                  : `🔒 Bloqueado: Requiere alcanzar el <b style="color:#ffd166;">Nivel 6</b> para desbloquear la Habilidad de Combate`}
-              </div>
-            </div>
-          </div>
-          <div class="shop-card-right">
-            ${!isLevelEligibleForSkill
-              ? `<button class="shop-action-btn locked" disabled>
-                   <span class="shop-btn-price">🔒 BLOQUEADO</span>
-                   <span class="shop-btn-action">REQUIERE NIVEL 6</span>
-                 </button>`
-              : (canBuySkillPack 
-                  ? `<button class="shop-action-btn buy gold-relic" onclick="openBoosterPackBySource('skills')">
-                       <span class="shop-btn-price">🪙 200 ORO</span>
-                       <span class="shop-btn-action">RE-ROLL (CAMBIAR)</span>
-                     </button>`
-                  : `<button class="shop-action-btn locked" disabled>
-                       <span class="shop-btn-price">🪙 200 ORO</span>
-                       <span class="shop-btn-action">FALTAN ${200 - gameState.gold} 🪙</span>
-                     </button>`
-                )
-            }
-          </div>
-        </div>
-
-        <!-- ESTADO Y EXPLICACIÓN DEL PODER ESPECIAL -->
-        <div style="background:rgba(0,0,0,0.4);border:1px dashed rgba(255,209,102,0.3);border-radius:8px;padding:10px 12px;">
-          <div style="font-family:var(--font-pixel);font-size: 9px;color:#ffd166;margin-bottom:4px;">
-            ⚡ INFORMACIÓN DE COMBATE:
-          </div>
-          <div style="font-size:9.5px;color:#cbd5e1;line-height:1.5;">
-            Las Habilidades de Combate se desbloquean automáticamente al alcanzar el Nivel 6 con la habilidad inicial de cada héroe. En esta Forja puedes pagar 200 🪙 para hacer Re-roll y cambiarla por otra al azar para el resto de la ascensión actual.
-          </div>
-        </div>
-      </div>
-    `;
-
-    let currentShopHero = normalizeHeroDeckKey(window._shopSelectedHero || (p.classKey || p.class || "knight")) || "knight";
-    window._shopSelectedHero = currentShopHero;
-
-    const heroCards = (typeof getPersistentExtraCards === "function") ? getPersistentExtraCards(currentShopHero) : [];
-    const heroSeals = (typeof getPersistentDeckSeals === "function") ? getPersistentDeckSeals(currentShopHero) : {};
-    const heroSealsList = Object.keys(heroSeals);
-    const playerCryptCoins = (typeof getPlayerCryptCoins === "function") ? getPlayerCryptCoins() : parseInt(localStorage.getItem("bj_crypt_coins") || "0", 10);
-
-    const costNewCard = 12;
-    const costRerollCard = 5;
-    const costNewSeal = 10;
-    const costRerollSeal = 5;
-
-    const heroMarketHtml = `
-      <div class="shop-hero-market-container" style="text-align:left; width:100%;">
-        <!-- SELECTOR DE PERSONAJE -->
-        <div style="background:rgba(0,0,0,0.5); border:1px solid #ffd166; border-radius:10px; padding:10px; margin-bottom:12px;">
-          <div style="font-family:var(--font-pixel); font-size:10px; color:#ffd166; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center;">
-            <span>👤 PERSONAJE RECEPTOR:</span>
-            <span style="color:#66fcf1; font-weight:bold;">💀 ${playerCryptCoins} METAMONEDAS</span>
-          </div>
-          <div class="hero-selector-pills" style="display:flex; gap:6px; flex-wrap:wrap;">
-            ${[
-              { id: "knight", name: "Caballero", icon: "🛡️" },
-              { id: "rogue", name: "Pícaro", icon: "🗡️" },
-              { id: "monk", name: "Monje", icon: "💍" },
-              { id: "necromancer", name: "Nigromante", icon: "☠️" }
-            ].map(h => `
-              <button onclick="setShopSelectedHero('${h.id}')" style="flex:1; min-width:80px; padding:8px 6px; border-radius:6px; font-family:var(--font-pixel); font-size:10px; font-weight:bold; cursor:pointer; min-height:44px; border:1.5px solid ${currentShopHero === h.id ? '#ffd166' : '#334155'}; background:${currentShopHero === h.id ? 'rgba(255,209,102,0.25)' : 'rgba(15,23,42,0.6)'}; color:${currentShopHero === h.id ? '#ffd166' : '#cbd5e1'};">
-                ${h.icon} ${h.name}
-              </button>
-            `).join("")}
-          </div>
-        </div>
-
-        <!-- SECCIÓN 1: CARTAS TRANSMUTADAS -->
-        <div style="background:rgba(15,23,42,0.9); border:1px solid #66fcf1; border-radius:10px; padding:12px; margin-bottom:12px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-            <div>
-              <strong style="color:#66fcf1; font-size:11px;">🃏 CARTAS TRANSMUTADAS (${heroCards.length}/${MAX_PERSISTENT_EXTRA_CARDS})</strong>
-              <div style="font-size:9.5px; color:#94a3b8;">Cartas arcanas exclusivas de este héroe</div>
-            </div>
-            <button class="shop-action-btn buy" onclick="buyHeroTransmutedCard('${currentShopHero}')" style="padding:8px 12px; min-height:44px; font-size:10px; border-color:#66fcf1; color:#66fcf1; background:rgba(102,252,241,0.15);" ${playerCryptCoins < costNewCard ? 'disabled' : ''}>
-              + COMPRAR (${costNewCard} 💀)
-            </button>
-          </div>
-          ${heroCards.length > 0 ? `
-            <div style="display:flex; flex-direction:column; gap:6px;">
-              ${heroCards.map((c, idx) => `
-                <div style="display:flex; justify-content:space-between; align-items:center; background:#0b0f19; border:1px solid #334155; border-radius:6px; padding:6px 10px;">
-                  <div>
-                    <span style="font-weight:bold; color:#ffd166;">${c.rank}${c.suit}</span>
-                    <span style="color:#f1faee; font-size:10px; margin-left:6px;">${c.name}</span>
-                    <div style="font-size:9px; color:#94a3b8;">${c.desc || 'Efecto arcano activo'}</div>
-                  </div>
-                  <button onclick="rerollHeroCardEffect('${currentShopHero}', ${idx})" style="padding:6px 10px; border-radius:4px; font-size:10px; font-weight:bold; cursor:pointer; min-height:44px; border:1px solid #ffd166; background:rgba(255,209,102,0.15); color:#ffd166;" ${playerCryptCoins < costRerollCard ? 'disabled' : ''}>
-                    🎲 EDITAR PODER AL AZAR (${costRerollCard} 💀)
-                  </button>
-                </div>
-              `).join("")}
-            </div>
-          ` : `
-            <div style="font-size:9.5px; color:#94a3b8; text-align:center; padding:8px;">Este héroe aún no tiene cartas transmutadas en su inventario.</div>
-          `}
-        </div>
-
-        <!-- SECCIÓN 2: SELLOS DE ALTO NIVEL -->
-        <div style="background:rgba(15,23,42,0.9); border:1px solid #ffd166; border-radius:10px; padding:12px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-            <div>
-              <strong style="color:#ffd166; font-size:11px;">✨ SELLOS DE ALTO NIVEL (${heroSealsList.length})</strong>
-              <div style="font-size:9.5px; color:#94a3b8;">Sellos permanentes grabados en cartas de este héroe</div>
-            </div>
-            <button class="shop-action-btn buy gold-relic" onclick="buyHeroHighLevelSeal('${currentShopHero}')" style="padding:8px 12px; min-height:44px; font-size:10px;" ${playerCryptCoins < costNewSeal ? 'disabled' : ''}>
-              + COMPRAR SELLO (${costNewSeal} 💀)
-            </button>
-          </div>
-          ${heroSealsList.length > 0 ? `
-            <div style="display:flex; flex-direction:column; gap:6px;">
-              ${heroSealsList.map(cid => {
-                const s = heroSeals[cid];
-                return `
-                <div style="display:flex; justify-content:space-between; align-items:center; background:#0b0f19; border:1px solid #334155; border-radius:6px; padding:6px 10px;">
-                  <div>
-                    <span style="font-size:1.1rem;">${s.icon || '✨'}</span>
-                    <span style="font-weight:bold; color:#ffd166; margin-left:4px;">${cid}</span>
-                    <span style="color:#f1faee; font-size:10px; margin-left:6px;">${s.name}</span>
-                    <div style="font-size:9px; color:#94a3b8;">${s.desc || 'Efecto de maestría'}</div>
-                  </div>
-                  <button onclick="transmuteHeroSeal('${currentShopHero}', '${cid}')" style="padding:6px 10px; border-radius:4px; font-size:10px; font-weight:bold; cursor:pointer; min-height:44px; border:1px solid #2a9d8f; background:rgba(42,157,143,0.15); color:#2a9d8f;" ${playerCryptCoins < costRerollSeal ? 'disabled' : ''}>
-                    🎲 EDITAR PODER AL AZAR (${costRerollSeal} 💀)
-                  </button>
-                </div>
-              `;}).join("")}
-            </div>
-          ` : `
-            <div style="font-size:9.5px; color:#94a3b8; text-align:center; padding:8px;">Este héroe no tiene sellos grabados en su baraja actualmente.</div>
-          `}
-        </div>
-      </div>
-    `;
-
+    // TAB 4 (v2.8.0 PODADA): TESORO REAL limpio (Metamonedas 💀 viven en la Tienda Permanente del Campamento)
     const royalPerksSectionHtml = `
-      <div class="shop-section-divider" style="margin-top:14px;">👑 TESORO REAL (MEJORAS DE CUENTA)</div>
+      <div class="shop-camp-note" style="margin-bottom:10px;">
+        💀 <b>¿Buscas Cartas Transmutadas (12 💀) o Sellos Permanentes (10 💀)?</b> Ahora viven únicamente en la pestaña <b>🏪 TIENDA del Campamento</b> para no mezclar monedas durante tu ascensión.
+      </div>
+      <div class="shop-section-divider">👑 TESORO REAL (MEJORAS PERMANENTES DE CUENTA)</div>
       ${Object.keys(ROYAL_PERKS).map(id => {
         const pk = ROYAL_PERKS[id];
         const owned = isRoyalPerkOwned(id);
@@ -15750,14 +15468,10 @@
       }).join("")}
     `;
 
-    // Unificación v2.7.0 en 4 Pilares claros: Vitrina | Equipo | Fragua (Sellos + Habilidad) | Cripta (Metamonedas + Tesoro Real)
-    const unifiedFraguaHtml = `${cardsBoosterHtml}<div style="margin-top:14px;">${forgeTabHtml}</div>`;
-    const unifiedCriptaHtml = `${heroMarketHtml}${royalPerksSectionHtml}`;
-
     let activeTabContent = consumablesHtml;
     if (currentShopTab === "artifacts") activeTabContent = artifactsHtml;
-    else if (currentShopTab === "cards" || currentShopTab === "forge") activeTabContent = unifiedFraguaHtml;
-    else if (currentShopTab === "hero_market" || currentShopTab === "iap") activeTabContent = unifiedCriptaHtml;
+    else if (currentShopTab === "cards" || currentShopTab === "forge") activeTabContent = cardsBoosterHtml;
+    else if (currentShopTab === "hero_market" || currentShopTab === "iap") activeTabContent = royalPerksSectionHtml;
 
     document.getElementById("event-options").innerHTML = `
       <div class="shop-panel">

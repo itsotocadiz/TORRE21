@@ -6,14 +6,14 @@ Roguelike táctico de cartas para Android y Web basado en la mística del 21, co
 
 ## 📱 Descarga del APK para Móviles
 
-👉 **[📥 DESCARGAR APK TORRE21 v2.7.0 (Click aquí para bajar en Android)](https://github.com/itsotocadiz/TORRE21/releases/latest/download/BlackjackTorre21.apk)**
+👉 **[📥 DESCARGAR APK TORRE21 v2.8.0 (Click aquí para bajar en Android)](https://github.com/itsotocadiz/TORRE21/releases/latest/download/BlackjackTorre21.apk)**
 
 El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante GitHub Actions. Cada actualización genera automáticamente un instalador APK listo para Android:
 
-👉 **[Descargar última versión v2.7.0 (APK) en GitHub Releases](https://github.com/itsotocadiz/TORRE21/releases)**  \
+👉 **[Descargar última versión v2.8.0 (APK) en GitHub Releases](https://github.com/itsotocadiz/TORRE21/releases)**  \
 📥 **[Enlace directo a GitHub Releases (Último APK compilado)](https://github.com/itsotocadiz/TORRE21/releases/latest)**
 
-1. Descarga el archivo `BlackjackTorre21.apk` (`v2.7.0`) desde tu celular Android.
+1. Descarga el archivo `BlackjackTorre21.apk` (`v2.8.0`) desde tu celular Android.
 2. Ábrelo para instalar o actualizar (permite la instalación de aplicaciones de fuentes confiables si tu dispositivo lo solicita). Preserva intactos todos tus progresos, talentos y partidas guardadas.
 3. ¡Asciende por la Torre!
 
@@ -67,7 +67,14 @@ El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante G
 
 ## 📜 Historial de Versiones (Changelog)
 
-### [v2.7.0] — Diciembre 2026 (Actual • BUILD 67 / versionCode 59)
+### [v2.8.0] — Diciembre 2026 (Actual • BUILD 68 / versionCode 60)
+* **Poda Profesional del "Mercado del Destino Ideal" (Simple, Completo y Sin Duplicidades):**
+  * **Provisiones & Vitrina del Piso:** Unificadas las pociones de armadura Menor/Mayor en **1 sola Poción de Armadura (+15 Escudo, 18 🪙)** junto a Poción Curativa (+30 HP), Dado de Reroll (+1), Vitrina directa del Piso (2 Artefactos + 1 Amuleto con -30% Oferta Relámpago + Re-roll) e Interés del Mercader.
+  * **Artefactos & Conjuntos (Sin Sobres Ciegos):** Eliminados del Bazar los 3 sobres redundantes (*Sobre de Artefactos*, *Sobre de Amuletos*, *Cofre de Reliquias Sagradas*), dejando vista directa a tus 5 ranuras con **Reciclaje 50%**, Amuleto activo y el panel de los **5 Conjuntos de Artefactos**.
+  * **Fragua de Baraja (100% Oro de la Run):** Eliminados el *Re-roll de Habilidad (200 🪙)* y la duplicada *Forja Arcana de la Cripta (18 💀)*; añadido el **Panel de Sinergias Elementales de tu Baraja** (`🔥 Fuego`, `🩸 Sangre`, `🛡️ Acero`, `⚔️ Filo`, `☠️ Veneno`, `🔮 Arcano`) junto al Sobre de Sellos y la Fusión Nv.1 → Nv.3.
+  * **Economías Separadas:** El Mercado de Metamonedas de Cripta 💀 (*Cartas Transmutadas 12 💀* y *Sellos Permanentes 10 💀*) vive ahora exclusivamente en la **🏪 Tienda Permanente del Campamento**, manteniendo el Bazar in-run enfocado y sin fricción.
+
+### [v2.7.0] — Diciembre 2026 (BUILD 67 / versionCode 59)
 * **Saneamiento Total y Conexión 100% Real de Mejoras:**
   * **Mercado de Metamonedas 100% Activo en Combate y Arena PvP:** Los 8 **Sellos de Alto Nivel** (`HIGH_LEVEL_SEALS`: *Furia Ancestral*, *Baluarte Sagrado*, *Éter Carmesí*, *Fortuna Cósmica*, *Tempestad*, *Obsidiana*, *Dragón Celestial* y *Sello de Midas*) y los 8 poderes de **Cartas Transmutadas** (`TRANSMUTED_CARD_EFFECTS`) ahora ejecutan sus efectos reales al robar y al ganar manos (con soporte retroactivo por nombre para compras previas).
   * **Fix del Nigromante y Precios Unificados:** Normalización `"necro"` → `"necromancer"` (`normalizeHeroDeckKey`) con migración automática de datos previos y precios unificados (`12 / 5 / 10 / 5 💀`) entre el Bazar y el modal del Mercado.

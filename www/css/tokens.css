@@ -2600,3 +2600,51 @@ input, select, textarea, p, .cac-desc, .hero-book-passive-desc {
   0%, 100% { transform: scale(1); box-shadow: 0 0 10px rgba(230, 57, 70, 0.55); }
   50% { transform: scale(1.06); box-shadow: 0 0 18px rgba(255, 209, 102, 0.85); }
 }
+
+/* v2.8.0 — Panel de Sinergias Elementales en Fragua y nota de Tienda Permanente */
+.shop-camp-note {
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px dashed rgba(102, 252, 241, 0.35);
+  font-family: var(--font-body);
+  font-size: 10px;
+  line-height: 1.45;
+  color: var(--ink-silver);
+  text-align: left;
+}
+.shop-element-synergies-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.shop-elem-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: rgba(11, 16, 26, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+}
+.shop-elem-chip.active {
+  border-color: var(--gold-old);
+  background: linear-gradient(135deg, rgba(255, 209, 102, 0.16), rgba(15, 22, 36, 0.92));
+  box-shadow: 0 0 10px rgba(255, 209, 102, 0.2);
+}
+.shop-elem-head {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-display);
+  font-size: 10px;
+  color: var(--ink-ivory);
+}
+.shop-elem-chip.active .shop-elem-head {
+  color: var(--gold-old);
+}
+.shop-elem-sub {
+  font-family: var(--font-body);
+  font-size: 8.8px;
+  color: var(--ink-silver);
+  line-height: 1.25;
+}

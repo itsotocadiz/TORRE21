@@ -115,8 +115,21 @@ check('CSS incluye estilos táctiles v2.7.0 (.shop-tabs-nav 4 columnas y .fever-
   /\.shop-tabs-nav\s*\{[\s\S]*?repeat\(4,\s*1fr\)/.test(tokensCss) && /\.fever-streak-pill/.test(tokensCss));
 check('ARTIFACT_SETS define las 5 familias (verdugo, bastion, carmesi, fortuna, arcano)',
   ['verdugo','bastion','carmesi','fortuna','arcano'].every(k => new RegExp(`\\b${k}:\\s*\\{`).test(gameJs)));
-check('balance.json refleja v2.7.0 con feverMultipliers e interés del mercader',
-  balanceJson.version === '2.7.0' && Array.isArray(balanceJson.tower.feverMultipliers) && balanceJson.tower.shopMerchantInterestCap === 15);
+check('balance.json refleja v2.8.0+ con feverMultipliers e interés del mercader',
+  /^2\.(7|8)\./.test(balanceJson.version) && Array.isArray(balanceJson.tower.feverMultipliers) && balanceJson.tower.shopMerchantInterestCap === 15);
 
-console.log(`\nRESULTADO v2.7.0: ${passed}/${total} checks superados.`);
+console.log('== 5. Poda v2.8.0 del Mercado del Destino Ideal ==');
+const shopFn = gameJs.slice(gameJs.indexOf('function showShopModal(tab)'), gameJs.indexOf('window.showShopModal = showShopModal;'));
+check('showShopModal unifica Poción de Armadura (+15) sin Menor/Mayor duplicadas',
+  shopFn.includes('buyShieldPotion(15,') && !shopFn.includes('Poción de Armadura Menor') && !shopFn.includes('Poción de Armadura Mayor'));
+check('showShopModal elimina los 3 sobres ciegos redundantes de Pestaña Artefactos',
+  !shopFn.includes('Sobre de Amuletos y Joyas') && !shopFn.includes('Cofre de Reliquias Sagradas') && !shopFn.includes('Sobre de Artefactos de la Torre'));
+check('showShopModal elimina Re-roll de Habilidad (200 oro) y Forja de Cripta duplicada (18 criptas)',
+  !shopFn.includes('Re-roll de Habilidad de Combate') && !shopFn.includes('Forja Arcana de la Cripta'));
+check('showShopModal incluye Panel de Sinergias Elementales en Fragua (.shop-element-synergies-grid)',
+  shopFn.includes('shop-element-synergies-grid') && tokensCss.includes('.shop-element-synergies-grid'));
+check('showShopModal separa Metamonedas hacia la Tienda Permanente del Campamento',
+  !shopFn.includes('buyHeroTransmutedCard') && html.includes('Mercado de Cripta'));
+
+console.log(`\nRESULTADO v2.7.0/v2.8.0: ${passed}/${total} checks superados.`);
 if (passed < total) process.exit(1);
