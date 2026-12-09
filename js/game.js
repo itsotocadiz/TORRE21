@@ -1,9 +1,40 @@
 "use strict";
-  const GAME_VERSION = "v2.6.0";
+  const GAME_VERSION = "v2.7.0";
   window.GAME_VERSION = GAME_VERSION;
   /* ============================================================
-     TORRE DEL BLACKJACK 21 — ROGUELIKE (v2.6.0)
+     TORRE DEL BLACKJACK 21 — ROGUELIKE (v2.7.0)
      ============================================================ */
+
+  /* ============================================================
+     v2.7.0 — FIEBRE DEL 21 (RACHA MULTIPLICATIVA DE MANOS)
+     ============================================================ */
+  const FEVER_MULTIPLIERS = [1.0, 1.15, 1.30, 1.50, 1.75];
+  window.FEVER_MULTIPLIERS = FEVER_MULTIPLIERS;
+
+  function getFeverMultiplier(player) {
+    const p = player || (typeof gameState !== "undefined" ? gameState.player : null);
+    const streak = Math.max(0, Math.floor((p && p.feverStreak) || 0));
+    const idx = Math.min(FEVER_MULTIPLIERS.length - 1, streak);
+    return FEVER_MULTIPLIERS[idx] || 1.0;
+  }
+  window.getFeverMultiplier = getFeverMultiplier;
+
+  function updateFeverStreakHUD() {
+    const el = (typeof document !== "undefined") ? document.getElementById("fever-streak-pill") : null;
+    if (!el) return;
+    const p = (typeof gameState !== "undefined" && gameState) ? gameState.player : null;
+    const streak = Math.max(0, Math.floor((p && p.feverStreak) || 0));
+    if (streak <= 0) {
+      el.classList.add("hidden");
+      el.classList.remove("fever-max");
+      return;
+    }
+    const mult = getFeverMultiplier(p);
+    el.classList.remove("hidden");
+    el.classList.toggle("fever-max", streak >= 4);
+    el.textContent = streak >= 4 ? `🔥 FIEBRE x${mult.toFixed(2)}` : `🔥 x${mult.toFixed(2)}`;
+  }
+  window.updateFeverStreakHUD = updateFeverStreakHUD;
 
   const HERO_DATA = {
     knight: {
@@ -3343,14 +3374,7 @@
   }
   window.explainCombatStatus = explainCombatStatus;
 
-  function explainEnemyTrait() {
-    try { playButtonClickSound(); } catch (_) {}
-    const e = gameState.enemy;
-    if (!e || !e.name) return;
-    const tName = e.traitName || e.traitShort || "Sin rasgo especial";
-    showGameAlert(`Rival: ${e.name.toUpperCase()}\n\n★ Rasgo: ${tName}\n\nAtaque base: ${e.pwr} | Defensa: ${e.def} | Salud máx: ${e.maxHp}`, "RASGO DEL ENEMIGO");
-  }
-  window.explainEnemyTrait = explainEnemyTrait;
+  // explainEnemyTrait canónica definida más abajo junto a getEnemyTraitDescription (desduplicada en v2.7.0)
 
   function updateStatusBadges() {
     const pBadges = document.getElementById("player-status-badges");
@@ -5758,6 +5782,7 @@
     p._clubsFreePotionChance = (ranks["clubs_5"] || 0) * 0.25;
     p._clubsDoublePayout = (ranks["clubs_6"] || 0) > 0;
     p._clubsBlackjackSovereign = (ranks["clubs_7"] || 0) > 0;
+    p._clubsSovereignJack = p._clubsBlackjackSovereign;
 
     recalculatePlayerStats(p);
   }
@@ -5901,7 +5926,7 @@
       p.equippedAccessory = acc;
       p.activeAccessory = acc;
       if (acc === "spiked_belt") {
-        runThorns += 1;
+        runThorns += 2;
       } else if (acc === "blood_amulet") {
         runLifesteal += 6;
       } else if (acc === "seer_eye") {
@@ -5917,6 +5942,9 @@
         runDef += 1;
       } else if (acc === "amber_amulet") {
         runMaxHp += 5;
+      } else if (acc === "nebula_ring") {
+        runLuck += 8;
+        runDodge += 6;
       }
     }
 
@@ -6008,7 +6036,7 @@
       if (rid === "aegis_plating") runDef += 2;
       if (rid === "hermetic_vial") runMaxHp += 15;
       if (rid === "relic_hourglass") runMaxHp += 20;
-      if (rid === "relic_arcanum_hourglass") runDodge += 8;
+      if (rid === "relic_arcanum_hourglass" || rid === "shop_arcanum_hourglass") runDodge += 8;
 
       // Reliquias demoníacas pasivas
       if (rid === "relic_dante_blade") runPwr += 3;
@@ -6023,6 +6051,12 @@
       if (rid === "relic_shadow_crown") { runPwr += 4; runDef += 3; }
       if (rid === "relic_shadow_throne") { runLifesteal += 18; runCrit += 18; runThorns += 1; }
     });
+
+    // 6.5 CONJUNTOS DE ARTEFACTOS (v2.7.0): Bonos pasivos de sinergia de 2 piezas
+    if (typeof getActiveArtifactSets === "function") {
+      const sets = getActiveArtifactSets(p);
+      if ((sets.verdugo || 0) >= 2) runCrit += 10;
+    }
 
     // 10.5. MEJORAS DE ASCENSO TEMPORALES DE LA RUN (_runBuffs: Sed Carmesí, etc.)
     if (p._runBuffs) {
@@ -9144,6 +9178,8 @@
       }, 1000);
     }
     p.phoenixUsedThisFloor = false;
+    p._arcaneSetBustUsedThisFloor = false;
+    p.feverStreak = 0;
     p.cardBonusDamage = 0;
     p.astralCardInHand = false;
     p.playerHand = [];
@@ -9890,6 +9926,14 @@
         spawnFloatingText("player-sprite", "🎭 ¡ESPEJO DE SOMBRAS!", "crit");
         addLog("🎭 Espejo de Sombras del 21: ¡Anula tu primer BUST del piso ajustando la carta a valor 1!", "critical");
         try { playVictorySound(); } catch (_) {}
+      } else if (p.playerScore > BUST_LIMIT && !p._arcaneSetBustUsedThisFloor && typeof getActiveArtifactSets === "function" && (getActiveArtifactSets(p).arcano || 0) >= 3) {
+        p._arcaneSetBustUsedThisFloor = true;
+        const excess = p.playerScore - 20;
+        newCard.value = Math.max(1, (Number(newCard.value) || 10) - excess);
+        p.playerScore = Math.min(20, calculateHandScore(p.playerHand));
+        spawnFloatingText("player-sprite", "🔮 ¡ARCANO 3p: SALVADO A 20!", "crit");
+        addLog("🔮 Conjunto Arcano (3 piezas): ¡Anuló tu primer BUST del piso ajustando tu mano a 20!", "critical");
+        try { playVictorySound(); } catch (_) {}
       }
 
       p.bust = p.playerScore > BUST_LIMIT;
@@ -10075,6 +10119,14 @@
         p.playerScore = calculateHandScore(p.playerHand);
         spawnFloatingText("player-sprite", "🎭 ¡ESPEJO DE SOMBRAS!", "crit");
         addLog("🎭 Espejo de Sombras del 21: ¡Anula tu primer BUST del piso ajustando la carta a valor 1!", "critical");
+        try { playVictorySound(); } catch (_) {}
+      } else if (p.playerScore > BUST_LIMIT && !p._arcaneSetBustUsedThisFloor && typeof getActiveArtifactSets === "function" && (getActiveArtifactSets(p).arcano || 0) >= 3) {
+        p._arcaneSetBustUsedThisFloor = true;
+        const excess = p.playerScore - 20;
+        newCard.value = Math.max(1, (Number(newCard.value) || 10) - excess);
+        p.playerScore = Math.min(20, calculateHandScore(p.playerHand));
+        spawnFloatingText("player-sprite", "🔮 ¡ARCANO 3p: SALVADO A 20!", "crit");
+        addLog("🔮 Conjunto Arcano (3 piezas): ¡Anuló tu primer BUST del piso ajustando tu mano a 20!", "critical");
         try { playVictorySound(); } catch (_) {}
       }
       p.bust = p.playerScore > BUST_LIMIT;
@@ -11422,7 +11474,7 @@
       }
     },
     {
-      id: "alchemist_flask",
+      id: "relic_alchemist_flask",
       name: "Frasco del Alquimista",
       icon: "🧪",
       type: "buff",
@@ -13053,7 +13105,7 @@
       apply: (p) => { p.maxHp += 15; p.hp = Math.min(p.maxHp, p.hp + 20); }
     },
     {
-      id: "relic_lead_glove",
+      id: "shop_lead_glove",
       name: "Guante de Plomo",
       icon: "🧤",
       tier: 2,
@@ -13063,7 +13115,7 @@
       apply: (p) => { p._leadGlovePwr = 3; }
     },
     {
-      id: "relic_arcanum_hourglass",
+      id: "shop_arcanum_hourglass",
       name: "Reloj de Arena Arcano",
       icon: "⏳",
       tier: 2,
@@ -13074,6 +13126,69 @@
     }
   ];
   window.SHOP_ARTIFACTS = SHOP_ARTIFACTS;
+
+  /* ============================================================
+     v2.7.0 — CONJUNTOS DE ARTEFACTOS (5 FAMILIAS DE SINERGIA)
+     ============================================================ */
+  const ARTIFACT_SETS = {
+    verdugo: {
+      id: "verdugo", name: "Verdugo", icon: "⚔️", color: "#ff6b6b",
+      bonus2: "+10% Crítico y +20% daño crítico",
+      bonus3: "Críticos perforan +4 DEF y +25% daño extra",
+      members: ["warriors_ring", "rider_spur", "fury_bracer", "behemoth_fang", "glory_hand", "gamblers_loaded_die", "shop_lead_glove", "relic_lead_glove"]
+    },
+    bastion: {
+      id: "bastion", name: "Bastión", icon: "🛡️", color: "#4cc9f0",
+      bonus2: "+25% a todo el Escudo generado",
+      bonus3: "Con 19–21, +35% de tu Escudo se suma al daño",
+      members: ["iron_pendant", "guardian_quartz", "copper_amulet", "mirror_shield", "thorn_crown", "valhalla_helm", "aegis_plating"]
+    },
+    carmesi: {
+      id: "carmesi", name: "Carmesí", icon: "🩸", color: "#e63946",
+      bonus2: "Sobrecuración (HP lleno) se vuelve Escudo",
+      bonus3: "+1% daño por cada 2 HP faltantes (máx +60%)",
+      members: ["eternal_potion", "bloody_chalice", "titan_heart", "holy_grail", "relic_hourglass", "hermetic_vial"]
+    },
+    fortuna: {
+      id: "fortuna", name: "Fortuna", icon: "🪙", color: "#ffd166",
+      bonus2: "+1% daño por cada 15 🪙 en bolsa (máx +50%)",
+      bonus3: "Interés del Mercader duplicado (hasta +30 🪙/piso)",
+      members: ["golden_purse", "merchant_coin", "midas_gauntlet", "philosophers_stone", "bone_die"]
+    },
+    arcano: {
+      id: "arcano", name: "Arcano", icon: "🔮", color: "#c77dff",
+      bonus2: "Efectos de Sellos Arcanos amplificados +35%",
+      bonus3: "Anula tu primer BUST (>21) por piso a 20",
+      members: ["shadow_cloak", "hourglass_time", "necromancer_orb", "easter_bell", "infinity_ring", "shop_arcanum_hourglass", "relic_arcanum_hourglass"]
+    }
+  };
+  window.ARTIFACT_SETS = ARTIFACT_SETS;
+
+  function getArtifactSetMeta(artId) {
+    if (!artId) return null;
+    for (const s of Object.values(ARTIFACT_SETS)) {
+      if (s.members.includes(artId)) return s;
+    }
+    return null;
+  }
+  window.getArtifactSetMeta = getArtifactSetMeta;
+
+  function getActiveArtifactSets(player) {
+    const p = player || (typeof gameState !== "undefined" ? gameState.player : null);
+    const counts = { verdugo: 0, bastion: 0, carmesi: 0, fortuna: 0, arcano: 0 };
+    if (!p || !Array.isArray(p.artifacts)) return counts;
+    const seen = new Set();
+    p.artifacts.forEach(a => {
+      const id = (typeof a === "string") ? a : (a && a.id);
+      if (!id || seen.has(id)) return;
+      seen.add(id);
+      const meta = getArtifactSetMeta(id);
+      if (meta) counts[meta.id] = (counts[meta.id] || 0) + 1;
+    });
+    return counts;
+  }
+  window.getActiveArtifactSets = getActiveArtifactSets;
+
   SHOP_ARTIFACTS.forEach(a => {
     if (!a.rarity) {
       if (a.tier === 1) a.rarity = "common";
@@ -13081,6 +13196,8 @@
       else if (a.tier === 3) a.rarity = "epic";
       else a.rarity = "legendary";
     }
+    const setMeta = getArtifactSetMeta(a.id);
+    if (setMeta) a.set = setMeta.id;
   });
 
   function normalizeArtifact(art) {
@@ -14169,22 +14286,33 @@
     const p = gameState.player;
     if (!p.cardEnchantments) p.cardEnchantments = {};
     const cid = `${card.suit}_${card.rank}`;
-    p.cardEnchantments[cid] = Object.assign({}, seal);
+    const existingSeal = p.cardEnchantments[cid];
+    const existingId = existingSeal ? (existingSeal.id || existingSeal.type || existingSeal.name) : null;
+    const incomingId = seal.id || seal.type || seal.name;
+    let upgradedLevel = 1;
+    if (existingSeal && existingId && incomingId && existingId === incomingId) {
+      upgradedLevel = Math.min(3, (existingSeal.level || 1) + 1);
+    } else if (existingSeal && (existingSeal.level || 1) >= 1 && seal._keepUpgradeLevel) {
+      upgradedLevel = Math.min(3, (existingSeal.level || 1) + 1);
+    }
+    const finalSeal = Object.assign({}, seal, { level: upgradedLevel });
+    p.cardEnchantments[cid] = finalSeal;
 
     try { playEnchantChimeSound(); } catch (_) {}
     try { triggerHaptic("blackjack"); } catch (_) {}
-    spawnFloatingText("stage", `✨ ¡${card.rank}${card.suit} ENCANTADA!`, "crit");
+    const lvlStars = "★".repeat(upgradedLevel);
+    spawnFloatingText("stage", upgradedLevel > 1 ? `✨ ¡${card.rank}${card.suit} FUSIONADA ${lvlStars}!` : `✨ ¡${card.rank}${card.suit} ENCANTADA!`, "crit");
     if (typeof showGameToast === "function") {
-      showGameToast(`¡${card.rank}${card.suit} encantada con ${seal.name}!`, "success");
+      showGameToast(upgradedLevel > 1 ? `¡${card.rank}${card.suit} subió a ${seal.name} Nv.${upgradedLevel} (${lvlStars})!` : `¡${card.rank}${card.suit} encantada con ${seal.name}!`, "success");
     }
-    addLog(`✨ Sobre Arcano: Has impregnado la carta [${card.rank} de ${card.suit}] con el ${seal.name} (${seal.icon}). ¡Se activará cada vez que la juegues!`, "critical");
+    addLog(`✨ Sobre Arcano: Has impregnado [${card.rank} de ${card.suit}] con ${seal.name} ${lvlStars} (${seal.icon}). ¡Se activará cada vez que la juegues!`, "critical");
 
     const wasPostCombat = (source === "postCombat");
 
     // Si la forja proviene de Cripta (Forja Arcana de la Cripta), se graba permanente para el Héroe activo
     if (source === "shop_crypt_permanent" || source === "crypt_permanent") {
       if (typeof savePersistentDeckSeal === "function") {
-        savePersistentDeckSeal(cid, seal);
+        savePersistentDeckSeal(cid, finalSeal);
       }
       addLog(`✨ ¡SELLO ETERNO! El naipe [${card.rank} de ${card.suit}] queda grabado para siempre en el mazo de tu Héroe activo.`, "gold");
       if (typeof showGameToast === "function") {
@@ -14233,6 +14361,109 @@
   window.closeBoosterPackModal = closeBoosterPackModal;
 
 
+  /* ============================================================
+     v2.7.0 — MOTOR DE SELLOS DE ALTO NIVEL, CARTAS TRANSMUTADAS,
+     FUSIÓN DE SELLOS (Nv.1→Nv.3) Y SINERGIAS ESCALABLES
+     ============================================================ */
+  const HIGH_LEVEL_SEALS = {
+    high_fury:     { id: "high_fury",     element: "blade",  name: "Sello de Furia Ancestral", icon: "🔥", desc: "+6 de daño y +25% crítico al jugar este naipe." },
+    high_bastion:  { id: "high_bastion",  element: "shield", name: "Sello de Baluarte Sagrado", icon: "🛡️", desc: "+8 de Escudo azul protector al entrar en combate." },
+    high_crimson:  { id: "high_crimson",  element: "blood",  name: "Sello de Éter Carmesí",     icon: "🩸", desc: "+7 HP drenados del enemigo por mano ganadora." },
+    high_cosmic:   { id: "high_cosmic",   element: "arcane", name: "Sello de Fortuna Cósmica",  icon: "⭐", desc: "+15 Oro y multiplica x2 bonos de afinidad." },
+    high_tempest:  { id: "high_tempest",  element: "blade",  name: "Sello de la Tempestad",     icon: "⚡", desc: "+5 daño eléctrico e ignora 3 DEF de armadura." },
+    high_obsidian: { id: "high_obsidian", element: "shield", name: "Sello de Obsidiana",        icon: "💎", desc: "+10 de Escudo reactivo con +4 espinas reflejadas." },
+    high_dragon:   { id: "high_dragon",   element: "fire",   name: "Sello del Dragón Celestial",icon: "🐉", desc: "Daño x2 si la mano es 20 o 21 exacto." },
+    high_midas:    { id: "high_midas",    element: "arcane", name: "Sello de Midas",            icon: "🪙", desc: "+20 Oro y +2 Metamonedas por ronda ganada." }
+  };
+  window.HIGH_LEVEL_SEALS = HIGH_LEVEL_SEALS;
+
+  const TRANSMUTED_CARD_EFFECTS = {
+    vorpal_strike:    { effectId: "vorpal_strike",    name: "Impacto Vorpal",    desc: "+8 de daño crítico al jugar esta carta." },
+    titan_barrier:    { effectId: "titan_barrier",    name: "Barrera Titánica",  desc: "+6 de Escudo protector al entrar en mano." },
+    arcane_drain:     { effectId: "arcane_drain",     name: "Drenaje Arcano",    desc: "+5 HP drenados del rival al ganar la mano." },
+    crypt_fortune:    { effectId: "crypt_fortune",    name: "Fortuna de Cripta", desc: "+12 Oro y +1 Metamoneda por victoria con este naipe." },
+    spectral_blade:   { effectId: "spectral_blade",   name: "Cuchilla Espectral",desc: "Ignora 4 DEF de armadura rival al golpear." },
+    sacred_resonance: { effectId: "sacred_resonance", name: "Resonancia Sagrada",desc: "Cura +8 HP y purga venenos si la mano suma 20 o 21." },
+    obsidian_aura:    { effectId: "obsidian_aura",    name: "Aura de Obsidiana", desc: "+8 Escudo azul reactivo al plantarte con ella." },
+    lightning_flash:  { effectId: "lightning_flash",  name: "Destello Relámpago",desc: "+10 de daño eléctrico demoledor en manos ganadoras." }
+  };
+  window.TRANSMUTED_CARD_EFFECTS = TRANSMUTED_CARD_EFFECTS;
+
+  function resolveSealCanonicalId(seal) {
+    if (!seal) return null;
+    if (seal.id) return seal.id;
+    if (seal.type) return seal.type;
+    const nm = String(seal.name || "").toLowerCase();
+    if (nm.includes("furia ancestral")) return "high_fury";
+    if (nm.includes("baluarte sagrado")) return "high_bastion";
+    if (nm.includes("éter carmesí") || nm.includes("eter carmesi")) return "high_crimson";
+    if (nm.includes("fortuna cósmica") || nm.includes("fortuna cosmica")) return "high_cosmic";
+    if (nm.includes("tempestad")) return "high_tempest";
+    if (nm.includes("obsidiana")) return "high_obsidian";
+    if (nm.includes("dragón celestial") || nm.includes("dragon celestial")) return "high_dragon";
+    if (nm.includes("midas")) return "high_midas";
+    return null;
+  }
+  window.resolveSealCanonicalId = resolveSealCanonicalId;
+
+  function resolveTransmutedCardEffect(card) {
+    if (!card) return null;
+    if (card.effectId && TRANSMUTED_CARD_EFFECTS[card.effectId]) return card.effectId;
+    const nm = String(card.name || "").toLowerCase();
+    if (nm.includes("impacto vorpal")) return "vorpal_strike";
+    if (nm.includes("barrera titánica") || nm.includes("barrera titanica")) return "titan_barrier";
+    if (nm.includes("drenaje arcano")) return "arcane_drain";
+    if (nm.includes("fortuna de cripta")) return "crypt_fortune";
+    if (nm.includes("cuchilla espectral")) return "spectral_blade";
+    if (nm.includes("resonancia sagrada")) return "sacred_resonance";
+    if (nm.includes("aura de obsidiana")) return "obsidian_aura";
+    if (nm.includes("destello relámpago") || nm.includes("destello relampago")) return "lightning_flash";
+    return null;
+  }
+  window.resolveTransmutedCardEffect = resolveTransmutedCardEffect;
+
+  function getSealLevel(seal) {
+    const lvl = (seal && Number(seal.level)) || 1;
+    return Math.max(1, Math.min(3, Math.floor(lvl)));
+  }
+  window.getSealLevel = getSealLevel;
+
+  function getSealPowerMultiplier(seal, player) {
+    const lvl = getSealLevel(seal);
+    const lvlMult = (lvl === 3) ? 2.3 : (lvl === 2 ? 1.6 : 1.0);
+    const sets = (typeof getActiveArtifactSets === "function") ? getActiveArtifactSets(player) : {};
+    const arcaneBonus = ((sets.arcano || 0) >= 2) ? 1.35 : 1.0;
+    return lvlMult * arcaneBonus;
+  }
+  window.getSealPowerMultiplier = getSealPowerMultiplier;
+
+  function grantPlayerShield(amount) {
+    if (!(amount > 0)) return 0;
+    const p = gameState && gameState.player;
+    const sets = (typeof getActiveArtifactSets === "function") ? getActiveArtifactSets(p) : {};
+    const bastionMult = ((sets.bastion || 0) >= 2) ? 1.25 : 1.0;
+    const finalAmt = Math.max(1, Math.round(amount * bastionMult));
+    if (!gameState.status) gameState.status = {};
+    gameState.status.playerShield = (gameState.status.playerShield || 0) + finalAmt;
+    return finalAmt;
+  }
+  window.grantPlayerShield = grantPlayerShield;
+
+  function healPlayerWithOverheal(amount) {
+    const p = gameState && gameState.player;
+    if (!p || !(amount > 0)) return { healed: 0, overShield: 0 };
+    const missing = Math.max(0, p.maxHp - p.hp);
+    const healed = Math.min(missing, Math.round(amount));
+    p.hp += healed;
+    const excess = Math.max(0, Math.round(amount) - healed);
+    let overShield = 0;
+    if (excess > 0 && typeof getActiveArtifactSets === "function" && (getActiveArtifactSets(p).carmesi || 0) >= 2) {
+      overShield = grantPlayerShield(excess);
+    }
+    return { healed, overShield };
+  }
+  window.healPlayerWithOverheal = healPlayerWithOverheal;
+
   function triggerHandSynergies() {
     const p = gameState.player;
     const e = gameState.enemy;
@@ -14240,57 +14471,80 @@
     if (!p.activeHandSynergies) p.activeHandSynergies = {};
 
     const elementCounts = {};
+    const elementLevels = {};
     p.playerHand.forEach(c => {
       if (c && c.enchantment) {
-        const el = c.enchantment.element || c.enchantment.id;
+        const cid = resolveSealCanonicalId(c.enchantment);
+        const hDef = cid && HIGH_LEVEL_SEALS[cid];
+        const el = c.enchantment.element || (hDef && hDef.element) || cid;
+        if (!el) return;
         elementCounts[el] = (elementCounts[el] || 0) + 1;
+        elementLevels[el] = (elementLevels[el] || 0) + getSealLevel(c.enchantment);
       }
     });
 
-    // 1. Sinergia Ígnea (2+ Cartas de Fuego: ignite, phoenix)
+    const floorScale = 1 + Math.max(0, (gameState.floor || 1) - 1) * 0.06;
+    const feverMult = (typeof getFeverMultiplier === "function") ? getFeverMultiplier(p) : 1.0;
+    const calcScale = (el) => {
+      const cnt = elementCounts[el] || 2;
+      const avgLvl = (elementLevels[el] || cnt) / Math.max(1, cnt);
+      const resMult = cnt >= 3 ? 1.75 : 1.0;
+      return floorScale * (1 + (avgLvl - 1) * 0.45) * resMult * (0.5 + feverMult * 0.5);
+    };
+
+    // 1. Sinergia Ígnea (2+ Cartas de Fuego: ignite, phoenix, high_dragon)
     if ((elementCounts["fire"] || 0) >= 2 && !p.activeHandSynergies["fire"]) {
       p.activeHandSynergies["fire"] = true;
       if (e) {
-        e.hp = Math.max(0, e.hp - 10);
+        const sc = calcScale("fire");
+        const burst = Math.round(10 * sc);
+        const burnAdd = Math.round(4 * sc);
+        e.hp = Math.max(0, e.hp - burst);
         e.def = Math.max(0, e.def - 2);
         if (!gameState.status) gameState.status = {};
-        gameState.status.enemyBurn = (gameState.status.enemyBurn || 0) + 4;
-        spawnFloatingText("enemy-sprite", "🔥 -10 EXPLOSIÓN", "crit");
-        addLog("🔥⚡ ¡SINERGIA ÍGNEA! 2+ cartas de Fuego desatan EXPLOSIÓN INFERNAL: 10 daño directo, -2 DEF y Quemadura.", "critical");
+        gameState.status.enemyBurn = (gameState.status.enemyBurn || 0) + burnAdd;
+        const tag = elementCounts["fire"] >= 3 ? "RESONANCIA ÍGNEA x3" : "SINERGIA ÍGNEA";
+        spawnFloatingText("enemy-sprite", `🔥 -${burst} EXPLOSIÓN`, "crit");
+        addLog(`🔥⚡ ¡${tag}! EXPLOSIÓN INFERNAL: ${burst} daño directo, -2 DEF y +${burnAdd} Quemadura.`, "critical");
         playSynergyComboSound();
         updateHud();
       }
     }
 
-    // 2. Sinergia Sangrienta (2+ Cartas de Sangre: vampiric, healing)
+    // 2. Sinergia Sangrienta (2+ Cartas de Sangre: vampiric, healing, high_crimson)
     if ((elementCounts["blood"] || 0) >= 2 && !p.activeHandSynergies["blood"]) {
       p.activeHandSynergies["blood"] = true;
-      const heal = Math.min(8, p.maxHp - p.hp);
-      p.hp += heal;
+      const sc = calcScale("blood");
+      const res = healPlayerWithOverheal(Math.round(8 * sc));
       if (gameState.status) gameState.status.playerPoison = 0;
-      spawnFloatingText("player-sprite", `🩸 +${heal} HP PACTO`, "heal");
-      addLog(`🩸⚡ ¡SINERGIA DE SANGRE! 2+ cartas de Sangre activan PACTO VITAL: +${heal} HP extra y purga de veneno.`, "critical");
+      const tag = elementCounts["blood"] >= 3 ? "RESONANCIA DE SANGRE x3" : "SINERGIA DE SANGRE";
+      spawnFloatingText("player-sprite", `🩸 +${res.healed} HP${res.overShield ? ` 🛡️+${res.overShield}` : ''} PACTO`, "heal");
+      addLog(`🩸⚡ ¡${tag}! PACTO VITAL: +${res.healed} HP${res.overShield ? ` (+${res.overShield} Escudo por Carmesí)` : ''} y purga de veneno.`, "critical");
       playSynergyComboSound();
       updateHud();
     }
 
-    // 3. Sinergia Titánica (2+ Cartas de Acero)
+    // 3. Sinergia Titánica (2+ Cartas de Acero: steel, glacial, crystal_shield, high_bastion, high_obsidian)
     if ((elementCounts["shield"] || 0) >= 2 && !p.activeHandSynergies["shield"]) {
       p.activeHandSynergies["shield"] = true;
-      if (!gameState.status) gameState.status = {};
-      gameState.status.playerShield = (gameState.status.playerShield || 0) + 10;
-      spawnFloatingText("player-sprite", "🛡️ +10 BALUARTE", "shield");
-      addLog("🛡️⚡ ¡SINERGIA DE ACERO! 2+ cartas de Acero forman FORTALEZA IMPENETRABLE: +10 de Escudo protector azul extra.", "critical");
+      const sc = calcScale("shield");
+      const shAmt = grantPlayerShield(Math.round(10 * sc));
+      const tag = elementCounts["shield"] >= 3 ? "RESONANCIA TITÁNICA x3" : "SINERGIA DE ACERO";
+      spawnFloatingText("player-sprite", `🛡️ +${shAmt} BALUARTE`, "shield");
+      addLog(`🛡️⚡ ¡${tag}! FORTALEZA IMPENETRABLE: +${shAmt} de Escudo protector azul extra.`, "critical");
       playSynergyComboSound();
       updateHud();
     }
 
-    // 4. Sinergia de Filo (2+ Cartas de Armas: fury, sharp)
+    // 4. Sinergia de Filo (2+ Cartas de Armas: fury, sharp, thunder, storm_surge, high_fury, high_tempest)
     if ((elementCounts["blade"] || 0) >= 2 && !p.activeHandSynergies["blade"]) {
       p.activeHandSynergies["blade"] = true;
-      p.cardBonusDamage = (p.cardBonusDamage || 0) + 8;
-      spawnFloatingText("player-sprite", "⚔️ +8 FILO COMBO", "crit");
-      addLog("⚔️⚡ ¡SINERGIA DE HOJAS! 2+ cartas de Armas activan FRENESÍ CORTANTE: +8 de daño de impacto directo.", "critical");
+      const sc = calcScale("blade");
+      const bladeBonus = Math.round(8 * sc);
+      p.cardBonusDamage = (p.cardBonusDamage || 0) + bladeBonus;
+      const tag = elementCounts["blade"] >= 3 ? "RESONANCIA DE FILO x3" : "SINERGIA DE HOJAS";
+      spawnFloatingText("player-sprite", `⚔️ +${bladeBonus} FILO COMBO`, "crit");
+      addLog(`⚔️⚡ ¡${tag}! FRENESÍ CORTANTE: +${bladeBonus} de daño de impacto directo.`, "critical");
       playSynergyComboSound();
     }
 
@@ -14298,22 +14552,23 @@
     if ((elementCounts["toxic"] || 0) >= 2 && !p.activeHandSynergies["toxic"]) {
       p.activeHandSynergies["toxic"] = true;
       if (!gameState.status) gameState.status = {};
+      const sc = calcScale("toxic");
       const curP = gameState.status.enemyPoison || 0;
-      const added = Math.max(4, curP);
+      const added = Math.max(Math.round(4 * sc), curP);
       gameState.status.enemyPoison = curP + added;
       spawnFloatingText("enemy-sprite", `☠️ +${added} VENENO`, "poison");
-      addLog(`☠️⚡ ¡SINERGIA TÓXICA! 2+ cartas venenosas desatan PESTE VIRULENTA: Veneno rival incrementado en +${added}.`, "critical");
+      addLog(`☠️⚡ ¡SINERGIA TÓXICA! PESTE VIRULENTA: Veneno rival incrementado en +${added}.`, "critical");
       playSynergyComboSound();
       updateHud();
     }
 
-    // 6. Sinergia Arcana (2+ Cartas Arcanas: malleable, astral)
+    // 6. Sinergia Arcana (2+ Cartas Arcanas: malleable, astral, chronos, high_cosmic, high_midas)
     if ((elementCounts["arcane"] || 0) >= 2 && !p.activeHandSynergies["arcane"]) {
       p.activeHandSynergies["arcane"] = true;
-      p.rerollsAvailable = (p.rerollsAvailable || 0) + 1;
+      p.rerollsAvailable = (p.rerollsAvailable || 0) + (elementCounts["arcane"] >= 3 ? 2 : 1);
       p.astralCardInHand = true;
-      spawnFloatingText("player-sprite", "🔮 +1 REROLL", "gold");
-      addLog("🔮⚡ ¡SINERGIA ARCANA! 2+ cartas Arcanas abren CONVERGENCIA DEL DESTINO: +1 Reroll gratuito y daño cósmico.", "critical");
+      spawnFloatingText("player-sprite", `🔮 +${elementCounts["arcane"] >= 3 ? 2 : 1} REROLL`, "gold");
+      addLog(`🔮⚡ ¡SINERGIA ARCANA! CONVERGENCIA DEL DESTINO: +${elementCounts["arcane"] >= 3 ? 2 : 1} Reroll gratuito y daño cósmico x2 en 21.`, "critical");
       playSynergyComboSound();
       updateHud();
     }
@@ -14328,146 +14583,232 @@
     for (const card of cards) {
       if (!card) continue;
 
-      // 1. SELLOS INDIVIDUALES ARCANOS (Impregnados en la carta específica)
+      // 0. CARTAS TRANSMUTADAS DEL MERCADO DE CRIPTA (v2.7.0 — 100% conectadas en combate)
+      const transEff = resolveTransmutedCardEffect(card);
+      if (transEff && !card._transmutedDrawApplied) {
+        card._transmutedDrawApplied = true;
+        if (transEff === "titan_barrier") {
+          const sh = grantPlayerShield(6);
+          spawnFloatingText("player-sprite", `🛡️ +${sh} BARRERA`, "shield");
+          addLog(`🛡️ Carta Transmutada [${card.rank}${card.suit}]: Barrera Titánica otorga +${sh} Escudo.`, "heal");
+          updateHud();
+        } else if (transEff === "vorpal_strike") {
+          p.cardBonusDamage = (p.cardBonusDamage || 0) + 8;
+          p._handBonusCritChance = (p._handBonusCritChance || 0) + 15;
+          spawnFloatingText("player-sprite", "⚔️ +8 VORPAL", "crit");
+          addLog(`⚔️ Carta Transmutada [${card.rank}${card.suit}]: Impacto Vorpal añade +8 daño y +15% Crítico.`, "critical");
+        } else if (transEff === "spectral_blade") {
+          p.sharpArmorPierce = (p.sharpArmorPierce || 0) + 4;
+          spawnFloatingText("player-sprite", "🗡️ -4 DEF RIVAL", "crit");
+          addLog(`🗡️ Carta Transmutada [${card.rank}${card.suit}]: Cuchilla Espectral ignora 4 DEF del rival.`, "critical");
+        }
+      }
+
+      // 1. SELLOS INDIVIDUALES ARCANOS + SELLOS DE ALTO NIVEL (escalados por Nivel ★..★★★ y Conjunto Arcano)
       if (card.enchantment) {
         const seal = card.enchantment;
-        const sealId = seal.id || seal.type;
+        const sealId = resolveSealCanonicalId(seal);
+        const mult = getSealPowerMultiplier(seal, p);
+        const sc = (val) => Math.max(1, Math.round(val * mult));
+        const lvlTag = getSealLevel(seal) > 1 ? ` ${"★".repeat(getSealLevel(seal))}` : "";
 
         if (sealId === "vampiric") {
           if (gameState.enemy && gameState.enemy.hp > 0) {
-            const drain = Math.min(gameState.enemy.hp, 4);
+            const drain = Math.min(gameState.enemy.hp, sc(4));
             gameState.enemy.hp = Math.max(0, gameState.enemy.hp - drain);
-            p.hp = Math.min(p.maxHp, p.hp + drain);
-            spawnFloatingText("player-sprite", `🩸 +${drain} HP`, "heal");
+            const hRes = healPlayerWithOverheal(drain);
+            spawnFloatingText("player-sprite", `🩸 +${hRes.healed} HP${hRes.overShield ? ` 🛡️+${hRes.overShield}` : ''}`, "heal");
             spawnFloatingText("enemy-sprite", `🩸 -${drain} HP`, "damage");
-            addLog(`🩸 Sello Vampírico (${card.rank}${card.suit}): Drenaste ${drain} HP del rival y sanaste tus heridas.`, "critical");
+            addLog(`🩸 Sello Vampírico${lvlTag} (${card.rank}${card.suit}): Drenaste ${drain} HP del rival.`, "critical");
             playVampiricSound();
             updateHud();
           }
         } else if (sealId === "healing") {
-          p.hp = Math.min(p.maxHp, p.hp + 6);
-          spawnFloatingText("player-sprite", "💖 +6 HP", "heal");
-          addLog(`💖 Sello Restaurador (${card.rank}${card.suit}): +6 HP de salud regenerados al robar esta carta.`, "heal");
+          const hRes = healPlayerWithOverheal(sc(6));
+          spawnFloatingText("player-sprite", `💖 +${hRes.healed} HP${hRes.overShield ? ` 🛡️+${hRes.overShield}` : ''}`, "heal");
+          addLog(`💖 Sello Restaurador${lvlTag} (${card.rank}${card.suit}): +${hRes.healed} HP regenerados al robar.`, "heal");
           playVictorySound();
           updateHud();
         } else if (sealId === "steel") {
-          if (!gameState.status) gameState.status = {};
-          gameState.status.playerShield = (gameState.status.playerShield || 0) + 6;
-          spawnFloatingText("player-sprite", "🛡️ +6 ESCUDO", "shield");
-          addLog(`🛡️ Sello de Acero (${card.rank}${card.suit}): +6 de Escudo azul protector generado.`, "heal");
+          const sh = grantPlayerShield(sc(6));
+          spawnFloatingText("player-sprite", `🛡️ +${sh} ESCUDO`, "shield");
+          addLog(`🛡️ Sello de Acero${lvlTag} (${card.rank}${card.suit}): +${sh} de Escudo azul protector.`, "heal");
           playSteelSound();
           updateHud();
         } else if (sealId === "fury") {
-          p.cardBonusDamage = (p.cardBonusDamage || 0) + 5;
-          spawnFloatingText("player-sprite", "⚔️ +5 FURIA", "crit");
-          addLog(`⚔️ Sello de Furia (${card.rank}${card.suit}): +5 de daño de impacto directo a tu mano.`, "critical");
+          const d = sc(5);
+          p.cardBonusDamage = (p.cardBonusDamage || 0) + d;
+          spawnFloatingText("player-sprite", `⚔️ +${d} FURIA`, "crit");
+          addLog(`⚔️ Sello de Furia${lvlTag} (${card.rank}${card.suit}): +${d} de daño de impacto directo.`, "critical");
           playHitSound();
         } else if (sealId === "sharp") {
-          p.cardBonusDamage = (p.cardBonusDamage || 0) + 4;
-          p.sharpArmorPierce = (p.sharpArmorPierce || 0) + 2;
-          spawnFloatingText("player-sprite", "🗡️ +4 DAÑO", "crit");
-          addLog(`🗡️ Sello Afilado (${card.rank}${card.suit}): +4 de filo letal e ignora 2 armadura rival.`, "critical");
+          const d = sc(4);
+          const prc = sc(2);
+          p.cardBonusDamage = (p.cardBonusDamage || 0) + d;
+          p.sharpArmorPierce = (p.sharpArmorPierce || 0) + prc;
+          spawnFloatingText("player-sprite", `🗡️ +${d} DAÑO`, "crit");
+          addLog(`🗡️ Sello Afilado${lvlTag} (${card.rank}${card.suit}): +${d} daño e ignora ${prc} DEF rival.`, "critical");
           playSwordClashSound();
         } else if (sealId === "malleable") {
           spawnFloatingText("player-sprite", "🔮 MALEABLE ±1", "crit");
-          addLog(`🔮 Sello Maleable (${card.rank}${card.suit}): La carta se autoajusta ±1 para optimizar tu puntuación y evitar BUST.`, "info");
+          addLog(`🔮 Sello Maleable${lvlTag} (${card.rank}${card.suit}): Se autoajusta ±1 para evitar BUST.`, "info");
           playEnchantChimeSound();
         } else if (sealId === "ignite") {
           if (gameState.enemy && gameState.enemy.hp > 0) {
             if (!gameState.status) gameState.status = {};
-            gameState.status.enemyBurn = (gameState.status.enemyBurn || 0) + 4;
+            const burn = sc(4);
+            gameState.status.enemyBurn = (gameState.status.enemyBurn || 0) + burn;
             gameState.enemy.def = Math.max(0, gameState.enemy.def - 1);
-            spawnFloatingText("enemy-sprite", "🔥 QUEMADURA (4)", "crit");
-            addLog(`🔥 Sello Ígneo (${card.rank}${card.suit}): Rival quemado (4 daño/turno) y -1 DEF calcinada.`, "critical");
+            spawnFloatingText("enemy-sprite", `🔥 QUEMADURA (${burn})`, "crit");
+            addLog(`🔥 Sello Ígneo${lvlTag} (${card.rank}${card.suit}): Rival quemado (${burn}/turno) y -1 DEF.`, "critical");
             playHitSound();
             updateHud();
           }
         } else if (sealId === "poison") {
           if (gameState.enemy && gameState.enemy.hp > 0) {
             if (!gameState.status) gameState.status = {};
-            gameState.status.enemyPoison = (gameState.status.enemyPoison || 0) + 3;
-            spawnFloatingText("enemy-sprite", "☠️ +3 VENENO", "poison");
-            addLog(`☠️ Sello de Cicuta (${card.rank}${card.suit}): Inoculaste +3 de Veneno al rival.`, "poison");
+            const pois = sc(3);
+            gameState.status.enemyPoison = (gameState.status.enemyPoison || 0) + pois;
+            spawnFloatingText("enemy-sprite", `☠️ +${pois} VENENO`, "poison");
+            addLog(`☠️ Sello de Cicuta${lvlTag} (${card.rank}${card.suit}): Inoculaste +${pois} de Veneno al rival.`, "poison");
             playPoisonSound();
             updateHud();
           }
         } else if (sealId === "gold") {
-          gameState.gold += 5;
-          spawnFloatingText("player-sprite", "🪙 +5 ORO", "gold");
-          addLog(`🪙 Sello Dorado (${card.rank}${card.suit}): +5 de Oro obtenido al robar esta carta.`, "gold");
+          const g = sc(5);
+          gameState.gold += g;
+          spawnFloatingText("player-sprite", `🪙 +${g} ORO`, "gold");
+          addLog(`🪙 Sello Dorado${lvlTag} (${card.rank}${card.suit}): +${g} de Oro al robar esta carta.`, "gold");
           playCoinCascadeSound();
           updateHud();
         } else if (sealId === "astral") {
           p.astralCardInHand = true;
           spawnFloatingText("player-sprite", "✨ PODER ASTRAL", "crit");
-          addLog(`✨ Sello Astral (${card.rank}${card.suit}): Canalizando cosmos. Si logras 21, ¡tu daño se duplica x2!`, "critical");
+          addLog(`✨ Sello Astral${lvlTag} (${card.rank}${card.suit}): Si logras 21, ¡tu daño se duplica x2!`, "critical");
           playEnchantChimeSound();
         } else if (sealId === "phoenix") {
           spawnFloatingText("player-sprite", "🔥 FÉNIX LISTO", "crit");
-          addLog(`🔥 Sello Fénix (${card.rank}${card.suit}): Si te pasas de 21, se transmutará a As (1).`, "info");
+          addLog(`🔥 Sello Fénix${lvlTag} (${card.rank}${card.suit}): Si te pasas de 21, se transmutará a As (1).`, "info");
         } else if (sealId === "thunder") {
-          p.cardBonusDamage = (p.cardBonusDamage || 0) + 3;
+          const d = sc(3);
+          p.cardBonusDamage = (p.cardBonusDamage || 0) + d;
           if (!gameState.status) gameState.status = {};
           gameState.status.enemyStunned = true;
-          spawnFloatingText("player-sprite", "⚡ RAYO ATURDIDOR", "crit");
-          addLog(`⚡ Sello del Trueno (${card.rank}${card.suit}): +3 daño eléctrico y aturde al rival impidiendo su contragolpe.`, "critical");
+          spawnFloatingText("player-sprite", `⚡ +${d} ATURDE`, "crit");
+          addLog(`⚡ Sello del Trueno${lvlTag} (${card.rank}${card.suit}): +${d} daño y aturde al rival.`, "critical");
           playHitSound();
         } else if (sealId === "glacial") {
           if (gameState.enemy && gameState.enemy.pwr > 1) {
             gameState.enemy.pwr = Math.max(1, gameState.enemy.pwr - 1);
           }
-          if (!gameState.status) gameState.status = {};
-          gameState.status.playerShield = (gameState.status.playerShield || 0) + 4;
-          spawnFloatingText("player-sprite", "❄️ ESCUDO HELADO +4", "shield");
+          const sh = grantPlayerShield(sc(4));
+          spawnFloatingText("player-sprite", `❄️ ESCUDO +${sh}`, "shield");
           spawnFloatingText("enemy-sprite", "❄️ PWR -1", "damage");
-          addLog(`❄️ Sello Glacial (${card.rank}${card.suit}): Congela al rival (-1 PWR) y otorga +4 Escudo azul.`, "heal");
+          addLog(`❄️ Sello Glacial${lvlTag} (${card.rank}${card.suit}): Congela rival (-1 PWR) y +${sh} Escudo.`, "heal");
           playSteelSound();
           updateHud();
         } else if (sealId === "void") {
           if (gameState.enemy && gameState.enemy.hp > 0) {
-            const voidDmg = 4;
+            const voidDmg = sc(4);
             gameState.enemy.hp = Math.max(0, gameState.enemy.hp - voidDmg);
             if (gameState.status && gameState.status.enemyShield > 0) {
-              gameState.status.enemyShield = Math.max(0, gameState.status.enemyShield - 2);
+              gameState.status.enemyShield = Math.max(0, gameState.status.enemyShield - sc(2));
             }
-            spawnFloatingText("enemy-sprite", "🌑 VACÍO -4 HP", "crit");
-            addLog(`🌑 Sello del Vacío (${card.rank}${card.suit}): Impacto sombrío causa ${voidDmg} de daño directo que ignora armadura.`, "critical");
+            spawnFloatingText("enemy-sprite", `🌑 VACÍO -${voidDmg}`, "crit");
+            addLog(`🌑 Sello del Vacío${lvlTag} (${card.rank}${card.suit}): ${voidDmg} daño directo que ignora armadura.`, "critical");
             playVampiricSound();
             updateHud();
           }
         } else if (sealId === "void_mirror") {
-          if (!gameState.status) gameState.status = {};
-          gameState.status.playerShield = (gameState.status.playerShield || 0) + 6;
+          const sh = grantPlayerShield(sc(6));
           if (gameState.enemy && gameState.enemy.hp > 0) {
-            gameState.enemy.hp = Math.max(0, gameState.enemy.hp - 3);
-            p.hp = Math.min(p.maxHp, p.hp + 3);
-            spawnFloatingText("enemy-sprite", "🪞 -3 HP ESPEJO", "damage");
-            spawnFloatingText("player-sprite", "🪞 +6 ESC +3 HP", "heal");
-            addLog(`🪞 Sello del Espejo Abisal (${card.rank}${card.suit}): Reflejo sombrío absorbe 3 HP y genera +6 de Escudo.`, "critical");
+            const dr = sc(3);
+            gameState.enemy.hp = Math.max(0, gameState.enemy.hp - dr);
+            healPlayerWithOverheal(dr);
+            spawnFloatingText("enemy-sprite", `🪞 -${dr} ESPEJO`, "damage");
+            spawnFloatingText("player-sprite", `🪞 +${sh} ESC +${dr} HP`, "heal");
+            addLog(`🪞 Espejo Abisal${lvlTag} (${card.rank}${card.suit}): Absorbe ${dr} HP y genera +${sh} Escudo.`, "critical");
             playSteelSound();
             updateHud();
           }
         } else if (sealId === "storm_surge") {
-          p.cardBonusDamage = (p.cardBonusDamage || 0) + 5;
-          p.sharpArmorPierce = (p.sharpArmorPierce || 0) + 2;
-          spawnFloatingText("player-sprite", "⚡ +5 DAÑO RAYO", "crit");
-          addLog(`⚡ Sello Tormenta Eléctrica (${card.rank}${card.suit}): Sobrecarga añade +5 de daño e ignora 2 armadura rival.`, "critical");
+          const d = sc(5);
+          const prc = sc(2);
+          p.cardBonusDamage = (p.cardBonusDamage || 0) + d;
+          p.sharpArmorPierce = (p.sharpArmorPierce || 0) + prc;
+          spawnFloatingText("player-sprite", `⚡ +${d} RAYO`, "crit");
+          addLog(`⚡ Tormenta Eléctrica${lvlTag} (${card.rank}${card.suit}): +${d} daño e ignora ${prc} DEF.`, "critical");
           playHitSound();
         } else if (sealId === "chronos") {
           p.rerollsAvailable = (p.rerollsAvailable || 0) + 1;
-          spawnFloatingText("player-sprite", "⏳ +1 REROLL TIEMPO", "gold");
-          addLog(`⏳ Sello de Cronos (${card.rank}${card.suit}): Manipulación temporal te concede +1 Reroll adicional.`, "info");
+          spawnFloatingText("player-sprite", "⏳ +1 REROLL", "gold");
+          addLog(`⏳ Sello de Cronos${lvlTag} (${card.rank}${card.suit}): +1 Dado de Reroll adicional.`, "info");
           playEnchantChimeSound();
         } else if (sealId === "crystal_shield") {
-          if (!gameState.status) gameState.status = {};
-          gameState.status.playerShield = (gameState.status.playerShield || 0) + 8;
-          if (gameState.status.playerPoison > 0) {
-            gameState.status.playerPoison = Math.max(0, gameState.status.playerPoison - 2);
+          const sh = grantPlayerShield(sc(8));
+          if (gameState.status && gameState.status.playerPoison > 0) {
+            gameState.status.playerPoison = Math.max(0, gameState.status.playerPoison - sc(2));
           }
-          spawnFloatingText("player-sprite", "🔮 +8 ESCUDO CRISTAL", "shield");
-          addLog(`🔮 Sello de Cristal Resonante (${card.rank}${card.suit}): Baluarte cristalino otorga +8 Escudo y purga 2 veneno.`, "heal");
+          spawnFloatingText("player-sprite", `🔮 +${sh} CRISTAL`, "shield");
+          addLog(`🔮 Cristal Resonante${lvlTag} (${card.rank}${card.suit}): +${sh} Escudo y purga veneno.`, "heal");
           playSteelSound();
           updateHud();
+        }
+        // --- SELLOS DE ALTO NIVEL DEL MERCADO DE CRIPTA (v2.7.0 — 100% ACTIVOS) ---
+        else if (sealId === "high_fury") {
+          const d = sc(6);
+          p.cardBonusDamage = (p.cardBonusDamage || 0) + d;
+          p._handBonusCritChance = (p._handBonusCritChance || 0) + 25;
+          spawnFloatingText("player-sprite", `🔥 +${d} FURIA +25% CRIT`, "crit");
+          addLog(`🔥 Sello de Furia Ancestral${lvlTag} (${card.rank}${card.suit}): +${d} daño y +25% Crítico esta mano.`, "critical");
+          playHitSound();
+        } else if (sealId === "high_bastion") {
+          const sh = grantPlayerShield(sc(8));
+          spawnFloatingText("player-sprite", `🛡️ +${sh} BALUARTE`, "shield");
+          addLog(`🛡️ Sello de Baluarte Sagrado${lvlTag} (${card.rank}${card.suit}): +${sh} Escudo protector.`, "heal");
+          playSteelSound();
+          updateHud();
+        } else if (sealId === "high_crimson") {
+          p._handCrimsonSealDrain = (p._handCrimsonSealDrain || 0) + sc(7);
+          spawnFloatingText("player-sprite", "🩸 ÉTER CARMESÍ LISTO", "heal");
+          addLog(`🩸 Sello de Éter Carmesí${lvlTag} (${card.rank}${card.suit}): Drenará +${sc(7)} HP al ganar la mano.`, "heal");
+        } else if (sealId === "high_cosmic") {
+          const g = sc(15);
+          gameState.gold += g;
+          p._handCosmicAffinityDouble = true;
+          spawnFloatingText("player-sprite", `⭐ +${g} 🪙 AFINIDAD x2`, "gold");
+          addLog(`⭐ Sello de Fortuna Cósmica${lvlTag} (${card.rank}${card.suit}): +${g} Oro y afinidades x2 esta mano.`, "gold");
+          playCoinCascadeSound();
+          updateHud();
+        } else if (sealId === "high_tempest") {
+          const d = sc(5);
+          const prc = sc(3);
+          p.cardBonusDamage = (p.cardBonusDamage || 0) + d;
+          p.sharpArmorPierce = (p.sharpArmorPierce || 0) + prc;
+          if (gameState.enemy && gameState.enemy.hp > 0) {
+            const shock = sc(3);
+            gameState.enemy.hp = Math.max(0, gameState.enemy.hp - shock);
+            spawnFloatingText("enemy-sprite", `⚡ -${shock} TEMPESTAD`, "crit");
+          }
+          addLog(`⚡ Sello de la Tempestad${lvlTag} (${card.rank}${card.suit}): +${d} daño, +${sc(3)} electrocución e ignora ${prc} DEF.`, "critical");
+          playHitSound();
+          updateHud();
+        } else if (sealId === "high_obsidian") {
+          const sh = grantPlayerShield(sc(10));
+          p._handObsidianThorns = (p._handObsidianThorns || 0) + sc(4);
+          spawnFloatingText("player-sprite", `💎 +${sh} ESC +${sc(4)} ESP`, "shield");
+          addLog(`💎 Sello de Obsidiana${lvlTag} (${card.rank}${card.suit}): +${sh} Escudo y +${sc(4)} espinas reactivas.`, "heal");
+          playSteelSound();
+          updateHud();
+        } else if (sealId === "high_dragon") {
+          p._handDragonDouble20 = true;
+          spawnFloatingText("player-sprite", "🐉 DRAGÓN x2 (20/21)", "crit");
+          addLog(`🐉 Sello del Dragón Celestial${lvlTag} (${card.rank}${card.suit}): ¡Daño x2 garantizado si ganas con 20 o 21!`, "critical");
+          playEnchantChimeSound();
+        } else if (sealId === "high_midas") {
+          p._handMidasBonus = (p._handMidasBonus || 0) + 1;
+          spawnFloatingText("player-sprite", "🪙 MIDAS LISTO", "gold");
+          addLog(`🪙 Sello de Midas${lvlTag} (${card.rank}${card.suit}): +20 Oro y +2 Metamonedas al ganar esta ronda.`, "gold");
         }
       }
     }
@@ -14507,41 +14848,11 @@
     blood_amulet: { icon: "🩸", name: "AMULETO DE SANGRE", short: "SANGRE", desc: "+6 HP al liquidar rivales", rarity: "epic", tier: 3 },
     lucky_charm: { icon: "🍀", name: "AMULETO DE LA SUERTE", short: "SUERTE", desc: "25% de chance de evitar daño", rarity: "legendary", tier: 4 },
     seer_eye: { icon: "👁️", name: "OJO DEL VIDENTE", short: "VIDENTE", desc: "Revela la carta oculta del rival si tu mano supera 14", rarity: "rare", tier: 2 },
-    mercury_band: { icon: "💫", name: "BRAZALETE DE MERCURIO", short: "MERCURIO", desc: "+1 PWR y +1 DEF continuos en combate", rarity: "epic", tier: 3 },
-    nebula_ring: { icon: "🌌", name: "ANILLO DE LA NEBULOSA", short: "NEBULOSA", desc: "Al empatar una mano, absorbes 5 HP y ganas iniciativa", rarity: "legendary", tier: 4 },
+    mercury_band: { icon: "💫", name: "BRAZALETE DE MERCURIO", short: "MERCURIO", desc: "+2 PWR, +1 DEF y +8% Esquiva en combate", rarity: "epic", tier: 3 },
+    nebula_ring: { icon: "🌌", name: "ANILLO DE LA NEBULOSA", short: "NEBULOSA", desc: "Al empatar una mano, absorbes 5 HP, ganas iniciativa y +8% Suerte", rarity: "legendary", tier: 4 },
   };
   window.AMULET_INFO = AMULET_INFO;
-
-
-
-
-  function buyForgeBoosterPack() {
-    const p = gameState.player;
-    const price = 50;
-    if (gameState.gold < price) {
-      showGameToast(`No posees suficiente oro para forjar el sobre (cuesta 50 🪙). Te faltan ${price - gameState.gold} 🪙.`, "warn");
-      return;
-    }
-    const unowned = CARD_UPGRADES.filter(cu => !hasCardUpgrade(cu.id));
-    if (unowned.length === 0) {
-      showGameToast("¡Ya has forjado todas las mejoras pasivas de la baraja para tu héroe!", "warn");
-      return;
-    }
-    gameState.gold -= price;
-    // Elección al azar de entre el pool disponible (mecánica roguelike de azar y suerte)
-    const picked = unowned[Math.floor(Math.random() * unowned.length)];
-    if (!p.cardUpgrades) p.cardUpgrades = [];
-    p.cardUpgrades.push(picked.id);
-
-    try { playPackTearSound(); } catch (_) {}
-    try { playEnchantChimeSound(); } catch (_) {}
-    spawnFloatingText("stage", `🔨 ¡${picked.name.toUpperCase()}!`, "crit");
-    addLog(`🔨 Sobre del Yunque Ancestral: ¡Has desbloqueado al azar la mejora [${picked.name}] (${picked.icon})! ${picked.desc}`, "critical");
-    showGameAlert(`Has obtenido la mejora aleatoria:\n\n${picked.icon} ${picked.name}\n${picked.desc}`, "¡SOBRE DEL YUNQUE ABIERTO!");
-    updateHud();
-    showShopModal();
-  }
-  window.buyForgeBoosterPack = buyForgeBoosterPack;
+  // buyForgeBoosterPack canónica definida más abajo (desduplicada en v2.7.0)
 
   function getAccessoryDisplay(id) {
     if (!id) return null;
@@ -14552,11 +14863,171 @@
   }
   window.getAccessoryDisplay = getAccessoryDisplay;
 
+  /* ============================================================
+     v2.7.0 — VITRINA VIVA DEL BAZAR, RE-ROLL, RECICLAJE, FUSIÓN
+     DE SELLOS E INTERÉS DEL MERCADER
+     ============================================================ */
+  function getFloorShopShowcase(forceReroll = false) {
+    if (forceReroll || !gameState.shopShowcase || gameState.shopShowcaseFloor !== gameState.floor) {
+      gameState.shopShowcaseFloor = gameState.floor;
+      if (forceReroll) {
+        gameState.shopShowcaseRerolls = (gameState.shopShowcaseRerolls || 0) + 1;
+      } else {
+        gameState.shopShowcaseRerolls = 0;
+      }
+      const p = gameState.player;
+      const heroClass = (p && (p.classKey || p.class)) || "knight";
+      const meta = (typeof getHeroMeta === "function") ? getHeroMeta() : {};
+      const heroMeta = meta[heroClass] || { masteryLevel: 1 };
+      const mLevel = heroMeta.level || heroMeta.masteryLevel || (p && p.masteryLevel) || 1;
+      const unlocked = SHOP_ARTIFACTS.filter(a => (a.unlockLevel || 1) <= mLevel && !hasArtifact(a.id));
+      const pool = unlocked.length >= 2 ? unlocked : SHOP_ARTIFACTS.filter(a => !hasArtifact(a.id));
+      const shuffled = [...pool].sort(() => Math.random() - 0.5);
+      const art1 = shuffled[0] || SHOP_ARTIFACTS[0];
+      const art2 = shuffled[1] || SHOP_ARTIFACTS[1];
+      const amuletKeys = Object.keys(AMULET_PRICES).filter(k => !p || p.accessory !== k);
+      const rndAmulet = amuletKeys[Math.floor(Math.random() * amuletKeys.length)] || "amber_amulet";
+      gameState.shopShowcase = {
+        artifacts: [art1, art2].filter(Boolean).map((a, idx) => ({
+          id: a.id,
+          flashDeal: idx === 0
+        })),
+        amuletId: rndAmulet
+      };
+    }
+    return gameState.shopShowcase;
+  }
+  window.getFloorShopShowcase = getFloorShopShowcase;
+
+  function getShopRerollCost() {
+    const used = (gameState && gameState.shopShowcaseRerolls) || 0;
+    return 10 + used * 5;
+  }
+  window.getShopRerollCost = getShopRerollCost;
+
+  function rerollShopShowcase() {
+    const cost = getShopRerollCost();
+    if (gameState.gold < cost) {
+      if (typeof showGameToast === "function") showGameToast(`Te faltan ${cost - gameState.gold} 🪙 para re-rollear la vitrina.`, "warning");
+      return;
+    }
+    gameState.gold -= cost;
+    getFloorShopShowcase(true);
+    try { playRerollActionSound(); } catch (_) {}
+    try { playCoinSound(); } catch (_) {}
+    addLog(`🔄 Bazar: Re-rolleaste la vitrina del piso (-${cost} 🪙).`, "info");
+    updateHud();
+    showShopModal("consumables");
+  }
+  window.rerollShopShowcase = rerollShopShowcase;
+
+  function buyShowcaseArtifact(id, customPrice) {
+    const p = gameState.player;
+    if (!p) return;
+    if (typeof checkShopGoldLimit === "function" && checkShopGoldLimit()) return;
+    sanitizePlayerArtifacts(p);
+    const item = SHOP_ARTIFACTS.find(a => a.id === id);
+    if (!item) return;
+    if (hasArtifact(id)) {
+      if (typeof showGameToast === "function") showGameToast("Ya posees este artefacto equipado.", "warning");
+      return;
+    }
+    const maxSlots = getMaxArtifactSlots();
+    if (p.artifacts.length >= maxSlots || p.artifacts.length >= MAX_ARTIFACTS) {
+      showGameToast(`¡Ranuras llenas (${p.artifacts.length}/${maxSlots})! Recicla un artefacto en EQUIPO para hacer espacio.`, "warn");
+      return;
+    }
+    const finalPrice = (typeof customPrice === "number" && customPrice >= 0) ? customPrice : item.price;
+    if (gameState.gold < finalPrice) {
+      if (typeof showGameToast === "function") showGameToast(`Faltan ${finalPrice - gameState.gold} 🪙 para comprar ${item.name}.`, "warning");
+      return;
+    }
+    gameState.gold -= finalPrice;
+    if (typeof recordGoldShopPurchase === "function") recordGoldShopPurchase("artifact");
+    p.artifacts.push(item.id);
+    sanitizePlayerArtifacts(p);
+    if (typeof item.apply === "function") item.apply(p);
+    if (typeof recalculatePlayerStats === "function") recalculatePlayerStats(p);
+    try { playEnchantChimeSound(); } catch (_) {}
+    try { playCoinSound(); } catch (_) {}
+    addLog(`🎴 Vitrina: Equipaste ${item.name} (-${finalPrice} 🪙).`, "heal");
+    saveMidRunState();
+    updateHud();
+    showShopModal();
+  }
+  window.buyShowcaseArtifact = buyShowcaseArtifact;
+
+  function sellArtifact(id) {
+    const p = gameState.player;
+    if (!p || !Array.isArray(p.artifacts)) return;
+    const idx = p.artifacts.findIndex(a => (typeof a === "string" ? a : a.id) === id);
+    if (idx < 0) return;
+    const shopDef = SHOP_ARTIFACTS.find(a => a.id === id);
+    const refund = Math.max(10, Math.round(((shopDef && shopDef.price) || 30) * 0.5));
+    p.artifacts.splice(idx, 1);
+    gameState.gold = (gameState.gold || 0) + refund;
+    if (typeof recalculatePlayerStats === "function") recalculatePlayerStats(p);
+    try { playCoinCascadeSound(); } catch (_) {}
+    const nm = (shopDef && shopDef.name) || id;
+    addLog(`♻️ Bazar: Reciclaste [${nm}] por +${refund} 🪙 y liberaste 1 ranura.`, "gold");
+    if (typeof showGameToast === "function") showGameToast(`♻️ ${nm} reciclado (+${refund} 🪙)`, "success");
+    saveMidRunState();
+    updateHud();
+    showShopModal("artifacts");
+  }
+  window.sellArtifact = sellArtifact;
+
+  function upgradeCardSeal(cid) {
+    const p = gameState.player;
+    if (!p || !p.cardEnchantments || !p.cardEnchantments[cid]) return;
+    if (typeof checkShopGoldLimit === "function" && checkShopGoldLimit()) return;
+    const seal = p.cardEnchantments[cid];
+    const curLvl = getSealLevel(seal);
+    if (curLvl >= 3) {
+      if (typeof showGameToast === "function") showGameToast("¡Este sello ya está al Nivel Máximo (★★★)!", "info");
+      return;
+    }
+    const shopDiscount = (hasArtifact("merchant_coin") || hasArtifact("golden_horseshoe")) ? 0.8 : 1.0;
+    const cost = Math.round((curLvl === 1 ? 35 : 55) * shopDiscount);
+    if (gameState.gold < cost) {
+      if (typeof showGameToast === "function") showGameToast(`Faltan ${cost - gameState.gold} 🪙 para fusionar este sello.`, "warning");
+      return;
+    }
+    gameState.gold -= cost;
+    if (typeof recordGoldShopPurchase === "function") recordGoldShopPurchase("seal_upgrade");
+    seal.level = curLvl + 1;
+    const stars = "★".repeat(seal.level);
+    try { playEnchantChimeSound(); } catch (_) {}
+    try { playCoinSound(); } catch (_) {}
+    addLog(`✨ Fragua: ¡Fusionaste [${cid}] (${seal.name}) a Nivel ${seal.level} (${stars})! (-${cost} 🪙)`, "critical");
+    if (typeof showGameToast === "function") showGameToast(`✨ ${cid} subió a ${seal.name} ${stars}!`, "success");
+    saveMidRunState();
+    updateHud();
+    showShopModal("cards");
+  }
+  window.upgradeCardSeal = upgradeCardSeal;
+
+  function getMerchantInterestPreview(player) {
+    const p = player || (typeof gameState !== "undefined" ? gameState.player : null);
+    const sets = (typeof getActiveArtifactSets === "function") ? getActiveArtifactSets(p) : {};
+    const cap = ((sets.fortuna || 0) >= 3) ? 30 : 15;
+    const rate = ((sets.fortuna || 0) >= 3) ? 0.20 : 0.10;
+    const gold = (typeof gameState !== "undefined" && gameState.gold) || 0;
+    return Math.min(cap, Math.floor(gold * rate));
+  }
+  window.getMerchantInterestPreview = getMerchantInterestPreview;
+
   function showShopModal(tab) {
     try { startTrackedSceneMusic("bazaar", null); } catch (_) {}
     try { playBazaarShopSound(); } catch (_) {}
     const VALID_SHOP_TABS = ["consumables", "artifacts", "cards", "forge", "hero_market", "iap"];
-    if (typeof tab === "string" && VALID_SHOP_TABS.includes(tab)) currentShopTab = tab;
+    if (typeof tab === "string" && VALID_SHOP_TABS.includes(tab)) {
+      if (tab === "forge") currentShopTab = "cards";
+      else if (tab === "iap") currentShopTab = "hero_market";
+      else currentShopTab = tab;
+    }
+    if (currentShopTab === "forge") currentShopTab = "cards";
+    if (currentShopTab === "iap") currentShopTab = "hero_market";
     // BLOQUE 3: NO reiniciar shopPurchasesThisFloor al abrir el Bazar — el contador
     // persiste durante todo el piso y se reinicia solo en initFloor / startGame.
     const stageEl = document.getElementById("stage");
@@ -14594,8 +15065,94 @@
     const shieldMajorBought = !!boughtPotions["shield_major"];
     const rerollBought = !!boughtPotions["reroll"];
 
-    // Pestaña 1: Provisiones (Poción vida, pociones armadura, reroll)
+    const showcase = getFloorShopShowcase(false);
+    const rerollShowcaseCost = getShopRerollCost();
+    const interestPreview = getMerchantInterestPreview(p);
+    const showcaseCardsHtml = (showcase.artifacts || []).map(entry => {
+      const art = SHOP_ARTIFACTS.find(a => a.id === entry.id);
+      if (!art) return "";
+      const owned = hasArtifact(art.id);
+      const setMeta = getArtifactSetMeta(art.id);
+      const baseP = Math.round(art.price * shopDiscount);
+      const finalP = entry.flashDeal ? Math.max(10, Math.round(baseP * 0.70)) : baseP;
+      const canBuy = !owned && gameState.gold >= finalP;
+      return `
+        <div class="shop-card shop-showcase-card ${canBuy ? 'affordable' : 'unaffordable'}" style="border-color:${entry.flashDeal ? '#ffd166' : (setMeta ? setMeta.color : '#475569')};">
+          <div class="shop-card-left">
+            <div class="shop-item-icon-box artifact" style="border-color:${setMeta ? setMeta.color : '#66fcf1'};">${renderPixelItemIcon(art.icon || art.id, false)}</div>
+            <div class="shop-item-details">
+              <div class="shop-item-badge" style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+                ${entry.flashDeal ? `<span style="background:rgba(255,209,102,0.22);color:#ffd166;padding:1px 5px;border-radius:4px;">⚡ -30% OFERTA</span>` : ''}
+                ${setMeta ? `<span style="background:${setMeta.color}22;color:${setMeta.color};padding:1px 5px;border-radius:4px;">${setMeta.icon} ${setMeta.name.toUpperCase()}</span>` : ''}
+              </div>
+              <div class="shop-item-name">${art.name}</div>
+              <div class="shop-item-desc">${art.desc}</div>
+            </div>
+          </div>
+          <div class="shop-card-right">
+            ${owned
+              ? `<button class="shop-action-btn locked shop-locked" disabled><span class="shop-btn-price">✓</span><span class="shop-btn-action">EQUIPADO</span></button>`
+              : canBuy
+                ? `<button class="shop-action-btn buy ${entry.flashDeal ? 'gold-relic' : ''}" onclick="buyShowcaseArtifact('${art.id}', ${finalP})">
+                     <span class="shop-btn-price">🪙 ${finalP} ORO</span>
+                     <span class="shop-btn-action">COMPRAR</span>
+                   </button>`
+                : `<button class="shop-action-btn locked" disabled>
+                     <span class="shop-btn-price">🪙 ${finalP} ORO</span>
+                     <span class="shop-btn-action">FALTAN ${finalP - gameState.gold} 🪙</span>
+                   </button>`
+            }
+          </div>
+        </div>`;
+    }).join("");
+
+    const amuId = showcase.amuletId;
+    const amuInfo = amuId && AMULET_INFO[amuId];
+    const amuPrice = amuId ? Math.round((AMULET_PRICES[amuId] || 40) * shopDiscount) : 40;
+    const amuOwned = p.accessory === amuId;
+    const showcaseAmuletHtml = amuInfo ? `
+      <div class="shop-card ${(!amuOwned && gameState.gold >= amuPrice) ? 'affordable' : 'unaffordable'}" style="border-color:#c77dff;">
+        <div class="shop-card-left">
+          <div class="shop-item-icon-box amulet" style="border-color:#c77dff;">${renderPixelItemIcon(amuInfo.icon || "ring", false)}</div>
+          <div class="shop-item-details">
+            <div class="shop-item-badge accessory">💍 AMULETO DEL PISO</div>
+            <div class="shop-item-name" style="color:#e0aaff;">${amuInfo.name}</div>
+            <div class="shop-item-desc">${amuInfo.desc}</div>
+          </div>
+        </div>
+        <div class="shop-card-right">
+          ${amuOwned
+            ? `<button class="shop-action-btn locked shop-locked" disabled><span class="shop-btn-price">✓</span><span class="shop-btn-action">EQUIPADO</span></button>`
+            : gameState.gold >= amuPrice
+              ? `<button class="shop-action-btn buy" style="border-color:#c77dff;color:#e0aaff;" onclick="buyAmulet('${amuId}')">
+                   <span class="shop-btn-price">🪙 ${amuPrice} ORO</span>
+                   <span class="shop-btn-action">EQUIPAR</span>
+                 </button>`
+              : `<button class="shop-action-btn locked" disabled>
+                   <span class="shop-btn-price">🪙 ${amuPrice} ORO</span>
+                   <span class="shop-btn-action">FALTAN ${amuPrice - gameState.gold} 🪙</span>
+                 </button>`
+          }
+        </div>
+      </div>` : "";
+
+    // Pestaña 1: Vitrina del Piso (Ofertas Directas + Re-roll + Provisiones + Interés)
     let consumablesHtml = `
+      <div class="shop-showcase-bar">
+        <div class="shop-showcase-bar-left">
+          <span class="shop-showcase-title">✨ VITRINA DEL PISO ${gameState.floor}</span>
+          <span class="shop-interest-pill">🏦 Interés al salir: <b>+${interestPreview} 🪙</b></span>
+        </div>
+        <button class="shop-reroll-showcase-btn" onclick="rerollShopShowcase()" ${gameState.gold < rerollShowcaseCost ? 'disabled' : ''}>
+          🔄 RE-ROLL (${rerollShowcaseCost} 🪙)
+        </button>
+      </div>
+
+      ${showcaseCardsHtml}
+      ${showcaseAmuletHtml}
+
+      <div class="shop-section-divider">🧪 PROVISIONES TÁCTICAS</div>
+
       <!-- POCIÓN CURATIVA -->
       <div class="shop-card ${canP ? 'affordable' : 'unaffordable'}">
         <div class="shop-card-left">
@@ -14822,28 +15379,55 @@
         </div>
       </div>
 
-      <!-- RESUMEN DE EQUIPAMIENTO ACTIVO DEL HÉROE -->
-      <div style="background:rgba(0,0,0,0.35);border:1px dashed rgba(255,255,255,0.15);border-radius:8px;padding:8px 10px;text-align:left;">
-        <div style="font-family:var(--font-pixel);font-size: 9px;color:#66fcf1;margin-bottom:4px;display:flex;justify-content:space-between;">
-          <span>🎴 ARTEFACTOS ACTIVOS (${shownArtifactCount}/${maxSlots}):</span>
-          <span style="color:#ffd166;">Nivel ${p.level}</span>
+      <!-- RESUMEN DE EQUIPAMIENTO ACTIVO, RECICLAJE Y CONJUNTOS (v2.7.0) -->
+      <div style="background:rgba(0,0,0,0.38);border:1px solid rgba(102,252,241,0.22);border-radius:10px;padding:10px;text-align:left;">
+        <div style="font-family:var(--font-pixel);font-size: 10px;color:#66fcf1;margin-bottom:6px;display:flex;justify-content:space-between;">
+          <span>🎴 ARTEFACTOS EQUIPADOS (${shownArtifactCount}/${maxSlots}):</span>
+          <span style="color:#ffd166;">♻️ Reciclar = 50% 🪙</span>
         </div>
         ${ownedArtifactsList.length > 0 
-          ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
-               ${ownedArtifactsList.map(a => `
-                 <span style="font-size: 9px;background:#0d1420;border:1px solid #2a9d8f;padding:2px 6px;border-radius:4px;color:#cbd5e1;" title="${a.desc}">
-                   ${a.icon} <b>${a.name}</b>
-                 </span>
-               `).join("")}
+          ? `<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px;">
+               ${ownedArtifactsList.map(a => {
+                 const sMeta = getArtifactSetMeta(a.id);
+                 const sellVal = Math.max(10, Math.round(((a.price) || 30) * 0.5));
+                 return `
+                 <div class="shop-owned-art-row">
+                   <div class="shop-owned-art-info">
+                     <span style="font-weight:700;color:#f4f0e8;">${a.icon} ${a.name}</span>
+                     ${sMeta ? `<span class="shop-set-mini-tag" style="color:${sMeta.color};border-color:${sMeta.color}55;background:${sMeta.color}18;">${sMeta.icon} ${sMeta.name}</span>` : ''}
+                     <div style="font-size:9px;color:#94a3b8;">${a.desc || ''}</div>
+                   </div>
+                   <button class="shop-sell-art-btn" onclick="sellArtifact('${a.id}')" title="Reciclar artefacto y liberar ranura">♻️ +${sellVal} 🪙</button>
+                 </div>`;
+               }).join("")}
              </div>`
-          : `<div style="font-size: 9px;color:#94a3b8;margin-bottom:8px;">Sin artefactos equipados. Abre un sobre para obtener tu primera reliquia.</div>`
+          : `<div style="font-size: 9.5px;color:#94a3b8;margin-bottom:8px;">Sin artefactos equipados. Compra en la Vitrina o abre un sobre.</div>`
         }
+
+        <!-- CONJUNTOS DE ARTEFACTOS ACTIVOS -->
+        <div style="border-top:1px solid rgba(255,255,255,0.1);padding-top:8px;margin-bottom:8px;">
+          <div style="font-family:var(--font-pixel);font-size:9.5px;color:#ffd166;margin-bottom:5px;">⚡ SINERGIAS DE CONJUNTO (2 y 3 PIEZAS)</div>
+          <div class="shop-sets-grid">
+            ${(() => {
+              const activeSets = getActiveArtifactSets(p);
+              return Object.values(ARTIFACT_SETS).map(s => {
+                const cnt = activeSets[s.id] || 0;
+                const tierCls = cnt >= 3 ? 'set-tier-3' : (cnt >= 2 ? 'set-tier-2' : 'set-tier-0');
+                return `
+                  <div class="shop-set-pill ${tierCls}" style="--set-c:${s.color};">
+                    <div class="shop-set-head"><span>${s.icon} ${s.name}</span><b>${cnt}/3</b></div>
+                    <div class="shop-set-desc">${cnt >= 3 ? '★3: ' + s.bonus3 : (cnt >= 2 ? '★2: ' + s.bonus2 : '2p: ' + s.bonus2)}</div>
+                  </div>`;
+              }).join("");
+            })()}
+          </div>
+        </div>
 
         <div style="font-family:var(--font-pixel);font-size: 9px;color:#c77dff;margin-bottom:4px;border-top:1px solid rgba(255,255,255,0.08);padding-top:6px;">
           💍 ACCESORIO DE COMBATE ACTIVO:
         </div>
         ${currentAccInfo 
-          ? `<div style="font-size: 9px;color:#cbd5e1;background:#0d1420;border:1px solid #c77dff;padding:4px 8px;border-radius:4px;">
+          ? `<div style="font-size: 9.5px;color:#cbd5e1;background:#0d1420;border:1px solid #c77dff;padding:5px 8px;border-radius:6px;">
                ${currentAccInfo.icon} <b style="color:#c77dff;">${currentAccInfo.name}</b>: ${currentAccInfo.desc}
              </div>`
           : `<div style="font-size: 9px;color:#94a3b8;">Sin accesorio equipado actualmente.</div>`
@@ -14867,16 +15451,29 @@
       `;
     } else {
       enchantedCardsSummaryHtml = `
-        <div style="display:flex;flex-wrap:wrap;gap:8px;padding:6px 0;">
+        <div style="display:flex;flex-direction:column;gap:6px;padding:6px 0;">
           ${enchantedList.map(cid => {
             const seal = enchantedMap[cid];
             const [suit, rank] = cid.split("_");
             const isRed = (suit === "♥" || suit === "♦");
+            const sLvl = getSealLevel(seal);
+            const stars = "★".repeat(sLvl);
+            const upCost = Math.round((sLvl === 1 ? 35 : 55) * shopDiscount);
+            const canUp = sLvl < 3 && gameState.gold >= upCost;
             return `
-              <div style="display:inline-flex;align-items:center;gap:6px;background:#0d1420;border:1.5px solid #ffd166;padding:4px 8px;border-radius:6px;font-size:10px;">
-                <span style="font-size:13px;">${seal.icon}</span>
-                <span style="font-weight:bold;color:${isRed ? '#ff4d6d' : '#f1f5f9'};">${rank}${suit}</span>
-                <span style="color:#ffd166;font-size:9px;">[${seal.name}]</span>
+              <div class="shop-seal-upgrade-row">
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <span style="font-size:15px;">${seal.icon || '✨'}</span>
+                  <div>
+                    <span style="font-weight:bold;color:${isRed ? '#ff4d6d' : '#f1f5f9'};">${rank}${suit}</span>
+                    <span style="color:#ffd166;font-size:10px;margin-left:4px;">${seal.name} <b>${stars}</b></span>
+                    <div style="font-size:8.5px;color:#94a3b8;">${seal.desc || 'Efecto activo al robar'}</div>
+                  </div>
+                </div>
+                ${sLvl < 3
+                  ? `<button class="shop-seal-up-btn" onclick="upgradeCardSeal('${cid}')" ${canUp ? '' : 'disabled'}>⬆️ Nv.${sLvl+1} (${upCost} 🪙)</button>`
+                  : `<span style="font-size:9px;color:#ffd166;font-weight:700;padding:4px 8px;">★ MÁX</span>`
+                }
               </div>
             `;
           }).join("")}
@@ -15026,7 +15623,7 @@
       </div>
     `;
 
-    let currentShopHero = window._shopSelectedHero || (p.classKey || p.class || "knight");
+    let currentShopHero = normalizeHeroDeckKey(window._shopSelectedHero || (p.classKey || p.class || "knight")) || "knight";
     window._shopSelectedHero = currentShopHero;
 
     const heroCards = (typeof getPersistentExtraCards === "function") ? getPersistentExtraCards(currentShopHero) : [];
@@ -15052,7 +15649,7 @@
               { id: "knight", name: "Caballero", icon: "🛡️" },
               { id: "rogue", name: "Pícaro", icon: "🗡️" },
               { id: "monk", name: "Monje", icon: "💍" },
-              { id: "necro", name: "Nigromante", icon: "☠️" }
+              { id: "necromancer", name: "Nigromante", icon: "☠️" }
             ].map(h => `
               <button onclick="setShopSelectedHero('${h.id}')" style="flex:1; min-width:80px; padding:8px 6px; border-radius:6px; font-family:var(--font-pixel); font-size:10px; font-weight:bold; cursor:pointer; min-height:44px; border:1.5px solid ${currentShopHero === h.id ? '#ffd166' : '#334155'}; background:${currentShopHero === h.id ? 'rgba(255,209,102,0.25)' : 'rgba(15,23,42,0.6)'}; color:${currentShopHero === h.id ? '#ffd166' : '#cbd5e1'};">
                 ${h.icon} ${h.name}
@@ -15128,13 +15725,9 @@
       </div>
     `;
 
-    let activeTabContent = consumablesHtml;
-    if (currentShopTab === "artifacts") activeTabContent = artifactsHtml;
-    else if (currentShopTab === "cards") activeTabContent = cardsBoosterHtml;
-    else if (currentShopTab === "forge") activeTabContent = forgeTabHtml;
-    else if (currentShopTab === "hero_market") activeTabContent = heroMarketHtml;
-    else if (currentShopTab === "iap") {
-      activeTabContent = Object.keys(ROYAL_PERKS).map(id => {
+    const royalPerksSectionHtml = `
+      <div class="shop-section-divider" style="margin-top:14px;">👑 TESORO REAL (MEJORAS DE CUENTA)</div>
+      ${Object.keys(ROYAL_PERKS).map(id => {
         const pk = ROYAL_PERKS[id];
         const owned = isRoyalPerkOwned(id);
         return `
@@ -15154,8 +15747,17 @@
             </button>
           </div>
         </div>`;
-      }).join("");
-    }
+      }).join("")}
+    `;
+
+    // Unificación v2.7.0 en 4 Pilares claros: Vitrina | Equipo | Fragua (Sellos + Habilidad) | Cripta (Metamonedas + Tesoro Real)
+    const unifiedFraguaHtml = `${cardsBoosterHtml}<div style="margin-top:14px;">${forgeTabHtml}</div>`;
+    const unifiedCriptaHtml = `${heroMarketHtml}${royalPerksSectionHtml}`;
+
+    let activeTabContent = consumablesHtml;
+    if (currentShopTab === "artifacts") activeTabContent = artifactsHtml;
+    else if (currentShopTab === "cards" || currentShopTab === "forge") activeTabContent = unifiedFraguaHtml;
+    else if (currentShopTab === "hero_market" || currentShopTab === "iap") activeTabContent = unifiedCriptaHtml;
 
     document.getElementById("event-options").innerHTML = `
       <div class="shop-panel">
@@ -15178,27 +15780,19 @@
         </div>
 
         <div class="shop-tabs-nav">
-          <button class="shop-tab-btn ${currentShopTab === 'consumables' ? 'active' : ''}" onclick="switchShopTab('consumables')">
-            <span class="shop-tab-ico">🧪</span>
+          <button class="shop-tab-btn ${currentShopTab === 'consumables' ? 'active' : ''}" onclick="switchShopTab('consumables')" title="Vitrina del Piso y Provisiones">
+            <span class="shop-tab-ico">✨</span>
             <span class="shop-tab-lbl">PROVISIONES</span>
           </button>
-          <button class="shop-tab-btn ${currentShopTab === 'artifacts' ? 'active' : ''}" onclick="switchShopTab('artifacts')">
+          <button class="shop-tab-btn ${currentShopTab === 'artifacts' ? 'active' : ''}" onclick="switchShopTab('artifacts')" title="Artefactos, Conjuntos y Reciclaje">
             <span class="shop-tab-ico">🎴</span>
             <span class="shop-tab-lbl">ARTEFACTOS (${shownArtifactCount}/${maxSlots})</span>
           </button>
-          <button class="shop-tab-btn ${currentShopTab === 'cards' ? 'active' : ''}" onclick="switchShopTab('cards')">
+          <button class="shop-tab-btn ${(currentShopTab === 'cards' || currentShopTab === 'forge') ? 'active' : ''}" onclick="switchShopTab('cards')" title="Sobres, Fusión de Sellos y Habilidad">
             <span class="shop-tab-ico">📦</span>
             <span class="shop-tab-lbl">SOBRES (${enchantedList.length})</span>
           </button>
-          <button class="shop-tab-btn ${currentShopTab === 'forge' ? 'active' : ''}" onclick="switchShopTab('forge')">
-            <span class="shop-tab-ico">🔨</span>
-            <span class="shop-tab-lbl">FORJA ${(p.skillUnlocked && p.activeSkill) ? '⚡' : '🔒'}</span>
-          </button>
-          <button class="shop-tab-btn ${currentShopTab === 'hero_market' ? 'active' : ''}" onclick="switchShopTab('hero_market')">
-            <span class="shop-tab-ico">💀</span>
-            <span class="shop-tab-lbl">METAMONEDAS</span>
-          </button>
-          <button class="shop-tab-btn ${currentShopTab === 'iap' ? 'active' : ''}" onclick="switchShopTab('iap')">
+          <button class="shop-tab-btn ${(currentShopTab === 'hero_market' || currentShopTab === 'iap') ? 'active' : ''}" onclick="switchShopTab('hero_market')" title="Metamonedas de Cripta y Tesoro Real">
             <span class="shop-tab-ico">👑</span>
             <span class="shop-tab-lbl">TESORO REAL</span>
           </button>
@@ -15297,7 +15891,7 @@
   function renderHeroMarketModalContent(heroId = "knight") {
     const container = document.getElementById("hero-market-modal-body");
     if (!container) return;
-    const currentHero = heroId || window._shopSelectedHero || "knight";
+    const currentHero = normalizeHeroDeckKey(heroId || window._shopSelectedHero || "knight") || "knight";
     window._shopSelectedHero = currentHero;
 
     const playerCryptCoins = (typeof getPlayerCryptCoins === "function") ? getPlayerCryptCoins() : parseInt(localStorage.getItem("bj_crypt_coins") || "0", 10);
@@ -15305,10 +15899,11 @@
     const heroSeals = (typeof getPersistentDeckSeals === "function") ? getPersistentDeckSeals(currentHero) : {};
     const heroSealsList = Object.keys(heroSeals);
 
-    const costNewCard = 25;
-    const costRerollCard = 10;
-    const costNewSeal = 20;
-    const costRerollSeal = 8;
+    // Precios unificados v2.7.0 con el Bazar y las funciones reales de compra
+    const costNewCard = 12;
+    const costRerollCard = 5;
+    const costNewSeal = 10;
+    const costRerollSeal = 5;
 
     container.innerHTML = `
       <div style="display:flex; flex-direction:column; gap:12px;">
@@ -15325,7 +15920,7 @@
               { id: "knight", name: "Caballero", icon: "🛡️" },
               { id: "rogue", name: "Pícaro", icon: "🗡️" },
               { id: "monk", name: "Monje", icon: "🧘" },
-              { id: "necro", name: "Nigromante", icon: "☠️" }
+              { id: "necromancer", name: "Nigromante", icon: "☠️" }
             ].map(h => `
               <button onclick="setShopSelectedHero('${h.id}')" style="flex:1; min-width:76px; padding:8px 4px; border-radius:6px; font-family:var(--font-pixel); font-size:10px; font-weight:bold; cursor:pointer; min-height:44px; border:1.5px solid ${currentHero === h.id ? '#ffd166' : '#334155'}; background:${currentHero === h.id ? 'rgba(255,209,102,0.25)' : 'rgba(15,23,42,0.6)'}; color:${currentHero === h.id ? '#ffd166' : '#cbd5e1'};">
                 ${h.icon} ${h.name}
@@ -15421,13 +16016,14 @@
   window.closeHeroMarketModal = closeHeroMarketModal;
 
   function buyHeroTransmutedCard(heroId) {
+    const targetHero = normalizeHeroDeckKey(heroId) || "knight";
     const curCoins = (typeof getPlayerCryptCoins === "function") ? getPlayerCryptCoins() : parseInt(localStorage.getItem("bj_crypt_coins") || "0", 10);
     const cost = 12;
     if (curCoins < cost) {
       spawnFloatingText("player-sprite", "METAMONEDAS INSUFICIENTES", "damage");
       return;
     }
-    const cards = (typeof getPersistentExtraCards === "function") ? getPersistentExtraCards(heroId) : [];
+    const cards = (typeof getPersistentExtraCards === "function") ? getPersistentExtraCards(targetHero) : [];
     if (cards.length >= MAX_PERSISTENT_EXTRA_CARDS) {
       spawnFloatingText("player-sprite", "INVENTARIO AL MÁXIMO", "shield");
       return;
@@ -15439,10 +16035,10 @@
     const rndSuit = SUITS[Math.floor(Math.random() * SUITS.length)];
     const rndRank = RANKS[Math.floor(Math.random() * RANKS.length)];
     const effects = [
-      { name: "Impacto Vorpal", desc: "+8 de daño crítico al jugar esta carta." },
-      { name: "Barrera Titánica", desc: "+6 de Escudo protector al entrar en mano." },
-      { name: "Drenaje Arcano", desc: "+5 HP drenados del rival al ganar la mano." },
-      { name: "Fortuna de Cripta", desc: "+12 Oro y +1 Metamoneda por victoria con este naipe." }
+      TRANSMUTED_CARD_EFFECTS.vorpal_strike,
+      TRANSMUTED_CARD_EFFECTS.titan_barrier,
+      TRANSMUTED_CARD_EFFECTS.arcane_drain,
+      TRANSMUTED_CARD_EFFECTS.crypt_fortune
     ];
     const eff = effects[Math.floor(Math.random() * effects.length)];
     const newCard = {
@@ -15450,21 +16046,23 @@
       suit: rndSuit,
       value: (rndRank === "A" ? 11 : (["K", "Q", "J"].includes(rndRank) ? 10 : parseInt(rndRank, 10))),
       isWonCard: true,
-      specialId: `transmuted_${heroId}_${Date.now()}`,
+      effectId: eff.effectId,
+      specialId: `transmuted_${targetHero}_${Date.now()}`,
       name: `${eff.name} [${rndRank}${rndSuit}]`,
       desc: eff.desc,
       rarity: "epic",
       sealTheme: "arcane"
     };
-    savePersistentExtraCards([newCard], heroId);
-    spawnFloatingText("player-sprite", `+1 CARTA TRANSMUTADA (${heroId})`, "gold");
-    addLog(`✨ Bazar: Compraste una nueva Carta Transmutada [${rndRank}${rndSuit}] para ${heroId}.`, "critical");
+    savePersistentExtraCards([newCard], targetHero);
+    spawnFloatingText("player-sprite", `+1 CARTA TRANSMUTADA (${targetHero})`, "gold");
+    addLog(`✨ Bazar: Compraste una nueva Carta Transmutada [${rndRank}${rndSuit}] (${eff.name}) para ${targetHero}.`, "critical");
     try { playVictoryFanfareSound(); } catch (_) {}
-    refreshActiveHeroMarketUI(heroId);
+    refreshActiveHeroMarketUI(targetHero);
   }
   window.buyHeroTransmutedCard = buyHeroTransmutedCard;
 
   function rerollHeroCardEffect(heroId, cardIndex) {
+    const targetHero = normalizeHeroDeckKey(heroId) || "knight";
     const curCoins = (typeof getPlayerCryptCoins === "function") ? getPlayerCryptCoins() : parseInt(localStorage.getItem("bj_crypt_coins") || "0", 10);
     const cost = 5;
     if (curCoins < cost) {
@@ -15472,29 +16070,26 @@
       return;
     }
     const store = (typeof getHeroDeckStore === "function") ? getHeroDeckStore() : {};
-    const cards = (store[heroId] && store[heroId].extraCards) ? store[heroId].extraCards : [];
+    const cards = (store[targetHero] && store[targetHero].extraCards) ? store[targetHero].extraCards : [];
     if (!cards[cardIndex]) return;
 
     localStorage.setItem("bj_crypt_coins", String(curCoins - cost));
-    const effects = [
-      { name: "Cuchilla Espectral", desc: "Ignora 4 DEF de armadura rival al golpear." },
-      { name: "Resonancia Sagrada", desc: "Cura +8 HP y anula venenos si la mano suma 20 o 21." },
-      { name: "Aura de Obsidiana", desc: "+8 Escudo azul reactivo al plantarte con ella." },
-      { name: "Destello Relámpago", desc: "+10 de daño eléctrico demoledor en manos ganadoras." }
-    ];
+    const effects = Object.values(TRANSMUTED_CARD_EFFECTS);
     const eff = effects[Math.floor(Math.random() * effects.length)];
+    cards[cardIndex].effectId = eff.effectId;
     cards[cardIndex].name = `${eff.name} [${cards[cardIndex].rank}${cards[cardIndex].suit}]`;
     cards[cardIndex].desc = eff.desc;
     if (typeof saveHeroDeckStore === "function") saveHeroDeckStore(store);
 
-    spawnFloatingText("player-sprite", `🔄 EFECTO RE-ROLLEADO (${heroId})`, "gold");
-    addLog(`🔄 Re-roll arcano: El efecto de la carta de ${heroId} fue transmutado a ${eff.name}.`, "critical");
+    spawnFloatingText("player-sprite", `🔄 EFECTO RE-ROLLEADO (${targetHero})`, "gold");
+    addLog(`🔄 Re-roll arcano: El efecto de la carta de ${targetHero} fue transmutado a ${eff.name}.`, "critical");
     try { playDiceRollSound(); } catch (_) {}
-    refreshActiveHeroMarketUI(heroId);
+    refreshActiveHeroMarketUI(targetHero);
   }
   window.rerollHeroCardEffect = rerollHeroCardEffect;
 
   function buyHeroHighLevelSeal(heroId) {
+    const targetHero = normalizeHeroDeckKey(heroId) || "knight";
     const curCoins = (typeof getPlayerCryptCoins === "function") ? getPlayerCryptCoins() : parseInt(localStorage.getItem("bj_crypt_coins") || "0", 10);
     const cost = 10;
     if (curCoins < cost) {
@@ -15510,22 +16105,23 @@
     const cid = `${targetSuit}_${targetRank}`;
 
     const seals = [
-      { name: "Sello de Furia Ancestral", icon: "🔥", desc: "+6 de daño y +25% crítico al jugar este naipe." },
-      { name: "Sello de Baluarte Sagrado", icon: "🛡️", desc: "+8 de Escudo azul protector al entrar en combate." },
-      { name: "Sello de Éter Carmesí", icon: "🩸", desc: "+7 HP drenados del enemigo por mano ganadora." },
-      { name: "Sello de Fortuna Cósmica", icon: "⭐", desc: "+15 Oro y multiplica x2 bonos de afinidad." }
+      HIGH_LEVEL_SEALS.high_fury,
+      HIGH_LEVEL_SEALS.high_bastion,
+      HIGH_LEVEL_SEALS.high_crimson,
+      HIGH_LEVEL_SEALS.high_cosmic
     ];
-    const seal = seals[Math.floor(Math.random() * seals.length)];
-    savePersistentDeckSeal(cid, seal, heroId);
+    const seal = Object.assign({ level: 1 }, seals[Math.floor(Math.random() * seals.length)]);
+    savePersistentDeckSeal(cid, seal, targetHero);
 
     spawnFloatingText("player-sprite", `✨ SELLO FORJADO [${cid}]`, "gold");
-    addLog(`✨ Bazar: Sello de alto nivel [${seal.name}] forjado en ${cid} para ${heroId}.`, "critical");
+    addLog(`✨ Bazar: Sello de alto nivel [${seal.name}] forjado en ${cid} para ${targetHero}.`, "critical");
     try { playVictoryFanfareSound(); } catch (_) {}
-    refreshActiveHeroMarketUI(heroId);
+    refreshActiveHeroMarketUI(targetHero);
   }
   window.buyHeroHighLevelSeal = buyHeroHighLevelSeal;
 
   function transmuteHeroSeal(heroId, cid) {
+    const targetHero = normalizeHeroDeckKey(heroId) || "knight";
     const curCoins = (typeof getPlayerCryptCoins === "function") ? getPlayerCryptCoins() : parseInt(localStorage.getItem("bj_crypt_coins") || "0", 10);
     const cost = 5;
     if (curCoins < cost) {
@@ -15535,18 +16131,18 @@
     localStorage.setItem("bj_crypt_coins", String(curCoins - cost));
 
     const seals = [
-      { name: "Sello de la Tempestad", icon: "⚡", desc: "Aplica +3 de electrocución e ignora armadura." },
-      { name: "Sello de Obsidiana", icon: "💎", desc: "+10 de Escudo reactivo con espinas reflejadas." },
-      { name: "Sello del Dragón Celestial", icon: "🐉", desc: "Daño x2 si la mano es 20 o 21 exacto." },
-      { name: "Sello de Midas", icon: "🪙", desc: "+20 Oro y +2 Metamonedas por ronda ganada." }
+      HIGH_LEVEL_SEALS.high_tempest,
+      HIGH_LEVEL_SEALS.high_obsidian,
+      HIGH_LEVEL_SEALS.high_dragon,
+      HIGH_LEVEL_SEALS.high_midas
     ];
-    const newSeal = seals[Math.floor(Math.random() * seals.length)];
-    savePersistentDeckSeal(cid, newSeal, heroId);
+    const newSeal = Object.assign({ level: 1 }, seals[Math.floor(Math.random() * seals.length)]);
+    savePersistentDeckSeal(cid, newSeal, targetHero);
 
     spawnFloatingText("player-sprite", `⚗️ SELLO TRANSMUTADO [${cid}]`, "gold");
-    addLog(`⚗️ Transmutación: Sello en ${cid} de ${heroId} transformado a ${newSeal.name}.`, "critical");
+    addLog(`⚗️ Transmutación: Sello en ${cid} de ${targetHero} transformado a ${newSeal.name}.`, "critical");
     try { playDiceRollSound(); } catch (_) {}
-    refreshActiveHeroMarketUI(heroId);
+    refreshActiveHeroMarketUI(targetHero);
   }
   window.transmuteHeroSeal = transmuteHeroSeal;
 
@@ -17011,6 +17607,19 @@
   window.advanceToNextFloor = advanceToNextFloor;
 
   function skipShop() {
+    // Interés del Mercader (v2.7.0): recompensa ahorrar oro (+10%, máx +15 🪙; x2 con 3 pzs Fortuna)
+    if (gameState && gameState.player && gameState.merchantInterestPaidFloor !== gameState.floor) {
+      const interest = (typeof getMerchantInterestPreview === "function") ? getMerchantInterestPreview(gameState.player) : 0;
+      if (interest > 0) {
+        gameState.merchantInterestPaidFloor = gameState.floor;
+        gameState.gold = (gameState.gold || 0) + interest;
+        addLog(`🏦 Interés del Mercader: Ganaste +${interest} 🪙 por tu oro guardado.`, "gold");
+        if (typeof showGameToast === "function") {
+          showGameToast(`🏦 Interés del Mercader: +${interest} 🪙`, "gold");
+        }
+        try { playCoinSound(); } catch (_) {}
+      }
+    }
     const screenEvent = document.getElementById("screen-event");
     if (screenEvent) {
       screenEvent.classList.remove("bazaar-open");
@@ -17352,9 +17961,12 @@
     blood_amulet: "🩸",
     amber_amulet: "💍",
     lucky_charm: "🍀",
-    spiked_belt: "👖",
-    lead_gauntlet: "🥇",
+    spiked_belt: "⛓️",
+    lead_gauntlet: "🥊",
     steel_helm: "⛑️",
+    seer_eye: "👁️",
+    mercury_band: "💫",
+    nebula_ring: "🌌"
   };
 
   // Descripción de cada mejora (tooltips al pasar el cursor)
@@ -17368,9 +17980,12 @@
     blood_amulet: "AMULETO DE SANGRE: +6 HP al derrotar a un rival",
     amber_amulet: "AMULETO ÁMBAR: +1 HP al inicio de cada piso",
     lucky_charm: "AMULETO DE LA SUERTE: 25% de evitar por completo un golpe",
-    spiked_belt: "CINTURÓN CON PÚAS: devuelves 1 de daño de espina al ser golpeado",
+    spiked_belt: "CINTURÓN CON PÚAS: devuelves 2 de daño de espina al ser golpeado",
     lead_gauntlet: "GUANTE DE PLOMO: tus cartas de valor bajo cuentan como mínimo 3",
     steel_helm: "CASCO DE ACERO: +1 de DEF permanente",
+    seer_eye: "OJO DEL VIDENTE: revela la carta oculta del rival si tu mano supera 14 (+8% Crítico)",
+    mercury_band: "BRAZALETE DE MERCURIO: +2 PWR, +1 DEF y +8% Esquiva en combate",
+    nebula_ring: "ANILLO DE LA NEBULOSA: al empatar absorbes 5 HP, ganas iniciativa y +8% Suerte",
     heavy_fog: "NIEBLA PROFUNDA: las cartas del rival están ocultas todo el piso",
     crushing_gravity: "GRAVEDAD APLASTANTE: -2 de DEF permanente",
     cursed_deck: "MAZO ASTILLADO: cada As (valor 11) que robes te cuesta 5 HP",
@@ -17479,7 +18094,8 @@
       blood_amulet: "🩸 Amuleto de Sangre (+6 HP al derrotar rival)",
       amber_amulet: "🟠 Amuleto Ámbar (+1 HP por piso)",
       lucky_charm: "🍀 Amuleto de la Suerte (25% evitar daño, +10% Suerte)",
-      spiked_belt: "🌵 Cinturón con Púas (+1 Daño Espinas directo)",
+      spiked_belt: "⛓️ Cinturón con Púas (+2 Daño Espinas directo)",
+      nebula_ring: "🌌 Anillo de la Nebulosa (+5 HP al empatar, +8% Suerte)",
       lead_gauntlet: "🥊 Guante de Plomo (Cartas bajas valen mín. 3)",
       steel_helm: "🪖 Casco de Acero (+1 DEF)",
       rider_spur: "👞 Espuela de Celeridad (+8 daño, +15 oro en 1ª mano)",
@@ -19775,6 +20391,13 @@
     p.cardBonusDamage = 0;
     p.sharpArmorPierce = 0;
     p.astralCardInHand = false;
+    p._handBonusCritChance = 0;
+    p._handCrimsonSealDrain = 0;
+    p._handCosmicAffinityDouble = false;
+    p._handObsidianThorns = 0;
+    p._handDragonDouble20 = false;
+    p._handMidasBonus = 0;
+    if (typeof updateFeverStreakHUD === "function") updateFeverStreakHUD();
 
     e.enemyHand = [drawCard(null, "enemy"), drawCard(null, "enemy")];
     e.enemyScore = calculateHandScore(e.enemyHand);
@@ -20872,7 +21495,13 @@
       const flatBonuses = bonus + (p.cardBonusDamage || 0);
       let rawPlayerAtk = baseAtkComponent + flatBonuses;
 
-      // 2. Porcentaje de Buffs
+      // 2. Porcentaje de Buffs + FIEBRE DEL 21 + CONJUNTOS DE ARTEFACTOS (v2.7.0)
+      const isNaturalOrExact21 = isNatural21 || p.blackjack || (p.playerScore === 21);
+      p.feverStreak = Math.min(6, (p.feverStreak || 0) + (isNaturalOrExact21 ? 2 : 1));
+      const feverMult = (typeof getFeverMultiplier === "function") ? getFeverMultiplier(p) : 1.0;
+      if (typeof updateFeverStreakHUD === "function") updateFeverStreakHUD();
+
+      const activeSets = (typeof getActiveArtifactSets === "function") ? getActiveArtifactSets(p) : {};
       let buffPct = 0;
       if (p._spadesVorpalBonus && (p.playerScore === 20 || p.playerScore === 21)) {
         buffPct += p._spadesVorpalBonus;
@@ -20882,11 +21511,36 @@
         buffPct += 0.30;
         addLog("⚡ Ira del Berserker: ¡Daño amplificado +30% por puntuación 20/21!", "critical");
       }
+      if (feverMult > 1.0) {
+        buffPct += (feverMult - 1.0);
+        spawnFloatingText("player-sprite", `🔥 FIEBRE x${feverMult.toFixed(2)}`, "crit");
+        addLog(`🔥 Fiebre del 21 (Racha ${p.feverStreak}): ¡Multiplicador de ataque x${feverMult.toFixed(2)}!`, "critical");
+      }
+      if ((activeSets.carmesi || 0) >= 3 && p.maxHp > p.hp) {
+        const carmPct = Math.min(0.60, Math.floor((p.maxHp - p.hp) / 2) * 0.01);
+        if (carmPct > 0) {
+          buffPct += carmPct;
+          addLog(`🩸 Conjunto Carmesí (3p): +${Math.round(carmPct * 100)}% daño por furia de sangre.`, "critical");
+        }
+      }
+      if ((activeSets.fortuna || 0) >= 2 && (gameState.gold || 0) >= 15) {
+        const fortPct = Math.min(0.50, Math.floor((gameState.gold || 0) / 15) * 0.01);
+        if (fortPct > 0) {
+          buffPct += fortPct;
+          addLog(`🪙 Conjunto Fortuna (2p): +${Math.round(fortPct * 100)}% daño por oro acumulado.`, "gold");
+        }
+      }
+      if ((activeSets.bastion || 0) >= 3 && p.playerScore >= 19 && gameState.status && (gameState.status.playerShield || 0) > 0) {
+        const shieldSmash = Math.max(1, Math.round(gameState.status.playerShield * 0.35));
+        rawPlayerAtk += shieldSmash;
+        spawnFloatingText("enemy-sprite", `🛡️ +${shieldSmash} EMBATE`, "crit");
+        addLog(`🛡️ Conjunto Bastión (3p): +${shieldSmash} daño añadido desde tu Escudo azul.`, "critical");
+      }
       const buffMultiplier = Math.max(0.1, 1 + buffPct);
 
       // 3. Sistema de Golpe Crítico RPG Dinámico en cualquier mano (Estrictamente basado en p.critChance)
       if (typeof recalculatePlayerStats === "function") recalculatePlayerStats(p);
-      const totalCritChance = (typeof p.critChance === "number") ? p.critChance : 0;
+      const totalCritChance = ((typeof p.critChance === "number") ? p.critChance : 0) + (p._handBonusCritChance || 0);
       const diamondHeartCrit = p._synergyDiamondHeartCrit || 0;
       if (diamondHeartCrit > 0) {
         addLog("💎 Perk [Corazón de Diamante]: +" + Math.round(diamondHeartCrit * 100) + "% Crítico esta mano.", "critical");
@@ -20902,8 +21556,14 @@
         } else {
           critMultiplier = 2.0;
         }
-        spawnFloatingText("player-sprite", `⚡ x${critMultiplier} ¡CRÍTICO!`, "crit");
-        addLog(`⚡ ¡Impacto Crítico (${totalCritChance}%)! Ataque multiplicado x${critMultiplier}.`, "critical");
+        if ((activeSets.verdugo || 0) >= 2) critMultiplier += 0.20;
+        if ((activeSets.verdugo || 0) >= 3) {
+          effectiveEnemyDef = Math.max(0, effectiveEnemyDef - 4);
+          critMultiplier += 0.25;
+          addLog("⚔️ Conjunto Verdugo (3p): ¡Crítico perfora 4 DEF y amplifica +25%!", "critical");
+        }
+        spawnFloatingText("player-sprite", `⚡ x${critMultiplier.toFixed(2)} ¡CRÍTICO!`, "crit");
+        addLog(`⚡ ¡Impacto Crítico (${Math.min(100, Math.round(effectiveCritChance))}%)! Ataque multiplicado x${critMultiplier.toFixed(2)}.`, "critical");
         if (typeof showCombatCritSignal === "function") {
           showCombatCritSignal(critMultiplier);
         }
@@ -20942,42 +21602,43 @@
         else if (s === "♣" || s === "clubs") suitClubs++;
       });
 
+      const affinityCosmicMult = p._handCosmicAffinityDouble ? 2 : 1;
       if (suitSpades > 0 && ((spadesRank > 0 && p.affinitySpades) || p._spadesEclipseBonus)) {
         const perSpade = (spadesRank > 0 ? (spadesRank + 1) : 2) + (p._spadesEclipseBonus || 0);
-        const pierceDmg = suitSpades * perSpade;
+        const pierceDmg = suitSpades * perSpade * affinityCosmicMult;
         dmg += pierceDmg;
         spawnFloatingText("enemy-sprite", `🗡️ -${pierceDmg} PERFORACIÓN ♠`, "crit");
         addLog(`🗡️ Afinidad de Picas (♠ Nivel ${spadesRank}): +${pierceDmg} daño de corte perforante (${suitSpades} cartas${p._spadesEclipseBonus ? ' • Eclipse +3' : ''}).`, "critical");
       }
       if (suitDiamonds > 0 && diamondsRank > 0 && p.affinityDiamonds) {
-        let dShield = suitDiamonds * (diamondsRank + 1);
+        let dShield = suitDiamonds * (diamondsRank + 1) * affinityCosmicMult;
         if (p._diamondsAceShield && (p.playerHand || []).some(c => (c.suit === "♦" || c.suit === "diamonds") && (c.value === 11 || c.rank === "A"))) {
           dShield += p._diamondsAceShield;
           addLog("♦️ Fortaleza de Ases: +10 Escudo protector adicional por As de Diamantes.", "heal");
         }
-        if (!gameState.status) gameState.status = {};
-        gameState.status.playerShield = (gameState.status.playerShield || 0) + dShield;
-        spawnFloatingText("player-sprite", `🛡️ +${dShield} ESCUDO ♦`, "shield");
-        addLog(`🛡️ Afinidad de Diamantes (♦ Nivel ${diamondsRank}): +${dShield} Baluarte defensivo (${suitDiamonds} cartas).`, "heal");
+        const finalDShield = (typeof grantPlayerShield === "function") ? grantPlayerShield(dShield) : ((gameState.status.playerShield = (gameState.status.playerShield || 0) + dShield), dShield);
+        spawnFloatingText("player-sprite", `🛡️ +${finalDShield} ESCUDO ♦`, "shield");
+        addLog(`🛡️ Afinidad de Diamantes (♦ Nivel ${diamondsRank}): +${finalDShield} Baluarte defensivo (${suitDiamonds} cartas).`, "heal");
       }
       if (suitHearts > 0 && ((heartsRank > 0 && p.affinityHearts) || p._heartsTideBonus)) {
         const perHeart = (heartsRank > 0 ? (heartsRank + 1) : 2) + (p._heartsTideBonus || 0);
-        let hHeal = suitHearts * perHeart;
+        let hHeal = suitHearts * perHeart * affinityCosmicMult;
         if (p._heartsDoubleTide && suitHearts >= 2) {
           hHeal *= 2;
           spawnFloatingText("player-sprite", "🌊 MAREA CARMESÍ x2", "heal");
           addLog("🌊 Marea Carmesí (♥): Curación duplicada al jugar múltiples cartas de Corazones.", "heal");
         }
-        p.hp = Math.min(p.maxHp, p.hp + hHeal);
-        spawnFloatingText("player-sprite", `❤️ +${hHeal} HP ♥`, "heal");
-        addLog(`❤️ Afinidad de Corazones (♥ Nivel ${heartsRank}): +${hHeal} HP regenerados (${suitHearts} cartas${p._heartsTideBonus ? ' • Marea +3' : ''}).`, "heal");
+        const hRes = (typeof healPlayerWithOverheal === "function") ? healPlayerWithOverheal(hHeal) : { healed: Math.min(p.maxHp - p.hp, hHeal), overShield: 0 };
+        if (typeof healPlayerWithOverheal !== "function") p.hp = Math.min(p.maxHp, p.hp + hHeal);
+        spawnFloatingText("player-sprite", `❤️ +${hRes.healed} HP${hRes.overShield ? ` 🛡️+${hRes.overShield}` : ''} ♥`, "heal");
+        addLog(`❤️ Afinidad de Corazones (♥ Nivel ${heartsRank}): +${hRes.healed} HP regenerados (${suitHearts} cartas${hRes.overShield ? ` • +${hRes.overShield} Escudo Carmesí` : ''}).`, "heal");
       }
       if (suitClubs > 0 && clubsRank > 0 && p.affinityClubs) {
-        const goldMult = (p._cloverNebulaMult || 1);
+        const goldMult = (p._cloverNebulaMult || 1) * affinityCosmicMult;
         const cGold = suitClubs * (clubsRank + 1) * goldMult;
         gameState.gold = (gameState.gold || 0) + cGold;
         spawnFloatingText("player-sprite", `🪙 +${cGold} ORO ♣`, "gold");
-        addLog(`♣️ Afinidad de Tréboles (♣ Nivel ${clubsRank}): +${cGold} Oro de fortuna arcana (${suitClubs} cartas${goldMult > 1 ? ' • Nebulosa x2' : ''}).`, "gold");
+        addLog(`♣️ Afinidad de Tréboles (♣ Nivel ${clubsRank}): +${cGold} Oro de fortuna arcana (${suitClubs} cartas${goldMult > 1 ? ' • x' + goldMult : ''}).`, "gold");
       }
 
       // Sentencia de Muerte (Talento spades_7)
@@ -21082,6 +21743,56 @@
         dmg += p.pwr;
         spawnFloatingText("player-sprite", `🔥 +${p.pwr} PWR DEVASTACIÓN`, "crit");
       }
+
+      // Efectos de Cartas Transmutadas y Sellos de Alto Nivel al ganar la mano (v2.7.0)
+      if (p._handDragonDouble20 && (p.playerScore === 20 || p.playerScore === 21) && dmg > 0) {
+        dmg = Math.round(dmg * 2.0);
+        spawnFloatingText("enemy-sprite", "🐉 x2 DRAGÓN CELESTIAL", "crit");
+        addLog("🐉 Sello del Dragón Celestial: ¡Daño duplicado x2 por mano de 20/21!", "critical");
+      }
+      if (p._handCrimsonSealDrain > 0) {
+        const drain = Math.min(e ? e.hp : p._handCrimsonSealDrain, p._handCrimsonSealDrain);
+        if (e) e.hp = Math.max(0, e.hp - drain);
+        healPlayerWithOverheal(drain);
+        spawnFloatingText("player-sprite", `🩸 +${drain} ÉTER CARMESÍ`, "heal");
+        addLog(`🩸 Sello de Éter Carmesí: Drenaste +${drain} HP al ganar la mano.`, "heal");
+      }
+      if (p._handMidasBonus > 0) {
+        const mGold = 20 * p._handMidasBonus;
+        const mCrypt = 2 * p._handMidasBonus;
+        gameState.gold = (gameState.gold || 0) + mGold;
+        if (typeof addPlayerCryptCoins === "function") addPlayerCryptCoins(mCrypt);
+        spawnFloatingText("player-sprite", `🪙 +${mGold} +${mCrypt}💀 MIDAS`, "gold");
+        addLog(`🪙 Sello de Midas: +${mGold} Oro y +${mCrypt} Metamonedas por ronda ganada.`, "gold");
+      }
+      (p.playerHand || []).forEach(c => {
+        const te = (typeof resolveTransmutedCardEffect === "function") ? resolveTransmutedCardEffect(c) : null;
+        if (!te) return;
+        if (te === "arcane_drain") {
+          if (e) e.hp = Math.max(0, e.hp - 5);
+          healPlayerWithOverheal(5);
+          spawnFloatingText("player-sprite", "🩸 +5 HP DRENAJE", "heal");
+          addLog(`🩸 Carta Transmutada [${c.rank}${c.suit}]: Drenaje Arcano roba 5 HP al rival.`, "heal");
+        } else if (te === "crypt_fortune") {
+          gameState.gold = (gameState.gold || 0) + 12;
+          if (typeof addPlayerCryptCoins === "function") addPlayerCryptCoins(1);
+          spawnFloatingText("player-sprite", "🪙 +12 +1💀 FORTUNA", "gold");
+          addLog(`🪙 Carta Transmutada [${c.rank}${c.suit}]: Fortuna de Cripta otorga +12 Oro y +1 Metamoneda.`, "gold");
+        } else if (te === "sacred_resonance" && (p.playerScore === 20 || p.playerScore === 21)) {
+          healPlayerWithOverheal(8);
+          if (gameState.status) { gameState.status.playerPoison = 0; gameState.status.playerBurn = 0; }
+          spawnFloatingText("player-sprite", "✨ +8 HP RESONANCIA", "heal");
+          addLog(`✨ Carta Transmutada [${c.rank}${c.suit}]: Resonancia Sagrada cura +8 HP y purga estados.`, "heal");
+        } else if (te === "obsidian_aura") {
+          const sh = grantPlayerShield(8);
+          spawnFloatingText("player-sprite", `🛡️ +${sh} OBSIDIANA`, "shield");
+          addLog(`🛡️ Carta Transmutada [${c.rank}${c.suit}]: Aura de Obsidiana otorga +${sh} Escudo.`, "heal");
+        } else if (te === "lightning_flash") {
+          dmg += 10;
+          spawnFloatingText("enemy-sprite", "⚡ +10 RELÁMPAGO", "crit");
+          addLog(`⚡ Carta Transmutada [${c.rank}${c.suit}]: Destello Relámpago añade +10 daño eléctrico.`, "critical");
+        }
+      });
 
       // Efectos de cartas dinámicas en ataque (Fase E)
       const hasDoubleJack = p.playerHand.some(c => (c.specialId || c.id) === "double_jack");
@@ -21539,6 +22250,14 @@
           }
         }
 
+        // Perder la mano reinicia Fiebre del 21 (v2.7.0)
+        if (p.feverStreak > 0) {
+          p.feverStreak = 0;
+          if (typeof updateFeverStreakHUD === "function") updateFeverStreakHUD();
+        }
+        const hadShieldBeforeHit = (gameState.status && (gameState.status.playerShield || 0) > 0);
+        const preShieldIncomingDmg = incomingDmg;
+
         // Subfase 1: Absorción por Escudo azul del jugador
         if (gameState.status.playerShield > 0 && incomingDmg > 0) {
           const absorbed = Math.min(gameState.status.playerShield, incomingDmg);
@@ -21555,6 +22274,20 @@
           }
           updateHud();
           await sleep(400);
+        }
+
+        // Talento diamonds_4 (Reflejo Diamantino) y Sello de Obsidiana (v2.7.0)
+        if (hadShieldBeforeHit && p._diamondsThornReflect > 0 && preShieldIncomingDmg > 0 && gameState.enemy && gameState.enemy.hp > 0) {
+          const dRefl = Math.max(2, Math.round(preShieldIncomingDmg * p._diamondsThornReflect));
+          gameState.enemy.hp = Math.max(0, gameState.enemy.hp - dRefl);
+          spawnFloatingText("enemy-sprite", `♦️ -${dRefl} REFLEJO`, "crit");
+          addLog(`♦️ Reflejo Diamantino: Tu Escudo refleja ${dRefl} de daño (${Math.round(p._diamondsThornReflect * 100)}%) al rival.`, "critical");
+        }
+        if (p._handObsidianThorns > 0 && preShieldIncomingDmg > 0 && gameState.enemy && gameState.enemy.hp > 0) {
+          const oTh = p._handObsidianThorns;
+          gameState.enemy.hp = Math.max(0, gameState.enemy.hp - oTh);
+          spawnFloatingText("enemy-sprite", `💎 -${oTh} OBSIDIANA`, "crit");
+          addLog(`💎 Sello de Obsidiana: Reflejas ${oTh} de daño de espinas al rival.`, "critical");
         }
 
         // Subfase 2: Amuleto de la Suerte (esquiva fortuita)
@@ -23061,6 +23794,7 @@
       addLog("🔔 Campana de Pascua: Purificaste todo Veneno y Quemadura.", "heal");
     }
     p.phoenixUsedThisFloor = false;
+    p._arcaneSetBustUsedThisFloor = false;
     const enemyStartShield = (gameState.status && gameState.status.enemyShield) ? gameState.status.enemyShield : 0;
     gameState.status.enemyShield = enemyStartShield;
     gameState.status.enemyPoison = 0;
@@ -24780,16 +25514,40 @@
   const PERSISTENT_EXTRA_CARDS_KEY = "blackjack_persistent_extra_cards";
   const TORRE21_HERO_DECKS_KEY = "torre21_hero_decks";
 
+  function normalizeHeroDeckKey(heroKey) {
+    if (!heroKey) return null;
+    const raw = String(heroKey).toLowerCase().trim();
+    if (raw === "necro" || raw === "nigromante") return "necromancer";
+    return raw;
+  }
+  window.normalizeHeroDeckKey = normalizeHeroDeckKey;
+
   function getTargetHeroKey(heroKey) {
-    if (heroKey) return heroKey;
+    if (heroKey) return normalizeHeroDeckKey(heroKey);
     const p = (typeof gameState !== "undefined" && gameState && gameState.player) ? gameState.player : null;
-    return (p && (p.classKey || p.class)) || (typeof currentHeroKey !== "undefined" && currentHeroKey) || localStorage.getItem("torre21_selected_hero") || "knight";
+    const resolved = (p && (p.classKey || p.class)) || (typeof currentHeroKey !== "undefined" && currentHeroKey) || localStorage.getItem("torre21_selected_hero") || "knight";
+    return normalizeHeroDeckKey(resolved) || "knight";
   }
 
   function getHeroDeckStore() {
     try {
       const data = JSON.parse(localStorage.getItem(TORRE21_HERO_DECKS_KEY) || "{}");
-      if (data && typeof data === "object") return data;
+      if (data && typeof data === "object") {
+        // Migración automática v2.7.0: unir datos huérfanos guardados bajo "necro" hacia "necromancer"
+        if (data.necro) {
+          if (!data.necromancer) data.necromancer = { seals: {}, extraCards: [] };
+          data.necromancer.seals = Object.assign({}, data.necro.seals || {}, data.necromancer.seals || {});
+          const existing = Array.isArray(data.necromancer.extraCards) ? data.necromancer.extraCards : [];
+          const legacyCards = Array.isArray(data.necro.extraCards) ? data.necro.extraCards : [];
+          legacyCards.forEach(c => {
+            if (c && !existing.some(ec => ec.specialId && ec.specialId === c.specialId)) existing.push(c);
+          });
+          data.necromancer.extraCards = existing.slice(0, 12);
+          delete data.necro;
+          try { localStorage.setItem(TORRE21_HERO_DECKS_KEY, JSON.stringify(data)); } catch (_) {}
+        }
+        return data;
+      }
     } catch (_) {}
     return {};
   }
@@ -27211,13 +27969,19 @@
         if (!c) return;
         const ench = c.enchantment || null;
         if (ench) {
-          const el = String(ench.element || ench.type || "").toLowerCase();
-          if (el.includes("blade") || el.includes("sharp") || el.includes("fire") || el.includes("ignite")) extraSealDmg += 4;
-          else if (el.includes("shield") || el.includes("steel")) extraSealShield += 6;
-          else if (el.includes("blood") || el.includes("heal") || el.includes("vital")) extraSealHeal += 6;
-          else extraSealDmg += 3;
-        } else if (c.isWonCard || c.specialId || c.dynamicValues) {
-          extraSealDmg += 3;
+          const cid = (typeof resolveSealCanonicalId === "function") ? resolveSealCanonicalId(ench) : (ench.id || ench.type || "");
+          const multLvl = (typeof getSealPowerMultiplier === "function") ? getSealPowerMultiplier(ench, null) : 1.0;
+          const el = String(ench.element || (cid && HIGH_LEVEL_SEALS && HIGH_LEVEL_SEALS[cid] && HIGH_LEVEL_SEALS[cid].element) || cid || "").toLowerCase();
+          if (cid === "high_dragon" && (pScore === 20 || pScore === maxLim)) extraSealDmg += Math.round(8 * multLvl);
+          else if (el.includes("blade") || el.includes("sharp") || el.includes("fire") || el.includes("ignite")) extraSealDmg += Math.round(4 * multLvl);
+          else if (el.includes("shield") || el.includes("steel")) extraSealShield += Math.round(6 * multLvl);
+          else if (el.includes("blood") || el.includes("heal") || el.includes("vital")) extraSealHeal += Math.round(6 * multLvl);
+          else extraSealDmg += Math.round(3 * multLvl);
+        } else {
+          const te = (typeof resolveTransmutedCardEffect === "function") ? resolveTransmutedCardEffect(c) : null;
+          if (te === "titan_barrier" || te === "obsidian_aura") extraSealShield += 6;
+          else if (te === "arcane_drain" || te === "sacred_resonance") extraSealHeal += 6;
+          else if (te || c.isWonCard || c.specialId || c.dynamicValues) extraSealDmg += (te === "lightning_flash" || te === "vorpal_strike") ? 6 : 3;
         }
       });
       if (extraSealDmg > 0) {

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: gap: https://ssl.gstatic.com 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; media-src 'self' data: blob:; img-src 'self' data: blob:;">
   <meta name="theme-color" content="#07090e">
-  <meta name="version" content="v2.6.0 (BUILD 66)">
+  <meta name="version" content="v2.7.0 (BUILD 67)">
   <title>TORRE 21: EL PACTO DE BLACK JACK — Roguelike</title>
   <!-- Tipografías locales offline (Fredoka y Nunito) embebidas en css/style.css -->
   <link rel="stylesheet" href="css/style.css">
@@ -216,7 +216,7 @@
     <div class="title-top-header">
       <div class="title-brand-row">
         <h2>♠ TORRE 21 ♥</h2>
-        <span class="title-version-pill">v2.6.0</span>
+        <span class="title-version-pill">v2.7.0</span>
       </div>
       <!-- CHIP DE PERFIL / CUENTA -->
       <div id="user-profile-chip" class="user-profile-chip" onclick="switchTitleTab('config')">
@@ -478,7 +478,7 @@
         </details>
 
         <div class="menu-version-footer">
-          <span id="settings-version">📱 VERSIÓN v2.6.0 (BUILD 66)</span>
+          <span id="settings-version">📱 VERSIÓN v2.7.0 (BUILD 67)</span>
           <span style="color:#2a9d8f;">● OFFLINE READY</span>
         </div>
       </div>
@@ -1171,6 +1171,7 @@
       <!-- FRANJA TÁCTICA UNIFICADA EN 1 SOLA FILA (ahorra espacio vertical) -->
       <div class="battle-top-hud-row">
         <div id="table-hand-pill" class="table-hand-pill" onclick="explainTableHands()" title="Mano actual de combate. Al llegar al límite inicia la Muerte Súbita (daño x2 y cartas con fuego)">MANO 1/5</div>
+        <span id="fever-streak-pill" class="fever-streak-pill hidden" title="Fiebre del 21: racha consecutiva de manos ganadoras que multiplica tu daño">🔥 x1.00</span>
         <div id="dnd-tactical-odds-hud" class="dnd-tactical-odds-hud" title="Toca para ver el desglose de tu Daño">
           <span class="dnd-odds-pill crit interactive" id="dnd-crit-odds" style="display:none;" onclick="explainTacticalOdds('crit')">⚡ CRÍTICO: --%</span>
           <span class="dnd-odds-pill dmg interactive" id="dnd-projected-dmg" onclick="explainTacticalOdds('dmg')">⚔️ ATAQUE: -- HP</span>

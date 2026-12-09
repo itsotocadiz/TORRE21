@@ -65,16 +65,15 @@ jobs:
         continue-on-error: true
         with:
           tag_name: build-${{ github.run_number }}
-          name: Black Jack Torre 21 — v2.6.0 (Build #${{ github.run_number }})
+          name: Black Jack Torre 21 — v2.7.0 (Build #${{ github.run_number }})
           body: |
-            ### ♠ Black Jack: La Torre del 21 — v2.6.0 (BUILD 66 • Arena PvP Competitivo + Logo BARITA Mágico + Tipografía/Paleta Unificada)
+            ### ♠ Black Jack: La Torre del 21 — v2.7.0 (BUILD 67 • Tienda Táctica 4 Pilares + Sinergias & Fiebre del 21 + Saneamiento Total)
             Compilación continua generada automáticamente en GitHub Actions para Android.
             
-            * Toca `BlackjackTorre21.apk` para instalar o actualizar el juego en tu dispositivo móvil (`versionCode 58`).
-            * Novedades v2.6.0:
-              - **ARENA PVP REDISEÑADO Y ADICTIVO**: Fondo Acuarela Gótica (`bg_arena.svg`), cartas 100% Pixel Art con tus **sellos y cartas de jefe de la Torre activando sus bonos reales en combate PvP**, resumen de Mazo Forjado, **6 Ligas progresivas con barra de puntos e hitos de Criptas**, **Top 12 Gladiadores** con meta directa y **revancha en 1 toque (`⚔️ SIGUIENTE DUELO`)**.
-              - **ANIMACIÓN MÁGICA DEL LOGO `BARITA`**: Círculo rúnico giratorio, levitación luminosa, barrido dorado y 8 chispas/estrellas pixeladas emanando de la varita manteniendo tu logo base Pixel Art.
-              - **BANNER CENTRAL MÁS LEGIBLE + HABILIDAD BLOQUEADA CENTRADA**: Duración ampliada a ~1.42 s (Ronda) / ~1.88 s (Muerte Súbita) con toque rápido tras 450 ms, y texto centrado en el botón de Habilidad cuando está bloqueada.
-              - **TIPOGRAFÍA Y PALETA 100% UNIFICADAS**: Todo el proyecto bajo `Fredoka` (títulos/botones/números) + `Nunito` (textos) y paleta oficial Gótica × Pixel.
+            * Toca `BlackjackTorre21.apk` para instalar o actualizar el juego en tu dispositivo móvil (`versionCode 59`).
+            * Novedades v2.7.0:
+              - **SANEAMIENTO Y CONEXIÓN 100% REAL**: Todos los Sellos de Alto Nivel y Cartas Transmutadas del Mercado de Metamonedas ahora disparan sus efectos reales en combate y Arena PvP; corregido el bug `"necro"` → `"necromancer"`, precios unificados (`12/5/10/5 💀`), talentos `clubs_7` (Soberanía Tahúr) y `diamonds_4` (Reflejo Diamantino) conectados, 0 colisiones de IDs entre catálogos y 0 funciones duplicadas.
+              - **TIENDA TÁCTICA DE 4 PILARES (`VITRINA`, `EQUIPO`, `FRAGUA`, `CRIPTA`)**: Vitrina directa del piso con Oferta Relámpago (-30%) y botón **Re-roll de Vitrina**, **Reciclaje de Artefactos (50% oro)**, **Fusión de Sellos (Nv.1 ★ → Nv.3 ★★★)** e **Interés del Mercader (+10% del oro guardado al salir)**.
+              - **ESCALADO MULTIPLICATIVO Y ADICTIVO**: Medidor **Fiebre del 21** (`x1.0 → x1.75` por racha de manos ganadoras), **5 Conjuntos de Artefactos** (*Verdugo*, *Bastión*, *Carmesí*, *Fortuna*, *Arcano* con bonos de 2 y 3 piezas) y **Sinergias Elementales de Mano escalables** por piso y nivel de sello.
             * APK `BlackjackTorre21.apk` listo para descargar.
           files: BlackjackTorre21.apk

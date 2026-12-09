@@ -6,14 +6,14 @@ Roguelike táctico de cartas para Android y Web basado en la mística del 21, co
 
 ## 📱 Descarga del APK para Móviles
 
-👉 **[📥 DESCARGAR APK TORRE21 v2.6.0 (Click aquí para bajar en Android)](https://github.com/itsotocadiz/TORRE21/releases/latest/download/BlackjackTorre21.apk)**
+👉 **[📥 DESCARGAR APK TORRE21 v2.7.0 (Click aquí para bajar en Android)](https://github.com/itsotocadiz/TORRE21/releases/latest/download/BlackjackTorre21.apk)**
 
 El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante GitHub Actions. Cada actualización genera automáticamente un instalador APK listo para Android:
 
-👉 **[Descargar última versión v2.6.0 (APK) en GitHub Releases](https://github.com/itsotocadiz/TORRE21/releases)**  \
+👉 **[Descargar última versión v2.7.0 (APK) en GitHub Releases](https://github.com/itsotocadiz/TORRE21/releases)**  \
 📥 **[Enlace directo a GitHub Releases (Último APK compilado)](https://github.com/itsotocadiz/TORRE21/releases/latest)**
 
-1. Descarga el archivo `BlackjackTorre21.apk` (`v2.6.0`) desde tu celular Android.
+1. Descarga el archivo `BlackjackTorre21.apk` (`v2.7.0`) desde tu celular Android.
 2. Ábrelo para instalar o actualizar (permite la instalación de aplicaciones de fuentes confiables si tu dispositivo lo solicita). Preserva intactos todos tus progresos, talentos y partidas guardadas.
 3. ¡Asciende por la Torre!
 
@@ -67,7 +67,24 @@ El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante G
 
 ## 📜 Historial de Versiones (Changelog)
 
-### [v2.6.0] — Diciembre 2026 (Actual • BUILD 66 / versionCode 58)
+### [v2.7.0] — Diciembre 2026 (Actual • BUILD 67 / versionCode 59)
+* **Saneamiento Total y Conexión 100% Real de Mejoras:**
+  * **Mercado de Metamonedas 100% Activo en Combate y Arena PvP:** Los 8 **Sellos de Alto Nivel** (`HIGH_LEVEL_SEALS`: *Furia Ancestral*, *Baluarte Sagrado*, *Éter Carmesí*, *Fortuna Cósmica*, *Tempestad*, *Obsidiana*, *Dragón Celestial* y *Sello de Midas*) y los 8 poderes de **Cartas Transmutadas** (`TRANSMUTED_CARD_EFFECTS`) ahora ejecutan sus efectos reales al robar y al ganar manos (con soporte retroactivo por nombre para compras previas).
+  * **Fix del Nigromante y Precios Unificados:** Normalización `"necro"` → `"necromancer"` (`normalizeHeroDeckKey`) con migración automática de datos previos y precios unificados (`12 / 5 / 10 / 5 💀`) entre el Bazar y el modal del Mercado.
+  * **Talentos y Amuletos Corregidos:** Conectados `clubs_7` (*Soberanía Tahúr*: +25 Oro y +1 Reroll en Blackjack de Tréboles) y `diamonds_4` (*Reflejo Diamantino*: refleja `25% × rango` del daño cuando tienes Escudo azul); `nebula_ring` registrado por completo y descripciones sincronizadas de `spiked_belt` y `mercury_band`.
+  * **Cero Colisiones ni Funciones Duplicadas:** Eliminadas las copias sombreadas de `buyForgeBoosterPack` y `explainEnemyTrait`, y resueltas las colisiones de ID entre `SHOP_ARTIFACTS`, `DEMONIC_RELICS_BY_ACT`, `ALL_RELICS` y `STARTER_BLESSINGS`.
+* **Tienda Táctica Rediseñada en 4 Pilares (`VITRINA`, `EQUIPO`, `FRAGUA`, `CRIPTA`):**
+  * **Vitrina Viva del Piso:** 2 Artefactos visibles con etiqueta de Conjunto + 1 **Oferta Relámpago (-30%)** + Amuleto directo del Piso + botón **🔄 Re-roll de Vitrina** (`10 🪙`, +5 por uso).
+  * **Reciclaje de Artefactos:** Botón **♻️ Reciclar (50% del oro)** en cada artefacto equipado para liberar ranuras y pivotar de build.
+  * **Fusión de Sellos (Nv.1 ★ → Nv.3 ★★★):** Sube el nivel de tus cartas selladas en la Fragua o al volver a sellar con el mismo sello (`x1.0 → x1.6 → x2.3`).
+  * **Interés del Mercader:** Al salir del Bazar ganas **+10% de interés** sobre el oro guardado (máx. `+15 🪙`, o `+30 🪙` con 3 piezas del conjunto *Fortuna*).
+* **Motor de Adicción y Escalado Multiplicativo:**
+  * **Medidor "Fiebre del 21":** Racha consecutiva de manos ganadoras (`x1.00 → x1.15 → x1.30 → x1.50 → x1.75`; +2 cargas con 21 exacto) visible en la píldora `#fever-streak-pill` del HUD de batalla.
+  * **5 Conjuntos de Artefactos (`ARTIFACT_SETS`):** *Verdugo*, *Bastión*, *Carmesí*, *Fortuna* y *Arcano*, con bonos multiplicativos de 2 y 3 piezas (sobrecuración a escudo, daño por oro, embate de escudo, críticos perforantes y protección anti-BUST).
+  * **Sinergias Elementales Escalables:** Las 6 sinergias en mano (`Fuego`, `Sangre`, `Acero`, `Filo`, `Veneno`, `Arcano`) escalan ahora con Piso, Nivel de Sello, Fiebre del 21 y Resonancia Mayor (3+ cartas = x1.75).
+* **Calidad y Verificación:** Nueva suite `scripts/test-v27-shop-and-scaling.js` integrada en `npm run verify` (**51/51 suites**, 0 errores / 0 advertencias).
+
+### [v2.6.0] — Diciembre 2026 (BUILD 66 / versionCode 58)
 * **Rediseño Sustancial del Arena PvP (Adictivo + Ranking por Puntos + Cartas Potenciadas de la Torre):**
   * Estética unificada con la Torre: fondo Acuarela Gótica (`bg_arena.svg`), cartas de mano y rival 100% Pixel Art (`renderPixelSuitIcon` + `renderPixelItemIcon` + `card_back.svg`) y botones Pixel Art.
   * **Efectos activos del Mazo Forjado de la Torre en PvP:** los sellos y cartas arcanas que ganaste en la Torre se muestran en el resumen del Lobby (`#arena-forged-deck-summary`) y disparan daño, escudo y curación extra reales durante las rondas PvP.
