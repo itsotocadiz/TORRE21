@@ -1,8 +1,8 @@
 "use strict";
-const GAME_VERSION = "v3.0.0";
+const GAME_VERSION = "v3.1.0";
   window.GAME_VERSION = GAME_VERSION;
   /* ============================================================
-   TORRE DEL BLACKJACK 21 — ROGUELIKE (v3.0.0)
+   TORRE DEL BLACKJACK 21 — ROGUELIKE (v3.1.0)
      ============================================================ */
 
   /* ============================================================
@@ -4630,7 +4630,8 @@ const GAME_VERSION = "v3.0.0";
     try {
       if (zone === "tower") {
         const hud = document.getElementById("dnd-tactical-odds-hud");
-        if (!hud) return;
+        const pIntentEl = document.getElementById("player-intent-badge");
+        if (hud) hud.style.display = "none";
         const p = (window.gameState && window.gameState.player);
         const e = (window.gameState && window.gameState.enemy);
         if (!p || !p.playerHand) return;
@@ -4649,17 +4650,35 @@ const GAME_VERSION = "v3.0.0";
           critText = `⚡ CRÍTICO: ${totalCrit}%`;
         }
 
-        // 2. Poder de golpe actual exacto en tiempo real (Bloque 4)
+        // 2. Poder de golpe actual exacto en tiempo real (espejado igual que #enemy-intent-badge)
         const isDoubled = !!(p && p.turnDoubleDamage);
         const rangeData = calculateTacticalAttackRange(p, e, p.playerHand, isDoubled);
 
         if (critEl) {
-          critEl.style.display = "inline-flex";
+          critEl.style.display = "none";
           critEl.innerText = critText;
         }
         if (dmgEl) {
-          dmgEl.style.display = "inline-flex";
+          dmgEl.style.display = "none";
           dmgEl.innerText = rangeData.text;
+        }
+        if (pIntentEl) {
+          if (curScore > 21) {
+            pIntentEl.className = "player-intent-badge bust";
+            pIntentEl.innerText = "💀 BUST";
+          } else if (isDoubled) {
+            pIntentEl.className = "player-intent-badge doubled";
+            pIntentEl.innerText = `⚡ x2 • ⚔️ ${rangeData.minDmg}`;
+          } else if (curScore === 21) {
+            pIntentEl.className = "player-intent-badge perfect";
+            pIntentEl.innerText = `👑 21 • ⚔️ ${rangeData.minDmg}`;
+          } else if (curScore >= 19) {
+            pIntentEl.className = "player-intent-badge strong";
+            pIntentEl.innerText = `⚔️ ${rangeData.minDmg}`;
+          } else {
+            pIntentEl.className = "player-intent-badge";
+            pIntentEl.innerText = `⚔️ ${rangeData.minDmg}`;
+          }
         }
       } else if (zone === "arena") {
         const hud = document.getElementById("arena-dnd-odds-hud");
@@ -15608,6 +15627,7 @@ const GAME_VERSION = "v3.0.0";
       // v1.9.8: la visibilidad forzada se aplica por CSS (#screen-event.bazaar-open:not(.hidden)).
       // NO usar estilos inline !important: impedirían que .hidden cierre la tienda al continuar.
       ["display", "visibility", "opacity", "z-index", "background"].forEach(prop => eventScEl.style.removeProperty(prop));
+      eventScEl.classList.remove("gameover-cinema-mode");
       eventScEl.classList.add("bazaar-open");
       eventScEl.classList.remove("hidden");
       eventScEl.scrollTop = 0;
@@ -16840,6 +16860,8 @@ const GAME_VERSION = "v3.0.0";
 
   function exitToMainMenu(saveCamp = true) {
   if (typeof clearSceneTimers === "function") clearSceneTimers();
+    const evScreen = document.getElementById("screen-event");
+    if (evScreen) evScreen.classList.remove("gameover-cinema-mode");
     if (saveCamp && gameState.player && gameState.player.hp > 0 && gameState.floor >= 1) {
       gameState.inRun = true;
       saveMidRunState();
@@ -19359,7 +19381,7 @@ const GAME_VERSION = "v3.0.0";
       <div class="run-summary-box">
         <div class="run-summary-title">📋 RESUMEN DE LA RUN</div>
         <div class="run-summary-grid">
-          ${row("🏰", "Piso alcanzado", `${floor} / 13`)}
+          ${row("🏰", "Piso alcanzado", floor > 21 ? `♾️ Abismo ${floor}` : `${floor} / 21`)}
           ${row("⚔️", "Rivales vencidos", `${gameState.killCount || 0}`)}
           ${row("🪙", "Oro acumulado", `${gameState.gold || 0}`)}
           ${row("💍", "Accesorio", accInfo ? `${accInfo.icon} ${accInfo.name}` : "Ninguno")}
@@ -19398,52 +19420,81 @@ const GAME_VERSION = "v3.0.0";
     const unlockedArtifactsCount = (typeof SHOP_ARTIFACTS !== "undefined") ? SHOP_ARTIFACTS.filter(a => (a.unlockLevel || 1) <= mLevel).length : 0;
     const postMortem = _buildPostMortem(p, gameState.floor);
 
-    document.getElementById("event-title").innerText = "💀 HAS CAÍDO EN LA TORRE";
+    const floorLabel = (gameState.floor > 21)
+      ? `♾️ Abismo Piso ${gameState.floor}`
+      : `Piso ${gameState.floor} / 21`;
+    const eventScreenEl = document.getElementById("screen-event");
+    if (eventScreenEl) {
+      eventScreenEl.classList.remove("bazaar-open");
+      eventScreenEl.classList.add("gameover-cinema-mode");
+      ["display", "visibility", "opacity"].forEach(prop => eventScreenEl.style.removeProperty(prop));
+    }
+
+    document.getElementById("event-title").innerText = "💀 CAÍDA EN LA TORRE";
     document.getElementById("event-desc").innerHTML = `
-      <div style="text-align:center;margin-bottom:6px;">
-        <img src="${deadImg}" class="hero-thumb" style="width:64px;height:64px;border:2px solid #e63946;box-shadow:0 0 18px rgba(230,57,70,0.7);border-radius:50%;" alt="Héroe Derrotado" onerror="this.outerHTML='💀'">
-      </div>
-      <div style="margin-bottom:8px;text-align:center;font-size:9px;color:#c5c6c7;">
-        <b style="color:#ff758f;">${p.name}</b> cayó en el <b>Piso ${gameState.floor}/13</b><br>
-        Nivel de partida: <b>${p.level}</b> &nbsp;•&nbsp; Oro: <b>${gameState.gold} 🪙</b> &nbsp;•&nbsp; Rivales vencidos: <b>${gameState.killCount || 0}</b>
-      </div>
-      ${postMortem}
-      ${_buildRunSummaryWidget(p, gameState.floor)}
-      <div class="dopamine-mastery-banner" style="margin-top:8px;">
-        <div class="dopamine-banner-title">🌟 MAESTRÍA PERMANENTE GUARDADA</div>
-        <div class="dopamine-progress-text">NIVEL ${mLevel} &nbsp;•&nbsp; ${hMeta.totalExp} EXP ACUMULADA</div>
-        <div class="dopamine-progress-bar-bg">
-          <div class="dopamine-progress-bar-fill" style="width:${expProgressPct}%;"></div>
+      <div class="gameover-cinema-card">
+        <div class="go-hero-stage">
+          <div class="go-hero-frame">
+            <img src="${deadImg}" class="go-hero-sprite" alt="Héroe Derrotado" onerror="this.outerHTML='💀'">
+          </div>
+          <div class="go-hero-meta">
+            <div class="go-hero-kicker">✦ FIN DE LA ASCENSIÓN ✦</div>
+            <div class="go-hero-name">${p.name}</div>
+            <div class="go-hero-pills">
+              <span class="go-pill floor">🏰 ${floorLabel}</span>
+              <span class="go-pill lvl">⭐ Nv. ${p.level}</span>
+              <span class="go-pill gold">🪙 ${gameState.gold}</span>
+            </div>
+          </div>
         </div>
-        <div class="dopamine-unlock-chips">
-          <span class="dopamine-chip">✨ ${unlockedBlessingsCount}/20 Bendiciones</span>
-          <span class="dopamine-chip">🎴 ${unlockedArtifactsCount}/30 Artefactos</span>
-          <span class="dopamine-chip">Tier ${Math.min(4, Math.ceil(mLevel / 3))} desbloqueado</span>
-        </div>
-        <div style="font-size: 9px;color:#94a3b8;margin-top:4px;">
-          ¡Tu EXP se guarda! La próxima run comenzará más fuerte.
+        ${postMortem}
+        ${_buildRunSummaryWidget(p, gameState.floor)}
+        <div class="dopamine-mastery-banner go-mastery-card">
+          <div class="dopamine-banner-title">🌟 MAESTRÍA PERMANENTE GUARDADA</div>
+          <div class="dopamine-progress-text">NIVEL ${mLevel} • ${hMeta.totalExp.toLocaleString()} EXP TOTAL</div>
+          <div class="dopamine-progress-bar-bg">
+            <div class="dopamine-progress-bar-fill" style="width:${expProgressPct}%;"></div>
+          </div>
+          <div class="dopamine-unlock-chips">
+            <span class="dopamine-chip">✨ ${unlockedBlessingsCount}/20 Bendiciones</span>
+            <span class="dopamine-chip">🎴 ${unlockedArtifactsCount}/30 Artefactos</span>
+            <span class="dopamine-chip">Tier ${Math.min(4, Math.ceil(mLevel / 3))}</span>
+          </div>
         </div>
       </div>
     `;
 
     document.getElementById("event-options").innerHTML = `
-      ${(typeof canWatchAd === "function" && canWatchAd("ad_revive")) ? `
-        <div class="card" onclick="if(typeof showRewardedAdModal === 'function') showRewardedAdModal('ad_revive');" style="border-color:#66fcf1;color:#66fcf1;text-align:center;font-weight:bold;background:rgba(102,252,241,0.08);margin-bottom:6px;">
-          🎬 VER ANUNCIO Y REVIVIR (+35% HP)
-        </div>
-      ` : ""}
-      <div class="card" onclick="confirmRestart()" style="border-color:#ffd166;color:#ffd166;text-align:center;">🔄 REINTENTAR — AHORA MÁS FUERTE</div>
-      <div class="card" onclick="confirmLeave()" style="border-color:#c5c6c7;text-align:center;">🚪 MENÚ DE SELECCIÓN DE HÉROES</div>
+      <div class="go-actions-stack">
+        ${(typeof canWatchAd === "function" && canWatchAd("ad_revive")) ? `
+          <button type="button" class="go-btn go-btn-revive" onclick="if(typeof showRewardedAdModal === 'function') showRewardedAdModal('ad_revive');">
+            🎬 VER ANUNCIO Y REVIVIR (+35% HP)
+          </button>
+        ` : ""}
+        <button type="button" class="go-btn go-btn-primary" onclick="confirmRestart()">
+          ⚔️ REINTENTAR ASCENSIÓN
+        </button>
+        <button type="button" class="go-btn go-btn-secondary" onclick="confirmLeave()">
+          🏠 VOLVER AL CAMPAMENTO
+        </button>
+      </div>
     `;
-    document.getElementById("screen-event").classList.remove("hidden");
+    if (eventScreenEl) {
+      eventScreenEl.classList.remove("hidden");
+      eventScreenEl.scrollTop = 0;
+    }
   }
   window.showGameOver = showGameOver;
 
   function confirmRestart() {
+    const ev = document.getElementById("screen-event");
+    if (ev) ev.classList.remove("gameover-cinema-mode");
     startNewAscensionRun();
   }
 
   function confirmLeave() {
+    const ev = document.getElementById("screen-event");
+    if (ev) ev.classList.remove("gameover-cinema-mode");
     returnToMainMenuClean();
   }
 
@@ -22728,11 +22779,252 @@ const GAME_VERSION = "v3.0.0";
 
   let wheelCountdownTimer = null;
   let wheelCountdownSeconds = 6;
+  let destinyCardsDeck = [];
+  let destinyCardsLocked = false;
+  let destinyCardsPicked = false;
+
+  /* ============================================================
+     v3.1.0 — LOCUTOR ESTILO MORTAL KOMBAT ("SHOW YOUR DESTINY")
+     100% offline: Gong metálico + Sub-bajo Web Audio + SpeechSynthesis grave
+     ============================================================ */
+  function playDestinyVoiceAnnouncer(phrase = "SHOW YOUR DESTINY") {
+    try {
+      const ctx = ensureAudio();
+      if (ctx) {
+        const now = ctx.currentTime;
+        // 1. Sub-bajo cinematográfico retumbante (58 Hz -> 34 Hz)
+        const sub = ctx.createOscillator();
+        const subGain = ctx.createGain();
+        sub.type = "sawtooth";
+        const filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(160, now);
+        filter.frequency.exponentialRampToValueAtTime(48, now + 1.35);
+        sub.frequency.setValueAtTime(58, now);
+        sub.frequency.exponentialRampToValueAtTime(34, now + 1.35);
+        subGain.gain.setValueAtTime(0.001, now);
+        subGain.gain.linearRampToValueAtTime(0.32, now + 0.06);
+        subGain.gain.exponentialRampToValueAtTime(0.001, now + 1.4);
+        sub.connect(filter);
+        filter.connect(subGain);
+        subGain.connect(masterGain || ctx.destination);
+        sub.start(now);
+        sub.stop(now + 1.45);
+
+        // 2. Gong metálico gótico de arena (armónicos inarmónicos)
+        [110, 156, 233, 311].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = i % 2 === 0 ? "triangle" : "sine";
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.exponentialRampToValueAtTime(freq * 0.96, now + 1.2);
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.linearRampToValueAtTime(0.11 / (i + 1), now + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0008, now + 1.25);
+          osc.connect(g);
+          g.connect(masterGain || ctx.destination);
+          osc.start(now);
+          osc.stop(now + 1.3);
+        });
+      }
+    } catch (_) {}
+
+    // 3. Voz gutural grave estilo locutor Mortal Kombat (Web Speech API offline)
+    try {
+      if (typeof window !== "undefined" && window.speechSynthesis && typeof SpeechSynthesisUtterance === "function" && gameState.soundEnabled !== false) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(String(phrase || "SHOW YOUR DESTINY"));
+        utter.lang = "en-US";
+        utter.pitch = 0.22;
+        utter.rate = 0.72;
+        utter.volume = Math.min(1, Math.max(0.35, Number(gameState.audioVolume) || 0.9));
+        const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+        if (Array.isArray(voices) && voices.length > 0) {
+          const deepVoice = voices.find(v => /en/i.test(v.lang) && /(male|david|george|daniel|mark|alex|google us english)/i.test(v.name))
+            || voices.find(v => /en/i.test(v.lang));
+          if (deepVoice) utter.voice = deepVoice;
+        }
+        window.speechSynthesis.speak(utter);
+      }
+    } catch (_) {}
+  }
+  window.playDestinyVoiceAnnouncer = playDestinyVoiceAnnouncer;
+
+  function buildDestinyDeck5() {
+    const deck = ["live", "live", "live", "death", "death"];
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = deck[i]; deck[i] = deck[j]; deck[j] = tmp;
+    }
+    return deck;
+  }
+  window.buildDestinyDeck5 = buildDestinyDeck5;
+
+  function renderDestinyCardsStage(locked = false) {
+    const row = document.getElementById("destiny-cards-row");
+    if (!row) return;
+    destinyCardsLocked = Boolean(locked);
+    row.innerHTML = destinyCardsDeck.map((outcome, idx) => {
+      const isLive = outcome === "live";
+      return `
+        <button type="button"
+          class="destiny-card-slot ${locked ? "is-locked" : "is-ready"}"
+          id="destiny-card-${idx}"
+          data-idx="${idx}"
+          onclick="pickDestinyCard(${idx})"
+          aria-label="Carta del Destino ${idx + 1}">
+          <div class="destiny-card-inner">
+            <div class="destiny-card-face destiny-card-back">
+              <span class="dcb-num">${idx + 1}</span>
+              <span class="dcb-sigil">🃏</span>
+              <span class="dcb-tag">${locked ? "20 💀" : "ELEGIR"}</span>
+            </div>
+            <div class="destiny-card-face destiny-card-front ${isLive ? "is-live" : "is-death"}">
+              <span class="dcf-icon">${isLive ? "💚" : "💀"}</span>
+              <span class="dcf-label">${isLive ? "VIVIR" : "MUERTE"}</span>
+            </div>
+          </div>
+        </button>
+      `;
+    }).join("");
+  }
+
+  async function pickDestinyCard(cardIdx) {
+    if (destinyCardsPicked || wheelAnimating) return;
+    const idx = Number(cardIdx);
+    if (!Number.isInteger(idx) || idx < 0 || idx >= destinyCardsDeck.length) return;
+
+    // Si es 2ª oportunidad de pago (20 Criptas) y aún estaba bloqueado, permitir desbloquear al tocar la carta
+    if (destinyCardsLocked) {
+      const cryptCoins = (typeof getPlayerCryptCoins === "function") ? getPlayerCryptCoins() : 0;
+      if (cryptCoins < 20) {
+        showGameToast("No posees suficientes Monedas de Cripta (necesitas 20 💀).", "warn");
+        return;
+      }
+      if (typeof spendPlayerCryptCoins === "function") spendPlayerCryptCoins(20);
+      else localStorage.setItem("bj_crypt_coins", String(cryptCoins - 20));
+      destinyCardsLocked = false;
+      if (wheelCountdownTimer) clearInterval(wheelCountdownTimer);
+      const countdownBox = document.getElementById("wheel-countdown-container");
+      if (countdownBox) countdownBox.classList.add("hidden");
+      const btn = document.getElementById("btn-spin-wheel");
+      if (btn) btn.classList.add("hidden");
+    }
+
+    destinyCardsPicked = true;
+    wheelAnimating = true;
+    if (wheelCountdownTimer) clearInterval(wheelCountdownTimer);
+
+    const result = document.getElementById("wheel-result");
+    const beam = document.getElementById("wheel-beam");
+    const kneeling = document.getElementById("wheel-actor-kneeling");
+    const tomb = document.getElementById("wheel-actor-tomb");
+    const chosenEl = document.getElementById(`destiny-card-${idx}`);
+
+    // Suerte del héroe (p.luck): si tocó MUERTE, puede quebrar la maldición y salvarla
+    let outcome = destinyCardsDeck[idx];
+    const p = gameState.player || {};
+    let savedByLuck = false;
+    if (outcome === "death" && (p.luck || 0) > 0) {
+      const luckChance = Math.min(0.45, (p.luck || 0) / 70);
+      if (Math.random() < luckChance) {
+        outcome = "live";
+        destinyCardsDeck[idx] = "live";
+        savedByLuck = true;
+        if (chosenEl) {
+          const front = chosenEl.querySelector(".destiny-card-front");
+          if (front) {
+            front.className = "destiny-card-face destiny-card-front is-live luck-saved";
+            front.innerHTML = `<span class="dcf-icon">🍀</span><span class="dcf-label">SUERTE</span>`;
+          }
+        }
+      }
+    }
+
+    try { playCardDealSound(); } catch (_) {}
+    if (chosenEl) {
+      chosenEl.classList.add("is-chosen", "is-flipped");
+    }
+    if (result) {
+      result.innerText = "Revelando tu destino...";
+      result.style.color = "#ffd166";
+    }
+
+    await sleep(420);
+
+    // Revelar también las otras 4 cartas para transparencia y máxima adrenalina
+    for (let i = 0; i < destinyCardsDeck.length; i++) {
+      if (i === idx) continue;
+      const other = document.getElementById(`destiny-card-${i}`);
+      if (other) other.classList.add("is-flipped", "is-other-revealed");
+    }
+
+    if (outcome === "live") {
+      gameState.revivesUsed = (gameState.revivesUsed || 0) + 1;
+      const heal = Math.max(10, Math.floor((p.maxHp || 80) * 0.4));
+      p.hp = Math.min(p.maxHp || 80, heal);
+      setPlayerSpriteState("idle");
+      if (beam) beam.className = "wheel-light-beam beam-salvation";
+      if (kneeling) kneeling.classList.remove("kneeling-tremble");
+      try { playResurrectionSound(); } catch (_) { try { playVictorySound(); } catch (_) {} }
+      playDestinyVoiceAnnouncer("YOU LIVE");
+      triggerHaptic("blackjack");
+      if (result) {
+        result.innerHTML = savedByLuck
+          ? `🍀 <b>¡TU SUERTE QUEBRÓ LA MUERTE!</b><br><span style="font-size:11px;color:#cbd5e1;">Regresas a la batalla con +${heal} HP.</span>`
+          : `💚 <b>¡HAS ELEGIDO LA VIDA!</b><br><span style="font-size:11px;color:#cbd5e1;">El Destino te concede un segundo aliento (+${heal} HP).</span>`;
+        result.style.color = "#7ae582";
+      }
+      addLog(`Altar de las 5 Cartas: elegiste VIVIR (+${heal} HP).`, "heal");
+      updateHud();
+      await sleep(1700);
+      try {
+        stopFateWheelMusic();
+        startCombatMusic();
+      } catch (_) {}
+      document.getElementById("screen-fate-wheel").classList.add("hidden");
+      wheelAnimating = false;
+      showBetScreen();
+    } else {
+      if (beam) beam.className = "wheel-light-beam beam-annihilation";
+      if (kneeling) kneeling.classList.add("hidden");
+      if (tomb) {
+        tomb.classList.remove("hidden");
+        tomb.classList.add("tomb-drop");
+      }
+      try { playAnnihilationSound(); } catch (_) { try { playHitSound(); } catch (_) {} }
+      playDestinyVoiceAnnouncer("FATALITY");
+      triggerHaptic("heavy");
+      if (result) {
+        result.innerHTML = `💀 <b>¡JUICIO FINAL — MUERTE!</b><br><span style="font-size:11px;color:#fca5a5;">La carta selló tu caída en la Torre del 21.</span>`;
+        result.style.color = "#ff4d6d";
+      }
+      addLog("💀 Altar de las 5 Cartas: elegiste una carta de MUERTE. Game Over.", "damage");
+      await sleep(1700);
+      try { stopFateWheelMusic(); } catch (_) {}
+      document.getElementById("screen-fate-wheel").classList.add("hidden");
+      wheelAnimating = false;
+      showGameOver();
+    }
+  }
+  window.pickDestinyCard = pickDestinyCard;
 
   function showFateWheel(mode) {
     gameState.phase = "fateWheel";
     gameState.wheelMode = mode;
+    // Detener música de combate/tensión y activar la atmósfera solemne de inmediato
+    try {
+      stopCombatMusic();
+      stopSuddenDeathTension();
+      startFateWheelMusic();
+    } catch (_) {}
+
     const overlay = document.getElementById("screen-fate-wheel");
+    const kicker = document.getElementById("wheel-kicker");
+    const titleEl = document.getElementById("wheel-title");
+    const mkBanner = document.getElementById("destiny-banner-mk");
+    const wheelContainer = document.getElementById("wheel-container");
+    const destinyStage = document.getElementById("destiny-cards-stage");
     const desc = document.getElementById("wheel-desc");
     const result = document.getElementById("wheel-result");
     const btn = document.getElementById("btn-spin-wheel");
@@ -22743,14 +23035,7 @@ const GAME_VERSION = "v3.0.0";
     result.style.color = "";
     if (wheelCountdownTimer) clearInterval(wheelCountdownTimer);
 
-    // Detener música de combate/tensión y activar la atmósfera solemne de la Rueda
-    try {
-      stopCombatMusic();
-      stopSuddenDeathTension();
-      startFateWheelMusic();
-    } catch (_) {}
-
-    // Resetear escenario teatral de la Rueda (actores y rayos)
+    // Resetear escenario teatral (actores y rayos)
     const beam = document.getElementById("wheel-beam");
     const kneeling = document.getElementById("wheel-actor-kneeling");
     const tomb = document.getElementById("wheel-actor-tomb");
@@ -22767,41 +23052,73 @@ const GAME_VERSION = "v3.0.0";
     const isFirstTime = !gameState.revivesUsed || gameState.revivesUsed === 0;
 
     if (mode === "milestone") {
+      if (kicker) kicker.innerText = "✦ BENDICIÓN DE LA TORRE ✦";
+      if (titleEl) titleEl.innerText = "RUEDA DEL DESTINO";
+      if (mkBanner) mkBanner.classList.add("hidden");
+      if (wheelContainer) wheelContainer.classList.remove("hidden");
+      if (destinyStage) destinyStage.classList.add("hidden");
       desc.innerHTML = `Has eliminado a <b>${gameState.enemy.name}</b> (baja ${gameState.killCount}). La Rueda del Destino gira con fortuna favorable: <b style="color:#2a9d8f;">8 sectores de bendición (80%)</b> y solo <b style="color:#e63946;">2 sectores de castigo (20%)</b>. ¡Aquí no se muere!`;
       if (countdownBox) countdownBox.classList.add("hidden");
       if (btn) {
+        btn.classList.remove("hidden");
         btn.innerText = "🎲 GIRAR LA RUEDA (80% BENDICIÓN)";
         btn.onclick = () => spinFateWheel();
       }
+      initWheelCanvas();
     } else {
-      // Modo Muerte
+      // Modo Muerte v3.1.0: Altar de las 5 Cartas del Destino (3 VIVIR / 2 MUERTE) + Voz "SHOW YOUR DESTINY"
+      destinyCardsDeck = buildDestinyDeck5();
+      destinyCardsPicked = false;
+      if (kicker) kicker.innerText = "✦ UMBRAL DE LA MUERTE ✦";
+      if (titleEl) titleEl.innerText = "ELIGE TU DESTINO";
+      if (mkBanner) {
+        mkBanner.innerText = "⚡ SHOW YOUR DESTINY ⚡";
+        mkBanner.classList.remove("hidden");
+        mkBanner.classList.remove("mk-announce-pop");
+        void mkBanner.offsetWidth;
+        mkBanner.classList.add("mk-announce-pop");
+      }
+      if (wheelContainer) wheelContainer.classList.add("hidden");
+      if (destinyStage) destinyStage.classList.remove("hidden");
+
+      playDestinyVoiceAnnouncer("SHOW YOUR DESTINY");
+
       if (isFirstTime) {
-        desc.innerHTML = `Tu HP llegó a 0. <b style="color:#7ae582;">⭐ PRIMERA SALVACIÓN: GIRO GRATUITO</b> (~50% de probabilidad de sobrevivir).`;
+        desc.innerHTML = `Tu HP llegó a 0. Elige <b style="color:#ffd166;">1 de las 5 cartas</b>: <b style="color:#7ae582;">3 esconden VIVIR (+40% HP)</b> y <b style="color:#ff4d6d;">2 son MUERTE</b>.`;
         if (countdownBox) countdownBox.classList.add("hidden");
+        renderDestinyCardsStage(false);
         if (btn) {
-          btn.innerText = "🎲 GIRAR LA RUEDA (GRATIS)";
-          btn.onclick = () => spinFateWheel();
+          btn.classList.add("hidden");
+          btn.onclick = () => pickDestinyCard(Math.floor(Math.random() * 5));
         }
       } else {
         // Segunda oportunidad en adelante: DE PAGO (20 Criptas) + Reloj de retroceso 6s a 0s
         const cryptCoins = getPlayerCryptCoins();
-        desc.innerHTML = `Tu HP llegó a 0 nuevamente. <b style="color:#ff758f;">💀 SALVACIÓN EXTRA: PAGO DE 20 CRIPTAS</b> (Tienes ${cryptCoins} 💀). ¡Decide antes de que el reloj llegue a 0!`;
+        desc.innerHTML = `Tu HP llegó a 0 nuevamente. <b style="color:#ff758f;">💀 SALVACIÓN EXTRA (20 CRIPTAS)</b> — Tienes <b>${cryptCoins} 💀</b>. ¡Elige una carta o desbloquea antes de que el reloj llegue a 0!`;
+        renderDestinyCardsStage(true);
         if (countdownBox) {
           countdownBox.classList.remove("hidden");
           wheelCountdownSeconds = 6;
           if (countdownVal) countdownVal.innerText = "6";
         }
         if (btn) {
-          btn.innerText = "💀 GIRAR RUEDA (20 CRIPTAS)";
+          btn.classList.remove("hidden");
+          btn.innerText = "💀 DESBLOQUEAR 5 CARTAS (20 CRIPTAS)";
           btn.onclick = () => {
             if (cryptCoins < 20) {
-              showGameToast("No posees suficientes Monedas de Cripta (necesitas 20).", "warn");
+              showGameToast("No posees suficientes Monedas de Cripta (necesitas 20 💀).", "warn");
               return;
             }
-            localStorage.setItem("bj_crypt_coins", String(cryptCoins - 20));
+            if (typeof spendPlayerCryptCoins === "function") spendPlayerCryptCoins(20);
+            else localStorage.setItem("bj_crypt_coins", String(cryptCoins - 20));
             if (wheelCountdownTimer) clearInterval(wheelCountdownTimer);
             if (countdownBox) countdownBox.classList.add("hidden");
-            spinFateWheel();
+            btn.classList.add("hidden");
+            renderDestinyCardsStage(false);
+            if (result) {
+              result.innerText = "¡Cartas liberadas! Toca 1 de las 5 cartas.";
+              result.style.color = "#ffd166";
+            }
           };
         }
 
@@ -22813,6 +23130,7 @@ const GAME_VERSION = "v3.0.0";
             clearInterval(wheelCountdownTimer);
             if (countdownBox) countdownBox.classList.add("hidden");
             if (btn) btn.disabled = true;
+            destinyCardsPicked = true;
             if (beam) beam.className = "wheel-light-beam beam-annihilation";
             if (kneeling) kneeling.classList.add("hidden");
             if (tomb) {
@@ -22822,8 +23140,9 @@ const GAME_VERSION = "v3.0.0";
             try { playAnnihilationSound(); } catch (_) {
               try { playHitSound(); } catch (_) {}
             }
+            playDestinyVoiceAnnouncer("FATALITY");
             triggerHaptic("heavy");
-            result.innerHTML = "⚡ <b>¡EL DESTINO NO ESPERA!</b><br><span style='font-size:8.5px;color:#fca5a5;font-style:italic;'>\"Aquí descansa quien dudó ante la Torre del 21. La vacilación es muerte.\"</span>";
+            result.innerHTML = "⚡ <b>¡EL DESTINO NO ESPERA!</b><br><span style='font-size:11px;color:#fca5a5;font-style:italic;'>\"La vacilación es muerte.\"</span>";
             result.style.color = "#e63946";
             setTimeout(() => {
               try { stopFateWheelMusic(); } catch (_) {}
@@ -22835,7 +23154,6 @@ const GAME_VERSION = "v3.0.0";
       }
     }
 
-    initWheelCanvas();
     overlay.classList.remove("hidden");
     if (btn) {
       btn.disabled = false;
@@ -24689,6 +25007,11 @@ const GAME_VERSION = "v3.0.0";
     if (p) {
       const score = Number(p.playerScore) || 0;
       const handLen = Array.isArray(p.playerHand) ? p.playerHand.length : 0;
+      const pIntentEl = document.getElementById("player-intent-badge");
+      if (pIntentEl && handLen === 0) {
+        pIntentEl.className = "player-intent-badge";
+        pIntentEl.innerText = `⚔️ ${Math.max(1, Number(p.pwr) || 15)}`;
+      }
 
       if (fill && riskPill) {
         const pct = Math.max(0, Math.min(100, Math.round((score / 21) * 100)));

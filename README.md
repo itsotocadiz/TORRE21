@@ -6,14 +6,14 @@ Roguelike táctico de cartas para Android y Web basado en la mística del 21, co
 
 ## 📱 Descarga del APK para Móviles
 
-👉 **[📥 DESCARGAR APK TORRE21 v3.0.0 (Click aquí para bajar en Android)](https://github.com/itsotocadiz/TORRE21/releases/latest/download/BlackjackTorre21.apk)**
+👉 **[📥 DESCARGAR APK TORRE21 v3.1.0 (Click aquí para bajar en Android)](https://github.com/itsotocadiz/TORRE21/releases/latest/download/BlackjackTorre21.apk)**
 
 El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante GitHub Actions. Cada actualización genera automáticamente un instalador APK listo para Android:
 
-👉 **[Descargar última versión v3.0.0 (APK) en GitHub Releases](https://github.com/itsotocadiz/TORRE21/releases)**  \
+👉 **[Descargar última versión v3.1.0 (APK) en GitHub Releases](https://github.com/itsotocadiz/TORRE21/releases)**  \
 📥 **[Enlace directo a GitHub Releases (Último APK compilado)](https://github.com/itsotocadiz/TORRE21/releases/latest)**
 
-1. Descarga el archivo `BlackjackTorre21.apk` (`v3.0.0`) desde tu celular Android.
+1. Descarga el archivo `BlackjackTorre21.apk` (`v3.1.0`) desde tu celular Android.
 2. Ábrelo para instalar o actualizar (permite la instalación de aplicaciones de fuentes confiables si tu dispositivo lo solicita). Preserva intactos todos tus progresos, talentos y partidas guardadas.
 3. ¡Asciende por la Torre!
 
@@ -67,7 +67,17 @@ El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante G
 
 ## 📜 Historial de Versiones (Changelog)
 
-### [v3.0.0] — Diciembre 2026 (Actual • BUILD 70 / versionCode 62 • Release Candidate)
+### [v3.1.0] — Diciembre 2026 (Actual • BUILD 71 / versionCode 63)
+* **Ataque Simétrico en Pantalla de Batalla:**
+  * Eliminada la barra superior de Ataque y Crítico (`#dnd-tactical-odds-hud`), centrando la franja superior (`MANO X/Y` + `🔥 Fiebre`).
+  * Nuevo badge gemelo `#player-intent-badge` sobre el héroe, idéntico al `#enemy-intent-badge` del rival (`⚔️ X`, `⚡ x2 • ⚔️ X`, `👑 21 • ⚔️ X`, `💀 BUST`), táctil para inspeccionar desglose de daño.
+* **Pantalla de Derrota Cinematográfica (Gótico × Pixel Art):**
+  * Rediseño completo de `showGameOver()` con estilo `.gameover-cinema-mode`: medallón Pixel Art del héroe caído, piso real alcanzado (`Piso X / 21` o `♾️ Abismo`), causa de caída legible, resumen compacto en grilla 2×N, tarjeta de Maestría Permanente Guardada y botones táctiles de 48px+ (`⚔️ REINTENTAR ASCENSIÓN` y `🏠 VOLVER AL CAMPAMENTO`).
+* **Altar de las 5 Cartas del Destino — *"SHOW YOUR DESTINY"*:**
+  * Al caer a 0 HP, la ruleta se transforma en un **duelo de 5 cartas boca abajo**: **3 cartas de VIVIR (+40% HP)** y **2 cartas de MUERTE**, con animación flip 3D, revelación de las otras 4 cartas tras elegir y protección por Suerte (`p.luck`).
+  * **Locutor estilo Mortal Kombat 100% offline** (`playDestinyVoiceAnnouncer`): gong metálico + sub-bajo reverberante en Web Audio API + voz grave (`speechSynthesis`, `pitch: 0.22`) anunciando *"SHOW YOUR DESTINY"*, *"YOU LIVE"* o *"FATALITY"*, acompañado de cartel animado en pantalla.
+
+### [v3.0.0] — Diciembre 2026 (BUILD 70 / versionCode 62 • Release Candidate)
 * **Fase 1 — Balance de Combate y Escalado Certificado (Simulación 1.000 Jugadores × 300h):**
   * **Dragón de Ébano (Piso 20):** Corregido de `PWR 6` a **`230 HP / 28 PWR / 9 DEF`** para actuar como verdadero guardián antes de El Mandinga.
   * **Modo Infinito (Piso 22+):** Jefes astrales reescalados (`PWR 34–38+`), multiplicador exponencial de `HP/PWR/DEF` en `initEnemyForCombat` y reset limpio de Mutadores del Abismo por piso (`_spadesEclipseBonus`, `_heartsTideBonus`, `_cloverNebulaMult`) evitando acumulación silenciosa.

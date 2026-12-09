@@ -48,12 +48,14 @@ function extractBlock(src, anchor) {
 
 console.log("=== TEST SUITE #52: v3.0.0 RELEASE CANDIDATE ===");
 
-// 1. Versionado sincronizado v3.0.0 / BUILD 70 / versionCode 62
-assert(pkgJson.version === "3.0.0", "package.json debe estar en 3.0.0");
-assert(/GAME_VERSION\s*=\s*"v3\.0\.0"/.test(gameJs), "js/game.js GAME_VERSION debe ser v3.0.0");
-assert(/IMPROVEMENTS_VERSION\s*=\s*"v3\.0\.0"/.test(impJs), "js/improvements.js IMPROVEMENTS_VERSION debe ser v3.0.0");
-assert(indexHtml.includes('content="v3.0.0 (BUILD 70)"'), "index.html meta version debe ser v3.0.0 (BUILD 70)");
-assert(/versionCode\s+62\b/.test(gradleTxt) && /versionName\s+"3\.0\.0"/.test(gradleTxt), "build.gradle debe tener versionCode 62 y versionName 3.0.0");
+// 1. Versionado sincronizado >= v3.0.0 / versionCode >= 62
+const vTag = "v" + pkgJson.version;
+const vcM = gradleTxt.match(/versionCode\s+(\d+)/);
+assert(/^3\.\d+\.\d+$/.test(pkgJson.version), `package.json debe estar en 3.x.x (actual: ${pkgJson.version})`);
+assert(gameJs.includes(`GAME_VERSION = "${vTag}"`), `js/game.js GAME_VERSION debe ser ${vTag}`);
+assert(impJs.includes(`IMPROVEMENTS_VERSION = "${vTag}"`), `js/improvements.js IMPROVEMENTS_VERSION debe ser ${vTag}`);
+assert(indexHtml.includes(`content="${vTag} (BUILD `), `index.html meta version debe reflejar ${vTag}`);
+assert(Boolean(vcM && Number(vcM[1]) >= 62) && gradleTxt.includes(`versionName "${pkgJson.version}"`), "build.gradle debe tener versionCode >= 62 y versionName sincronizado");
 
 // 2. Fase 1: Dragón de Ébano P.20 y Modo Infinito P.22+
 const dragonMatch = gameJs.match(/Dragón de Ébano[\s\S]{0,160}?hp:\s*(\d+),\s*pwr:\s*(\d+),\s*def:\s*(\d+)/);
@@ -185,6 +187,25 @@ assert(indexHtml.includes('id="screen-backup-modal" class="overlay hidden'), "Mo
 assert(indexHtml.includes('id="btn-arena-close-season"') && indexHtml.includes('id="btn-fast-floor-toggle"'), "Botones de Temporada y Inicio Rápido presentes en HTML");
 assert(tokensCss.includes("font-size: max(11px, 0.72rem) !important;"), "Piso tipográfico móvil >=11px definido en css/tokens.css");
 assert(gameJs.includes("renderPixelItemIcon('potion'") && gameJs.includes("renderPixelItemIcon('crown'"), "Pestañas del Bazar usan iconos Pixel Art");
+
+// 8. v3.1.0: Ataque simétrico, Derrota cinematográfica y 5 Cartas del Destino ("SHOW YOUR DESTINY")
+assert(indexHtml.includes('id="player-intent-badge" class="player-intent-badge"'), "HTML incluye badge gemelo #player-intent-badge en columna del jugador");
+assert(tokensCss.includes(".player-intent-badge") && tokensCss.includes("#dnd-tactical-odds-hud.dnd-tactical-odds-hud"), "CSS estiliza .player-intent-badge y oculta el bloque superior de ataque/crítico");
+assert(gameJs.includes('document.getElementById("player-intent-badge")'), "updateTacticalOddsHUD actualiza #player-intent-badge");
+assert(gameJs.includes('gameover-cinema-mode') && tokensCss.includes("#screen-event.gameover-cinema-mode"), "Pantalla de Derrota cinematográfica Gótica x Pixel Art activa");
+assert(gameJs.includes("`${floor} / 21`") && !gameJs.includes("`${floor} / 13`"), "Resumen de Derrota muestra 21 pisos reales (sin 13 obsoleto)");
+assert(indexHtml.includes('id="destiny-cards-stage"') && indexHtml.includes('id="destiny-banner-mk"'), "HTML incluye Altar de las 5 Cartas y banner SHOW YOUR DESTINY");
+assert(gameJs.includes('playDestinyVoiceAnnouncer("SHOW YOUR DESTINY")') && gameJs.includes("window.pickDestinyCard = pickDestinyCard"), "Locutor SHOW YOUR DESTINY y pickDestinyCard integrados");
+
+// Probar en VM buildDestinyDeck5 (exactamente 5 cartas: 3 live y 2 death)
+const deckFnStart = gameJs.indexOf("function buildDestinyDeck5()");
+const deckFnEnd = gameJs.indexOf("window.buildDestinyDeck5 = buildDestinyDeck5;");
+const dCtx = vm.createContext({ window: {}, Math });
+vm.runInContext(gameJs.slice(deckFnStart, deckFnEnd + 45), dCtx);
+const sampleDeck = dCtx.window.buildDestinyDeck5();
+assert(Array.isArray(sampleDeck) && sampleDeck.length === 5, "buildDestinyDeck5 genera exactamente 5 cartas");
+assert(sampleDeck.filter(x => x === "live").length === 3, "buildDestinyDeck5 contiene exactamente 3 cartas VIVIR");
+assert(sampleDeck.filter(x => x === "death").length === 2, "buildDestinyDeck5 contiene exactamente 2 cartas MUERTE");
 
 console.log(`Resultado: ${passed} passed, ${failed} failed.`);
 if (failed > 0) process.exit(1);

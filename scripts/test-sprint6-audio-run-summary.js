@@ -114,7 +114,7 @@ const api = mod.exports;
 const widget = api._buildRunSummaryWidget({ _runBustCount: 3 }, 5);
 console.log('\n== 6. Salida del widget ==');
 check('título RESUMEN DE LA RUN', /RESUMEN DE LA RUN/.test(widget));
-check('fila Piso alcanzado', /Piso alcanzado/.test(widget) && />5 \/ 13</.test(widget));
+check('fila Piso alcanzado', /Piso alcanzado/.test(widget) && />5 \/ 21</.test(widget));
 check('fila Rivales vencidos', /Rivales vencidos/.test(widget) && />7<\//.test(widget));
 check('fila Oro acumulado', /Oro acumulado/.test(widget) && />145<\//.test(widget));
 check('fila Daño infligido', /Daño infligido/.test(widget) && />320<\//.test(widget));

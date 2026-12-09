@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: gap: https://ssl.gstatic.com 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; media-src 'self' data: blob:; img-src 'self' data: blob:;">
   <meta name="theme-color" content="#07090e">
-  <meta name="version" content="v3.0.0 (BUILD 70)">
+  <meta name="version" content="v3.1.0 (BUILD 71)">
   <title>TORRE 21: EL PACTO DE BLACK JACK — Roguelike</title>
   <!-- Tipografías locales offline (Fredoka y Nunito) embebidas en css/style.css -->
   <link rel="stylesheet" href="css/style.css">
@@ -216,7 +216,7 @@
     <div class="title-top-header">
       <div class="title-brand-row">
         <h2>♠ TORRE 21 ♥</h2>
-        <span class="title-version-pill">v3.0.0</span>
+        <span class="title-version-pill">v3.1.0</span>
       </div>
       <!-- CHIP DE PERFIL / CUENTA -->
       <div id="user-profile-chip" class="user-profile-chip" onclick="switchTitleTab('config')">
@@ -481,7 +481,7 @@
         </details>
 
         <div class="menu-version-footer">
-          <span id="settings-version">📱 VERSIÓN v3.0.0 (BUILD 70)</span>
+          <span id="settings-version">📱 VERSIÓN v3.1.0 (BUILD 71)</span>
           <span style="color:#2a9d8f;">● OFFLINE READY</span>
         </div>
       </div>
@@ -1171,13 +1171,13 @@
 
     <!-- ESCENARIO DE COMBATE: cartas arriba (enfrentadas), personajes abajo al centro -->
     <div class="battle-scene">
-      <!-- FRANJA TÁCTICA UNIFICADA EN 1 SOLA FILA (ahorra espacio vertical) -->
+      <!-- FRANJA TÁCTICA UNIFICADA EN 1 SOLA FILA (solo Mano + Fiebre; ataque espejado en cada luchador) -->
       <div class="battle-top-hud-row">
         <div id="table-hand-pill" class="table-hand-pill" onclick="explainTableHands()" title="Mano actual de combate. Al llegar al límite inicia la Muerte Súbita (daño x2 y cartas con fuego)">MANO 1/5</div>
         <span id="fever-streak-pill" class="fever-streak-pill hidden" title="Fiebre del 21: racha consecutiva de manos ganadoras que multiplica tu daño">🔥 x1.00</span>
-        <div id="dnd-tactical-odds-hud" class="dnd-tactical-odds-hud" title="Toca para ver el desglose de tu Daño">
+        <div id="dnd-tactical-odds-hud" class="dnd-tactical-odds-hud hidden" style="display:none;" aria-hidden="true">
           <span class="dnd-odds-pill crit interactive" id="dnd-crit-odds" style="display:none;" onclick="explainTacticalOdds('crit')">⚡ CRÍTICO: --%</span>
-          <span class="dnd-odds-pill dmg interactive" id="dnd-projected-dmg" onclick="explainTacticalOdds('dmg')">⚔️ ATAQUE: -- HP</span>
+          <span class="dnd-odds-pill dmg interactive" id="dnd-projected-dmg" style="display:none;" onclick="explainTacticalOdds('dmg')">⚔️ ATAQUE: -- HP</span>
         </div>
       </div>
       <div id="combat-crit-signal" class="combat-crit-signal hidden" style="display:none;"></div>
@@ -1206,6 +1206,7 @@
 
         <!-- COLUMNA HÉROE (JACK) -->
         <div class="fighter-col player-fighter" onclick="openFighterInspect('player')" title="Toca para ver ficha de combate">
+          <div id="player-intent-badge" class="player-intent-badge" onclick="event.stopPropagation(); explainTacticalOdds('dmg')" title="Tu ataque proyectado en este turno (Toca para ver desglose)">⚔️ 15</div>
           <div id="player-sprite" class="sprite">
             <span id="player-sprite-icon"><img src="assets/svg/knight_idle.svg" class="sprite-img player-sprite-img" alt="" onerror="if(!this.getAttribute('data-retried')){this.setAttribute('data-retried','1');this.src='assets/svg/knight_idle.svg';}"></span>
             <div id="player-streak-badge" class="player-streak-badge hidden" onclick="event.stopPropagation(); showStreakInfoModal();" title="Racha de victorias (Toca para ver bonificación)">🔥 x1.5</div>
@@ -1563,21 +1564,31 @@
     </div>
   </div>
 
-  <!-- PANTALLA DE RUEDA DE DESTINO CON ESTÉTICA DARK FANTASY Y CUENTA REGRESIVA -->
+  <!-- PANTALLA DE RUEDA / ALTAR DE 5 CARTAS DEL DESTINO (SHOW YOUR DESTINY) -->
   <div id="screen-fate-wheel" class="overlay hidden">
-    <div class="floor-transition-inner wheel-theatre-inner" style="max-width:350px;">
-      <div style="font-family:var(--font-pixel);font-size: 11px;color:#48cae4;letter-spacing:1px;margin-bottom:2px;">✦ UMBRAL DE LA MUERTE ✦</div>
-      <h2 style="font-size:16px;color:#ffd166;margin-bottom:6px;text-shadow:0 0 10px rgba(255,209,102,0.6);">RUEDA DEL DESTINO</h2>
+    <div class="floor-transition-inner wheel-theatre-inner" style="max-width:390px;">
+      <div id="wheel-kicker" class="destiny-kicker">✦ UMBRAL DE LA MUERTE ✦</div>
+      <h2 id="wheel-title" class="destiny-main-title">RUEDA DEL DESTINO</h2>
+      <div id="destiny-banner-mk" class="destiny-banner-mk hidden">⚡ SHOW YOUR DESTINY ⚡</div>
       <p id="wheel-desc" style="font-size: 11.5px;color:#c5c6c7;margin-bottom:8px;line-height:1.45;"></p>
 
-      <!-- Escenario teatral Paper Mario: Rueda + Rayo celestial/aniquilador + Figura suplicante / Tumba -->
+      <!-- Escenario teatral: Rueda (hitos) o Altar de 5 Cartas (muerte: 3 Vivir / 2 Muerte) + Rayos y Actores -->
       <div class="wheel-stage-wrapper">
         <div id="wheel-beam" class="wheel-light-beam hidden"></div>
         <div id="wheel-container" style="width:220px;height:220px;margin:0 auto;position:relative;cursor:pointer;">
-          <!-- Rueda dibujada con canvas -->
+          <!-- Rueda dibujada con canvas (modo milestone 80/20) -->
           <canvas id="wheel-canvas" width="220" height="220" style="width:220px;height:220px;border-radius:50%;box-shadow:0 0 25px rgba(255,209,102,0.4);border:2px solid #ffd166;"></canvas>
         </div>
-        <!-- Figura bajo la rueda: enemigo/héroe arrodillado o lápida fúnebre al morir -->
+        <!-- Altar de las 5 Cartas del Destino (modo death: 3 cartas VIVIR, 2 cartas MUERTE) -->
+        <div id="destiny-cards-stage" class="destiny-cards-stage hidden">
+          <div class="destiny-odds-legend">
+            <span class="dol-live">💚 3 VIVIR</span>
+            <span class="dol-sep">•</span>
+            <span class="dol-death">💀 2 MUERTE</span>
+          </div>
+          <div class="destiny-cards-row" id="destiny-cards-row"></div>
+        </div>
+        <!-- Figura bajo el altar: héroe arrodillado o lápida fúnebre al morir -->
         <div id="wheel-actors-altar" class="wheel-altar">
           <img id="wheel-actor-kneeling" class="wheel-actor-sprite" src="assets/svg/wheel_kneeling.svg" alt="Súplica al Destino" />
           <img id="wheel-actor-tomb" class="wheel-actor-sprite hidden" src="assets/svg/wheel_tomb.svg" alt="Lápida Sepulcral" />
