@@ -147,6 +147,29 @@
      ============================================================ */
   const TRACK_DEFS = [
     {
+      id: 'prologue_epic',
+      title: '00 · Obertura de la Torre (Prólogo)',
+      mood: 'Épica Cinematográfica / Gótica',
+      bpm: 112,
+      stepMs: 268,
+      tone: 'gothic',
+      noteDur: 1.05,
+      pattern: composeSong([
+        // 1. Prólogo solemne: campanas de catedral + órgano grave + arpegio solitario
+        { chords: [C_GOTH_DM.Dm, C_GOTH_DM.Bbmaj7, C_GOTH_DM.Cadd9, C_GOTH_DM.A7b9], arp: 'gothic', drums: 'none', organ: true, bell: true, bellAll: true, repeat: 1 },
+        // 2. Despertar de los 4 Heraldos: marcha marcial suave
+        { chords: [C_GOTH_DM.Dm, C_GOTH_DM.Fmaj7, C_GOTH_DM.Bbmaj7, C_GOTH_DM.Cadd9], arp: 'twinkle', drums: 'march', organ: true, doubleBass: true, repeat: 2 },
+        // 3. El ascenso de los palos: himno creciente con lead octavado
+        { chords: [C_GOTH_DM.Bbmaj7, C_GOTH_DM.Cadd9, C_GOTH_DM.Dm, C_GOTH_DM.Fmaj7], arp: 'anthem', drums: 'emo', organ: true, lead: true, doubleBass: true, bell: true, repeat: 2 },
+        // 4. Clímax ante el Trono del Mandinga: batería épica + órgano + campanas + tapping
+        { chords: [C_GOTH_DM.Dm, C_GOTH_DM.Bbmaj7, C_GOTH_DM.Gm9, C_GOTH_DM.A7b9], arp: 'driving', drums: 'boss', organ: true, leadAlways: true, doubleBass: true, bell: true, bellAll: true, repeat: 2 },
+        // 5. Resolución heroica
+        { chords: [C_GOTH_DM.Bbmaj7, C_GOTH_DM.Cadd9, C_GOTH_DM.Dm, C_GOTH_DM.Dm], arp: 'anthem', drums: 'march', organ: true, leadAlways: true, bell: true, repeat: 2 },
+        // 6. Eco final suspendido
+        { chords: [C_GOTH_DM.Gm9, C_GOTH_DM.A7b9, C_GOTH_DM.Dm, C_GOTH_DM.Dm], arp: 'ballad', drums: 'none', organ: true, bell: true, repeat: 1 }
+      ])
+    },
+    {
       id: 'title_dawn',
       title: '01 · Amanecer en la Torre',
       mood: 'Alegre / Nostálgica (FACGCE)',
@@ -303,6 +326,7 @@
 
   // Retrocompatibilidad con SCENES clásico (para callers y tests existentes)
   const SCENES = {
+    prologue: TRACKS_BY_ID.prologue_epic,
     title:    TRACKS_BY_ID.title_dawn,
     hero:     TRACKS_BY_ID.hero_hope,
     combat:   TRACKS_BY_ID.act1_crypt,
@@ -357,6 +381,7 @@
     const manual = getManualTrack();
     if (manual !== 'auto' && TRACKS_BY_ID[manual]) return manual;
     const info = ctxInfo || {};
+    if (sceneKey === 'prologue') return 'prologue_epic';
     if (sceneKey === 'boss') return 'boss_mandinga';
     if (sceneKey === 'campfire' || sceneKey === 'bazaar') return 'campfire_rain';
     if (sceneKey === 'hero' || info.step === 'hero' || info.step === 'tower') return 'hero_hope';

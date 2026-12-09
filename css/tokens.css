@@ -1188,3 +1188,281 @@ body.reduced-motion .sprite.sprite-hit-crit-player,
 body.reduced-motion .sprite.sprite-hit-crit-enemy {
   animation-duration: 1ms !important;
 }
+
+/* ============================================================
+   v2.3.0 — CÓMIC ÉPICO LIMPIO, MINIJUEGO META, REGLAS VISUALES,
+   BATALLA DESPEJADA SIN TERMÓMETRO + ESTÉTICA PIXEL ART EN UI
+   ============================================================ */
+
+/* 1. CÓMIC ÉPICO LIMPIO (sin rótulo superior ni barra inferior) */
+.comic-topbar.comic-topbar-clean {
+  justify-content: flex-end !important;
+  gap: 10px;
+  padding: 6px 8px 4px !important;
+  background: transparent !important;
+  border: none !important;
+}
+.comic-topbar.comic-topbar-clean .comic-progress-dots {
+  margin-right: auto;
+  display: flex;
+  gap: 6px;
+}
+.comic-topbar.comic-topbar-clean .comic-skip-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px !important;
+  border-radius: 4px !important;
+  border: 2px solid rgba(255, 209, 102, 0.55) !important;
+  background: rgba(12, 10, 22, 0.86) !important;
+  color: #ffd166 !important;
+  font-size: 14px !important;
+  font-weight: 900;
+  box-shadow: 0 3px 0 #05040a;
+}
+#screen-comic-prologue .comic-panel-frame {
+  border-radius: 4px !important;
+  border: 3px solid #ffd166 !important;
+  box-shadow: 0 6px 0 #07050d, 0 0 24px rgba(0, 0, 0, 0.72) !important;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  background: #0c0a18 !important;
+}
+#screen-comic-prologue .comic-art-box {
+  flex: 1 1 64% !important;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+}
+#screen-comic-prologue .comic-caption-box {
+  flex: 0 0 auto;
+  min-height: 126px;
+  padding: 14px 18px 18px !important;
+  background: linear-gradient(180deg, rgba(14, 11, 26, 0.96), rgba(8, 6, 16, 0.99)) !important;
+  border-top: 2px solid rgba(255, 209, 102, 0.55) !important;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+}
+#screen-comic-prologue .comic-act-tag {
+  font-family: var(--font-display);
+  font-size: 11px !important;
+  letter-spacing: 1.4px;
+  color: #ffd166 !important;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+#screen-comic-prologue .comic-text {
+  font-family: var(--font-body);
+  font-size: clamp(13.5px, 3.7vw, 16px) !important;
+  line-height: 1.48 !important;
+  color: #f1f5f9 !important;
+  margin: 0 !important;
+  max-width: 34ch;
+  text-wrap: balance;
+}
+
+/* 2. MINIJUEGO DE LA PELOTITA: BADGE DE META DE MONEDAS */
+.intro-goal-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 9px;
+  border-radius: 4px;
+  border: 2px solid rgba(102, 252, 241, 0.65);
+  background: rgba(12, 16, 28, 0.9);
+  color: #66fcf1;
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 800;
+  box-shadow: 0 3px 0 #05070e;
+}
+
+/* 3. REGLAS DEL 21 VISUALES Y COMPACTAS (3 TARJETAS) */
+.frt-visual-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 4px 0 10px;
+}
+.frt-vchip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 4px;
+  border-radius: 4px;
+  border: 2px solid rgba(148, 163, 184, 0.45);
+  background: rgba(15, 23, 42, 0.92);
+  box-shadow: 0 3px 0 #07090f;
+}
+.frt-vchip b { font-size: 12px; color: #f8fafc; }
+.frt-vchip span { font-size: 10px; color: #94a3b8; font-weight: 700; }
+.frt-vchip.gold   { border-color: #ffd166; }
+.frt-vchip.gold b { color: #ffd166; }
+.frt-vchip.safe   { border-color: #34d399; }
+.frt-vchip.safe b { color: #6ee7b7; }
+.frt-vchip.danger { border-color: #f87171; }
+.frt-vchip.danger b { color: #fca5a5; }
+.frt-suits-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  margin: 4px 0 10px;
+}
+.frt-schip {
+  padding: 7px 8px;
+  border-radius: 4px;
+  border: 2px solid rgba(148, 163, 184, 0.35);
+  background: rgba(15, 23, 42, 0.9);
+  font-size: 11px;
+  color: #e2e8f0;
+  text-align: left;
+  box-shadow: 0 3px 0 #07090f;
+}
+.frt-rule-line {
+  font-size: 12px;
+  line-height: 1.4;
+  color: #cbd5e1;
+  text-align: center;
+}
+
+/* 4. QUITAR TERMÓMETRO + DESPEJAR BATALLA + SUGERENCIAS SUTILES EN BOTONES */
+#score-meter-21-wrap,
+.meter-21-wrap {
+  display: none !important;
+}
+
+/* Barra EXP superior ultra-compacta para liberar espacio vertical en combate */
+#combat-top-exp-bar-wrapper.combat-top-exp-bar-wrapper {
+  padding: 2px 8px !important;
+  min-height: 18px !important;
+  gap: 6px !important;
+  background: rgba(7, 9, 16, 0.72) !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16) !important;
+}
+#combat-top-exp-bar-wrapper .combat-top-exp-label,
+#combat-top-exp-bar-wrapper .combat-top-exp-val {
+  font-size: 9px !important;
+}
+#combat-top-exp-bar-wrapper .combat-top-exp-track {
+  height: 4px !important;
+}
+
+/* Cajas de combatientes más limpias y compactas */
+.fighters-row .fighter-badge-zone {
+  display: none !important;
+}
+.fighters-row .fighter-meta {
+  padding: 4px 6px !important;
+  gap: 3px !important;
+  border-radius: 4px !important;
+  border: 2px solid rgba(148, 163, 184, 0.28) !important;
+  background: rgba(10, 12, 22, 0.86) !important;
+  box-shadow: 0 3px 0 #05060c !important;
+}
+.fighters-row .meter-header {
+  font-size: 9.5px !important;
+}
+.hands-row .hand-label {
+  font-size: 9px !important;
+  opacity: 0.78;
+  margin-bottom: 2px !important;
+}
+
+/* Indicadores sutiles directamente en los botones de acción (Pedir / Plantarse / Doblar) */
+#btn-hit,
+#btn-stand,
+#btn-double {
+  position: relative;
+}
+#btn-hit.hint-suggest {
+  border-color: #34d399 !important;
+  box-shadow: 0 4px 0 #064e3b, 0 0 12px rgba(52, 211, 153, 0.35) !important;
+}
+#btn-hit.hint-caution {
+  border-color: rgba(245, 158, 11, 0.55) !important;
+}
+#btn-stand.hint-suggest-stand {
+  border-color: #ffd166 !important;
+  box-shadow: 0 4px 0 #78350f, 0 0 14px rgba(255, 209, 102, 0.42) !important;
+}
+#btn-double.hint-suggest-double {
+  border-color: #c084fc !important;
+  box-shadow: 0 4px 0 #4c1d95, 0 0 12px rgba(192, 132, 252, 0.42) !important;
+}
+#btn-hit[data-hint]::after,
+#btn-stand[data-hint]::after,
+#btn-double[data-hint]::after {
+  content: attr(data-hint);
+  position: absolute;
+  top: -7px;
+  right: 6px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-family: var(--font-display);
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  pointer-events: none;
+  border: 1px solid #07090f;
+  box-shadow: 0 2px 0 #07090f;
+}
+#btn-hit[data-hint]::after    { background: #10b981; color: #052e16; }
+#btn-stand[data-hint]::after  { background: #ffd166; color: #2b1704; }
+#btn-double[data-hint]::after { background: #c084fc; color: #2e1065; }
+
+/* 5. ESTÉTICA PIXEL ART 16-BIT EN TODOS LOS MENÚS, OBJETOS Y ARTEFACTOS */
+.pixel-item-icon {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  display: inline-block;
+  vertical-align: middle;
+}
+.home-hero-card,
+.menu-clean-card,
+.config-account-card,
+.hero-book-card,
+.pause-menu-card,
+.frt-card,
+.combat-start-box,
+.starter-blessing-box,
+.gear-art-slot,
+.gear-demonic-slot {
+  border-radius: 4px !important;
+  border-width: 2px !important;
+  box-shadow: 0 4px 0 #06080f, inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+.btn-home-play,
+.home-sec-btn,
+.menu-clean-btn,
+.btn-step-next,
+.step-back-btn,
+.title-tab-btn,
+.hero-book-sheet-btn,
+.pause-grid-btn,
+.diff-btn,
+.combat-compact-icon-btn {
+  border-radius: 4px !important;
+  border-width: 2px !important;
+  box-shadow: 0 3px 0 #06080f !important;
+}
+.splash-barita-logo-img {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+/* Los fondos de escenario en acuarela se suavizan orgánicamente (no pixelated) */
+#stage,
+.intro-backdrop {
+  image-rendering: auto;
+}

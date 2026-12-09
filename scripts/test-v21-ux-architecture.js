@@ -184,19 +184,26 @@ ok(Array.isArray(presetsJson.presets) && presetsJson.presets.length >= 5, 'sandb
 ok(fs.existsSync(path.join(root, 'sandbox', 'lab.html')), 'sandbox/lab.html existe para prototipado local');
 ok(!fs.existsSync(path.join(root, 'www', 'sandbox')), 'sandbox/ NO se empaqueta en www/ ni en el APK');
 
-console.log('\n== 6. Pixel Art 16-bit, Historia Concisa y HUD Visual (Termómetro 21 + Intención) ==');
+console.log('\n== 6. Arte Mixto (Pixel Art 16-bit + Acuarela Gótica), Cómic Épico, Minijuego y HUD Limpio ==');
 const knightSvg = read('assets/svg/knight_idle.svg');
 const danteSvg = read('assets/svg/enemy_dante_spades.svg');
 const bgArenaSvg = read('assets/svg/bg_arena.svg');
 const comic1Svg = read('assets/comic_panel_1.svg');
+const baritaSvg = read('assets/barita_logo.svg');
+const itemSwordSvg = read('assets/svg/items/item_sword.svg');
 ok(knightSvg.includes('shape-rendering="crispEdges"'), 'Héroes generados en Pixel Art 16-bit (crispEdges)');
 ok(danteSvg.includes('shape-rendering="crispEdges"'), 'Jefes y enemigos generados en Pixel Art 16-bit');
-ok(bgArenaSvg.includes('shape-rendering="crispEdges"'), 'Fondos de escenario generados en Pixel Art 16-bit');
+ok(baritaSvg.includes('shape-rendering="crispEdges"'), 'Logo BARITA convertido a Pixel Art 16-bit');
+ok(itemSwordSvg.includes('shape-rendering="crispEdges"'), 'Atlas de objetos/artefactos generado en Pixel Art 16x16');
+ok(bgArenaSvg.includes('data-art-style="watercolor-gothic"'), 'Fondos de mapas generados en Acuarela Oscura/Gótica Atmosférica');
 ok(comic1Svg.includes('shape-rendering="crispEdges"'), 'Paneles de cómic generados en Pixel Art 16-bit');
-ok(tokensCss.includes('image-rendering: pixelated') && tokensCss.includes('.meter-21-wrap') && tokensCss.includes('.enemy-intent-badge'), 'CSS incluye pixelated, Termómetro 21, Intención rival y Hit-Flash');
-ok(htmlSrc.includes('id="score-meter-21-fill"') && htmlSrc.includes('id="score-risk-pill"') && htmlSrc.includes('id="enemy-intent-badge"'), 'index.html incluye Termómetro 21, Semáforo de Riesgo y Globo de Intención');
+ok(emoSandbox.MidwestEmoSynth.TRACKS_BY_ID && Boolean(emoSandbox.MidwestEmoSynth.TRACKS_BY_ID.prologue_epic), 'Pista épica dedicada prologue_epic disponible para el cómic');
+ok(!htmlSrc.includes('📖 HISTORIA DEL 21') && !htmlSrc.includes('comic-footer'), 'Cómic elimina rótulo superior y barra inferior de avance');
+ok(htmlSrc.includes('id="btn-quick-minigame"') && htmlSrc.includes('id="intro-goal-val"') && gameSrc.includes('window.openIntroMinigame = openIntroMinigame'), 'Minijuego de la pelotita restaurado con meta de monedas y acceso directo');
+ok(tokensCss.includes('image-rendering: pixelated') && tokensCss.includes('#score-meter-21-wrap') && tokensCss.includes('data-hint'), 'CSS aplica UI Pixel Art, oculta el termómetro y muestra sugerencias sutiles en botones');
+ok(htmlSrc.includes('id="score-meter-21-fill"') && htmlSrc.includes('id="score-risk-pill"') && htmlSrc.includes('id="enemy-intent-badge"'), 'index.html preserva compatibilidad de IDs de combate');
 ok(htmlSrc.includes('id="btn-quick-story"'), 'index.html expone botón Historia opcional en Inicio Rápido');
-ok(gameSrc.includes('window.updateVisualCombatHints = updateVisualCombatHints'), 'game.js expone updateVisualCombatHints');
+ok(gameSrc.includes('window.updateVisualCombatHints = updateVisualCombatHints') && gameSrc.includes('window.renderPixelItemIcon = renderPixelItemIcon'), 'game.js expone updateVisualCombatHints y renderPixelItemIcon');
 ok(gameSrc.includes('localStorage.setItem("torre21_prologue_seen", "1")'), 'Prólogo se guarda como visto para no bloquear arranques posteriores');
 ok(gameSrc.includes('pixel-hit-flash'), 'Hit-flash blanco arcade integrado en impactos');
 

@@ -6,14 +6,14 @@ Roguelike táctico de cartas para Android y Web basado en la mística del 21, co
 
 ## 📱 Descarga del APK para Móviles
 
-👉 **[📥 DESCARGAR APK TORRE21 v2.2.0 (Click aquí para bajar en Android)](https://github.com/itsotocadiz/TORRE21/releases/latest/download/BlackjackTorre21.apk)**
+👉 **[📥 DESCARGAR APK TORRE21 v2.3.0 (Click aquí para bajar en Android)](https://github.com/itsotocadiz/TORRE21/releases/latest/download/BlackjackTorre21.apk)**
 
 El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante GitHub Actions. Cada actualización genera automáticamente un instalador APK listo para Android:
 
-👉 **[Descargar última versión v2.2.0 (APK) en GitHub Releases](https://github.com/itsotocadiz/TORRE21/releases)**  \
+👉 **[Descargar última versión v2.3.0 (APK) en GitHub Releases](https://github.com/itsotocadiz/TORRE21/releases)**  \
 📥 **[Enlace directo a GitHub Releases (Último APK compilado)](https://github.com/itsotocadiz/TORRE21/releases/latest)**
 
-1. Descarga el archivo `BlackjackTorre21.apk` (`v2.2.0`) desde tu celular Android.
+1. Descarga el archivo `BlackjackTorre21.apk` (`v2.3.0`) desde tu celular Android.
 2. Ábrelo para instalar o actualizar (permite la instalación de aplicaciones de fuentes confiables si tu dispositivo lo solicita). Preserva intactos todos tus progresos, talentos y partidas guardadas.
 3. ¡Asciende por la Torre!
 
@@ -67,7 +67,19 @@ El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante G
 
 ## 📜 Historial de Versiones (Changelog)
 
-### [v2.2.0] — Diciembre 2026 (Actual • BUILD 62 / versionCode 54)
+### [v2.3.0] — Diciembre 2026 (Actual • BUILD 63 / versionCode 55)
+* **Dirección de Arte Mixta — Acuarela Oscura/Gótica × Pixel Art 16-bit (`scripts/build-watercolor-bgs.js`):**
+  * **12 Fondos de mapas y escenarios en Acuarela Oscura/Gótica Atmosférica** (`bg_tower`, `bg_arena`, `bg_campfire`, `bg_shop`, `bg_zone_1..6`, `bg_zone_endless_*`) pintados con lavados orgánicos en índigo, burdeos, esmeralda apagado, oro viejo y grano de papel prensado en frío a 60 FPS para máximo contraste figura-fondo.
+  * **100% Pixel Art 16-bit en personajes, logo, menús y objetos:** convertido `assets/barita_logo.svg` a Pixel Art (`crispEdges`), creado atlas de **16 sprites Pixel Art 16×16 (`assets/svg/items/*.svg`)** para artefactos y reliquias demoníacas (`renderPixelItemIcon`), y aplicados marcos UI biselados estilo 16-bit en todos los menús y tarjetas.
+* **Cómic Introductorio Épico Limpio + Pista Obertura Exclusiva:**
+  * Eliminados el rótulo superior `HISTORIA DEL 21` y la barra inferior de avance; ahora las 7 viñetas se disfrutan limpias con guion reescrito en tono épico, tipografía armónica y pista musical dedicada `00 · Obertura de la Torre` (`prologue_epic`).
+* **Regreso del Minijuego de la Pelotita con Meta de Monedas (`openIntroMinigame`):**
+  * Restaurado tras completar el cómic y accesible en cualquier momento desde el botón `🎯 BOTÍN` de la portada principal, con indicador de meta (`0/15 → +2 💀`, `15/30 → +3 💀`) para ganar oro inicial y Monedas de Cripta legítimas.
+* **Reglas del 21 Visuales + Batalla Despejada sin Termómetro:**
+  * Tutorial de primera partida simplificado de 5 muros de texto a **3 tarjetas visuales** instantáneas.
+  * Retirado visualmente el termómetro de 21 (`#score-meter-21-wrap`), compactada la barra de EXP superior y las cajas de combatientes, e incorporados **indicadores sutiles directamente en los botones `PEDIR`, `PLANTARSE` y `DOBLAR`** (`SEGURO`, `ÓPTIMO`, `¡21!`, `x2!`).
+
+### [v2.2.0] — Diciembre 2026 (BUILD 62 / versionCode 54)
 * **Limpieza Profunda de Todos los Menús (Torre, Arena, Lore, Tienda y Ajustes):**
   * Eliminación completa de botones duplicados en Selección de Héroe (`#play-step-hero`), consolidando en una sola fila limpia dentro de la tarjeta `🌳 ÁRBOL`, `📊 FICHA` y `🎨 ASPECTOS` y dejando un único botón protagonista `SIGUIENTE: ELEGIR TORRE Y PISO ➔`.
   * Cabecera compacta en `#screen-title` y paneles sobrios uniformes (`.menu-clean-card`, `.menu-clean-btn`) en todas las pestañas eliminando texto de relleno y excesos de brillo neón.

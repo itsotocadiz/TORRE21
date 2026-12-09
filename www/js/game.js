@@ -1,8 +1,8 @@
 "use strict";
-  const GAME_VERSION = "v2.2.0";
+  const GAME_VERSION = "v2.3.0";
   window.GAME_VERSION = GAME_VERSION;
   /* ============================================================
-     TORRE DEL BLACKJACK 21 — ROGUELIKE (v2.2.0)
+     TORRE DEL BLACKJACK 21 — ROGUELIKE (v2.3.0)
      ============================================================ */
 
   const HERO_DATA = {
@@ -18108,6 +18108,40 @@
   }
   window.closeCombatLogModal = closeCombatLogModal;
 
+  function getPixelItemSvg(keyOrEmoji, isDemonic) {
+    const raw = String(keyOrEmoji || "").toLowerCase();
+    if (isDemonic) {
+      if (raw.includes("🗡") || raw.includes("filo") || raw.includes("dante")) return "assets/svg/items/item_dagger.svg";
+      if (raw.includes("⏳") || raw.includes("reloj") || raw.includes("parca")) return "assets/svg/items/item_hourglass.svg";
+      if (raw.includes("👑") || raw.includes("corona")) return "assets/svg/items/item_crown.svg";
+      if (raw.includes("🔥") || raw.includes("llama") || raw.includes("drag")) return "assets/svg/items/item_flame.svg";
+      if (raw.includes("💀") || raw.includes("craneo") || raw.includes("calavera")) return "assets/svg/items/item_skull.svg";
+      return "assets/svg/items/item_relic_demon.svg";
+    }
+    if (raw.includes("⚔") || raw.includes("espada") || raw.includes("blade") || raw.includes("sword")) return "assets/svg/items/item_sword.svg";
+    if (raw.includes("🗡") || raw.includes("daga") || raw.includes("dagger") || raw.includes("fang")) return "assets/svg/items/item_dagger.svg";
+    if (raw.includes("🛡") || raw.includes("escudo") || raw.includes("shield") || raw.includes("aegis") || raw.includes("bastion")) return "assets/svg/items/item_shield.svg";
+    if (raw.includes("💍") || raw.includes("anillo") || raw.includes("ring")) return "assets/svg/items/item_ring.svg";
+    if (raw.includes("🧿") || raw.includes("amuleto") || raw.includes("amulet") || raw.includes("medal") || raw.includes("collar")) return "assets/svg/items/item_amulet.svg";
+    if (raw.includes("👑") || raw.includes("corona") || raw.includes("crown")) return "assets/svg/items/item_crown.svg";
+    if (raw.includes("🧪") || raw.includes("poci") || raw.includes("potion") || raw.includes("elixir") || raw.includes("vial")) return "assets/svg/items/item_potion.svg";
+    if (raw.includes("💀") || raw.includes("calavera") || raw.includes("skull") || raw.includes("crypt")) return "assets/svg/items/item_skull.svg";
+    if (raw.includes("🔥") || raw.includes("fuego") || raw.includes("flame") || raw.includes("ember") || raw.includes("phoenix")) return "assets/svg/items/item_flame.svg";
+    if (raw.includes("💎") || raw.includes("gema") || raw.includes("gem") || raw.includes("crystal") || raw.includes("diam")) return "assets/svg/items/item_gem.svg";
+    if (raw.includes("📜") || raw.includes("perga") || raw.includes("scroll") || raw.includes("grim")) return "assets/svg/items/item_scroll.svg";
+    if (raw.includes("⏳") || raw.includes("reloj") || raw.includes("chronos") || raw.includes("hour")) return "assets/svg/items/item_hourglass.svg";
+    if (raw.includes("🍀") || raw.includes("trebol") || raw.includes("clover") || raw.includes("luck")) return "assets/svg/items/item_clover.svg";
+    if (raw.includes("❤") || raw.includes("🩸") || raw.includes("coraz") || raw.includes("heart") || raw.includes("blood") || raw.includes("carmesi")) return "assets/svg/items/item_heart.svg";
+    if (raw.includes("🪙") || raw.includes("💰") || raw.includes("oro") || raw.includes("coin") || raw.includes("gold")) return "assets/svg/items/item_coin.svg";
+    return "assets/svg/items/item_amulet.svg";
+  }
+
+  function renderPixelItemIcon(keyOrEmoji, isDemonic) {
+    const src = getPixelItemSvg(keyOrEmoji, isDemonic);
+    return `<img src="${src}" class="pixel-item-icon" alt="" width="28" height="28">`;
+  }
+  window.renderPixelItemIcon = renderPixelItemIcon;
+
   function updateCombatGearModalUI() {
     const p = (typeof gameState !== "undefined" && gameState.player) ? gameState.player : null;
     if (!p) return;
@@ -18144,9 +18178,10 @@
             }
             const name = info ? info.name : String(artId);
             const icon = info ? (info.icon || "🎴") : "🎴";
+            const pxIcon = renderPixelItemIcon(`${icon} ${artId} ${name}`, false);
             html += `
               <div class="gear-art-slot filled" onclick="inspectGearSlot('artifact', '${artId}')" title="${name}">
-                <span class="gear-slot-icon">${icon}</span>
+                <span class="gear-slot-icon">${pxIcon}</span>
                 <span class="gear-art-slot-num">${slotNum}</span>
               </div>
             `;
@@ -18262,9 +18297,10 @@
           const rid = (typeof dr === "object") ? dr.id : String(dr);
           const rName = (typeof dr === "object" && dr.name) ? dr.name : rid;
           const rIcon = (typeof dr === "object" && dr.icon) ? dr.icon : "👹";
+          const rPxIcon = renderPixelItemIcon(`${rIcon} ${rid} ${rName}`, true);
           return `
             <div class="gear-art-slot gear-demonic-slot filled" onclick="inspectGearSlot('demonic', '${rid}')" title="${rName}">
-              <span class="gear-slot-icon">${rIcon}</span>
+              <span class="gear-slot-icon">${rPxIcon}</span>
               <span class="gear-art-slot-num" style="color:#ff758f;">J${idx + 1}</span>
             </div>
           `;
@@ -23142,9 +23178,30 @@
       }
     }
 
-    // Actualizar HUD con animación
+    // Actualizar HUD con animación + Meta de Monedas (15 -> +2 Criptas, 30 -> +3 Criptas)
     const goldValEl = document.getElementById("intro-gold-val");
     if (goldValEl) goldValEl.textContent = window.introMinigameGold + " ORO";
+    const goalValEl = document.getElementById("intro-goal-val");
+    const totalGoldNow = window.introMinigameGold || 0;
+    if (!introMinigameState._goal15Claimed && totalGoldNow >= 15) {
+      introMinigameState._goal15Claimed = true;
+      if (typeof addPlayerCryptCoins === "function") addPlayerCryptCoins(2);
+      spawnIntroFloatingSkull(cardCx, cardCy - 26, 2);
+      try { playWinFanfareSound(); } catch (_) {}
+      if (typeof showGameToast === "function") showGameToast("🎯 ¡META 15 ORO! +2 Monedas de Cripta 💀", "gold");
+    }
+    if (!introMinigameState._goal30Claimed && totalGoldNow >= 30) {
+      introMinigameState._goal30Claimed = true;
+      if (typeof addPlayerCryptCoins === "function") addPlayerCryptCoins(3);
+      spawnIntroFloatingSkull(cardCx, cardCy - 26, 3);
+      try { playWinFanfareSound(); } catch (_) {}
+      if (typeof showGameToast === "function") showGameToast("🏆 ¡META 30 ORO! +3 Monedas de Cripta 💀", "gold");
+    }
+    if (goalValEl) {
+      if (totalGoldNow < 15) goalValEl.textContent = `🎯 ${totalGoldNow}/15 → +2 💀`;
+      else if (totalGoldNow < 30) goalValEl.textContent = `🎯 ${totalGoldNow}/30 → +3 💀`;
+      else goalValEl.textContent = `🏆 META +5 💀`;
+    }
     const badge = document.getElementById("intro-gold-badge");
     if (badge) {
       badge.classList.remove("bump");
@@ -23694,15 +23751,52 @@
   }
   window.dismissSplashStudio = dismissSplashStudio;
 
+  function openIntroMinigame() {
+    const titleEl = document.getElementById("screen-title");
+    if (titleEl) titleEl.classList.add("hidden");
+    const comicEl = document.getElementById("screen-comic-prologue");
+    if (comicEl) comicEl.classList.add("hidden");
+    const introScreen = document.getElementById("screen-intro");
+    if (!introScreen) return;
+    introScreen.classList.remove("hidden");
+    introMinigameState.throwsLeft = introMinigameState.maxThrows || 5;
+    const throwsEl = document.getElementById("intro-throws-val");
+    if (throwsEl) throwsEl.textContent = `${introMinigameState.throwsLeft}/${introMinigameState.maxThrows || 5}`;
+    const goalValEl = document.getElementById("intro-goal-val");
+    const totalGoldNow = window.introMinigameGold || 0;
+    if (goalValEl) {
+      if (totalGoldNow < 15) goalValEl.textContent = `🎯 ${totalGoldNow}/15 → +2 💀`;
+      else if (totalGoldNow < 30) goalValEl.textContent = `🎯 ${totalGoldNow}/30 → +3 💀`;
+      else goalValEl.textContent = `🏆 META +5 💀`;
+    }
+    if (!introMinigameState.running && typeof initIntroMinigame === "function") {
+      try { initIntroMinigame(); } catch (_) {}
+    }
+    try {
+      if (typeof startIntroMusic === "function") startIntroMusic();
+    } catch (_) {}
+  }
+  window.openIntroMinigame = openIntroMinigame;
+
   function openComicPrologue() {
     const introScreen = document.getElementById("screen-intro");
     if (introScreen) introScreen.classList.add("hidden");
+    const titleEl = document.getElementById("screen-title");
+    if (titleEl) titleEl.classList.add("hidden");
     const comicScreen = document.getElementById("screen-comic-prologue") || document.getElementById("screen-prologue-comic");
     if (!comicScreen) return;
     currentComicPanel = 1;
     renderComicPanel(1);
     comicScreen.classList.remove("hidden");
     try { playComicPageTurnSound(); } catch (_) {}
+    try {
+      ensureAudio();
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+      const ch = ensureMusicChannel();
+      if (gameState && gameState.audioEnabled && audioCtx && ch && window.MidwestEmoSynth) {
+        window.MidwestEmoSynth.start("prologue", audioCtx, ch);
+      }
+    } catch (_) {}
   }
   window.openComicPrologue = openComicPrologue;
 
@@ -23730,6 +23824,14 @@
   }
 
   function advanceComicPanel() {
+    try {
+      ensureAudio();
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+      const ch = ensureMusicChannel();
+      if (gameState && gameState.audioEnabled && audioCtx && ch && window.MidwestEmoSynth && window.MidwestEmoSynth.getCurrentScene() !== "prologue") {
+        window.MidwestEmoSynth.start("prologue", audioCtx, ch);
+      }
+    } catch (_) {}
     if (currentComicPanel < TOTAL_COMIC_PANELS) {
       currentComicPanel++;
       renderComicPanel(currentComicPanel);
@@ -23742,25 +23844,30 @@
 
   function skipComicPrologue(e) {
     if (e && e.stopPropagation) e.stopPropagation();
-    finishComicPrologue();
+    finishComicPrologue(true);
   }
   window.skipComicPrologue = skipComicPrologue;
 
-  function finishComicPrologue() {
+  function finishComicPrologue(skipToMenu) {
     try {
       localStorage.setItem("torre21_prologue_seen", "1");
     } catch (_) {}
     const comicScreen = document.getElementById("screen-comic-prologue") || document.getElementById("screen-prologue-comic");
     if (comicScreen) comicScreen.classList.add("hidden");
-    const introScreen = document.getElementById("screen-intro");
-    if (introScreen) introScreen.classList.add("hidden");
-    const titleEl = document.getElementById("screen-title");
-    if (titleEl) titleEl.classList.remove("hidden");
-    try {
-      if (typeof renderHeroBook === "function") renderHeroBook();
-      if (typeof checkResumeRunButton === "function") checkResumeRunButton();
-      if (typeof updateQuickLaunchBar === "function") updateQuickLaunchBar();
-    } catch (_) {}
+    if (!skipToMenu && document.getElementById("screen-intro")) {
+      openIntroMinigame();
+    } else {
+      const introScreen = document.getElementById("screen-intro");
+      if (introScreen) introScreen.classList.add("hidden");
+      const titleEl = document.getElementById("screen-title");
+      if (titleEl) titleEl.classList.remove("hidden");
+      try {
+        if (typeof renderHeroBook === "function") renderHeroBook();
+        if (typeof checkResumeRunButton === "function") checkResumeRunButton();
+        if (typeof updateQuickLaunchBar === "function") updateQuickLaunchBar();
+        if (typeof startIntroMusic === "function") startIntroMusic();
+      } catch (_) {}
+    }
     try {
       if (typeof playButtonClickSound === "function") playButtonClickSound();
     } catch (_) {}
@@ -23775,28 +23882,51 @@
     const intentEl = document.getElementById("enemy-intent-badge");
     const hitBtn = document.getElementById("btn-hit");
     const standBtn = document.getElementById("btn-stand");
+    const doubleBtn = document.getElementById("btn-double");
 
-    if (p && fill && riskPill) {
+    if (p) {
       const score = Number(p.playerScore) || 0;
-      const pct = Math.max(0, Math.min(100, Math.round((score / 21) * 100)));
-      fill.style.width = `${pct}%`;
+      const handLen = Array.isArray(p.playerHand) ? p.playerHand.length : 0;
 
-      let cls = "safe";
-      let txt = "SEGURO";
-      if (score === 0) { cls = "safe"; txt = "LISTO"; }
-      else if (score > 21) { cls = "bust"; txt = "💥 BUST"; }
-      else if (score === 21) { cls = "perfect"; txt = "👑 ¡21!"; }
-      else if (score >= 18) { cls = "strong"; txt = "⚡ PLANTAR"; }
-      else if (score >= 12) { cls = "mid"; txt = "⚠️ RIESGO"; }
-      else { cls = "safe"; txt = "✓ SEGURO"; }
+      if (fill && riskPill) {
+        const pct = Math.max(0, Math.min(100, Math.round((score / 21) * 100)));
+        fill.style.width = `${pct}%`;
+        let cls = "safe";
+        let txt = "SEGURO";
+        if (score === 0) { cls = "safe"; txt = "LISTO"; }
+        else if (score > 21) { cls = "bust"; txt = "💥 BUST"; }
+        else if (score === 21) { cls = "perfect"; txt = "👑 ¡21!"; }
+        else if (score >= 17) { cls = "strong"; txt = "⚡ PLANTAR"; }
+        else if (score >= 12) { cls = "mid"; txt = "⚠️ RIESGO"; }
+        fill.className = `meter-21-fill ${cls}`;
+        riskPill.className = `score-risk-pill ${cls}`;
+        riskPill.innerText = txt;
+      }
 
-      fill.className = `meter-21-fill ${cls}`;
-      riskPill.className = `score-risk-pill ${cls}`;
-      riskPill.innerText = txt;
+      // Indicadores sutiles integrados en los botones de combate (reemplazan el termómetro)
+      const hitSafe = Boolean(hitBtn && !hitBtn.disabled && score > 0 && score <= 11);
+      const hitRisky = Boolean(hitBtn && !hitBtn.disabled && score >= 16 && score <= 20);
+      const standBest = Boolean(standBtn && !standBtn.disabled && score >= 17 && score <= 21);
+      const doubleBest = Boolean(doubleBtn && !doubleBtn.disabled && handLen === 2 && (score === 10 || score === 11));
 
-      // Guía visual sutil en botones sin muro de texto
-      if (hitBtn) hitBtn.classList.toggle("hint-pulse", !hitBtn.disabled && score > 0 && score <= 11);
-      if (standBtn) standBtn.classList.toggle("hint-pulse", !standBtn.disabled && score >= 18 && score <= 21);
+      if (hitBtn) {
+        hitBtn.classList.toggle("hint-pulse", hitSafe);
+        hitBtn.classList.toggle("hint-suggest", hitSafe);
+        hitBtn.classList.toggle("hint-caution", hitRisky);
+        if (hitSafe) hitBtn.setAttribute("data-hint", "SEGURO");
+        else hitBtn.removeAttribute("data-hint");
+      }
+      if (standBtn) {
+        standBtn.classList.toggle("hint-pulse", standBest);
+        standBtn.classList.toggle("hint-suggest-stand", standBest);
+        if (standBest) standBtn.setAttribute("data-hint", score === 21 ? "¡21!" : "ÓPTIMO");
+        else standBtn.removeAttribute("data-hint");
+      }
+      if (doubleBtn) {
+        doubleBtn.classList.toggle("hint-suggest-double", doubleBest);
+        if (doubleBest) doubleBtn.setAttribute("data-hint", "x2!");
+        else doubleBtn.removeAttribute("data-hint");
+      }
     }
 
     if (intentEl && e) {
@@ -23943,52 +24073,37 @@
   const _TUTORIAL_STEPS = [
     {
       icon: "🃏",
-      title: "La Regla Sagrada del 21",
-      body: `Recibes <b>2 cartas</b> al comenzar cada asalto. Su valor se suma:<br><br>
-        • Números <b>2–10</b>: valen su número nominal.<br>
-        • Figuras <b>J, Q, K</b>: valen <b>10 puntos fijos</b>.<br>
-        • <b>As (A)</b>: computa como 1 u 11 puntos automáticamente a tu favor.<br><br>
-        <div class="tut-tip-box">🎯 Tu objetivo es acercarte a 21 sin pasarte (BUST). Si tu mano supera al rival, ¡le asestas tu daño de ataque!</div>`,
-      hint: "¡Cuanto más cerca de 21 te plantes, mayor será el impacto!"
-    },
-    {
-      icon: "⚡",
-      title: "La Acción ¡DOBLAR! (Double Down)",
-      body: `Con tus 2 primeras cartas puedes activar <b>¡DOBLAR!</b>:<br><br>
-        • Recibes exactamente <b>1 carta final</b> y te plantas de inmediato.<br>
-        • 🟢 Si ganas la mano: infliges <b>DAÑO x2</b> demoledor.<br>
-        • 🔴 Si pierdes o sufres BUST: ¡el contraataque rival se multiplica x2!<br><br>
-        <div class="tut-tip-box">💡 Úsalo cuando tu mano inicial sume 10 u 11 para maximizar tu opción de 20 o 21.</div>`,
-      hint: "¡Doblar duplica la gloria... o el castigo!"
-    },
-    {
-      icon: "✨",
-      title: "Afinidad de los 4 Palos",
-      body: `Cada carta en combate canaliza un poder elemental único:<br><br>
-        • <b>♠️ Picas:</b> Incrementa tu probabilidad de Golpe Crítico y daño cortante.<br>
-        • <b>♦️ Diamantes:</b> Genera Escudo azul protector que absorbe golpes rivales.<br>
-        • <b>♥️ Corazones:</b> Restaura tu salud (HP) al ganar la mano.<br>
-        • <b>♣️ Tréboles:</b> Carga la barra de Overdrive y multiplica el oro obtenido.`,
-      hint: "Combina palos para equilibrar ataque, defensa y salud."
+      title: "Objetivo: Acércate a 21",
+      body: `<div class="frt-visual-grid">
+          <div class="frt-vchip"><b>2–10</b><span>Su valor</span></div>
+          <div class="frt-vchip"><b>J · Q · K</b><span>Valen 10</span></div>
+          <div class="frt-vchip gold"><b>As (A)</b><span>1 u 11</span></div>
+        </div>
+        <div class="frt-rule-line">Mayor mano sin pasar de <b>21</b> ataca al rival. Si pasas de 21, caes.</div>`,
+      hint: "Clavar 21 exacto desata Golpe Crítico."
     },
     {
       icon: "⚔️",
-      title: "Crítico y Cálculo de Ataque",
-      body: `En la parte superior de tu tapete tienes tu Visor Táctico en vivo:<br><br>
-        • <b>⚡ CRÍTICO:</b> Probabilidad de asestar Golpe Crítico (19–21). Súbelo invirtiendo en el <b>Árbol de Talentos</b> y jugando naipes de Picas.<br>
-        • <b>⚔️ ATAQUE:</b> Muestra el daño exacto que asestarás al rival si decides plantarte con tu mano actual, y entre paréntesis el daño si alcanzas 21.<br><br>
-        <div class="tut-tip-box">💡 Consulta este indicador antes de pedir carta o plantarte.</div>`,
-      hint: "El visor te permite tomar decisiones estratégicas informadas."
+      title: "Tus 3 Jugadas",
+      body: `<div class="frt-visual-grid">
+          <div class="frt-vchip safe"><b>PEDIR</b><span>+1 carta</span></div>
+          <div class="frt-vchip gold"><b>PLANTARSE</b><span>Atacas</span></div>
+          <div class="frt-vchip danger"><b>DOBLAR</b><span>1 carta · x2</span></div>
+        </div>
+        <div class="frt-rule-line">Los botones brillan sutilmente cuando una jugada es ideal.</div>`,
+      hint: "Con 10 u 11 inicial, Doblar multiplica x2 tu golpe."
     },
     {
-      icon: "👑",
-      title: "Muerte Súbita y Jefes de Acto",
-      body: `La Torre premia la osadía y castiga la duda:<br><br>
-        • <b>🔥 Muerte Súbita:</b> Si se agotan las manos del piso entra el Modo Furia (daño creciente y sin piedad).<br>
-        • <b>👹 Reliquias Demoníacas:</b> Al derrotar al Líder de cada Acto (Pisos 3, 7, 11, 15 y 19) desbloqueas su Waypoint y eliges 1 de 3 Reliquias permanentes.<br>
-        • <b>🌳 Árbol de Talentos:</b> Al subir de nivel ganas Puntos de Talento para especializar a tu Héroe en el menú.<br><br>
-        <div class="tut-tip-box">🚀 ¡Asciende por los 21 Pisos y quiebra el trono del Mandinga!</div>`,
-      hint: "¡La Torre te aguarda, noble tahúr!"
+      icon: "✨",
+      title: "Poder de los 4 Palos",
+      body: `<div class="frt-suits-grid">
+          <div class="frt-schip">♠️ <b>Picas</b> · Crítico</div>
+          <div class="frt-schip">♦️ <b>Diamantes</b> · Escudo</div>
+          <div class="frt-schip">♥️ <b>Corazones</b> · Vida</div>
+          <div class="frt-schip">♣️ <b>Tréboles</b> · Oro / OD</div>
+        </div>
+        <div class="frt-rule-line">Vence jefes para robar Reliquias Demoníacas y subir de Acto.</div>`,
+      hint: "¡Toca cualquier carta o personaje para ver sus detalles!"
     }
   ];
 

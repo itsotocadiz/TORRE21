@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: gap: https://ssl.gstatic.com 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; media-src 'self' data: blob:; img-src 'self' data: blob:;">
   <meta name="theme-color" content="#07090e">
-  <meta name="version" content="v2.2.0 (BUILD 62)">
+  <meta name="version" content="v2.3.0 (BUILD 63)">
   <title>TORRE 21: EL PACTO DE BLACK JACK — Roguelike</title>
   <!-- Tipografías locales offline (Fredoka y Nunito) embebidas en css/style.css -->
   <link rel="stylesheet" href="css/style.css">
@@ -30,9 +30,8 @@
   <!-- ===== PRÓLOGO NARRATIVO TIPO CÓMIC DINÁMICO ===== -->
   <div id="screen-comic-prologue" class="comic-prologue-screen hidden" onclick="advanceComicPanel()">
     <div class="comic-container" id="screen-prologue-comic">
-      <!-- Barra superior con botón de saltar y progreso -->
-      <div class="comic-topbar">
-        <div class="comic-badge">📖 HISTORIA DEL 21</div>
+      <!-- Barra superior minimalista (sin título de cabecera ni barra inferior) -->
+      <div class="comic-topbar comic-topbar-clean">
         <div class="comic-progress-dots" id="comic-progress-dots">
           <span class="comic-dot active"></span>
           <span class="comic-dot"></span>
@@ -42,22 +41,20 @@
           <span class="comic-dot"></span>
           <span class="comic-dot"></span>
         </div>
-        <button type="button" class="comic-skip-btn" onclick="skipComicPrologue(event)" title="Ir directo a jugar">
-          JUGAR YA ▶
-        </button>
+        <button type="button" class="comic-skip-btn" onclick="skipComicPrologue(event)" title="Saltar prólogo">✕</button>
       </div>
 
-      <!-- Área de viñetas dinámicas -->
+      <!-- Área de viñetas dinámicas (toca en cualquier punto para avanzar) -->
       <div class="comic-viewport" id="comic-viewport">
-        <!-- Viñeta 1: La Maldición del 21 -->
+        <!-- Viñeta 1: La Torre del 21 -->
         <div class="comic-panel active" data-panel="1">
           <div class="comic-panel-frame inked-border">
             <div class="comic-art-box">
-              <img src="assets/comic_panel_1.svg" class="comic-illustration comic-img-panel" alt="La Maldición del 21">
+              <img src="assets/comic_panel_1.svg" class="comic-illustration comic-img-panel" alt="La Torre del 21">
             </div>
             <div class="comic-caption-box">
               <span class="comic-act-tag">I • LA TORRE DEL 21</span>
-              <p class="comic-text">Sube los 21 pisos... o pierde tu alma en el Abismo.</p>
+              <p class="comic-text">Cuando cayó la noche eterna, se alzó una aguja de obsidiana sobre el Abismo. Veintiún peldaños sellados por un pacto antiguo aguardan a quien ose desafiar al azar.</p>
             </div>
           </div>
         </div>
@@ -66,37 +63,37 @@
         <div class="comic-panel" data-panel="2">
           <div class="comic-panel-frame inked-border">
             <div class="comic-art-box">
-              <img src="assets/comic_panel_2.svg" class="comic-illustration comic-img-panel" alt="Los Heraldos de la Luz">
+              <img src="assets/comic_panel_2.svg" class="comic-illustration comic-img-panel" alt="Los Cuatro Heraldos">
             </div>
             <div class="comic-caption-box">
-              <span class="comic-act-tag">II • CUATRO HERALDOS</span>
-              <p class="comic-text">Caballero, Pícaro, Monje y Nigromante retan a la Torre.</p>
+              <span class="comic-act-tag">II • LOS CUATRO HERALDOS</span>
+              <p class="comic-text">Cuatro almas juraron quebrar la maldición: el Caballero del Bastión, el Pícaro de las Sombras, el Monje del Pulso Sereno y el Nigromante del Vacío.</p>
             </div>
           </div>
         </div>
 
-        <!-- Viñeta 3: Los Sellos Arcanos -->
+        <!-- Viñeta 3: Los Cuatro Palos Sagrados -->
         <div class="comic-panel" data-panel="3">
           <div class="comic-panel-frame inked-border">
             <div class="comic-art-box">
-              <img src="assets/comic_panel_3.svg" class="comic-illustration comic-img-panel" alt="Sellos Arcanos">
+              <img src="assets/comic_panel_3.svg" class="comic-illustration comic-img-panel" alt="Los Cuatro Palos">
             </div>
             <div class="comic-caption-box">
-              <span class="comic-act-tag">III • PODER DE LOS PALOS</span>
-              <p class="comic-text">♠ Daño • ♦ Escudo • ♥ Vida • ♣ Fortuna.</p>
+              <span class="comic-act-tag">III • EL LENGUAJE DE LOS NAIPES</span>
+              <p class="comic-text">Aquí no manda el acero, sino el naipe sagrado: las Picas desgarran, los Diamantes erigen murallas, los Corazones devuelven el aliento y los Tréboles despiertan la fortuna.</p>
             </div>
           </div>
         </div>
 
-        <!-- Viñeta 4: Guardianes del Abismo -->
+        <!-- Viñeta 4: Los Señores de la Torre -->
         <div class="comic-panel" data-panel="4">
           <div class="comic-panel-frame inked-border">
             <div class="comic-art-box">
-              <img src="assets/comic_panel_4.svg" class="comic-illustration comic-img-panel" alt="Guardianes del Abismo">
+              <img src="assets/comic_panel_4.svg" class="comic-illustration comic-img-panel" alt="Señores de la Torre">
             </div>
             <div class="comic-caption-box">
-              <span class="comic-act-tag">IV • JEFES DE ACTO</span>
-              <p class="comic-text">Seis señores oscuros custodian cada peldaño.</p>
+              <span class="comic-act-tag">IV • SEIS GUARDIANES INMORTALES</span>
+              <p class="comic-text">Desde Dante de Picas hasta la Sombra del 21, seis señores oscuros custodian cada Acto. Solo quien lea el destino entre las cartas cruzará sus portales.</p>
             </div>
           </div>
         </div>
@@ -108,46 +105,40 @@
               <img src="assets/comic_panel_5.svg" class="comic-illustration comic-img-panel" alt="El Filo del 21">
             </div>
             <div class="comic-caption-box">
-              <span class="comic-act-tag">V • EL FILO DEL 21</span>
-              <p class="comic-text">Clava el 21 para un golpe brutal. Si te pasas, caes.</p>
+              <span class="comic-act-tag">V • EL FILO EXACTÍSIMO</span>
+              <p class="comic-text">Clavar el veintiuno desata un golpe celestial capaz de partir escudos. Pero un solo paso más allá del límite rompe la guardia y te entrega a la oscuridad.</p>
             </div>
           </div>
         </div>
 
-        <!-- Viñeta 6: Reliquias y Pactos -->
+        <!-- Viñeta 6: Reliquias Demoníacas -->
         <div class="comic-panel" data-panel="6">
           <div class="comic-panel-frame inked-border">
             <div class="comic-art-box">
-              <img src="assets/comic_panel_6.svg" class="comic-illustration comic-img-panel" alt="Reliquias y Pactos">
+              <img src="assets/comic_panel_6.svg" class="comic-illustration comic-img-panel" alt="Reliquias Demoníacas">
             </div>
             <div class="comic-caption-box">
-              <span class="comic-act-tag">VI • RELIQUIAS DEMONÍACAS</span>
-              <p class="comic-text">Arranca reliquias a los jefes y forja tu mazo.</p>
+              <span class="comic-act-tag">VI • FORJA Y RELIQUIAS</span>
+              <p class="comic-text">Arranca Reliquias Demoníacas a los jefes caídos, graba sellos arcanos en tu baraja y despierta talentos ancestrales para sobrevivir a la ascensión.</p>
             </div>
           </div>
         </div>
 
-        <!-- Viñeta 7: El Trono de Black Jack -->
+        <!-- Viñeta 7: El Trono del Mandinga -->
         <div class="comic-panel" data-panel="7">
           <div class="comic-panel-frame inked-border">
             <div class="comic-art-box">
-              <img src="assets/comic_panel_7.svg" class="comic-illustration comic-img-panel" alt="El Trono de Black Jack">
+              <img src="assets/comic_panel_7.svg" class="comic-illustration comic-img-panel" alt="El Trono del Mandinga">
             </div>
             <div class="comic-caption-box">
-              <span class="comic-act-tag">VII • EL MANDINGA</span>
-              <p class="comic-text">El trono del 21 aguarda en la cima. ¡Juega tu destino!</p>
+              <span class="comic-act-tag">VII • EL TRONO DEL MANDINGA</span>
+              <p class="comic-text">En el piso veintiuno aguarda el Señor del Pacto con las cartas marcadas en fuego. Toma tu baraja, Heraldo... ¡la Torre reclama tu destino!</p>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Barra de navegación inferior -->
-      <div class="comic-footer">
-        <span class="comic-tap-hint">Toca para avanzar viñeta ▸</span>
-        <button type="button" class="comic-next-btn" id="comic-next-btn" onclick="advanceComicPanel(); event.stopPropagation();">
-          SIGUIENTE ➔
-        </button>
-      </div>
+      <button type="button" id="comic-next-btn" style="display:none;" onclick="advanceComicPanel(); event.stopPropagation();">SIGUIENTE</button>
     </div>
   </div>
 
@@ -166,19 +157,20 @@
         </div>
       </div>
 
-      <!-- Indicador elegante de oro acumulado y lanzamientos -->
+      <!-- Indicador de oro acumulado, meta de monedas y lanzamientos -->
       <div class="intro-minigame-hud" id="intro-minigame-hud" style="margin-top:14px;">
         <div class="intro-gold-badge" id="intro-gold-badge">
           <span class="gold-icon">🪙</span>
           <span class="gold-val" id="intro-gold-val">0 ORO</span>
         </div>
+        <div class="intro-goal-badge" id="intro-goal-badge" title="Alcanza la meta de monedas para ganar Monedas de Cripta">
+          <span id="intro-goal-val">🎯 0/15 → +2 💀</span>
+        </div>
         <div class="intro-throws-badge" id="intro-throws-badge" title="Lanzamientos disponibles del personaje (5 máx)">
           <span class="throws-icon">🎯</span>
           <span class="throws-val" id="intro-throws-val">5/5</span>
         </div>
-        <button class="intro-frenzy-btn" id="intro-frenzy-btn" onclick="triggerIntroFrenzy(event)" title="Activa lluvia de cartas y oro x3">
-          ⚡ FRENESÍ x3
-        </button>
+        <button class="intro-frenzy-btn" id="intro-frenzy-btn" onclick="triggerIntroFrenzy(event)" title="Activa lluvia de cartas y oro x3">⚡ x3</button>
       </div>
 
       <!-- Canvas del tirachinas y trayectoria de vuelo -->
@@ -217,7 +209,7 @@
     <div class="title-top-header">
       <div class="title-brand-row">
         <h2>♠ TORRE 21 ♥</h2>
-        <span class="title-version-pill">v2.2.0</span>
+        <span class="title-version-pill">v2.3.0</span>
       </div>
       <!-- CHIP DE PERFIL / CUENTA -->
       <div id="user-profile-chip" class="user-profile-chip" onclick="switchTitleTab('config')">
@@ -276,12 +268,9 @@
 
           <!-- Accesos secundarios compactos -->
           <div class="home-secondary-row">
-            <button type="button" id="btn-quick-story" class="home-sec-btn" onclick="openComicPrologue()" title="Ver cómic introductorio Pixel Art">
-              <span>📖</span> <span>HISTORIA</span>
-            </button>
-            <button type="button" id="btn-quick-speed" class="home-sec-btn" onclick="cycleGameSpeed()" title="Velocidad de combate (1x / 1.5x / 2x)">
-              <span>⚡</span> <span>VEL: <b id="quick-speed-val">1x</b></span>
-            </button>
+            <button type="button" id="btn-quick-story" class="home-sec-btn" onclick="openComicPrologue()" title="Ver cómic introductorio épico"><span>📖</span> <span>HISTORIA</span></button>
+            <button type="button" id="btn-quick-minigame" class="home-sec-btn" onclick="openIntroMinigame()" title="Minijuego del Tirachinas: gana oro y Monedas de Cripta"><span>🎯</span> <span>BOTÍN</span></button>
+            <button type="button" id="btn-quick-speed" class="home-sec-btn" onclick="cycleGameSpeed()" title="Velocidad de combate (1x / 1.5x / 2x)"><span>⚡</span> <span><b id="quick-speed-val">1x</b></span></button>
           </div>
         </div>
       </div>
@@ -482,7 +471,7 @@
         </details>
 
         <div class="menu-version-footer">
-          <span id="settings-version">📱 VERSIÓN v2.2.0 (BUILD 62)</span>
+          <span id="settings-version">📱 VERSIÓN v2.3.0 (BUILD 63)</span>
           <span style="color:#2a9d8f;">● OFFLINE READY</span>
         </div>
       </div>
