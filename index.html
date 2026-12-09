@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: gap: https://ssl.gstatic.com 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; media-src 'self' data: blob:; img-src 'self' data: blob:;">
   <meta name="theme-color" content="#07090e">
-  <meta name="version" content="v2.8.1 (BUILD 69)">
+  <meta name="version" content="v3.0.0 (BUILD 70)">
   <title>TORRE 21: EL PACTO DE BLACK JACK — Roguelike</title>
   <!-- Tipografías locales offline (Fredoka y Nunito) embebidas en css/style.css -->
   <link rel="stylesheet" href="css/style.css">
@@ -216,7 +216,7 @@
     <div class="title-top-header">
       <div class="title-brand-row">
         <h2>♠ TORRE 21 ♥</h2>
-        <span class="title-version-pill">v2.8.1</span>
+        <span class="title-version-pill">v3.0.0</span>
       </div>
       <!-- CHIP DE PERFIL / CUENTA -->
       <div id="user-profile-chip" class="user-profile-chip" onclick="switchTitleTab('config')">
@@ -421,9 +421,10 @@
           <span class="menu-crypt-pill">💀 <b id="ui-crypt-coins" class="term" data-term="crypt">0</b></span>
         </div>
         <div class="menu-clean-stack">
-          <button onclick="openHeroMarketModal()" class="menu-clean-btn accent-cyan">💀 Mercado de Cripta (Cartas 12 💀 • Sellos 10 💀)</button>
-          <button onclick="showIAPModal('starter')" class="menu-clean-btn accent-crimson">⚡ Tesoro Real • Ofertas de Cuenta</button>
-          <button onclick="showIAPModal('hero_bundle')" class="menu-clean-btn accent-gold">👑 Bundle de los 4 Héroes</button>
+          <button onclick="openHeroMarketModal()" class="menu-clean-btn accent-cyan"><img src="assets/svg/items/item_skull.svg" class="btn-icon pixel-item-icon" alt=""> Mercado de Cripta (Cartas 12 💀 • Sellos 10 💀)</button>
+          <button onclick="openPrestigeModal()" class="menu-clean-btn accent-gold"><img src="assets/svg/items/item_star.svg" class="btn-icon pixel-item-icon" alt=""> Altar de Prestigio Infinito y Títulos (💀)</button>
+          <button onclick="showIAPModal('starter')" class="menu-clean-btn accent-crimson"><img src="assets/svg/items/item_bolt.svg" class="btn-icon pixel-item-icon" alt=""> Tesoro Real • Ofertas de Cuenta</button>
+          <button onclick="showIAPModal('hero_bundle')" class="menu-clean-btn accent-gold"><img src="assets/svg/items/item_crown.svg" class="btn-icon pixel-item-icon" alt=""> Bundle de los 4 Héroes</button>
         </div>
       </div>
     </div>
@@ -461,6 +462,8 @@
         <div class="menu-clean-card">
           <div class="menu-clean-stack">
             <button onclick="showConfig()" class="menu-clean-btn accent-cyan">⚙️ Audio, Música (8 Pistas) y Velocidad</button>
+            <button id="btn-fast-floor-toggle" onclick="toggleFastFloorStart()" class="menu-clean-btn accent-gold">⚡ Inicio Rápido de Piso: DESACTIVADO</button>
+            <button onclick="openSaveBackupModal()" class="menu-clean-btn accent-cyan">💾 Respaldo Local (Exportar / Importar JSON)</button>
             <button onclick="openPrivacyPolicy()" class="menu-clean-btn accent-gold">🔒 Política de Privacidad</button>
             <button onclick="resetCharacterProgress()" class="menu-clean-btn accent-danger">🗑️ Reiniciar Progreso (0 EXP)</button>
           </div>
@@ -478,7 +481,7 @@
         </details>
 
         <div class="menu-version-footer">
-          <span id="settings-version">📱 VERSIÓN v2.8.1 (BUILD 69)</span>
+          <span id="settings-version">📱 VERSIÓN v3.0.0 (BUILD 70)</span>
           <span style="color:#2a9d8f;">● OFFLINE READY</span>
         </div>
       </div>
@@ -1516,6 +1519,11 @@
         🃏 <b>Duelo de Blackjack:</b> 7 manos • ¡Reduce la vida del rival a 0!
       </div>
 
+      <label class="cs-fast-toggle-row" for="cs-fast-floor-toggle">
+        <input type="checkbox" id="cs-fast-floor-toggle" onchange="toggleFastFloorStart(this.checked)">
+        <span>⚡ Inicio Rápido: saltar este cartel en pisos normales (Jefes siempre se muestran)</span>
+      </label>
+
       <button id="btn-start-combat-confirm" class="cs-start-btn" onclick="confirmStartCombat()">
         ⚔️ ¡INICIAR COMBATE!
       </button>
@@ -1729,6 +1737,7 @@
       </div>
       <div class="arb-rank-name" id="arena-rank-title">🥈 LIGA PLATA • GLADIADOR</div>
       <div class="arb-progress-track"><div class="arb-progress-fill" id="arena-league-bar-fill" style="width:20%;"></div></div>
+      <button type="button" id="btn-arena-close-season" class="arena-season-btn hidden" onclick="closeArenaSeason()">🏆 CERRAR TEMPORADA (+100 💀)</button>
     </div>
 
     <!-- PESTAÑAS DE NAVEGACIÓN DE LA ARENA -->
@@ -2328,6 +2337,54 @@
     </div>
     <div class="combat-modal-footer">
       <button type="button" class="combat-modal-action-btn" onclick="closeCombatGearModal()">CERRAR MOCHILA</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL v3.0.0: ALTAR DE PRESTIGIO INFINITO & TÍTULOS DE CUENTA ===== -->
+<div id="screen-prestige-modal" class="overlay hidden prestige-overlay" onclick="closePrestigeModal()">
+  <div class="prestige-modal-card" onclick="event.stopPropagation()">
+    <div class="prestige-modal-header">
+      <div>
+        <div class="prestige-modal-title">⭐ ALTAR DE PRESTIGIO INFINITO</div>
+        <div class="prestige-modal-sub">Invierte Monedas de Cripta 💀 en rangos ★ infinitos (+5 Oro inicial, +2% EXP, +1% Suerte) y Títulos de Cuenta.</div>
+      </div>
+      <button type="button" class="inspect-close-btn" onclick="closePrestigeModal()">✕</button>
+    </div>
+    <div class="prestige-balance-bar">
+      <span>SALDO DISPONIBLE</span>
+      <b id="prestige-crypt-balance">0 💀</b>
+    </div>
+    <div class="prestige-scroll-body">
+      <div class="prestige-section-title">⚔️ PRESTIGIO DE HÉROES (★1, ★2, ★3… INFINITO)</div>
+      <div id="prestige-heroes-list" class="prestige-list"></div>
+      <div class="prestige-section-title">👑 TÍTULOS DE MAESTRÍA DE CUENTA</div>
+      <div id="prestige-titles-list" class="prestige-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL v3.0.0: RESPALDO LOCAL JSON (EXPORTAR / IMPORTAR) ===== -->
+<div id="screen-backup-modal" class="overlay hidden backup-overlay" onclick="closeSaveBackupModal()">
+  <div class="backup-modal-card" onclick="event.stopPropagation()">
+    <div class="prestige-modal-header">
+      <div>
+        <div class="prestige-modal-title">💾 RESPALDO DE PROGRESO (JSON)</div>
+        <div class="prestige-modal-sub" id="backup-keys-summary">Exporta o importa tus 36+ claves locales de héroes, mazo, talentos y prestigio.</div>
+      </div>
+      <button type="button" class="inspect-close-btn" onclick="closeSaveBackupModal()">✕</button>
+    </div>
+    <div class="backup-actions-grid">
+      <button type="button" class="menu-clean-btn accent-gold" onclick="copySaveBackupToClipboard()">📋 Copiar JSON</button>
+      <button type="button" class="menu-clean-btn accent-cyan" onclick="downloadSaveBackupFile()">💾 Descargar .json</button>
+    </div>
+    <textarea id="backup-json-textarea" class="backup-textarea" rows="7" placeholder="Pega aquí tu respaldo JSON de TORRE21 para restaurarlo..."></textarea>
+    <div class="backup-actions-grid">
+      <label class="menu-clean-btn accent-cyan backup-file-label">
+        📂 Cargar archivo .json
+        <input type="file" accept=".json,application/json" style="display:none;" onchange="handleImportBackupFile(this)">
+      </label>
+      <button type="button" class="menu-clean-btn accent-crimson" onclick="handleImportBackupClick()">📥 Restaurar desde texto</button>
     </div>
   </div>
 </div>

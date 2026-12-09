@@ -2644,7 +2644,258 @@ input, select, textarea, p, .cac-desc, .hero-book-passive-desc {
 }
 .shop-elem-sub {
   font-family: var(--font-body);
-  font-size: 8.8px;
+  font-size: 11px;
   color: var(--ink-silver);
-  line-height: 1.25;
+  line-height: 1.3;
+}
+
+/* ============================================================
+   v3.0.0 RC — PISO TIPOGRÁFICO MÓVIL (>= 11px), PRESTIGIO,
+   RESPALDO JSON, INICIO RÁPIDO Y TEMPORADA LEYENDA PVP
+   ============================================================ */
+.shop-item-desc,
+.shop-item-stock,
+.shop-set-desc,
+.shop-camp-note,
+.shop-owned-art-info,
+.shop-section-divider,
+.shop-set-head,
+.shop-elem-head,
+.shop-sell-art-btn,
+.shop-seal-up-btn,
+.shop-reroll-showcase-btn,
+.fever-streak-pill,
+.arena-rules-card,
+.arena-forged-deck-pill,
+.arena-chase-banner,
+.cs-rules-reminder {
+  font-size: max(11px, 0.72rem) !important;
+}
+.shop-set-mini-tag,
+#shop-purchase-badge {
+  font-size: 11px !important;
+}
+
+/* Botón cerrar temporada PvP (solo visible en Liga Leyenda >= 2400 pts) */
+.arena-season-btn {
+  margin-top: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 7px;
+  border: 2px solid var(--gold-old);
+  background: linear-gradient(135deg, rgba(255, 209, 102, 0.22), rgba(230, 57, 70, 0.24));
+  color: #ffd166;
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  letter-spacing: 0.4px;
+}
+.arena-season-btn.hidden {
+  display: none !important;
+}
+
+/* Checkbox Inicio Rápido en modal de inicio de combate */
+.cs-fast-toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 10px;
+  padding: 8px 10px;
+  min-height: 44px;
+  border-radius: 7px;
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid rgba(102, 252, 241, 0.28);
+  font-family: var(--font-body);
+  font-size: 11.5px;
+  color: var(--ink-ivory);
+  cursor: pointer;
+  text-align: left;
+}
+.cs-fast-toggle-row input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--gold-old);
+  flex-shrink: 0;
+}
+#btn-fast-floor-toggle.is-active-toggle {
+  border-color: var(--gold-old);
+  box-shadow: 0 0 12px rgba(255, 209, 102, 0.28);
+}
+
+/* Modales Altar de Prestigio Infinito y Respaldo JSON (respetando z-index bajo #game-toast) */
+.prestige-overlay,
+.backup-overlay {
+  z-index: 950;
+  padding: 12px;
+}
+.prestige-modal-card,
+.backup-modal-card {
+  width: 100%;
+  max-width: 480px;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #111827 0%, #090d16 100%);
+  border: 2px solid var(--gold-old);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.78);
+  color: var(--ink-ivory);
+}
+.prestige-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.prestige-modal-title {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--gold-old);
+  letter-spacing: 0.4px;
+}
+.prestige-modal-sub {
+  font-family: var(--font-body);
+  font-size: 11.5px;
+  color: var(--ink-silver);
+  line-height: 1.35;
+  margin-top: 3px;
+}
+.prestige-balance-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(102, 252, 241, 0.08);
+  border: 1px solid rgba(102, 252, 241, 0.35);
+  font-family: var(--font-display);
+  font-size: 12px;
+}
+.prestige-balance-bar b {
+  color: #ffd166;
+  font-size: 14px;
+}
+.prestige-scroll-body {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 2px;
+}
+.prestige-section-title {
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #66fcf1;
+  margin-top: 6px;
+  letter-spacing: 0.4px;
+}
+.prestige-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.prestige-hero-row,
+.prestige-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+}
+.prestige-title-row.equipped {
+  border-color: var(--gold-old);
+  background: rgba(255, 209, 102, 0.1);
+}
+.phr-left,
+.ptr-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+.phr-avatar {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  flex-shrink: 0;
+}
+.phr-name,
+.ptr-name {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink-ivory);
+}
+.phr-star {
+  color: var(--gold-old);
+  margin-left: 4px;
+}
+.phr-bonuses,
+.ptr-desc {
+  font-family: var(--font-body);
+  font-size: 11px;
+  color: var(--ink-silver);
+  line-height: 1.3;
+}
+.prestige-up-btn,
+.prestige-title-btn {
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  border: 1.5px solid var(--gold-old);
+  background: rgba(255, 209, 102, 0.16);
+  color: #ffd166;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.prestige-up-btn.disabled,
+.prestige-title-btn.disabled {
+  opacity: 0.45;
+}
+.prestige-title-btn.is-equipped {
+  border-color: #2a9d8f;
+  background: rgba(42, 157, 143, 0.22);
+  color: #66fcf1;
+}
+.prestige-title-btn.is-owned {
+  border-color: #66fcf1;
+  background: rgba(102, 252, 241, 0.14);
+  color: #66fcf1;
+}
+.backup-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.backup-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 8px;
+  border: 1.5px solid rgba(102, 252, 241, 0.35);
+  background: #060910;
+  color: #e2e8f0;
+  font-family: monospace;
+  font-size: 11.5px;
+  padding: 8px;
+  resize: vertical;
+}
+.backup-file-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
 }

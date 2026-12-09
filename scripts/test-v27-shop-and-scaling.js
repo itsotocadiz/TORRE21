@@ -116,7 +116,7 @@ check('CSS incluye estilos táctiles v2.7.0 (.shop-tabs-nav 4 columnas y .fever-
 check('ARTIFACT_SETS define las 5 familias (verdugo, bastion, carmesi, fortuna, arcano)',
   ['verdugo','bastion','carmesi','fortuna','arcano'].every(k => new RegExp(`\\b${k}:\\s*\\{`).test(gameJs)));
 check('balance.json refleja v2.8.0+ con feverMultipliers e interés del mercader',
-  /^2\.(7|8)\./.test(balanceJson.version) && Array.isArray(balanceJson.tower.feverMultipliers) && balanceJson.tower.shopMerchantInterestCap === 15);
+  /^(2\.(7|8|9)|[3-9]\.\d+)\./.test(balanceJson.version) && Array.isArray(balanceJson.tower.feverMultipliers) && balanceJson.tower.shopMerchantInterestCap === 15);
 
 console.log('== 5. Poda v2.8.0 del Mercado del Destino Ideal ==');
 const shopFn = gameJs.slice(gameJs.indexOf('function showShopModal(tab)'), gameJs.indexOf('window.showShopModal = showShopModal;'));

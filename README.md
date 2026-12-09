@@ -6,14 +6,14 @@ Roguelike táctico de cartas para Android y Web basado en la mística del 21, co
 
 ## 📱 Descarga del APK para Móviles
 
-👉 **[📥 DESCARGAR APK TORRE21 v2.8.1 (Click aquí para bajar en Android)](https://github.com/itsotocadiz/TORRE21/releases/latest/download/BlackjackTorre21.apk)**
+👉 **[📥 DESCARGAR APK TORRE21 v3.0.0 (Click aquí para bajar en Android)](https://github.com/itsotocadiz/TORRE21/releases/latest/download/BlackjackTorre21.apk)**
 
 El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante GitHub Actions. Cada actualización genera automáticamente un instalador APK listo para Android:
 
-👉 **[Descargar última versión v2.8.1 (APK) en GitHub Releases](https://github.com/itsotocadiz/TORRE21/releases)**  \
+👉 **[Descargar última versión v3.0.0 (APK) en GitHub Releases](https://github.com/itsotocadiz/TORRE21/releases)**  \
 📥 **[Enlace directo a GitHub Releases (Último APK compilado)](https://github.com/itsotocadiz/TORRE21/releases/latest)**
 
-1. Descarga el archivo `BlackjackTorre21.apk` (`v2.8.1`) desde tu celular Android.
+1. Descarga el archivo `BlackjackTorre21.apk` (`v3.0.0`) desde tu celular Android.
 2. Ábrelo para instalar o actualizar (permite la instalación de aplicaciones de fuentes confiables si tu dispositivo lo solicita). Preserva intactos todos tus progresos, talentos y partidas guardadas.
 3. ¡Asciende por la Torre!
 
@@ -67,7 +67,25 @@ El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante G
 
 ## 📜 Historial de Versiones (Changelog)
 
-### [v2.8.1] — Diciembre 2026 (Actual • BUILD 69 / versionCode 61)
+### [v3.0.0] — Diciembre 2026 (Actual • BUILD 70 / versionCode 62 • Release Candidate)
+* **Fase 1 — Balance de Combate y Escalado Certificado (Simulación 1.000 Jugadores × 300h):**
+  * **Dragón de Ébano (Piso 20):** Corregido de `PWR 6` a **`230 HP / 28 PWR / 9 DEF`** para actuar como verdadero guardián antes de El Mandinga.
+  * **Modo Infinito (Piso 22+):** Jefes astrales reescalados (`PWR 34–38+`), multiplicador exponencial de `HP/PWR/DEF` en `initEnemyForCombat` y reset limpio de Mutadores del Abismo por piso (`_spadesEclipseBonus`, `_heartsTideBonus`, `_cloverNebulaMult`) evitando acumulación silenciosa.
+  * **Curva de Dificultad:** Suavizado del muro P.7–9 en Normal (escudo rival desde P.10, 2ª oleada P.9 `-15% HP`) y escalado real de **Mítico / Pesadilla** a partir de P.5 (`+14%/+22% HP` y `PWR` progresivo), preservando intacto el Piso 1.
+  * **Nigromante — Pasiva "Velo de Almas":** `+6` Escudo espectral al inicio de cada piso y drenaje de `+3 HP/Escudo` al ganar manos con `19–21`, igualando su competitividad frente al resto de clases sin alterar sus estadísticas base.
+  * **Economía de Criptas equilibrada:** `club_jack_thief` acotado a `+3 💀` por baja con tope `+30 💀` por run (`p._clubJackCryptsThisRun`).
+* **Fase 2 — Endgame de 300 Horas:**
+  * **Altar de Prestigio Infinito (`torre21_prestige_v1`):** Prestigio infinito ★1, ★2, ★3… por héroe en la Tienda Permanente del Campamento (`+5 Oro inicial`, `+2% EXP`, `+1% Suerte` por rango) y **6 Títulos de Maestría de Cuenta** (250 a 10.000 💀) equipables en el perfil.
+  * **Liga Leyenda PvP (>2.400 pts) y Temporadas:** Escalado infinito `LIGA LEYENDA I, II, III…` cada `+300 pts` (+25 💀 por hito) + botón opcional **🏆 Cerrar Temporada** (+100 💀 y Trofeo Histórico en el Ranking).
+* **Fase 3 — UX Móvil, Ritmo y Seguridad de Datos:**
+  * **Piso tipográfico móvil `≥ 11px`:** Refuerzo de legibilidad en Tienda, Conjuntos, Sinergias, Arena PvP y modales en pantallas de 360px.
+  * **Toggle "⚡ Inicio Rápido de Piso":** Disponible en Ajustes y en el cartel Versus; salta la pantalla intermedia en pisos normales manteniendo siempre los anuncios de Jefes de Acto.
+  * **Exportar / Importar Respaldo JSON:** Respaldo completo en Ajustes de todas las claves locales (`bj_*`, `blackjack_*`, `torre21_*`) con copiar, descargar `.json` y restauración validada.
+* **Fase 4 — Higiene Técnica y Verificación:**
+  * **Gestor seguro de timers de escena** (`registerSceneTimer` / `clearSceneTimers` al volver al menú o cambiar de piso) y refuerzo Pixel Art en las pestañas del Bazar y Tienda Permanente.
+  * **Suite #52 (`scripts/test-v30-release-candidate.js`)** integrada en `npm run verify` (52/52 suites en verde).
+
+### [v2.8.1] — Diciembre 2026 (BUILD 69 / versionCode 61)
 * **Sellado al 100% de todas las Potenciaciones (Personaje Permanente + Run Temporal):**
   * **Protección contra sobrescritura de `ALL_RELICS`:** `emerald`, `blood_chalice`, `crypt_goblet`, `prism_shard`, `pact_blood`, `heavy_chains`, `glass_dagger`, `greed_skull` y `scholar_pact` ahora persisten sus bonos/penalizaciones dentro de `p._runBuffs` para sobrevivir a `recalculatePlayerStats()`.
   * **Fuente única de Stats Permanentes:** Unificada la fórmula `HERO_DATA + _calcLevelGrowth + legacy` entre la Ficha del Héroe (`getHeroDisplayStats`), `startGame` y combate (`recalculatePlayerStats`), eliminando desfases entre ficha y batalla.

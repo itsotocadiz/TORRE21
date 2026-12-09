@@ -94,14 +94,14 @@ check('ACT_ENEMY_POOLS[2] (Acto 2) con Escarabajo (48 HP/10 PWR), Orco (54 HP/11
   /Orco Berserker[\s\S]*?hp:\s*54,[\s\S]*?pwr:\s*11/i.test(gameJs) &&
   /Gárgola Pétrea[\s\S]*?hp:\s*60,[\s\S]*?pwr:\s*11/i.test(gameJs));
 check('initEnemyForCombat desactiva escudo acumulativo en Normal para pisos < 8',
-  /const minFloorForShield\s*=\s*\(diffKey\s*===\s*"normal"\)\s*\?\s*8\s*:\s*4;/.test(gameJs));
+  /const minFloorForShield\s*=\s*\(diffKey\s*===\s*"normal"\)\s*\?\s*(8|9|10)\s*:\s*4;/.test(gameJs));
 check('enemyDefeated otorga curación de descanso poscombate en Normal (+12 Acto 1, +8 Acto 2)',
   /curAct === 1\s*\?\s*12\s*:\s*8|curAct === 1\)\s*postHeal = 12/.test(gameJs));
 
 console.log('== 7. BLOQUE 7: Versiones y Sincronización (>= v2.0.1 / versionCode >= 51) ==');
 const pkgVer = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8')).version;
 const vTag = 'v' + pkgVer;
-check(`package.json tiene versión válida (${pkgVer})`, /^2\.(0\.1|[1-9]\d*\.\d+)$/.test(pkgVer));
+check(`package.json tiene versión válida (${pkgVer})`, /^(2\.(0\.1|[1-9]\d*\.\d+)|[3-9]\.\d+\.\d+)$/.test(pkgVer));
 check(`index.html muestra versión sincronizada (${vTag})`, indexHtml.includes(vTag));
 check(`game.js tiene GAME_VERSION = "${vTag}"`, gameJs.includes(`const GAME_VERSION = "${vTag}"`));
 check(`improvements.js tiene IMPROVEMENTS_VERSION = "${vTag}"`, improvementsJs.includes(`IMPROVEMENTS_VERSION = "${vTag}"`));

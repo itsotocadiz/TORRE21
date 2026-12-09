@@ -65,18 +65,25 @@ jobs:
         continue-on-error: true
         with:
           tag_name: build-${{ github.run_number }}
-          name: Black Jack Torre 21 — v2.8.1 (Build #${{ github.run_number }})
+          name: Black Jack Torre 21 — v3.0.0 (Build #${{ github.run_number }})
           body: |
-            ### ♠ Black Jack: La Torre del 21 — v2.8.1 (BUILD 69 • Sellado 100% de Potenciaciones Personaje + Run)
+            ### ♠ Black Jack: La Torre del 21 — v3.0.0 (BUILD 70 • Release Candidate de Lanzamiento)
             Compilación continua generada automáticamente en GitHub Actions para Android.
             
-            * Toca `BlackjackTorre21.apk` para instalar o actualizar el juego en tu dispositivo móvil (`versionCode 61`).
-            * Novedades v2.8.1:
-              - **100% DE POTENCIACIONES SELLADAS SIN FUGAS**:
-                * **8 Reliquias/Maldiciones de `ALL_RELICS`** (*Esmeralda*, *Cáliz de Vitalidad*, *Cáliz de la Cripta*, *Prisma Astral*, *Pacto de Sangre*, *Grilletes*, *Daga de Cristal*, *Cráneo de la Codicia*, *Pacto del Erudito*) ahora se registran en `p._runBuffs` para que `recalculatePlayerStats` nunca las borre en la siguiente mano.
-                * **Fuente única de Stats Permanentes**: la Ficha del Héroe, `startGame` y `recalculatePlayerStats` comparten exactamente la misma fórmula (`HERO_DATA + _calcLevelGrowth + legacy`), eliminando desfases entre ficha y combate.
-                * **Pacto del Abismo Blackjack x4 (`_synergyNextBJx4`)** conectado en combate.
-                * **Reliquias Demoníacas y Fogata blindadas**: `relic_valk_eye` conserva su `+12% Suerte` al recalcular; `relic_dante_thorn` y `relic_valk_thorns` ya no contaminan `levelUpStats` permanente; Purificar en la Fogata preserva `relic_shadow_olympus` (x3.5 en 21).
-                * **Cartas Especiales 21/21 conectadas**: `golden_ace_vault` (+15 🪙 al plantarte sin BUST) y `phantom_four_dodge` (amortigua 5 de daño al plantarte) activas en Torre y Arena PvP.
+            * Toca `BlackjackTorre21.apk` para instalar o actualizar el juego en tu dispositivo móvil (`versionCode 62`).
+            * Novedades v3.0.0 (Plan Maestro Pre-Lanzamiento — 1.000 Jugadores × 300 Horas):
+              - **Balance de Combate y Escalado de Élite:**
+                * **Dragón de Ébano (Piso 20)** reequilibrado a sub-jefe real (`230 HP / 28 PWR / 9 DEF`), eliminando el salto absurdo previo a El Mandinga.
+                * **Modo Infinito (Piso 22+)** con escalado exponencial de HP, PWR y DEF y Jefes astrales de PWR 34–38+, además de reinicio limpio de Mutadores del Abismo por piso.
+                * **Curva Normal P.7–9 suavizada** (escudo rival desde P.10, 2ª oleada P.9 -15% HP) y reto real en **Mítico/Pesadilla P.5+**.
+                * **Nigromante "Velo de Almas"**: +6 Escudo espectral al inicio de cada piso y drenaje +3 HP/Escudo al ganar con 19–21.
+                * **Economía de Criptas estable**: `club_jack_thief` acotado a `+3 💀/baja` (máx `+30 💀/run`).
+              - **Endgame de 300 Horas:**
+                * **Altar de Prestigio Infinito (★1, ★2, ★3…)** en el Campamento (+5 Oro inicial, +2% EXP, +1% Suerte) y **6 Títulos de Maestría de Cuenta** como sumidero real de Criptas 💀.
+                * **Liga Leyenda PvP (>2.400 pts)**: escalado infinito `LEYENDA I/II/III…` (+25 💀 cada +300 pts) + cierre opcional de Temporada (+100 💀 y Trofeo Histórico).
+              - **UX Móvil, Calidad de Vida y Respaldo:**
+                * **Piso tipográfico móvil ≥ 11px** en Tienda, HUD, Sinergias y PvP + refuerzo Pixel Art en pestañas del Bazar.
+                * **Toggle "⚡ Inicio Rápido de Piso"** (salta el cartel Versus en pisos normales; los Jefes siempre se anuncian).
+                * **Exportar / Importar Respaldo JSON** de todas tus claves de progreso en Ajustes + gestor seguro de timers de escena.
             * APK `BlackjackTorre21.apk` listo para descargar.
           files: BlackjackTorre21.apk

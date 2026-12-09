@@ -1,8 +1,8 @@
 "use strict";
-  const GAME_VERSION = "v2.8.1";
+const GAME_VERSION = "v3.0.0";
   window.GAME_VERSION = GAME_VERSION;
   /* ============================================================
-     TORRE DEL BLACKJACK 21 — ROGUELIKE (v2.8.1)
+   TORRE DEL BLACKJACK 21 — ROGUELIKE (v3.0.0)
      ============================================================ */
 
   /* ============================================================
@@ -3462,7 +3462,7 @@
     { specialId: "diamond_ace_guard", rank: "A", suit: "♦", value: 11, isAce: true, name: "As de Diamantes Baluarte", icon: "🛡️", rarity: "epic", cost: 60, cardType: "seal", sealTheme: "emerald", sealEffect: "start_shield", source: "pvp_market", desc: "Inicia cualquier mano con +4 de Escudo protector." },
     { specialId: "spade_king_execute", rank: "K", suit: "♠", value: 10, name: "Rey de Picas Verdugo", icon: "⚔️", rarity: "legendary", cost: 90, cardType: "seal", sealTheme: "crimson", sealEffect: "crit_execute", source: "pvp_market", desc: "Tus Blackjacks asestan daño crítico devastador (x3)." },
     { specialId: "heart_queen_vampire", rank: "Q", suit: "♥", value: 10, name: "Reina de Corazones Sangrienta", icon: "🩸", rarity: "epic", cost: 80, cardType: "seal", sealTheme: "crimson", sealEffect: "vampiric_heal", source: "pvp_market", desc: "Al jugarse en una mano ganadora, restaura +8 HP a tu duelista." },
-    { specialId: "club_jack_thief", rank: "J", suit: "♣", value: 10, name: "Jota de Tréboles de Fortuna", icon: "🪙", rarity: "rare", cost: 50, cardType: "seal", sealTheme: "gold", sealEffect: "extra_crypt_coins", source: "pvp_market", desc: "Te recompensa con +15 Monedas de Cripta adicionales al vencer el duelo." },
+  { specialId: "club_jack_thief", rank: "J", suit: "♣", value: 10, name: "Jota de Tréboles de Fortuna", icon: "🪙", rarity: "rare", cost: 50, cardType: "seal", sealTheme: "gold", sealEffect: "extra_crypt_coins", source: "pvp_market", desc: "Te recompensa con +3 Monedas de Cripta adicionales por baja (máx. +30 por run)." },
     { specialId: "lucky_seven_astral", rank: "7", suit: "⭐", value: 7, name: "7 Astral del Tahúr", icon: "🔮", rarity: "legendary", cost: 120, cardType: "ability", sealTheme: "arcane", abilityAction: "astral_morph", source: "pvp_market", desc: "Permite mutar su valor a 11 si evita que hagas BUST al pedir carta." }
   ];
   window.SPECIAL_DYNAMIC_CARDS = SPECIAL_DYNAMIC_CARDS;
@@ -4716,6 +4716,12 @@
     if (amount > 0 && typeof isRoyalPerkOwned === "function" && isRoyalPerkOwned("exp_boost")) {
       amount = Math.round(amount * 1.5);
     }
+  if (amount > 0 && typeof getPrestigeBonuses === "function") {
+    const pBon = getPrestigeBonuses(heroClass);
+    if (pBon && pBon.expMult > 1) {
+      amount = Math.round(amount * pBon.expMult);
+    }
+  }
     meta[heroClass].totalExp = (meta[heroClass].totalExp || 0) + amount;
     // SPRINT 1: el Nivel de Maestría y el Nivel de Run son el MISMO Nivel Permanente Real
     meta[heroClass].masteryLevel = meta[heroClass].level || meta[heroClass].masteryLevel || 1;
@@ -6068,6 +6074,12 @@
       if (p._runBuffs.thorns) runThorns += p._runBuffs.thorns;
       if (p._runBuffs.lifesteal) runLifesteal += p._runBuffs.lifesteal;
       if (p._runBuffs.luck) runLuck += p._runBuffs.luck;
+    }
+
+    // 10.6. PRESTIGIO INFINITO DEL HÉROE (v3.0.0): +1% Suerte por rango (tope +15%)
+    if (typeof getPrestigeBonuses === "function") {
+      const pBon = getPrestigeBonuses(heroKey);
+      if (pBon && pBon.luckBonus > 0) runLuck += pBon.luckBonus;
     }
 
     // 11. BUFFS Y NERFS EN TIEMPO REAL
@@ -9051,7 +9063,8 @@
     );
     const frenzyBonus = (window.introFrenzyMultiplier > 1 || window._frenzyTowerBenefit) ? 50 : 0;
     const actGoldBonus = (gameState.chapter > 1) ? (gameState.chapter - 1) * 60 : 0;
-    gameState.gold = (masteryBonuses.gold || 0) + minigameGold + frenzyBonus + actGoldBonus;
+  const prestigeGoldBonus = (typeof getPrestigeBonuses === "function") ? (getPrestigeBonuses(heroKey).startGold || 0) : 0;
+  gameState.gold = (masteryBonuses.gold || 0) + minigameGold + frenzyBonus + actGoldBonus + prestigeGoldBonus;
     gameState.isRolling = false;
     gameState.inRun = true;
     gameState.killCount = 0;
@@ -10625,10 +10638,18 @@
     }
 
     if (p.playerHand && p.playerHand.some(c => (c.specialId || c.id) === "club_jack_thief")) {
+      const gainedSoFar = p._clubJackCryptsThisRun || 0;
+      const grant = Math.min(3, Math.max(0, 30 - gainedSoFar));
+      if (grant > 0) {
+        p._clubJackCryptsThisRun = gainedSoFar + grant;
+        if (typeof addPlayerCryptCoins === "function") addPlayerCryptCoins(grant);
+        else {
       const curCoins = (typeof getPlayerCryptCoins === "function") ? getPlayerCryptCoins() : 0;
-      localStorage.setItem("bj_crypt_coins", String(curCoins + 15));
-      spawnFloatingText("player-sprite", "+15 CRIPTAS FORTUNA", "gold");
-      addLog("🪙 Jota de Tréboles de Fortuna: +15 Monedas de Cripta adicionales al derrotar al rival.", "gold");
+          localStorage.setItem("bj_crypt_coins", String(curCoins + grant));
+        }
+        spawnFloatingText("player-sprite", `+${grant} CRIPTAS FORTUNA`, "gold");
+        addLog(`🪙 Jota de Tréboles de Fortuna: +${grant} Monedas de Cripta (${p._clubJackCryptsThisRun}/30 esta run).`, "gold");
+      }
     }
 
     // EXP por eliminar al rival (potenciable por artefactos)
@@ -15553,19 +15574,19 @@
 
         <div class="shop-tabs-nav">
           <button class="shop-tab-btn ${currentShopTab === 'consumables' ? 'active' : ''}" onclick="switchShopTab('consumables')" title="Vitrina del Piso y Provisiones">
-            <span class="shop-tab-ico">✨</span>
+            <span class="shop-tab-ico">${typeof renderPixelItemIcon === 'function' ? renderPixelItemIcon('potion', false) : '✨'}</span>
             <span class="shop-tab-lbl">PROVISIONES</span>
           </button>
           <button class="shop-tab-btn ${currentShopTab === 'artifacts' ? 'active' : ''}" onclick="switchShopTab('artifacts')" title="Artefactos, Conjuntos y Reciclaje">
-            <span class="shop-tab-ico">🎴</span>
+            <span class="shop-tab-ico">${typeof renderPixelItemIcon === 'function' ? renderPixelItemIcon('amulet', false) : '🎴'}</span>
             <span class="shop-tab-lbl">ARTEFACTOS (${shownArtifactCount}/${maxSlots})</span>
           </button>
           <button class="shop-tab-btn ${(currentShopTab === 'cards' || currentShopTab === 'forge') ? 'active' : ''}" onclick="switchShopTab('cards')" title="Sobres, Fusión de Sellos y Habilidad">
-            <span class="shop-tab-ico">📦</span>
+            <span class="shop-tab-ico">${typeof renderPixelItemIcon === 'function' ? renderPixelItemIcon('chest', false) : '📦'}</span>
             <span class="shop-tab-lbl">SOBRES (${enchantedList.length})</span>
           </button>
           <button class="shop-tab-btn ${(currentShopTab === 'hero_market' || currentShopTab === 'iap') ? 'active' : ''}" onclick="switchShopTab('hero_market')" title="Metamonedas de Cripta y Tesoro Real">
-            <span class="shop-tab-ico">👑</span>
+            <span class="shop-tab-ico">${typeof renderPixelItemIcon === 'function' ? renderPixelItemIcon('crown', false) : '👑'}</span>
             <span class="shop-tab-lbl">TESORO REAL</span>
           </button>
         </div>
@@ -16818,6 +16839,7 @@
   window.restartCurrentRun = restartCurrentRun;
 
   function exitToMainMenu(saveCamp = true) {
+  if (typeof clearSceneTimers === "function") clearSceneTimers();
     if (saveCamp && gameState.player && gameState.player.hp > 0 && gameState.floor >= 1) {
       gameState.inRun = true;
       saveMidRunState();
@@ -21523,6 +21545,16 @@
         spawnFloatingText("player-sprite", `🔥 +${p.pwr} PWR DEVASTACIÓN`, "crit");
       }
 
+      // Pasiva del Nigromante (v3.0.0): Velo de Almas (+3 HP/Escudo al ganar con 19-21)
+      if ((p.class === "necromancer" || p.class === "necro") && p.playerScore >= 19 && p.playerScore <= 21) {
+        const soulRes = (typeof healPlayerWithOverheal === "function") ? healPlayerWithOverheal(3) : { healed: Math.min(p.maxHp - p.hp, 3), overShield: 0 };
+        if (typeof healPlayerWithOverheal !== "function") p.hp = Math.min(p.maxHp, p.hp + 3);
+        const remShield = Math.max(0, 3 - soulRes.healed);
+        if (remShield > 0 && soulRes.overShield === 0 && typeof grantPlayerShield === "function") grantPlayerShield(remShield);
+        spawnFloatingText("player-sprite", "💀 +3 VELO ALMAS", "heal");
+        addLog("💀 Velo de Almas (Nigromante): Drenas +3 de energía vital (HP/Escudo) por ganar con 19–21.", "heal");
+      }
+
       // Efectos de Cartas Transmutadas y Sellos de Alto Nivel al ganar la mano (v2.7.0)
       if (p._handDragonDouble20 && (p.playerScore === 20 || p.playerScore === 21) && dmg > 0) {
         dmg = Math.round(dmg * 2.0);
@@ -23213,6 +23245,18 @@
     const cfg = (typeof DIFFICULTY_CONFIGS !== "undefined" && DIFFICULTY_CONFIGS[diffKey]) ? DIFFICULTY_CONFIGS[diffKey] : { pwrBonusFloorDiv: 4, levelPwrBonus: 0 };
 
     e.maxHp = t.isActBoss ? Math.round(enemyHpFor(t) * 1.25) : enemyHpFor(t);
+  // Suavizado del muro de Piso 9 en Normal (2ª oleada -15% HP) y reto real en Mythic/Nightmare/Endless (v3.0.0)
+  if (diffKey === "normal" && gameState.floor === 9 && gameState.currentEnemyIndex > 0) {
+    e.maxHp = Math.max(20, Math.round(e.maxHp * 0.85));
+  }
+  if ((diffKey === "mythic" || diffKey === "nightmare") && gameState.floor >= 5) {
+    e.maxHp = Math.round(e.maxHp * (diffKey === "nightmare" ? 1.22 : 1.14));
+  }
+  if (gameState.floor > 21) {
+    const over = gameState.floor - 21;
+    const endlessHpMult = 1 + (over * 0.085) + (Math.pow(over, 1.35) * 0.028);
+    e.maxHp = Math.round(e.maxHp * endlessHpMult);
+  }
     e.hp = e.maxHp;
     e._resurrected = false;
     if (!gameState.status) gameState.status = {};
@@ -23220,19 +23264,24 @@
 
     const floorPwrBonus = Math.floor((gameState.floor - 1) / (cfg.pwrBonusFloorDiv || 4));
     const levelPwrBonus = cfg.levelPwrBonus ? Math.floor(Math.max(0, (p.level || 1) - 1) / 3) * cfg.levelPwrBonus : 0;
-    e.pwr = t.pwr + floorPwrBonus + levelPwrBonus;
+  let highDiffPwr = 0;
+  if ((diffKey === "mythic" || diffKey === "nightmare") && gameState.floor >= 5) {
+    highDiffPwr = Math.floor((gameState.floor - 3) / (diffKey === "nightmare" ? 2 : 3));
+  }
+  const endlessPwr = (gameState.floor > 21) ? Math.floor((gameState.floor - 21) * 0.85) : 0;
+  e.pwr = t.pwr + floorPwrBonus + levelPwrBonus + highDiffPwr + endlessPwr;
 
-    const floorDefBonus = Math.floor((gameState.floor - 1) / 4);
+  const floorDefBonus = Math.floor((gameState.floor - 1) / 4) + (gameState.floor > 21 ? Math.floor((gameState.floor - 21) * 0.35) : 0);
     e.def = t.def + floorDefBonus;
 
     let enemyStartShield = 0;
     if (t.trait === "carapace") {
       enemyStartShield += 5;
     }
-    const minFloorForShield = (diffKey === "normal") ? 8 : 4;
+  const minFloorForShield = (diffKey === "normal") ? 10 : 4;
     if (gameState.floor >= minFloorForShield) {
       const shieldMult = (diffKey === "normal") ? 2 : (diffKey === "hard" ? 3 : 4);
-      enemyStartShield += Math.min(30, (gameState.floor - 3) * shieldMult);
+    enemyStartShield += Math.min(35, (gameState.floor - 3) * shieldMult);
     }
     if (!gameState.status) gameState.status = {};
     gameState.status.enemyShield = enemyStartShield;
@@ -23269,6 +23318,7 @@
   window.initEnemyForCombat = initEnemyForCombat;
 
   async function initFloor() {
+  if (typeof clearSceneTimers === "function") clearSceneTimers();
     if (typeof ensureBattleStateInitialized === "function") ensureBattleStateInitialized();
     _lastEnemyHpPct = null;
     gameState.isRolling = false;
@@ -23346,15 +23396,16 @@
         // MODO SIN FIN (ENDLESS): Jefes cumbre cada 10 pisos y sub-jefes cada 5 pisos
         if (gameState.floor % 10 === 0) {
           const bossCycle = Math.floor(gameState.floor / 10) % 3;
+        const endlessOver = Math.max(0, gameState.floor - 21);
           let eb;
           if (bossCycle === 0) {
             eb = {
               name: "👑 El Mandinga (Señor del Abismo)",
               sprite: "👑",
               img: "assets/svg/enemy_mandinga.svg",
-              hp: 420 + (gameState.floor * 5),
-              pwr: 22 + Math.floor(gameState.floor / 10),
-              def: 12,
+            hp: 460 + (endlessOver * 14),
+            pwr: 36 + Math.floor(endlessOver * 0.6),
+            def: 14,
               trait: "mandinga_abyss",
               traitShort: "★ JUICIO FINAL",
               traitName: "Juicio Final del 21 (Crítico x2.5; Blackjack Vorpal; anula resurrección)",
@@ -23365,9 +23416,9 @@
               name: "🎭 Sombra del 21 Ascendida",
               sprite: "🎭",
               img: "assets/svg/enemy_black.svg",
-              hp: 360 + (gameState.floor * 5),
-              pwr: 20 + Math.floor(gameState.floor / 10),
-              def: 11,
+            hp: 420 + (endlessOver * 14),
+            pwr: 34 + Math.floor(endlessOver * 0.6),
+            def: 13,
               trait: "shadow_gamble",
               traitShort: "★ ILUSIÓN 21",
               traitName: "Ilusión del 21 (Oculta suma; duplica daño con 20/21)",
@@ -23378,9 +23429,9 @@
               name: "🕳️ Titán del Vacío Eterno",
               sprite: "🕳️",
               img: "assets/svg/enemy_void_titan.svg",
-              hp: 400 + (gameState.floor * 5),
-              pwr: 24 + Math.floor(gameState.floor / 10),
-              def: 14,
+            hp: 450 + (endlessOver * 14),
+            pwr: 38 + Math.floor(endlessOver * 0.6),
+            def: 15,
               trait: "void_shatter",
               traitShort: "★ RUPTURA ABISAL",
               traitName: "Ruptura Abisal (anula 50% de escudos y perfora armadura)",
@@ -23391,15 +23442,16 @@
           addLog(`👑 ¡JEFE CUMBRE DEL SIN FIN (PISO ${gameState.floor})! ${eb.name} emerge del Abismo.`, "critical");
         } else if (gameState.floor % 5 === 0) {
           const subCycle = Math.floor(gameState.floor / 5) % 3;
+        const endlessOver = Math.max(0, gameState.floor - 21);
           let sb;
           if (subCycle === 0) {
             sb = {
               name: "🔥 Quimera del Caos Primordial",
               sprite: "🔥",
               img: "assets/svg/enemy_chaos_chimera.svg",
-              hp: 280 + (gameState.floor * 4),
-              pwr: 18 + Math.floor(gameState.floor / 10),
-              def: 9,
+            hp: 340 + (endlessOver * 11),
+            pwr: 32 + Math.floor(endlessOver * 0.5),
+            def: 11,
               trait: "chaos_fury",
               traitShort: "★ FURIA DEL CAOS",
               traitName: "Furia del Caos (Blackjack x3; +2 PWR por mano perdida)",
@@ -23410,9 +23462,9 @@
               name: "🐉 Dragón de Ébano Guardián",
               sprite: "🐉",
               img: "assets/svg/enemy_dragon.svg",
-              hp: 270 + (gameState.floor * 4),
-              pwr: 17 + Math.floor(gameState.floor / 10),
-              def: 8,
+            hp: 330 + (endlessOver * 11),
+            pwr: 30 + Math.floor(endlessOver * 0.5),
+            def: 10,
               trait: "dragon",
               traitShort: "★ ALIENTO ÍGNEO",
               traitName: "Aliento Dracónico (quema 3 HP; Blackjack x3)",
@@ -23423,9 +23475,9 @@
               name: "🌌 Heraldo Astral del 21",
               sprite: "🌌",
               img: "assets/svg/enemy_astral_herald.svg",
-              hp: 260 + (gameState.floor * 4),
-              pwr: 18 + Math.floor(gameState.floor / 10),
-              def: 9,
+            hp: 320 + (endlessOver * 11),
+            pwr: 32 + Math.floor(endlessOver * 0.5),
+            def: 11,
               trait: "astral_drain",
               traitShort: "★ ÉTER ASTRAL",
               traitName: "Resplandor Astral (drena 15 Overdrive al ganar mano)",
@@ -23455,14 +23507,14 @@
         }];
         addLog(`👑 ¡JEFE DE ACTO ${curChapter.number}! ${b.name} te desafía.`, "critical");
       } else if (gameState.floor === 20) {
-        // Sub-Jefe de Acto VI: Dragón de Ébano
+      // Sub-Jefe de Acto VI: Dragón de Ébano (v3.0.0: stats balanceados para Piso 20)
         floorEnemies = [{
           name: "Dragón de Ébano (Guardián del Sagrario)",
           sprite: "🐉",
           img: "assets/svg/enemy_dragon.svg",
-          hp: 175,
-          pwr: 6,
-          def: 5,
+        hp: 230,
+        pwr: 28,
+        def: 9,
           trait: "dragon",
           traitShort: "★ ALIENTO ÍGNEO",
           traitName: "Aliento Dracónico (quema 3 HP; Blackjack x3)",
@@ -23532,7 +23584,10 @@
 
     saveMidRunState();
 
-    // Mutadores del Abismo para Modo Sin Fin (Pisos > 21)
+  // Reset siempre los Mutadores del Abismo antes de aplicar el del piso actual (fix acumulación infinita v3.0.0)
+  p._spadesEclipseBonus = 0;
+  p._heartsTideBonus = 0;
+  p._cloverNebulaMult = 1;
     if (gameState.floor > 21) {
       const mutators = [
         { name: "Tormenta Diamantina", icon: "♦️", desc: "+6 Escudo inicial a ambos", apply: () => { gameState.status.playerShield = (gameState.status.playerShield || 0) + 6; e.shield = (e.shield || 0) + 6; } },
@@ -23545,10 +23600,6 @@
       curMut.apply();
       addLog(`🌌 Mutador del Abismo: ${curMut.icon} ${curMut.name} (${curMut.desc}).`, "critical");
       spawnFloatingText("player-sprite", `${curMut.icon} ${curMut.name}`, "crit");
-    } else {
-      p._spadesEclipseBonus = 0;
-      p._heartsTideBonus = 0;
-      p._cloverNebulaMult = 1;
     }
 
     // FASE 2.4 — Pacto del Abismo (15% de probabilidad pisos 5-10)
@@ -23563,9 +23614,10 @@
     e.enemyRevealed = false;
     if (p) p._parcaReviveUsedCombat = false;
 
-    // Reset de estados de combate por piso
+  // Reset de estados de combate por piso + Velo de Almas del Nigromante (v3.0.0)
     const heroCfg = HERO_DATA[p.class] || HERO_DATA.knight;
-    const baseHeroShield = heroCfg.startingShield || 0;
+  const necroSoulVeil = (p.class === "necromancer" || p.class === "necro") ? 6 : 0;
+  const baseHeroShield = (heroCfg.startingShield || 0) + necroSoulVeil;
     gameState.status.playerShield = baseHeroShield + (p.gem === "sapphire" ? 5 : 0) + (p.wheelBonusShield || 0) + (hasArtifact("guardian_quartz") ? 6 : 0) + (hasArtifact("diamond_aegis") ? 10 : 0) + (hasStarterBlessing("wooden_buckler") ? 5 : 0) + (hasStarterBlessing("steel_mail") ? 8 : 0) + (hasStarterBlessing("dawn_aegis") ? 10 : 0);
     if (cfg && cfg.shieldPenaltyPct && gameState.status.playerShield > 0) {
       gameState.status.playerShield = Math.floor(gameState.status.playerShield * (1 - cfg.shieldPenaltyPct));
@@ -23638,9 +23690,16 @@
     updateHud();
     addLog(`PISO ${gameState.floor}: ¡${e.name} (${e.hp}/${e.maxHp} HP)! Pulsa Iniciar Combate para desafiarlo.`, "info");
 
-    // Modal interactivo de inicio de combate manual (Requerimiento 1)
+  // Modal interactivo de inicio de combate manual (o salto rápido v3.0.0 en pisos no-Jefe)
+  const isBossFloorNow = Boolean(
+    e && (e.isActBoss || e.isBoss || e.isFinalBoss || e.tier === "boss")
+  ) || (gameState.floor > 0 && (gameState.floor % 3 === 0 || gameState.floor === 21));
+  if (typeof isFastFloorStartEnabled === "function" && isFastFloorStartEnabled() && !isBossFloorNow) {
+    confirmStartCombat();
+  } else {
     showCombatStartPrompt();
   }
+}
 
   /* ============================================================
      INICIO DE COMBATE MANUAL (REQUERIMIENTO 1)
@@ -26708,21 +26767,72 @@
     { id: "apex",     name: "CÚSPIDE SUPREMA",min: 2400, icon: "crown",  cryptMilestone: 35, reward: "+150 Criptas / hito +35 💀" }
   ];
 
+function _toRomanNumeral(num) {
+  const n = Math.max(1, Math.floor(Number(num) || 1));
+  if (n > 39) return String(n);
+  const vals = [10, 9, 5, 4, 1];
+  const syms = ["X", "IX", "V", "IV", "I"];
+  let rem = n, out = "";
+  for (let i = 0; i < vals.length; i++) {
+    while (rem >= vals[i]) { out += syms[i]; rem -= vals[i]; }
+  }
+  return out;
+}
+
   function getArenaLeagueInfo(trophies) {
+  const pts = Math.max(0, Number(trophies) || 0);
+  // v3.0.0: Liga Leyenda infinita por encima de 2.400 pts (cada +300 pts sube I -> II -> III...)
+  if (pts >= 2400) {
+    const legendTier = Math.floor((pts - 2400) / 300) + 1;
+    const tierMin = 2400 + (legendTier - 1) * 300;
+    const tierNextMin = 2400 + legendTier * 300;
+    const roman = _toRomanNumeral(legendTier);
+    const nextRoman = _toRomanNumeral(legendTier + 1);
+    const cur = {
+      id: "legend_" + legendTier,
+      baseId: "apex",
+      name: `LIGA LEYENDA ${roman}`,
+      min: tierMin,
+      icon: "crown",
+      cryptMilestone: 25,
+      reward: "+25 💀 cada +300 pts",
+      isLegend: true,
+      legendTier
+    };
+    const next = {
+      id: "legend_" + (legendTier + 1),
+      name: `LIGA LEYENDA ${nextRoman}`,
+      min: tierNextMin,
+      icon: "crown"
+    };
+    const pct = Math.max(4, Math.min(100, Math.round(((pts - tierMin) / 300) * 100)));
+    return { current: cur, next, pct, isLegend: true, legendTier };
+  }
     let cur = ARENA_LEAGUES[0];
     let next = ARENA_LEAGUES[1];
     for (let i = 0; i < ARENA_LEAGUES.length; i++) {
-      if (trophies >= ARENA_LEAGUES[i].min) {
+    if (pts >= ARENA_LEAGUES[i].min) {
         cur = ARENA_LEAGUES[i];
         next = ARENA_LEAGUES[i + 1] || null;
       }
     }
     const pct = next
-      ? Math.max(4, Math.min(100, Math.round(((trophies - cur.min) / Math.max(1, next.min - cur.min)) * 100)))
+    ? Math.max(4, Math.min(100, Math.round(((pts - cur.min) / Math.max(1, next.min - cur.min)) * 100)))
       : 100;
-    return { current: cur, next, pct };
+  return { current: cur, next, pct, isLegend: false, legendTier: 0 };
   }
   window.getArenaLeagueInfo = getArenaLeagueInfo;
+
+function getArenaSeasonsHistory() {
+  try {
+    const raw = localStorage.getItem("torre21_arena_seasons");
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (_) {
+    return [];
+  }
+}
+window.getArenaSeasonsHistory = getArenaSeasonsHistory;
 
   function claimArenaLeagueMilestones(trophies) {
     try {
@@ -26736,6 +26846,18 @@
           promotedName = lg.name;
         }
       });
+    // v3.0.0: Hitos infinitos de Liga Leyenda (+25 💀 cada +300 pts sobre 2.400)
+    if (trophies >= 2700) {
+      const maxLegendTier = Math.floor((trophies - 2400) / 300) + 1;
+      for (let tier = 2; tier <= maxLegendTier; tier++) {
+        const key = "legend_" + tier;
+        if (!claimed[key]) {
+          claimed[key] = true;
+          totalBonus += 25;
+          promotedName = `LIGA LEYENDA ${_toRomanNumeral(tier)}`;
+        }
+      }
+    }
       if (totalBonus > 0) {
         localStorage.setItem("bj_arena_league_claims", JSON.stringify(claimed));
         if (typeof addPlayerCryptCoins === "function") addPlayerCryptCoins(totalBonus);
@@ -26754,14 +26876,67 @@
     const rankTitle = document.getElementById("arena-rank-title");
     const nextLbl = document.getElementById("arena-league-next-label");
     const barFill = document.getElementById("arena-league-bar-fill");
-    if (rankTitle) rankTitle.innerHTML = `${renderPixelItemIcon(info.current.icon, false)} ${info.current.name} • ${trophies.toLocaleString()} PTS`;
+  const seasonBtn = document.getElementById("btn-arena-close-season");
+  const seasons = getArenaSeasonsHistory();
+  const seasonTag = seasons.length > 0 ? ` • 🏆×${seasons.length}` : "";
+  if (rankTitle) rankTitle.innerHTML = `${renderPixelItemIcon(info.current.icon, false)} ${info.current.name} • ${trophies.toLocaleString()} PTS${seasonTag}`;
     if (nextLbl) {
       nextLbl.innerText = info.next
         ? `Faltan ${Math.max(0, info.next.min - trophies)} pts → ${info.next.name}`
         : "★ RANGO MÁXIMO DE LA TORRE";
     }
     if (barFill) barFill.style.width = `${info.pct}%`;
+  if (seasonBtn) {
+    if (trophies >= 2400) seasonBtn.classList.remove("hidden");
+    else seasonBtn.classList.add("hidden");
   }
+}
+
+function closeArenaSeason() {
+  const trophies = parseInt(localStorage.getItem("blackjack_arena_trophies") || "1250", 10);
+  if (trophies < 2400) {
+    if (typeof showGameToast === "function") {
+      showGameToast("Necesitas al menos 2.400 PTS (Liga Leyenda) para cerrar temporada.", "info");
+    }
+    return;
+  }
+  const info = getArenaLeagueInfo(trophies);
+  const doReset = () => {
+    try {
+      const seasons = getArenaSeasonsHistory();
+      seasons.push({
+        season: seasons.length + 1,
+        peakTrophies: trophies,
+        leagueName: info.current.name,
+        closedAt: new Date().toISOString()
+      });
+      localStorage.setItem("torre21_arena_seasons", JSON.stringify(seasons));
+      localStorage.setItem("blackjack_arena_trophies", "1500");
+      if (typeof addPlayerCryptCoins === "function") addPlayerCryptCoins(100);
+      const trophEl = document.getElementById("arena-trophies-val");
+      const skullEl = document.getElementById("arena-skulls-val");
+      if (trophEl) trophEl.innerText = "1,500";
+      if (skullEl && typeof getPlayerCryptCoins === "function") skullEl.innerText = getPlayerCryptCoins().toLocaleString();
+      updateArenaLeagueHeaderUI(1500);
+      if (typeof renderArenaRanking === "function") renderArenaRanking();
+      if (typeof showGameToast === "function") {
+        showGameToast(`🏆 ¡Temporada #${seasons.length} cerrada (${info.current.name})! +100 💀 y Trofeo Histórico.`, "gold");
+      }
+    } catch (_) { }
+  };
+  if (typeof showGameConfirm === "function") {
+    showGameConfirm({
+      title: "🏆 CERRAR TEMPORADA DE LEYENDA",
+      message: `Guardarás tu récord (${trophies.toLocaleString()} PTS — ${info.current.name}) en el Salón de Temporadas, recibirás +100 Monedas de Cripta 💀 y comenzarás la nueva temporada en Liga Oro (1.500 PTS).`,
+      okLabel: "🏆 CERRAR (+100 💀)",
+      cancelLabel: "Seguir escalando",
+      onConfirm: doReset
+    });
+  } else {
+    doReset();
+  }
+  }
+window.closeArenaSeason = closeArenaSeason;
 
   function openArenaPvpModal() {
     const modal = document.getElementById("screen-arena-pvp-modal");
@@ -28317,9 +28492,14 @@
       : `<div class="arena-chase-banner apex">👑 ¡ERES EL #1 SUPREMO DEL COLISEO DE LA TORRE!</div>`;
 
     let html = chaseHtml;
+  const seasonsHist = (typeof getArenaSeasonsHistory === "function") ? getArenaSeasonsHistory() : [];
+  if (seasonsHist.length > 0) {
+    const bestPeak = Math.max(...seasonsHist.map(s => Number(s.peakTrophies) || 0));
+    html += `<div class="arena-chase-banner" style="border-color:rgba(255,209,102,0.45);margin-top:6px;">🏆 <b>${seasonsHist.length} Temporada${seasonsHist.length > 1 ? "s" : ""} de Leyenda</b> completada${seasonsHist.length > 1 ? "s" : ""} • Récord histórico: <b>${bestPeak.toLocaleString()} PTS</b></div>`;
+  }
     html += `<div class="arena-leagues-strip">`;
     html += [...ARENA_LEAGUES].reverse().map(t => {
-      const isCurrent = t.id === leagueInfo.current.id;
+    const isCurrent = t.id === (leagueInfo.current.baseId || leagueInfo.current.id);
       const isPassed = trophies > t.min && !isCurrent;
       return `
         <div class="arena-rank-tier-row ${isCurrent ? 'current-tier' : (isPassed ? 'passed-tier' : '')}">
@@ -28749,3 +28929,462 @@
     }
   }, true);
   window.inspectDeckViewerCard = inspectDeckViewerCard;
+
+/* ============================================================
+   v3.0.0 RC — GESTOR SEGURO DE TIMERS DE ESCENA
+   ============================================================ */
+window._sceneTimers = window._sceneTimers || [];
+function registerSceneTimer(fn, ms) {
+  const id = setTimeout(() => {
+    try {
+      const idx = window._sceneTimers.indexOf(id);
+      if (idx >= 0) window._sceneTimers.splice(idx, 1);
+    } catch (_) { }
+    if (typeof fn === "function") fn();
+  }, ms);
+  window._sceneTimers.push(id);
+  return id;
+}
+function clearSceneTimers() {
+  if (!Array.isArray(window._sceneTimers)) { window._sceneTimers = []; return; }
+  while (window._sceneTimers.length > 0) {
+    const id = window._sceneTimers.pop();
+    try { clearTimeout(id); } catch (_) { }
+  }
+}
+window.registerSceneTimer = registerSceneTimer;
+window.clearSceneTimers = clearSceneTimers;
+
+/* ============================================================
+   v3.0.0 RC — ALTAR DE PRESTIGIO INFINITO & TÍTULOS DE MAESTRÍA
+   Sumidero de Monedas de Cripta 💀 para endgame 300h (no altera stats base L1/L3)
+   ============================================================ */
+const PRESTIGE_STORAGE_KEY = "torre21_prestige_v1";
+const PRESTIGE_TITLES = [
+  { id: "herald_dawn", name: "Heraldo del Alba", cost: 250, icon: "star", desc: "Primer título de cuenta forjado en la Torre." },
+  { id: "tower_hunter", name: "Cazador de la Torre", cost: 500, icon: "dagger", desc: "Condecoración de veterano del 21." },
+  { id: "abyss_walker", name: "Caminante del Abismo", cost: 1000, icon: "skull", desc: "Superviviente de los pisos infinitos." },
+  { id: "blackjack_sovereign", name: "Soberano del 21", cost: 2500, icon: "crown", desc: "Dominio absoluto de la baraja y los sellos." },
+  { id: "mandinga_slayer", name: "Verdugo del Mandinga", cost: 5000, icon: "sword", desc: "Leyenda temida por los Jefes del Acto VII." },
+  { id: "eternal_architect", name: "Arquitecto Eterno", cost: 10000, icon: "gem", desc: "Pináculo de prestigio de 300 horas en la Torre." }
+];
+window.PRESTIGE_TITLES = PRESTIGE_TITLES;
+
+function getHeroPrestigeData() {
+  const fallback = { ranks: { knight: 0, rogue: 0, monk: 0, necromancer: 0 }, titles: [], equippedTitle: null };
+  try {
+    const raw = localStorage.getItem(PRESTIGE_STORAGE_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return fallback;
+    return {
+      ranks: Object.assign({}, fallback.ranks, parsed.ranks || {}),
+      titles: Array.isArray(parsed.titles) ? parsed.titles : [],
+      equippedTitle: parsed.equippedTitle || null
+    };
+  } catch (_) {
+    return fallback;
+  }
+}
+
+function saveHeroPrestigeData(data) {
+  try {
+    localStorage.setItem(PRESTIGE_STORAGE_KEY, JSON.stringify(data));
+  } catch (_) { }
+}
+
+function getHeroPrestigeRank(heroKey) {
+  const key = heroKey === "necro" ? "necromancer" : (heroKey || "knight");
+  const data = getHeroPrestigeData();
+  return Math.max(0, parseInt((data.ranks && data.ranks[key]) || 0, 10) || 0);
+}
+
+function getPrestigeCostForRank(currentRank) {
+  const r = Math.max(0, parseInt(currentRank, 10) || 0);
+  return 150 + r * 150;
+}
+
+function getPrestigeBonuses(heroKey) {
+  const rank = getHeroPrestigeRank(heroKey);
+  return {
+    rank,
+    startGold: Math.min(50, rank * 5),
+    expMult: 1 + Math.min(0.30, rank * 0.02),
+    luckBonus: Math.min(15, rank)
+  };
+}
+
+function applyEquippedTitleBadge() {
+  const data = getHeroPrestigeData();
+  const titleObj = PRESTIGE_TITLES.find(t => t.id === data.equippedTitle);
+  const nameEl = document.getElementById("upc-name");
+  if (!nameEl) return;
+  if (!nameEl.dataset.baseName) {
+    nameEl.dataset.baseName = nameEl.innerText.replace(/\s*·\s*★.*$/, "").trim() || "Heraldo Invitado";
+  }
+  nameEl.innerText = titleObj
+    ? `${nameEl.dataset.baseName} · ★ ${titleObj.name}`
+    : nameEl.dataset.baseName;
+}
+
+function upgradeHeroPrestige(heroKey) {
+  const key = heroKey === "necro" ? "necromancer" : heroKey;
+  if (!HERO_DATA[key]) return false;
+  const data = getHeroPrestigeData();
+  const curRank = Math.max(0, parseInt(data.ranks[key] || 0, 10) || 0);
+  const cost = getPrestigeCostForRank(curRank);
+  const crypts = (typeof getPlayerCryptCoins === "function") ? getPlayerCryptCoins() : 0;
+  if (crypts < cost) {
+    if (typeof showGameToast === "function") {
+      showGameToast(`Necesitas ${cost} 💀 Monedas de Cripta (tienes ${crypts} 💀).`, "danger");
+    }
+    return false;
+  }
+  if (typeof spendPlayerCryptCoins === "function" && !spendPlayerCryptCoins(cost)) {
+    return false;
+  }
+  data.ranks[key] = curRank + 1;
+  saveHeroPrestigeData(data);
+  if (typeof showGameToast === "function") {
+    showGameToast(`⭐ ¡${HERO_DATA[key].name} asciende a Prestigio ★${data.ranks[key]}! (+5 Oro inicial, +2% EXP, +1% Suerte)`, "gold");
+  }
+  renderPrestigeModal();
+  if (typeof updateCryptCoinsUI === "function") updateCryptCoinsUI();
+  return true;
+}
+
+function unlockOrEquipAccountTitle(titleId) {
+  const tObj = PRESTIGE_TITLES.find(t => t.id === titleId);
+  if (!tObj) return false;
+  const data = getHeroPrestigeData();
+  if (data.titles.includes(titleId)) {
+    data.equippedTitle = (data.equippedTitle === titleId) ? null : titleId;
+    saveHeroPrestigeData(data);
+    applyEquippedTitleBadge();
+    renderPrestigeModal();
+    if (typeof showGameToast === "function") {
+      showGameToast(data.equippedTitle ? `👑 Título equipado: ${tObj.name}` : "Título desequipado.", "info");
+    }
+    return true;
+  }
+  const crypts = (typeof getPlayerCryptCoins === "function") ? getPlayerCryptCoins() : 0;
+  if (crypts < tObj.cost) {
+    if (typeof showGameToast === "function") {
+      showGameToast(`Necesitas ${tObj.cost.toLocaleString()} 💀 para forjar "${tObj.name}".`, "danger");
+    }
+    return false;
+  }
+  if (typeof spendPlayerCryptCoins === "function" && !spendPlayerCryptCoins(tObj.cost)) {
+    return false;
+  }
+  data.titles.push(titleId);
+  data.equippedTitle = titleId;
+  saveHeroPrestigeData(data);
+  applyEquippedTitleBadge();
+  renderPrestigeModal();
+  if (typeof updateCryptCoinsUI === "function") updateCryptCoinsUI();
+  if (typeof showGameToast === "function") {
+    showGameToast(`👑 ¡Título de Cuenta desbloqueado y equipado: ${tObj.name}!`, "gold");
+  }
+  return true;
+}
+
+function renderPrestigeModal() {
+  const modal = document.getElementById("screen-prestige-modal");
+  if (!modal) return;
+  const crypts = (typeof getPlayerCryptCoins === "function") ? getPlayerCryptCoins() : 0;
+  const cryptEl = document.getElementById("prestige-crypt-balance");
+  if (cryptEl) cryptEl.innerText = `${crypts.toLocaleString()} 💀`;
+
+  const data = getHeroPrestigeData();
+  const heroesContainer = document.getElementById("prestige-heroes-list");
+  if (heroesContainer) {
+    const heroKeys = ["knight", "rogue", "monk", "necromancer"];
+    heroesContainer.innerHTML = heroKeys.map(k => {
+      const h = HERO_DATA[k];
+      if (!h) return "";
+      const bon = getPrestigeBonuses(k);
+      const nextCost = getPrestigeCostForRank(bon.rank);
+      const canAfford = crypts >= nextCost;
+      const starBadge = bon.rank > 0 ? `★${bon.rank}` : "SIN PRESTIGIO";
+      return `
+        <div class="prestige-hero-row">
+          <div class="phr-left">
+            <img src="${h.img}" class="phr-avatar" alt="${h.name}">
+            <div>
+              <div class="phr-name">${h.name.toUpperCase()} <span class="phr-star">${starBadge}</span></div>
+              <div class="phr-bonuses">+${bon.startGold} Oro inicial • +${Math.round((bon.expMult - 1) * 100)}% EXP • +${bon.luckBonus}% Suerte</div>
+            </div>
+          </div>
+          <button type="button" class="prestige-up-btn ${canAfford ? '' : 'disabled'}" onclick="upgradeHeroPrestige('${k}')">
+            ⭐ ★${bon.rank + 1} (${nextCost.toLocaleString()} 💀)
+          </button>
+        </div>`;
+    }).join("");
+  }
+
+  const titlesContainer = document.getElementById("prestige-titles-list");
+  if (titlesContainer) {
+    titlesContainer.innerHTML = PRESTIGE_TITLES.map(t => {
+      const owned = data.titles.includes(t.id);
+      const equipped = data.equippedTitle === t.id;
+      const canAfford = crypts >= t.cost;
+      const btnText = equipped ? "✓ EQUIPADO" : (owned ? "EQUIPAR" : `FORJAR (${t.cost.toLocaleString()} 💀)`);
+      const iconHtml = (typeof renderPixelItemIcon === "function") ? renderPixelItemIcon(t.icon, false) : "👑";
+      return `
+        <div class="prestige-title-row ${equipped ? 'equipped' : ''}">
+          <div class="ptr-left">
+            ${iconHtml}
+            <div>
+              <div class="ptr-name">${t.name}</div>
+              <div class="ptr-desc">${t.desc}</div>
+            </div>
+          </div>
+          <button type="button" class="prestige-title-btn ${equipped ? 'is-equipped' : (owned ? 'is-owned' : (canAfford ? '' : 'disabled'))}" onclick="unlockOrEquipAccountTitle('${t.id}')">
+            ${btnText}
+          </button>
+        </div>`;
+    }).join("");
+  }
+}
+
+function openPrestigeModal() {
+  const modal = document.getElementById("screen-prestige-modal");
+  if (!modal) return;
+  renderPrestigeModal();
+  modal.classList.remove("hidden");
+  modal.style.display = "flex";
+}
+
+function closePrestigeModal() {
+  const modal = document.getElementById("screen-prestige-modal");
+  if (!modal) return;
+  modal.classList.add("hidden");
+  modal.style.display = "none";
+}
+
+window.getHeroPrestigeData = getHeroPrestigeData;
+window.getHeroPrestigeRank = getHeroPrestigeRank;
+window.getPrestigeCostForRank = getPrestigeCostForRank;
+window.getPrestigeBonuses = getPrestigeBonuses;
+window.upgradeHeroPrestige = upgradeHeroPrestige;
+window.unlockOrEquipAccountTitle = unlockOrEquipAccountTitle;
+window.openPrestigeModal = openPrestigeModal;
+window.closePrestigeModal = closePrestigeModal;
+window.applyEquippedTitleBadge = applyEquippedTitleBadge;
+
+/* ============================================================
+   v3.0.0 RC — TOGGLE "INICIO RÁPIDO DE PISO" (SALTA VERSUS EN PISOS NORMALES)
+   ============================================================ */
+const FAST_FLOOR_START_KEY = "torre21_fast_floor_start";
+
+function isFastFloorStartEnabled() {
+  try {
+    return localStorage.getItem(FAST_FLOOR_START_KEY) === "1";
+  } catch (_) {
+    return false;
+  }
+}
+
+function updateFastFloorStartUI() {
+  const active = isFastFloorStartEnabled();
+  const cfgBtn = document.getElementById("btn-fast-floor-toggle");
+  if (cfgBtn) {
+    cfgBtn.innerText = active
+      ? "⚡ Inicio Rápido de Piso: ACTIVADO (salta cartel en pisos normales)"
+      : "⚡ Inicio Rápido de Piso: DESACTIVADO";
+    cfgBtn.classList.toggle("is-active-toggle", active);
+  }
+  const modalChk = document.getElementById("cs-fast-floor-toggle");
+  if (modalChk) modalChk.checked = active;
+}
+
+function toggleFastFloorStart(forceState = null) {
+  const next = (typeof forceState === "boolean") ? forceState : !isFastFloorStartEnabled();
+  try {
+    localStorage.setItem(FAST_FLOOR_START_KEY, next ? "1" : "0");
+  } catch (_) { }
+  updateFastFloorStartUI();
+  if (typeof showGameToast === "function") {
+    showGameToast(
+      next
+        ? "⚡ Inicio Rápido ACTIVADO: entrarás directo a la apuesta en pisos normales (los Jefes siempre se anuncian)."
+        : "Inicio Rápido DESACTIVADO: verás el cartel Versus antes de cada piso.",
+      "info"
+    );
+  }
+  return next;
+}
+window.isFastFloorStartEnabled = isFastFloorStartEnabled;
+window.toggleFastFloorStart = toggleFastFloorStart;
+window.updateFastFloorStartUI = updateFastFloorStartUI;
+
+/* ============================================================
+   v3.0.0 RC — EXPORTAR / IMPORTAR RESPALDO JSON LOCAL (36+ CLAVES)
+   ============================================================ */
+const BACKUP_KEY_PREFIXES = ["bj_", "blackjack_", "torre21_"];
+
+function buildSaveBackupPayload() {
+  const data = {};
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && BACKUP_KEY_PREFIXES.some(pref => k.startsWith(pref))) {
+        data[k] = localStorage.getItem(k);
+      }
+    }
+  } catch (_) { }
+  return {
+    app: "TORRE21",
+    version: GAME_VERSION,
+    exportedAt: new Date().toISOString(),
+    keysCount: Object.keys(data).length,
+    data
+  };
+}
+
+function openSaveBackupModal() {
+  const modal = document.getElementById("screen-backup-modal");
+  if (!modal) return;
+  const payload = buildSaveBackupPayload();
+  const ta = document.getElementById("backup-json-textarea");
+  const info = document.getElementById("backup-keys-summary");
+  if (ta) ta.value = JSON.stringify(payload, null, 2);
+  if (info) info.innerText = `📦 ${payload.keysCount} claves de progreso listas (${payload.version}).`;
+  modal.classList.remove("hidden");
+  modal.style.display = "flex";
+}
+
+function closeSaveBackupModal() {
+  const modal = document.getElementById("screen-backup-modal");
+  if (!modal) return;
+  modal.classList.add("hidden");
+  modal.style.display = "none";
+}
+
+function copySaveBackupToClipboard() {
+  const payload = buildSaveBackupPayload();
+  const text = JSON.stringify(payload);
+  const ta = document.getElementById("backup-json-textarea");
+  if (ta) ta.value = JSON.stringify(payload, null, 2);
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+    navigator.clipboard.writeText(text).then(() => {
+      if (typeof showGameToast === "function") showGameToast("📋 Respaldo JSON copiado al portapapeles.", "gold");
+    }).catch(() => {
+      if (typeof showGameToast === "function") showGameToast("Selecciona y copia el texto del recuadro JSON.", "info");
+    });
+  } else if (typeof showGameToast === "function") {
+    showGameToast("Selecciona y copia el texto del recuadro JSON.", "info");
+  }
+  return text;
+}
+
+function downloadSaveBackupFile() {
+  try {
+    const payload = buildSaveBackupPayload();
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const dateStamp = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = `torre21-backup-${dateStamp}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    if (typeof showGameToast === "function") showGameToast("💾 Archivo de respaldo descargado (.json).", "gold");
+  } catch (_) {
+    if (typeof showGameToast === "function") showGameToast("Usa el botón Copiar JSON en este dispositivo.", "info");
+  }
+}
+
+function importSaveBackupFromText(rawText) {
+  if (!rawText || typeof rawText !== "string") return { ok: false, error: "JSON vacío" };
+  let parsed = null;
+  try {
+    parsed = JSON.parse(rawText.trim());
+  } catch (_) {
+    return { ok: false, error: "Formato JSON inválido" };
+  }
+  if (!parsed || parsed.app !== "TORRE21" || !parsed.data || typeof parsed.data !== "object") {
+    return { ok: false, error: "El archivo no pertenece a La Torre del 21" };
+  }
+  let restored = 0;
+  try {
+    Object.keys(parsed.data).forEach(k => {
+      if (BACKUP_KEY_PREFIXES.some(pref => k.startsWith(pref)) && typeof parsed.data[k] === "string") {
+        localStorage.setItem(k, parsed.data[k]);
+        restored++;
+      }
+    });
+  } catch (_) {
+    return { ok: false, error: "Error escribiendo en almacenamiento local" };
+  }
+  return { ok: true, restored, version: parsed.version || "desconocida" };
+}
+
+function handleImportBackupClick() {
+  const ta = document.getElementById("backup-json-textarea");
+  const raw = ta ? ta.value : "";
+  if (!raw || !raw.trim()) {
+    if (typeof showGameToast === "function") showGameToast("Pega primero un respaldo JSON válido en el recuadro.", "danger");
+    return;
+  }
+  const preview = (() => {
+    try { return JSON.parse(raw.trim()); } catch (_) { return null; }
+  })();
+  if (!preview || preview.app !== "TORRE21" || !preview.data) {
+    if (typeof showGameToast === "function") showGameToast("❌ JSON inválido o incompatible con La Torre del 21.", "danger");
+    return;
+  }
+  const applyImport = () => {
+    const res = importSaveBackupFromText(raw);
+    if (!res.ok) {
+      if (typeof showGameToast === "function") showGameToast(`❌ ${res.error}`, "danger");
+      return;
+    }
+    if (typeof showGameToast === "function") {
+      showGameToast(`✅ Respaldo restaurado (${res.restored} claves). Actualizando...`, "gold");
+    }
+    closeSaveBackupModal();
+    setTimeout(() => { try { window.location.reload(); } catch (_) { } }, 900);
+  };
+  if (typeof showGameConfirm === "function") {
+    showGameConfirm({
+      title: "📥 IMPORTAR RESPALDO DE PROGRESO",
+      message: `Se restaurarán ${Object.keys(preview.data).length} claves de guardado (${preview.version || "TORRE21"}) sobre tu perfil local actual. ¿Deseas continuar?`,
+      okLabel: "📥 RESTAURAR",
+      cancelLabel: "Cancelar",
+      onConfirm: applyImport
+    });
+  } else {
+    applyImport();
+  }
+}
+
+function handleImportBackupFile(inputEl) {
+  const file = inputEl && inputEl.files && inputEl.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const ta = document.getElementById("backup-json-textarea");
+    if (ta) ta.value = String(reader.result || "");
+    handleImportBackupClick();
+  };
+  reader.readAsText(file);
+}
+
+window.buildSaveBackupPayload = buildSaveBackupPayload;
+window.openSaveBackupModal = openSaveBackupModal;
+window.closeSaveBackupModal = closeSaveBackupModal;
+window.copySaveBackupToClipboard = copySaveBackupToClipboard;
+window.downloadSaveBackupFile = downloadSaveBackupFile;
+window.importSaveBackupFromText = importSaveBackupFromText;
+window.handleImportBackupClick = handleImportBackupClick;
+window.handleImportBackupFile = handleImportBackupFile;
+
+// Sincronizar UI inicial de Prestigio e Inicio Rápido al cargar DOM
+document.addEventListener("DOMContentLoaded", () => {
+  try { applyEquippedTitleBadge(); } catch (_) { }
+  try { updateFastFloorStartUI(); } catch (_) { }
+});
