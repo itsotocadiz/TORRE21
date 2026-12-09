@@ -207,5 +207,14 @@ ok(gameSrc.includes('window.updateVisualCombatHints = updateVisualCombatHints') 
 ok(gameSrc.includes('localStorage.setItem("torre21_prologue_seen", "1")'), 'Prólogo se guarda como visto para no bloquear arranques posteriores');
 ok(gameSrc.includes('pixel-hit-flash'), 'Hit-flash blanco arcade integrado en impactos');
 
+console.log('\n== 7. v2.4.0: Tirachinas táctil, Árbol SVG de Ramas, 24 Sprites Pixel Art y Layout Móvil ==');
+const itemFiles = fs.readdirSync(path.join(root, 'assets', 'svg', 'items')).filter(f => f.endsWith('.svg'));
+ok(itemFiles.length >= 24, `Atlas Pixel Art contiene al menos 24 sprites en assets/svg/items/ (actual: ${itemFiles.length})`);
+ok(gameSrc.includes('introMinigameState._resizeFn = resizeCanvas') && gameSrc.includes('distVisual') && tokensCss.includes('touch-action: none !important'), 'Tirachinas implementa reflow al abrir, hit-test visual real y touch-action: none');
+ok(gameSrc.includes('classList.toggle("play-substep"') && tokensCss.includes('#screen-title.play-substep .title-nav-tabs'), 'Las 5 pestañas se ocultan en Selección de Héroe y Torre (exclusivas de Portada)');
+ok(htmlSrc.includes('action-grid-compact') && tokensCss.includes('grid-template-columns: repeat(4, 1fr)') && tokensCss.includes('max-height: none !important'), 'Controles de batalla en 2 filas abajo + pantalla completa 100dvh en móvil');
+ok(tokensCss.includes('grid-template-columns: 44px 1fr 44px'), 'Cómic inicial alinea los 7 puntos centrados y la X en grid simétrico');
+ok(gameSrc.includes('TALENT_TREE_EDGES') && gameSrc.includes('window.selectTalentBranch = selectTalentBranch') && gameSrc.includes('tt-branches-svg'), 'Árbol de Talentos rediseñado como árbol interactivo con ramas SVG y nodos Pixel Art');
+
 console.log(`\nRESULTADO: ${pass} pass / ${fail} fail`);
 process.exit(fail ? 1 : 0);

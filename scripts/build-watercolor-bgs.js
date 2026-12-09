@@ -764,6 +764,174 @@ const ITEM_SPRITES = {
       '................',
       '................'
     ]
+  },
+  item_dice: {
+    pal: { K: '#0d0b14', W: '#f8fafc', S: '#cbd5e1', R: '#e63946', D: '#1e293b' },
+    grid: [
+      '................',
+      '..KKKKKKKKKKKK..',
+      '.KWWWWWWWWWWWWK.',
+      '.KWWDDWWWWDDWWK.',
+      '.KWWDDWWWWDDWWK.',
+      '.KWWWWWWWWWWWWK.',
+      '.KWWWWWRRWWWWWK.',
+      '.KWWWWWRRWWWWWK.',
+      '.KWWWWWWWWWWWWK.',
+      '.KWWDDWWWWDDWWK.',
+      '.KWWDDWWWWDDWWK.',
+      '.KSSSSSSSSSSSSK.',
+      '..KKKKKKKKKKKK..',
+      '................',
+      '................',
+      '................'
+    ]
+  },
+  item_chest: {
+    pal: { K: '#0d0b14', B: '#92400e', L: '#b45309', G: '#ffd166', D: '#451a03' },
+    grid: [
+      '................',
+      '..KKKKKKKKKKKK..',
+      '.KGGGGGGGGGGGGK.',
+      '.KGLLLLLLLLLLGK.',
+      '.KGLBBBBBBBBLGK.',
+      '.KGGGGGGGGGGGGK.',
+      '.KGBBBGGGGGBBGK.',
+      '.KGBBBGKKGGBBGK.',
+      '.KGBBBGGGGGBBGK.',
+      '.KGBBBBBBBBBBGK.',
+      '.KGDDDDDDDDDDGK.',
+      '.KGGGGGGGGGGGGK.',
+      '..KKKKKKKKKKKK..',
+      '................',
+      '................',
+      '................'
+    ]
+  },
+  item_bolt: {
+    pal: { K: '#0d0b14', Y: '#fde047', G: '#f59e0b', W: '#ffffff' },
+    grid: [
+      '.......KKKK.....',
+      '......KYYYK.....',
+      '.....KYYWYK.....',
+      '....KYYWYK......',
+      '...KYYWYK.......',
+      '..KYYWYYYYKK....',
+      '..KYYYYYYYYGK...',
+      '.....KKYYGGK....',
+      '......KYYGK.....',
+      '.....KYYGK......',
+      '....KYYGK.......',
+      '...KYYGK........',
+      '..KGGGK.........',
+      '..KKKK..........',
+      '................',
+      '................'
+    ]
+  },
+  item_star: {
+    pal: { K: '#0d0b14', G: '#ffd166', Y: '#fef08a', O: '#d97706' },
+    grid: [
+      '.......KK.......',
+      '......KYYK......',
+      '......KGGK......',
+      '.....KGGGGK.....',
+      '.KKKKGGGGGGKKKK.',
+      '.KYYGGGGGGGGGGK.',
+      '..KGGGGGGGGGGK..',
+      '...KGGGGGGGGK...',
+      '....KGGGGGGK....',
+      '...KGGGOOGGGK...',
+      '...KGGK..KGGK...',
+      '..KGGK....KGGK..',
+      '..KKK......KKK..',
+      '................',
+      '................',
+      '................'
+    ]
+  },
+  item_book: {
+    pal: { K: '#0d0b14', P: '#6d28d9', L: '#a78bfa', G: '#ffd166', W: '#f1f5f9' },
+    grid: [
+      '...KKKKKKKKKK...',
+      '..KPPPPPPPPPPK..',
+      '..KPLLLLLLLPPK..',
+      '..KPLPPGGPPPWK..',
+      '..KPLPGGGGPPWK..',
+      '..KPLPPGGPPPWK..',
+      '..KPLPPPPPPPWK..',
+      '..KPLPPGGPPPWK..',
+      '..KPLPPPPPPPWK..',
+      '..KPPPPPPPPPWK..',
+      '..KGGGGGGGGGGK..',
+      '..KWWWWWWWWWWK..',
+      '...KKKKKKKKKK...',
+      '................',
+      '................',
+      '................'
+    ]
+  },
+  item_boot: {
+    pal: { K: '#0d0b14', B: '#78350f', L: '#b45309', G: '#ffd166', C: '#66fcf1' },
+    grid: [
+      '....KKKKKK......',
+      '....KGGGGK......',
+      '....KLLLLK......',
+      '....KBBBBK......',
+      '....KBBBBK..KK..',
+      '....KBBBBK.KCCK.',
+      '....KBBBBKKCCK..',
+      '....KBBBBBBKK...',
+      '....KBBBBBBBBK..',
+      '...KBBBBBBBBBBK.',
+      '...KBBBBBBBBBBK.',
+      '...KGGGGGGGGGGK.',
+      '...KKKKKKKKKKKK.',
+      '................',
+      '................',
+      '................'
+    ]
+  },
+  item_key: {
+    pal: { K: '#0d0b14', G: '#ffd166', L: '#fef08a', O: '#d97706' },
+    grid: [
+      '................',
+      '....KKKKKK......',
+      '...KGLGGOGK.....',
+      '..KGLK..KOGK....',
+      '..KGK....KGK....',
+      '..KGK....KGK....',
+      '...KGGKKGGK.....',
+      '....KKGGKK......',
+      '......KGK.......',
+      '......KGGGK.....',
+      '......KGK.......',
+      '......KGGGGK....',
+      '......KGGGK.....',
+      '.......KKK......',
+      '................',
+      '................'
+    ]
+  },
+  item_moon: {
+    pal: { K: '#0d0b14', Y: '#fef08a', G: '#ffd166', C: '#93c5fd' },
+    grid: [
+      '.....KKKKK......',
+      '...KKYYYYGK.....',
+      '..KYYYGGKK......',
+      '.KYYGGKK........',
+      '.KYGGK..........',
+      '.KYGK...........',
+      '.KYGK...........',
+      '.KYGGK..........',
+      '.KYYGGKK........',
+      '..KYYYGGKK..KK..',
+      '...KKYYYYGKKCCK.',
+      '.....KKKKKKKKK..',
+      '................',
+      '................',
+      '................',
+      '................'
+    ]
   }
 };
 

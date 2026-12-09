@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: gap: https://ssl.gstatic.com 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; media-src 'self' data: blob:; img-src 'self' data: blob:;">
   <meta name="theme-color" content="#07090e">
-  <meta name="version" content="v2.3.0 (BUILD 63)">
+  <meta name="version" content="v2.4.0 (BUILD 64)">
   <title>TORRE 21: EL PACTO DE BLACK JACK — Roguelike</title>
   <!-- Tipografías locales offline (Fredoka y Nunito) embebidas en css/style.css -->
   <link rel="stylesheet" href="css/style.css">
@@ -30,8 +30,9 @@
   <!-- ===== PRÓLOGO NARRATIVO TIPO CÓMIC DINÁMICO ===== -->
   <div id="screen-comic-prologue" class="comic-prologue-screen hidden" onclick="advanceComicPanel()">
     <div class="comic-container" id="screen-prologue-comic">
-      <!-- Barra superior minimalista (sin título de cabecera ni barra inferior) -->
+      <!-- Barra superior minimalista: 7 puntos centrados + botón X alineado a la derecha -->
       <div class="comic-topbar comic-topbar-clean">
+        <span class="comic-topbar-spacer" aria-hidden="true"></span>
         <div class="comic-progress-dots" id="comic-progress-dots">
           <span class="comic-dot active"></span>
           <span class="comic-dot"></span>
@@ -209,7 +210,7 @@
     <div class="title-top-header">
       <div class="title-brand-row">
         <h2>♠ TORRE 21 ♥</h2>
-        <span class="title-version-pill">v2.3.0</span>
+        <span class="title-version-pill">v2.4.0</span>
       </div>
       <!-- CHIP DE PERFIL / CUENTA -->
       <div id="user-profile-chip" class="user-profile-chip" onclick="switchTitleTab('config')">
@@ -471,7 +472,7 @@
         </details>
 
         <div class="menu-version-footer">
-          <span id="settings-version">📱 VERSIÓN v2.3.0 (BUILD 63)</span>
+          <span id="settings-version">📱 VERSIÓN v2.4.0 (BUILD 64)</span>
           <span style="color:#2a9d8f;">● OFFLINE READY</span>
         </div>
       </div>
@@ -1591,13 +1592,13 @@
     <!-- BANNER DISCRETO DE SINERGIAS ACTIVAS -->
     <div id="active-synergies-shelf" class="active-synergies-shelf hidden"></div>
 
-    <div class="action-grid" id="action-grid">
-      <button id="btn-hit" onclick="playerAction('hit')" title="Pide una carta más de la baraja para acercarte a 21. Cuidado con pasarte (Bust)."><img src="assets/svg/ui/icon_card_draw.svg" class="btn-icon" alt=""> PEDIR CARTA <span class="kbd-hint">H</span></button>
-      <button id="btn-stand" onclick="playerAction('stand')" title="Conserva tu puntuación actual y resuelve el enfrentamiento contra el rival."><img src="assets/svg/ui/icon_stand.svg" class="btn-icon" alt=""> PLANTARSE <span class="kbd-hint">S</span></button>
-      <button id="btn-double" class="btn-double" onclick="playerAction('double')" title="⚡ Dobla la apuesta de impacto: roba 1 única carta y te plantas. Daño x2 si ganas (¡o contraataque x2 si pierdes!)." disabled><span class="btn-badge-mult">x2</span> ⚡ ¡DOBLAR! <span class="kbd-hint">D</span></button>
-      <button id="btn-reroll" onclick="playerAction('reroll')" title="Descarta tu mano actual y roba 2 naipes nuevos (consume 1 Reroll)." disabled><img src="assets/svg/ui/icon_reroll.svg" class="btn-icon" alt=""> REROLL (0) <span class="kbd-hint">R</span></button>
-      <button id="btn-potion" onclick="playerAction('potion')" title="Consume una poción curativa para restaurar vida inmediatamente."><img src="assets/svg/ui/icon_potion.svg" class="btn-icon" alt=""> POCIÓN (<span id="ui-potions">2</span>) <span class="kbd-hint">P</span></button>
-      <button id="btn-hero-skill" class="btn-hero-skill" onclick="triggerHeroSkill()" title="⚡ Activa la Habilidad Potente de tu Héroe en este turno."><span class="skill-icon" id="hero-skill-icon">⚡</span> <span class="skill-label" id="hero-skill-label">HABILIDAD</span> <span class="skill-status-pill" id="hero-skill-status">LISTA ⚡</span> <span class="kbd-hint">Q</span></button>
+    <div class="action-grid action-grid-compact" id="action-grid">
+      <button id="btn-double" class="btn-double btn-util-compact" onclick="playerAction('double')" title="Dobla la apuesta: roba 1 carta y te plantas (Daño x2 o riesgo x2)" disabled><img src="assets/svg/items/item_bolt.svg" class="btn-icon pixel-item-icon" alt=""><span class="btn-badge-mult">x2</span><span class="util-lbl">DOBLAR</span><span class="kbd-hint">D</span></button>
+      <button id="btn-reroll" class="btn-util-compact" onclick="playerAction('reroll')" title="Descarta tu mano actual y roba 2 naipes nuevos" disabled><img src="assets/svg/ui/icon_reroll.svg" class="btn-icon" alt=""><span class="util-lbl">REROLL (0)</span><span class="kbd-hint">R</span></button>
+      <button id="btn-potion" class="btn-util-compact" onclick="playerAction('potion')" title="Consume una poción curativa para restaurar vida"><img src="assets/svg/ui/icon_potion.svg" class="btn-icon" alt=""><span class="util-lbl">POCIÓN (<span id="ui-potions">2</span>)</span><span class="kbd-hint">P</span></button>
+      <button id="btn-hero-skill" class="btn-hero-skill btn-util-compact" onclick="triggerHeroSkill()" title="Activa la Habilidad de tu Héroe"><span class="skill-icon" id="hero-skill-icon"><img src="assets/svg/items/item_star.svg" class="btn-icon pixel-item-icon" alt=""></span><span class="skill-label util-lbl" id="hero-skill-label">SKILL</span><span class="skill-status-pill" id="hero-skill-status">⚡</span><span class="kbd-hint">Q</span></button>
+      <button id="btn-hit" class="btn-primary-action" onclick="playerAction('hit')" title="Pide una carta más de la baraja para acercarte a 21"><img src="assets/svg/ui/icon_card_draw.svg" class="btn-icon" alt=""> PEDIR CARTA <span class="kbd-hint">H</span></button>
+      <button id="btn-stand" class="btn-primary-action" onclick="playerAction('stand')" title="Conserva tu mano y resuelve el enfrentamiento contra el rival"><img src="assets/svg/ui/icon_stand.svg" class="btn-icon" alt=""> PLANTARSE <span class="kbd-hint">S</span></button>
     </div>
     <div id="next-round-container" class="next-round-container hidden">
       <button id="btn-next-round" class="btn-next-round" onclick="advanceToNextRound()">▶ SIGUIENTE RONDA</button>
@@ -1621,12 +1622,12 @@
   <div class="campfire-scene-card">
     <div class="campfire-night-sky">
       <div class="campfire-stars"></div>
-      <div class="campfire-moon">🌙</div>
+      <div class="campfire-moon"><img src="assets/svg/items/item_moon.svg" class="pixel-item-icon" alt="" width="34" height="34"></div>
     </div>
     <div class="campfire-flame-wrapper">
       <div class="campfire-sparks"></div>
-      <div class="campfire-flame">🔥</div>
-      <div class="campfire-wood">🪵🪵🪵</div>
+      <div class="campfire-flame"><img src="assets/svg/items/item_flame.svg" class="pixel-item-icon" alt="" width="44" height="44"></div>
+      <div class="campfire-wood"></div>
       <div class="campfire-glow"></div>
     </div>
     <div class="campfire-hero-warm" id="campfire-hero-warm">

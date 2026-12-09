@@ -6,14 +6,14 @@ Roguelike táctico de cartas para Android y Web basado en la mística del 21, co
 
 ## 📱 Descarga del APK para Móviles
 
-👉 **[📥 DESCARGAR APK TORRE21 v2.3.0 (Click aquí para bajar en Android)](https://github.com/itsotocadiz/TORRE21/releases/latest/download/BlackjackTorre21.apk)**
+👉 **[📥 DESCARGAR APK TORRE21 v2.4.0 (Click aquí para bajar en Android)](https://github.com/itsotocadiz/TORRE21/releases/latest/download/BlackjackTorre21.apk)**
 
 El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante GitHub Actions. Cada actualización genera automáticamente un instalador APK listo para Android:
 
-👉 **[Descargar última versión v2.3.0 (APK) en GitHub Releases](https://github.com/itsotocadiz/TORRE21/releases)**  \
+👉 **[Descargar última versión v2.4.0 (APK) en GitHub Releases](https://github.com/itsotocadiz/TORRE21/releases)**  \
 📥 **[Enlace directo a GitHub Releases (Último APK compilado)](https://github.com/itsotocadiz/TORRE21/releases/latest)**
 
-1. Descarga el archivo `BlackjackTorre21.apk` (`v2.3.0`) desde tu celular Android.
+1. Descarga el archivo `BlackjackTorre21.apk` (`v2.4.0`) desde tu celular Android.
 2. Ábrelo para instalar o actualizar (permite la instalación de aplicaciones de fuentes confiables si tu dispositivo lo solicita). Preserva intactos todos tus progresos, talentos y partidas guardadas.
 3. ¡Asciende por la Torre!
 
@@ -67,7 +67,20 @@ El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante G
 
 ## 📜 Historial de Versiones (Changelog)
 
-### [v2.3.0] — Diciembre 2026 (Actual • BUILD 63 / versionCode 55)
+### [v2.4.0] — Diciembre 2026 (Actual • BUILD 64 / versionCode 56)
+* **Fix Definitivo del Minijuego Tirachinas en Android (`initIntroMinigame` / `openIntroMinigame`):**
+  * Solucionado el bug de dimensiones `0×0` cuando se inicializaba oculto: ahora realiza *reflow* automático al abrirse, hit-test táctil robusto sobre el bounding box real del medallón (radio 92 px) y `touch-action: none` + `preventDefault()` para evitar que Android WebView capture el arrastre como scroll.
+* **Nuevo Árbol de Talentos Interactivo con Ramas SVG Luminosas (`renderHeroTalentsUI`):**
+  * Rediseño completo de lista plana a árbol visual bifurcado (Raíz T1 → Ramas T2/T3 → Tronco T4 → Ramas T5/T6 → Copa Suprema T7) con 4 pestañas elementales (♠️ Filo, ♦️ Bastión, ♥️ Vitalidad, ♣️ Fortuna), ramas SVG iluminadas según inversión, nodos Pixel Art 16×16 e inspector inferior fijo.
+* **Controles de Batalla Abajo en 2 Filas + Pantalla Completa Móvil (`100dvh`):**
+  * Reorganizados los controles en una fila superior compacta de 4 utilidades (`DOBLAR x2`, `REROLL`, `POCIÓN`, `SKILL`) y una fila inferior pegada al pulgar con **`PEDIR CARTA`** y **`PLANTARSE`** grandes (50 px), ganando +65 px verticales y ocupando el 100% de pantalla en móvil.
+* **Navegación Limpia (5 Pestañas Solo en Portada) y Cómic Alineado:**
+  * Ocultadas automáticamente la cabecera y las 5 pestañas (`screen-title.play-substep`) al entrar a Selección de Héroe y Selección de Torre/Piso.
+  * Barra superior del cómic en grid simétrico `44px | 1fr | 44px` con los 7 puntos perfectamente centrados y el botón `✕` alineado a la derecha.
+* **Atlas Ampliado de 24 Sprites Pixel Art 16×16 Conectado a Todo el Juego:**
+  * Ampliado `assets/svg/items/` a 24 sprites Pixel Art (`crispEdges`) y conectado a Tienda/Bazar, Recompensas de piso, Bendiciones iniciales, Reliquias Demoníacas, Mochila, Códice, Bestiario (sprites reales de enemigos), Fogata y botones de combate (`Reroll`, `Poción`, `Doblar`, `Skill`).
+
+### [v2.3.0] — Diciembre 2026 (BUILD 63 / versionCode 55)
 * **Dirección de Arte Mixta — Acuarela Oscura/Gótica × Pixel Art 16-bit (`scripts/build-watercolor-bgs.js`):**
   * **12 Fondos de mapas y escenarios en Acuarela Oscura/Gótica Atmosférica** (`bg_tower`, `bg_arena`, `bg_campfire`, `bg_shop`, `bg_zone_1..6`, `bg_zone_endless_*`) pintados con lavados orgánicos en índigo, burdeos, esmeralda apagado, oro viejo y grano de papel prensado en frío a 60 FPS para máximo contraste figura-fondo.
   * **100% Pixel Art 16-bit en personajes, logo, menús y objetos:** convertido `assets/barita_logo.svg` a Pixel Art (`crispEdges`), creado atlas de **16 sprites Pixel Art 16×16 (`assets/svg/items/*.svg`)** para artefactos y reliquias demoníacas (`renderPixelItemIcon`), y aplicados marcos UI biselados estilo 16-bit en todos los menús y tarjetas.

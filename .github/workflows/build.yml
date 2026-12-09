@@ -65,16 +65,17 @@ jobs:
         continue-on-error: true
         with:
           tag_name: build-${{ github.run_number }}
-          name: Black Jack Torre 21 — v2.3.0 (Build #${{ github.run_number }})
+          name: Black Jack Torre 21 — v2.4.0 (Build #${{ github.run_number }})
           body: |
-            ### ♠ Black Jack: La Torre del 21 — v2.3.0 (BUILD 63 • Acuarela Gótica × Pixel Art 16-bit + Cómic Épico + Minijuego)
+            ### ♠ Black Jack: La Torre del 21 — v2.4.0 (BUILD 64 • Tirachinas Corregido + Árbol con Ramas + Batalla Pantalla Completa)
             Compilación continua generada automáticamente en GitHub Actions para Android.
             
-            * Toca `BlackjackTorre21.apk` para instalar o actualizar el juego en tu dispositivo móvil (`versionCode 55`).
-            * Novedades v2.3.0:
-              - **DIRECCIÓN DE ARTE MIXTA (ACUARELA GÓTICA × PIXEL ART 16-BIT)**: 12 fondos de mapas y escenarios pintados en acuarela oscura/gótica atmosférica (índigo, burdeos, esmeralda apagado, oro viejo y grano de papel) contrastando con el 100% de personajes, logo `BARITA`, menús, cartas y un nuevo atlas de 16 sprites Pixel Art 16×16 para artefactos y reliquias demoníacas.
-              - **CÓMIC ÉPICO LIMPIO + OBERTURA MUSICAL**: Eliminados el rótulo superior y la barra inferior de avance; guion reescrito en tono épico con tipografía armónica y pista musical #9 (`00 · Obertura de la Torre`) exclusiva del prólogo.
-              - **REGRESO DEL MINIJUEGO DE LA PELOTITA CON META DE MONEDAS**: Disponible tras el cómic y desde el botón `🎯 BOTÍN` de la portada; gana oro inicial y Monedas de Cripta al cumplir las metas (15 y 30 oro).
-              - **REGLAS DEL 21 VISUALES + COMBATE DESPEJADO SIN TERMÓMETRO**: Tutorial inicial reducido a 3 tarjetas visuales instantáneas, barra de EXP ultra-compacta, cajas limpias y sugerencias sutiles integradas directamente en los botones `PEDIR`, `PLANTARSE` y `DOBLAR`.
+            * Toca `BlackjackTorre21.apk` para instalar o actualizar el juego en tu dispositivo móvil (`versionCode 56`).
+            * Novedades v2.4.0:
+              - **MINIJUEGO TIRACHINAS 100% FUNCIONAL EN ANDROID**: Corregido el bug de inicialización oculta (`0×0`), añadido hit-test táctil real sobre el medallón, `touch-action: none` y reflow automático al abrir.
+              - **ÁRBOL DE TALENTOS INTERACTIVO CON RAMAS SVG LUMINOSAS**: Reemplazada la lista plana por un árbol visual con tronco y ramas bifurcadas (T1→T7), 4 pestañas elementales, nodos Pixel Art 16×16 e inspector inferior.
+              - **CONTROLES DE BATALLA ABAJO EN 2 FILAS + PANTALLA COMPLETA `100dvh`**: `PEDIR CARTA` y `PLANTARSE` anclados abajo para los pulgares y utilidades (`x2`, `Reroll`, `Poción`, `Skill`) en fila compacta superior, liberando +65 px de arena.
+              - **5 PESTAÑAS SOLO EN PORTADA + CÓMIC PERFECTAMENTE ALINEADO**: Las pestañas desaparecen al entrar a Selección de Héroe y Torre; puntos de progreso centrados y botón `✕` alineado en el cómic.
+              - **24 SPRITES PIXEL ART 16×16 CONECTADOS A TODO**: Tienda, Recompensas, Bendiciones, Reliquias Demoníacas, Mochila, Códice, Bestiario, Fogata y Botones de Combate.
             * APK `BlackjackTorre21.apk` listo para descargar.
           files: BlackjackTorre21.apk

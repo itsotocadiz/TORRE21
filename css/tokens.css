@@ -1466,3 +1466,361 @@ body.reduced-motion .sprite.sprite-hit-crit-enemy {
 .intro-backdrop {
   image-rendering: auto;
 }
+
+/* ============================================================
+   v2.4.0 — CÓMIC ALINEADO, TIRACHINAS TÁCTIL, PESTAÑAS SOLO EN
+   PORTADA, CONTROLES DE BATALLA EN 2 FILAS ABAJO Y ÁRBOL DE RAMAS
+   ============================================================ */
+
+/* 1. CÓMIC: barra superior en grid simétrico (espaciador | 7 dots centrados | X derecha) */
+.comic-topbar.comic-topbar-clean {
+  display: grid !important;
+  grid-template-columns: 44px 1fr 44px !important;
+  align-items: center !important;
+  justify-items: center !important;
+  width: 100%;
+  padding: 4px 0 8px !important;
+  gap: 0 !important;
+}
+.comic-topbar.comic-topbar-clean .comic-topbar-spacer {
+  display: block;
+  width: 44px;
+  height: 44px;
+}
+.comic-topbar.comic-topbar-clean .comic-progress-dots {
+  margin: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+}
+.comic-topbar.comic-topbar-clean .comic-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.24);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.comic-topbar.comic-topbar-clean .comic-dot.active {
+  background: #ffd166;
+  border-color: #fef08a;
+  transform: scale(1.25);
+  box-shadow: 0 0 8px rgba(255, 209, 102, 0.75);
+}
+.comic-topbar.comic-topbar-clean .comic-skip-btn {
+  width: 44px !important;
+  height: 44px !important;
+  padding: 0 !important;
+  justify-self: end !important;
+}
+
+/* 2. TIRACHINAS: captura táctil limpia en Android WebView (sin robo de scroll) */
+#screen-intro,
+#intro-scene,
+#intro-slingshot-canvas,
+#intro-hero-container,
+#intro-hero-medallion {
+  touch-action: none !important;
+}
+#intro-hero-container {
+  z-index: 35 !important;
+  cursor: grab;
+}
+#intro-hero-container.dragging {
+  cursor: grabbing;
+}
+#intro-cards-container {
+  pointer-events: none !important;
+}
+
+/* 3. PESTAÑAS EXCLUSIVAS DEL PRIMER MENÚ (ocultas en Selección de Héroe y Torre) */
+#screen-title.play-substep .title-top-header,
+#screen-title.play-substep .title-nav-tabs {
+  display: none !important;
+}
+
+/* 4. PANTALLA COMPLETA EN MÓVIL + CONTROLES DE COMBATE PEGADOS ABAJO EN 2 FILAS */
+@media (max-width: 767px) {
+  #game-container {
+    height: 100vh !important;
+    height: 100dvh !important;
+    max-height: none !important;
+    border-width: 0 !important;
+    box-shadow: none !important;
+  }
+}
+#controls {
+  padding: 5px 8px calc(6px + env(safe-area-inset-bottom, 0px)) 8px !important;
+  background: linear-gradient(180deg, rgba(10, 12, 20, 0.94), #070910) !important;
+  border-top: 2px solid rgba(148, 163, 184, 0.28) !important;
+}
+#controls .action-grid.action-grid-compact {
+  display: grid !important;
+  grid-template-columns: repeat(4, 1fr) !important;
+  gap: 5px !important;
+  align-items: stretch;
+}
+#controls .action-grid.action-grid-compact .btn-util-compact {
+  min-height: 44px !important;
+  padding: 4px 2px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  font-size: 8.5px !important;
+  line-height: 1.05 !important;
+  border-radius: 4px !important;
+  position: relative;
+}
+#controls .action-grid.action-grid-compact .btn-util-compact .btn-icon,
+#controls .action-grid.action-grid-compact .btn-util-compact .pixel-item-icon {
+  width: 16px !important;
+  height: 16px !important;
+  margin: 0 !important;
+}
+#controls .action-grid.action-grid-compact .btn-util-compact .util-lbl {
+  font-size: 8px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+#controls .action-grid.action-grid-compact .btn-util-compact .btn-badge-mult {
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  font-size: 7.5px;
+  padding: 0 3px;
+}
+#controls .action-grid.action-grid-compact .btn-util-compact .skill-status-pill {
+  font-size: 7px !important;
+  padding: 0 3px !important;
+  margin: 0 !important;
+}
+#controls .action-grid.action-grid-compact .btn-primary-action {
+  min-height: 50px !important;
+  padding: 6px 8px !important;
+  font-size: 12px !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.4px;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  border-radius: 4px !important;
+}
+#controls .action-grid.action-grid-compact #btn-hit {
+  grid-column: 1 / 3 !important;
+}
+#controls .action-grid.action-grid-compact #btn-stand {
+  grid-column: 3 / 5 !important;
+}
+
+/* 5. ÁRBOL DE TALENTOS INTERACTIVO CON RAMAS SVG LUMINOSAS */
+.talent-tree-card {
+  width: min(95vw, 420px) !important;
+  max-height: 92dvh !important;
+  padding: 12px !important;
+  border-radius: 4px !important;
+  border: 2px solid #ffd166 !important;
+  background: linear-gradient(180deg, #101322, #090b14) !important;
+  box-shadow: 0 6px 0 #04050a, 0 0 28px rgba(0, 0, 0, 0.85) !important;
+}
+#talent-branches-content.talent-branches-grid {
+  display: block !important;
+  overflow-y: auto;
+  max-height: 66dvh;
+  padding: 2px 0;
+}
+.tt-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tt-branch-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+.tt-branch-tab {
+  min-height: 46px;
+  padding: 4px 2px;
+  border-radius: 4px;
+  border: 2px solid rgba(148, 163, 184, 0.3);
+  background: rgba(15, 23, 42, 0.88);
+  color: #cbd5e1;
+  font-family: var(--font-display);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  box-shadow: 0 3px 0 #05070e;
+}
+.tt-branch-tab.active {
+  border-color: var(--branch-col, #38bdf8);
+  background: rgba(30, 41, 59, 0.96);
+  color: #ffffff;
+  box-shadow: 0 3px 0 #05070e, 0 0 12px rgba(255, 255, 255, 0.14);
+}
+.tt-tab-suit { font-size: 13px; line-height: 1; }
+.tt-tab-name { font-size: 8.5px; font-weight: 900; letter-spacing: 0.3px; }
+.tt-tab-pts  { font-size: 8px; color: var(--branch-col, #38bdf8); font-weight: 800; }
+
+.tt-canvas-wrap {
+  position: relative;
+  width: 100%;
+  height: 292px;
+  border-radius: 4px;
+  border: 2px solid rgba(148, 163, 184, 0.28);
+  background:
+    radial-gradient(circle at 50% 88%, rgba(255, 209, 102, 0.10), transparent 55%),
+    radial-gradient(circle at 50% 18%, rgba(102, 252, 241, 0.08), transparent 55%),
+    linear-gradient(180deg, #0b0e1a 0%, #13182b 100%);
+  overflow: hidden;
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.65);
+}
+.tt-branches-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.tt-branch-lit {
+  filter: drop-shadow(0 0 5px var(--branch-col, #38bdf8));
+}
+.tt-nodes-layer {
+  position: absolute;
+  inset: 0;
+}
+.tt-canvas-badge {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  padding: 2px 7px;
+  border-radius: 3px;
+  background: rgba(8, 10, 18, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  color: #e2e8f0;
+  font-size: 9px;
+  font-weight: 800;
+  pointer-events: none;
+}
+.tt-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 52px;
+  height: 52px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0;
+  border-radius: 4px;
+  border: 2px solid #475569;
+  background: #0f172a;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 0 #04050a;
+  transition: transform 110ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+.tt-node.apex {
+  width: 58px;
+  height: 58px;
+  border-width: 3px;
+}
+.tt-node.locked {
+  opacity: 0.56;
+  filter: grayscale(0.75);
+}
+.tt-node.available {
+  border-color: #ffd166;
+  background: #172033;
+}
+.tt-node.invested {
+  border-color: var(--branch-col, #38bdf8);
+  background: #16263d;
+  box-shadow: 0 3px 0 #04050a, 0 0 12px var(--branch-glow, rgba(56, 189, 248, 0.45));
+}
+.tt-node.maxed {
+  border-color: #ffd166;
+  background: linear-gradient(135deg, #2b1d07, #172033);
+  box-shadow: 0 3px 0 #04050a, 0 0 14px rgba(255, 209, 102, 0.6);
+}
+.tt-node.selected {
+  transform: translate(-50%, -50%) scale(1.12);
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+  z-index: 5;
+}
+.tt-node-img {
+  width: 26px !important;
+  height: 26px !important;
+}
+.tt-node-rank {
+  position: absolute;
+  bottom: -6px;
+  right: -6px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  border: 1px solid #04050a;
+  background: #0b0e18;
+  color: #f8fafc;
+  font-family: var(--font-display);
+  font-size: 8.5px;
+  font-weight: 900;
+}
+.tt-node.maxed .tt-node-rank {
+  background: #ffd166;
+  color: #261403;
+}
+.tt-inspector {
+  padding: 10px 12px;
+  border-radius: 4px;
+  border: 2px solid var(--branch-col, #38bdf8);
+  background: rgba(15, 23, 42, 0.94);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+  box-shadow: 0 4px 0 #05070e;
+}
+.tt-insp-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tt-insp-title-wrap {
+  flex: 1;
+  min-width: 0;
+}
+.tt-insp-name {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 900;
+  color: #f8fafc;
+}
+.tt-insp-rank {
+  color: var(--branch-col, #38bdf8);
+}
+.tt-insp-sub {
+  font-size: 9.5px;
+  color: #94a3b8;
+}
+.tt-insp-desc {
+  font-size: 11px;
+  line-height: 1.4;
+  color: #e2e8f0;
+}
+.tt-upgrade-cta {
+  width: 100%;
+  min-height: 44px !important;
+  font-size: 11px !important;
+  font-weight: 900 !important;
+  border-radius: 4px !important;
+}

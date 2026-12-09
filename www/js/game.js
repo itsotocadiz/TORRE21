@@ -1,8 +1,8 @@
 "use strict";
-  const GAME_VERSION = "v2.3.0";
+  const GAME_VERSION = "v2.4.0";
   window.GAME_VERSION = GAME_VERSION;
   /* ============================================================
-     TORRE DEL BLACKJACK 21 — ROGUELIKE (v2.3.0)
+     TORRE DEL BLACKJACK 21 — ROGUELIKE (v2.4.0)
      ============================================================ */
 
   const HERO_DATA = {
@@ -5485,6 +5485,46 @@
   }
   window.closeHeroTalentsModal = closeHeroTalentsModal;
 
+  const TALENT_BRANCH_META = {
+    spades:   { short: "FILO",      suit: "♠️", color: "#38bdf8", glow: "rgba(56,189,248,0.45)", icons: ["sword", "dagger", "bolt", "sword", "dagger", "flame", "crown"] },
+    diamonds: { short: "BASTIÓN",   suit: "♦️", color: "#60a5fa", glow: "rgba(96,165,250,0.45)", icons: ["shield", "gem", "shield", "star", "shield", "gem", "crown"] },
+    hearts:   { short: "VITALIDAD", suit: "♥️", color: "#f43f5e", glow: "rgba(244,63,94,0.45)",  icons: ["heart", "potion", "heart", "flame", "potion", "heart", "star"] },
+    clubs:    { short: "FORTUNA",   suit: "♣️", color: "#22c55e", glow: "rgba(34,197,94,0.45)",  icons: ["clover", "dice", "coin", "dice", "potion", "chest", "crown"] }
+  };
+
+  // Posiciones de los 7 nodos en el árbol SVG (de Raíz T1 abajo hacia Copa T7 arriba)
+  const TALENT_TREE_COORDS = [
+    { x: 160, y: 298 }, // T1 (raíz)
+    { x: 76,  y: 234 }, // T2 (rama media izquierda)
+    { x: 244, y: 234 }, // T3 (rama media derecha)
+    { x: 160, y: 170 }, // T4 (tronco central)
+    { x: 76,  y: 104 }, // T5 (rama alta izquierda)
+    { x: 244, y: 104 }, // T6 (rama alta derecha)
+    { x: 160, y: 40  }  // T7 (copa suprema)
+  ];
+
+  const TALENT_TREE_EDGES = [
+    [0, 1], [0, 2],
+    [1, 3], [2, 3],
+    [3, 4], [3, 5],
+    [4, 6], [5, 6]
+  ];
+
+  function selectTalentBranch(heroKey, branchId) {
+    window._selectedTalentBranchId = branchId;
+    window._selectedTalentTierId = null;
+    try { playButtonClickSound(); } catch (_) {}
+    renderHeroTalentsUI(heroKey);
+  }
+  window.selectTalentBranch = selectTalentBranch;
+
+  function selectTalentNode(heroKey, tierId) {
+    window._selectedTalentTierId = tierId;
+    try { playButtonClickSound(); } catch (_) {}
+    renderHeroTalentsUI(heroKey);
+  }
+  window.selectTalentNode = selectTalentNode;
+
   function renderHeroTalentsUI(heroKey) {
     heroKey = heroKey || window._selectedTalentHeroKey || "knight";
     const hero = (typeof HERO_DATA !== "undefined" && HERO_DATA[heroKey]) ? HERO_DATA[heroKey] : { name: "Caballero" };
@@ -5492,10 +5532,10 @@
     const tree = getHeroTalentTree(heroKey);
 
     const subEl = document.getElementById("talents-hero-subtitle");
-    if (subEl) subEl.innerText = `Héroe: ${hero.name} • Especialización Elemental Permanente (v3)`;
+    if (subEl) subEl.innerText = `${hero.name} • Árbol de Ramas Elementales`;
 
     const ptsEl = document.getElementById("talents-points-available");
-    if (ptsEl) ptsEl.innerText = `✨ ${avail} PUNTOS DISPONIBLES`;
+    if (ptsEl) ptsEl.innerText = `✨ ${avail} PTS`;
 
     const badge = document.getElementById("hero-talents-pts-badge");
     if (badge) badge.innerText = avail > 0 ? `+${avail} PTS` : "ÁRBOL";
@@ -5503,43 +5543,115 @@
     const cont = document.getElementById("talent-branches-content");
     if (!cont) return;
 
-    cont.innerHTML = TALENT_BRANCHES.map(branch => {
-      const branchSpent = getBranchPointsSpent(tree, branch);
+    const activeBranchId = (window._selectedTalentBranchId && TALENT_BRANCHES.some(b => b.id === window._selectedTalentBranchId))
+      ? window._selectedTalentBranchId
+      : TALENT_BRANCHES[0].id;
+    window._selectedTalentBranchId = activeBranchId;
+
+    const activeBranch = TALENT_BRANCHES.find(b => b.id === activeBranchId) || TALENT_BRANCHES[0];
+    const bMeta = TALENT_BRANCH_META[activeBranch.id] || TALENT_BRANCH_META.spades;
+    const branchSpent = getBranchPointsSpent(tree, activeBranch);
+
+    const activeTierId = (window._selectedTalentTierId && activeBranch.tiers.some(t => t.id === window._selectedTalentTierId))
+      ? window._selectedTalentTierId
+      : activeBranch.tiers[0].id;
+    window._selectedTalentTierId = activeTierId;
+
+    // 1. Pestañas de las 4 ramas elementales
+    const tabsHtml = `
+      <div class="tt-branch-tabs">
+        ${TALENT_BRANCHES.map(b => {
+          const m = TALENT_BRANCH_META[b.id] || TALENT_BRANCH_META.spades;
+          const spent = getBranchPointsSpent(tree, b);
+          const isActive = b.id === activeBranch.id;
+          return `<button type="button" class="tt-branch-tab ${isActive ? 'active' : ''}" style="--branch-col:${m.color};" onclick="selectTalentBranch('${heroKey}', '${b.id}')">
+            <span class="tt-tab-suit">${m.suit}</span>
+            <span class="tt-tab-name">${m.short}</span>
+            <span class="tt-tab-pts">${spent} pts</span>
+          </button>`;
+        }).join("")}
+      </div>
+    `;
+
+    // 2. Mapa de Árbol con Ramas SVG luminosas y 7 nodos Pixel Art
+    const edgesSvg = TALENT_TREE_EDGES.map(([fromIdx, toIdx]) => {
+      const a = TALENT_TREE_COORDS[fromIdx];
+      const b = TALENT_TREE_COORDS[toIdx];
+      const targetTier = activeBranch.tiers[toIdx];
+      const targetRank = targetTier ? ((tree.ranks && tree.ranks[targetTier.id]) || 0) : 0;
+      const unlocked = targetTier ? (branchSpent >= (targetTier.reqBranch || 0)) : false;
+      const lit = targetRank > 0;
+      const midY = Math.round((a.y + b.y) / 2);
+      const pathD = `M ${a.x} ${a.y} C ${a.x} ${midY}, ${b.x} ${midY}, ${b.x} ${b.y}`;
+      const strokeCol = lit ? bMeta.color : (unlocked ? "rgba(255,209,102,0.55)" : "rgba(100,116,139,0.35)");
+      const strokeW = lit ? 5 : (unlocked ? 3.5 : 2.5);
+      return `<path d="${pathD}" fill="none" stroke="#06080f" stroke-width="${strokeW + 4}" stroke-linecap="round"/>
+              <path d="${pathD}" fill="none" stroke="${strokeCol}" stroke-width="${strokeW}" stroke-linecap="round" class="${lit ? 'tt-branch-lit' : ''}"/>`;
+    }).join("");
+
+    const nodesHtml = activeBranch.tiers.map((tier, idx) => {
+      const pos = TALENT_TREE_COORDS[idx] || { x: 160, y: 170 };
+      const curRank = (tree.ranks && tree.ranks[tier.id]) || 0;
+      const isMax = curRank >= tier.maxRank;
+      const meetsReq = branchSpent >= (tier.reqBranch || 0);
+      const isSelected = tier.id === activeTierId;
+      const iconKey = bMeta.icons[idx] || "star";
+      const stateCls = isMax ? "maxed" : (curRank > 0 ? "invested" : (meetsReq ? "available" : "locked"));
+      const leftPct = ((pos.x / 320) * 100).toFixed(2);
+      const topPct = ((pos.y / 340) * 100).toFixed(2);
       return `
-        <div class="talent-branch-card ${branch.id}">
-          <div class="talent-branch-title">
-            <span>${branch.name}</span>
-            <span style="font-size:9px; color:#38bdf8;">Invertidos: ${branchSpent} pts</span>
-          </div>
-          <div style="font-size:9px; color:#94a3b8; margin-bottom:8px;">${branch.desc}</div>
-          ${branch.tiers.map(tier => {
-            const curRank = (tree.ranks && tree.ranks[tier.id]) || 0;
-            const isMax = curRank >= tier.maxRank;
-            const cost = tier.cost || 1;
-            const meetsReq = branchSpent >= (tier.reqBranch || 0);
-            const canBuy = avail >= cost && !isMax && meetsReq;
-
-            let btnLabel = `+ MEJORAR (${cost} PTS)`;
-            if (isMax) btnLabel = "✔ DOMINADO";
-            else if (!meetsReq) btnLabel = `🔒 REQUIERE ${tier.reqBranch} PTS`;
-
-            return `
-              <div class="talent-tier-row">
-                <div style="flex:1; padding-right:8px;">
-                  <div style="font-weight:bold; font-size:10px; color:${isMax ? '#10b981' : (meetsReq ? '#f8fafc' : '#64748b')};">
-                    ${tier.name} (${curRank}/${tier.maxRank})
-                  </div>
-                  <div style="color:#94a3b8; font-size:9px; line-height:1.3;">${tier.desc}</div>
-                </div>
-                <button type="button" class="talent-upgrade-btn" onclick="upgradeHeroTalent('${heroKey}', '${tier.id}')" ${canBuy ? '' : 'disabled'} style="font-size:8.5px; padding:6px 8px; min-width:86px;">
-                  ${btnLabel}
-                </button>
-              </div>
-            `;
-          }).join("")}
-        </div>
+        <button type="button" class="tt-node ${stateCls} ${isSelected ? 'selected' : ''} ${idx === 6 ? 'apex' : ''}"
+          style="left:${leftPct}%;top:${topPct}%;--branch-col:${bMeta.color};--branch-glow:${bMeta.glow};"
+          onclick="selectTalentNode('${heroKey}', '${tier.id}')" title="${tier.name}">
+          <img src="assets/svg/items/item_${iconKey}.svg" class="pixel-item-icon tt-node-img" alt="" width="26" height="26">
+          <span class="tt-node-rank">${isMax ? "★" : `${curRank}/${tier.maxRank}`}</span>
+        </button>
       `;
     }).join("");
+
+    // 3. Inspector Fijo del Nodo Seleccionado
+    const selIdx = activeBranch.tiers.findIndex(t => t.id === activeTierId);
+    const selTier = activeBranch.tiers[selIdx >= 0 ? selIdx : 0];
+    const selRank = (tree.ranks && tree.ranks[selTier.id]) || 0;
+    const selMax = selRank >= selTier.maxRank;
+    const selCost = selTier.cost || 1;
+    const selMeets = branchSpent >= (selTier.reqBranch || 0);
+    const selCanBuy = avail >= selCost && !selMax && selMeets;
+    const selIcon = bMeta.icons[selIdx >= 0 ? selIdx : 0] || "star";
+
+    let btnLabel = `+ MEJORAR (${selCost} PTS)`;
+    if (selMax) btnLabel = "✔ MAESTRÍA DOMINADA";
+    else if (!selMeets) btnLabel = `🔒 REQUIERE ${selTier.reqBranch} PTS EN RAMA`;
+    else if (avail < selCost) btnLabel = `NECESITAS ${selCost} PTS`;
+
+    const inspectorHtml = `
+      <div class="tt-inspector" style="--branch-col:${bMeta.color};">
+        <div class="tt-insp-head">
+          <img src="assets/svg/items/item_${selIcon}.svg" class="pixel-item-icon" alt="" width="32" height="32">
+          <div class="tt-insp-title-wrap">
+            <div class="tt-insp-name">${selTier.name} <span class="tt-insp-rank">(${selRank}/${selTier.maxRank})</span></div>
+            <div class="tt-insp-sub">${activeBranch.name} • Tier ${selIdx + 1}/7</div>
+          </div>
+        </div>
+        <div class="tt-insp-desc">${selTier.desc}</div>
+        <button type="button" class="talent-upgrade-btn tt-upgrade-cta" onclick="upgradeHeroTalent('${heroKey}', '${selTier.id}')" ${selCanBuy ? '' : 'disabled'}>${btnLabel}</button>
+      </div>
+    `;
+
+    cont.innerHTML = `
+      <div class="tt-shell">
+        ${tabsHtml}
+        <div class="tt-canvas-wrap" style="--branch-col:${bMeta.color};">
+          <svg class="tt-branches-svg" viewBox="0 0 320 340" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M 160 336 L 160 298" stroke="${bMeta.color}" stroke-width="6" stroke-linecap="round" opacity="0.65"/>
+            ${edgesSvg}
+          </svg>
+          <div class="tt-nodes-layer">${nodesHtml}</div>
+          <div class="tt-canvas-badge">${bMeta.suit} ${branchSpent} pts invertidos</div>
+        </div>
+        ${inspectorHtml}
+      </div>
+    `;
   }
   window.renderHeroTalentsUI = renderHeroTalentsUI;
 
@@ -6193,7 +6305,7 @@
       <div class="demonic-draft-container">
         ${pool.map((relic, idx) => `
           <div class="demonic-relic-card" onclick="chooseDemonicRelic(${actNumber}, ${idx})">
-            <div class="demonic-relic-medallion">${relic.icon}</div>
+            <div class="demonic-relic-medallion">${renderPixelItemIcon(`${relic.icon} ${relic.id} ${relic.name}`, true)}</div>
             <div class="demonic-relic-info">
               <div class="demonic-relic-name">${relic.name}</div>
               <div class="demonic-relic-desc">${relic.desc}</div>
@@ -8483,7 +8595,7 @@
           const typeCls = r.type === "nerf" ? "nerf" : "buff";
           return `
             <div class="codex-card ${typeCls}" onclick="inspectCodexItem('${r.id}', 'relic')" style="cursor:pointer;" title="Toca para ver ficha detallada">
-              <div class="codex-card-icon">${r.icon || "🏺"}</div>
+              <div class="codex-card-icon">${renderPixelItemIcon(`${r.icon || ''} ${r.id} ${r.name}`, false)}</div>
               <div class="codex-card-body">
                 <div class="codex-card-title">${r.name}</div>
                 <div class="codex-card-desc">${r.desc}</div>
@@ -8518,7 +8630,7 @@
         const clsText = sk.heroClass === "universal" ? (isEn ? "Universal / Shop" : "Universal / Tienda") : sk.heroClass.toUpperCase();
         return `
           <div class="codex-card buff" style="border: 1.5px solid #10b981; background: radial-gradient(circle at 10% 10%, rgba(16,185,129,0.18), rgba(15,23,42,0.95)); padding: 10px; cursor: default;">
-            <div class="codex-card-icon" style="font-size: 26px;">${sk.icon}</div>
+            <div class="codex-card-icon">${renderPixelItemIcon(`${sk.icon || ''} ${k} ${sName}`, false)}</div>
             <div class="codex-card-body">
               <div class="codex-card-title" style="color: #6ee7b7; font-weight: 900;">${sName}</div>
               <div style="font-size: 8px; font-weight: bold; color: #10b981; margin: 2px 0 4px 0; text-transform: uppercase;">CLASE: ${clsText} • ${cdText}</div>
@@ -8538,7 +8650,7 @@
           const loreText = (typeof getEnemyLore === "function" ? getEnemyLore(e.name) : (window.ENEMY_LORE && window.ENEMY_LORE[e.name])) || (e.traitName || "");
           return `
             <div class="codex-card nerf" onclick="inspectCodexItem('${e.name}', 'enemy')" style="cursor:pointer;" title="Toca para ver ficha detallada">
-              <div class="codex-card-icon">${e.sprite}</div>
+              <div class="codex-card-icon">${e.img ? `<img src="${e.img}" class="pixel-item-icon" alt="${e.name}" width="40" height="40">` : renderPixelItemIcon(e.name, true)}</div>
               <div class="codex-card-body">
                 <div class="codex-card-title">${e.name}</div>
                 <div class="codex-card-desc" style="margin-bottom:4px;">${loreText}</div>
@@ -9410,7 +9522,7 @@
       if (doubleBtn) doubleBtn.disabled = true;
       if (rerollBtn) rerollBtn.disabled = (p.rerollsAvailable <= 0);
       if (potionBtn) potionBtn.disabled = (p.potions <= 0);
-      if (rerollBtn) rerollBtn.innerText = `🔄 REROLL (${p.rerollsAvailable})`;
+      if (rerollBtn) rerollBtn.innerHTML = `<img src="assets/svg/ui/icon_reroll.svg" class="btn-icon" alt=""><span class="util-lbl">REROLL (${p.rerollsAvailable})</span><span class="kbd-hint">R</span>`;
       return;
     }
 
@@ -9440,7 +9552,7 @@
       if (doubleBtn) doubleBtn.disabled = true;
     }
 
-    if (rerollBtn) rerollBtn.innerText = `🔄 REROLL (${p.rerollsAvailable})`;
+    if (rerollBtn) rerollBtn.innerHTML = `<img src="assets/svg/ui/icon_reroll.svg" class="btn-icon" alt=""><span class="util-lbl">REROLL (${p.rerollsAvailable})</span><span class="kbd-hint">R</span>`;
 
     const skillBtn = document.getElementById("btn-hero-skill");
     if (skillBtn && p) {
@@ -9455,8 +9567,8 @@
       const skillStatusEl = document.getElementById("hero-skill-status");
 
       if (!isUnlocked) {
-        if (skillIconEl) skillIconEl.innerText = "🔒";
-        if (skillLabelEl) skillLabelEl.innerText = isEn ? "LOCKED SKILL" : "HABILIDAD BLOQUEADA";
+        if (skillIconEl) skillIconEl.innerHTML = renderPixelItemIcon("key", false);
+        if (skillLabelEl) skillLabelEl.innerText = isEn ? "LOCKED" : "BLOQUEADA";
         if (skillStatusEl) {
           skillStatusEl.innerText = "";
           skillStatusEl.style.display = "none";
@@ -9465,7 +9577,7 @@
         skillBtn.disabled = false;
       } else {
         skillBtn.classList.remove("skill-btn-locked");
-        if (skillIconEl) skillIconEl.innerText = skill.icon || "⚡";
+        if (skillIconEl) skillIconEl.innerHTML = renderPixelItemIcon(`${skill.icon || ''} ${activeSkillId}`, false);
         if (skillLabelEl) {
           const fullTitle = isEn ? (skill.nameEn || skill.name) : skill.name;
           const parts = fullTitle.split(" ");
@@ -11540,7 +11652,7 @@
         <div class="fork-choice-card campfire" onclick="chooseCampfireRest()">
           <div class="fork-card-badge campfire-badge">🔥 REFUGIO Y DESCANSO</div>
           <div class="fork-card-main">
-            <div class="fork-card-icon">🏕️</div>
+            <div class="fork-card-icon">${renderPixelItemIcon("flame", false)}</div>
             <div>
               <div class="fork-card-title">LA HOGUERA ANCESTRAL</div>
               <div class="fork-card-desc">
@@ -11561,7 +11673,7 @@
         <div class="fork-choice-card shop" onclick="showShopModal()">
           <div class="fork-card-badge shop-badge">🛒 MERCADER DE LA TORRE</div>
           <div class="fork-card-main">
-            <div class="fork-card-icon">🏪</div>
+            <div class="fork-card-icon">${renderPixelItemIcon("chest", false)}</div>
             <div>
               <div class="fork-card-title">EL BAZAR DEL DESTINO</div>
               <div class="fork-card-desc">
@@ -11582,7 +11694,7 @@
         <div class="fork-choice-card forge" onclick="openGambleForgeModal()">
           <div class="fork-card-badge forge-badge">🎰 APUESTA DE LA FORJA</div>
           <div class="fork-card-main">
-            <div class="fork-card-icon">⚡🔨</div>
+            <div class="fork-card-icon">${renderPixelItemIcon("bolt", false)}</div>
             <div>
               <div class="fork-card-title">EL YUNQUE TAHÚR</div>
               <div class="fork-card-desc">
@@ -12515,7 +12627,7 @@
       grid.innerHTML = choices.map(b => `
         <div class="starter-option-row tier-${b.tier || 1}" data-blessing-id="${b.id}" onclick="selectStarterBlessing('${b.id}')">
           <div class="starter-opt-left">
-            <div class="starter-opt-icon">${b.icon}</div>
+            <div class="starter-opt-icon">${renderPixelItemIcon(`${b.icon || ''} ${b.id} ${b.name}`, false)}</div>
             <div class="starter-opt-tier">${b.tierLabel || ('T' + b.tier)}</div>
           </div>
           <div class="starter-opt-info">
@@ -14486,7 +14598,7 @@
       <!-- POCIÓN CURATIVA -->
       <div class="shop-card ${canP ? 'affordable' : 'unaffordable'}">
         <div class="shop-card-left">
-          <div class="shop-item-icon-box potion">🧪</div>
+          <div class="shop-item-icon-box potion">${renderPixelItemIcon("potion", false)}</div>
           <div class="shop-item-details">
             <div class="shop-item-badge consumable">CURACIÓN</div>
             <div class="shop-item-name">Poción Curativa de Vida</div>
@@ -14516,7 +14628,7 @@
       <!-- POCIÓN DE ARMADURA MENOR -->
       <div class="shop-card ${canShieldMinor ? 'affordable' : 'unaffordable'}">
         <div class="shop-card-left">
-          <div class="shop-item-icon-box shield-potion" style="border-color:#48cae4;background:rgba(72,202,228,0.12);">🛡️</div>
+          <div class="shop-item-icon-box shield-potion" style="border-color:#48cae4;background:rgba(72,202,228,0.12);">${renderPixelItemIcon("shield", false)}</div>
           <div class="shop-item-details">
             <div class="shop-item-badge" style="background:rgba(72,202,228,0.2);color:#90e0ef;border-color:#48cae4;">ARMADURA (+10)</div>
             <div class="shop-item-name">Poción de Armadura Menor</div>
@@ -14546,7 +14658,7 @@
       <!-- POCIÓN DE ARMADURA MAYOR -->
       <div class="shop-card ${canShieldMajor ? 'affordable' : 'unaffordable'}">
         <div class="shop-card-left">
-          <div class="shop-item-icon-box shield-potion" style="border-color:#66fcf1;background:rgba(102,252,241,0.14);">🛡️</div>
+          <div class="shop-item-icon-box shield-potion" style="border-color:#66fcf1;background:rgba(102,252,241,0.14);">${renderPixelItemIcon("shield", false)}</div>
           <div class="shop-item-details">
             <div class="shop-item-badge" style="background:rgba(102,252,241,0.2);color:#66fcf1;border-color:#66fcf1;">ARMADURA MAYOR (+20)</div>
             <div class="shop-item-name">Poción de Armadura Mayor</div>
@@ -14576,7 +14688,7 @@
       <!-- REROLL EXTRA -->
       <div class="shop-card ${canR ? 'affordable' : 'unaffordable'}">
         <div class="shop-card-left">
-          <div class="shop-item-icon-box reroll">🔄</div>
+          <div class="shop-item-icon-box reroll">${renderPixelItemIcon("dice", false)}</div>
           <div class="shop-item-details">
             <div class="shop-item-badge tactic">TÁCTICA</div>
             <div class="shop-item-name">Dado de Reroll</div>
@@ -14628,7 +14740,7 @@
       <!-- SOBRE DE ARTEFACTOS (RELIQUIAS) -->
       <div class="shop-card ${canBuyArtPack ? 'affordable' : 'unaffordable'}" style="border: 2px solid #66fcf1; background: radial-gradient(circle at 10% 10%, rgba(102,252,241,0.12), rgba(13,18,28,0.95)); margin-bottom:10px;">
         <div class="shop-card-left">
-          <div class="shop-item-icon-box artifact" style="border-color:#66fcf1;font-size:26px;">🎴</div>
+          <div class="shop-item-icon-box artifact" style="border-color:#66fcf1;font-size:26px;">${renderPixelItemIcon("chest", false)}</div>
           <div class="shop-item-details">
             <div class="shop-item-badge" style="display:flex;gap:4px;align-items:center;background:rgba(102,252,241,0.2);color:#66fcf1;border-color:#66fcf1;">
               <span class="card-tier-badge rare">ARTEFACTOS</span>
@@ -14656,7 +14768,7 @@
       <!-- SOBRE DE ACCESORIOS (AMULETOS) -->
       <div class="shop-card ${canBuyAccPack ? 'affordable' : 'unaffordable'}" style="border: 2px solid #c77dff; background: radial-gradient(circle at 10% 10%, rgba(199,125,255,0.12), rgba(13,18,28,0.95)); margin-bottom:12px;">
         <div class="shop-card-left">
-          <div class="shop-item-icon-box amulet" style="border-color:#c77dff;font-size:26px;">💍</div>
+          <div class="shop-item-icon-box amulet" style="border-color:#c77dff;font-size:26px;">${renderPixelItemIcon("ring", false)}</div>
           <div class="shop-item-details">
             <div class="shop-item-badge accessory" style="display:flex;gap:4px;align-items:center;background:rgba(199,125,255,0.2);color:#c77dff;border-color:#c77dff;">
               <span>ACCESORIOS DE COMBATE</span>
@@ -14684,7 +14796,7 @@
       <!-- COFRE DE RELIQUIAS SAGRADAS (ALL_RELICS) -->
       <div class="shop-card ${gameState.gold >= 45 ? 'affordable' : 'unaffordable'}" style="border: 2px solid #ffd166; background: radial-gradient(circle at 10% 10%, rgba(255,209,102,0.12), rgba(13,18,28,0.95)); margin-bottom:12px;">
         <div class="shop-card-left">
-          <div class="shop-item-icon-box golden-die" style="border-color:#ffd166;font-size:26px;">💎</div>
+          <div class="shop-item-icon-box golden-die" style="border-color:#ffd166;font-size:26px;">${renderPixelItemIcon("gem", false)}</div>
           <div class="shop-item-details">
             <div class="shop-item-badge tactic" style="display:flex;gap:4px;align-items:center;">
               <span>RELIQUIA ARCANA</span>
@@ -16562,7 +16674,10 @@
     });
 
     const titleEl = document.getElementById("screen-title");
-    if (titleEl) titleEl.scrollTop = 0;
+    if (titleEl) {
+      titleEl.scrollTop = 0;
+      titleEl.classList.toggle("play-substep", valid !== "home");
+    }
 
     // Cambio musical suave entre Portada y Selección de Héroe/Torre en modo Midwest Emo
     if (gameState && gameState.audioEnabled && window.MidwestEmoSynth && window.MidwestEmoSynth.getStyle() === "midwest_emo") {
@@ -17979,7 +18094,7 @@
 
     const btnPotion = document.getElementById("btn-potion");
     if (btnPotion) {
-      btnPotion.innerText = `🧪 POCIÓN (${p.potions})`;
+      btnPotion.innerHTML = `<img src="assets/svg/ui/icon_potion.svg" class="btn-icon" alt=""><span class="util-lbl">POCIÓN (<span id="ui-potions">${p.potions}</span>)</span><span class="kbd-hint">P</span>`;
     }
 
     // Actualizar Estante y Contador de Sinergias Activas en Combate
@@ -18133,6 +18248,14 @@
     if (raw.includes("🍀") || raw.includes("trebol") || raw.includes("clover") || raw.includes("luck")) return "assets/svg/items/item_clover.svg";
     if (raw.includes("❤") || raw.includes("🩸") || raw.includes("coraz") || raw.includes("heart") || raw.includes("blood") || raw.includes("carmesi")) return "assets/svg/items/item_heart.svg";
     if (raw.includes("🪙") || raw.includes("💰") || raw.includes("oro") || raw.includes("coin") || raw.includes("gold")) return "assets/svg/items/item_coin.svg";
+    if (raw.includes("🎲") || raw.includes("dado") || raw.includes("dice") || raw.includes("reroll")) return "assets/svg/items/item_dice.svg";
+    if (raw.includes("📦") || raw.includes("cofre") || raw.includes("chest") || raw.includes("bazar") || raw.includes("sobre")) return "assets/svg/items/item_chest.svg";
+    if (raw.includes("⚡") || raw.includes("rayo") || raw.includes("bolt") || raw.includes("furia") || raw.includes("overdrive")) return "assets/svg/items/item_bolt.svg";
+    if (raw.includes("⭐") || raw.includes("✨") || raw.includes("estrella") || raw.includes("star") || raw.includes("astral")) return "assets/svg/items/item_star.svg";
+    if (raw.includes("📖") || raw.includes("libro") || raw.includes("book") || raw.includes("tomo")) return "assets/svg/items/item_book.svg";
+    if (raw.includes("💨") || raw.includes("bota") || raw.includes("boot") || raw.includes("esquiv") || raw.includes("paso")) return "assets/svg/items/item_boot.svg";
+    if (raw.includes("🔑") || raw.includes("llave") || raw.includes("key") || raw.includes("portal")) return "assets/svg/items/item_key.svg";
+    if (raw.includes("🌙") || raw.includes("luna") || raw.includes("moon") || raw.includes("noche")) return "assets/svg/items/item_moon.svg";
     return "assets/svg/items/item_amulet.svg";
   }
 
@@ -23262,7 +23385,11 @@
     }
 
     resizeCanvas();
-    window.addEventListener("resize", resizeCanvas);
+    introMinigameState._resizeFn = resizeCanvas;
+    if (!introMinigameState._resizeBound) {
+      window.addEventListener("resize", resizeCanvas);
+      introMinigameState._resizeBound = true;
+    }
 
     const throwsInitEl = document.getElementById("intro-throws-val");
     if (throwsInitEl) {
@@ -23323,19 +23450,35 @@
     let pointerId = null;
 
     function onPointerDown(e) {
-      if (e.target.closest("#intro-start-btn") || e.target.closest("#intro-hint") || e.target.closest("#intro-frenzy-btn")) return;
+      if (e.target && e.target.closest && (e.target.closest("#intro-start-btn") || e.target.closest("#intro-hint") || e.target.closest("#intro-frenzy-btn"))) return;
       if (introMinigameState.throwsLeft <= 0) {
         if (typeof showGameToast === "function") {
           showGameToast("¡Límite de 5 lanzamientos alcanzado! Entra a la Torre.", "info");
         }
         return;
       }
+      if (!canvas.width || !canvas.height || (introMinigameState.x === 0 && introMinigameState.y === 0)) {
+        resizeCanvas();
+      }
       const sceneRect = scene.getBoundingClientRect();
+      if (!sceneRect.width || !sceneRect.height) return;
       const px = e.clientX - sceneRect.left;
       const py = e.clientY - sceneRect.top;
 
-      const dist = Math.hypot(px - introMinigameState.x, py - introMinigameState.y);
-      if (dist <= 68) {
+      // Hit-test robusto: comprueba coordenadas físicas y bounding box real del medallón
+      const medRect = medallion.getBoundingClientRect ? medallion.getBoundingClientRect() : null;
+      const medCx = medRect && medRect.width > 0 ? (medRect.left + medRect.width / 2 - sceneRect.left) : introMinigameState.x;
+      const medCy = medRect && medRect.height > 0 ? (medRect.top + medRect.height / 2 - sceneRect.top) : introMinigameState.y;
+      const distState = Math.hypot(px - introMinigameState.x, py - introMinigameState.y);
+      const distVisual = Math.hypot(px - medCx, py - medCy);
+      const hitDirect = Boolean(e.target && e.target.closest && e.target.closest("#intro-hero-container"));
+
+      if (hitDirect || Math.min(distState, distVisual) <= 92) {
+        if (e.cancelable) { try { e.preventDefault(); } catch (_) {} }
+        if (distVisual < distState && medRect && medRect.width > 0) {
+          introMinigameState.x = medCx;
+          introMinigameState.y = medCy;
+        }
         pointerId = e.pointerId;
         introMinigameState.isDragging = true;
         introMinigameState.isFlying = false;
@@ -23359,6 +23502,7 @@
 
     function onPointerMove(e) {
       if (!introMinigameState.isDragging || e.pointerId !== pointerId) return;
+      if (e.cancelable) { try { e.preventDefault(); } catch (_) {} }
       const sceneRect = scene.getBoundingClientRect();
       const px = e.clientX - sceneRect.left;
       const py = e.clientY - sceneRect.top;
@@ -23460,10 +23604,10 @@
     }
 
     if (!introMinigameState.initialized) {
-      scene.addEventListener("pointerdown", onPointerDown, { passive: true });
-      scene.addEventListener("pointermove", onPointerMove, { passive: true });
-      scene.addEventListener("pointerup", onPointerUp, { passive: true });
-      scene.addEventListener("pointercancel", onPointerUp, { passive: true });
+      scene.addEventListener("pointerdown", onPointerDown, { passive: false });
+      scene.addEventListener("pointermove", onPointerMove, { passive: false });
+      scene.addEventListener("pointerup", onPointerUp, { passive: false });
+      scene.addEventListener("pointercancel", onPointerUp, { passive: false });
       introMinigameState.initialized = true;
     }
 
@@ -23759,6 +23903,10 @@
     const introScreen = document.getElementById("screen-intro");
     if (!introScreen) return;
     introScreen.classList.remove("hidden");
+    introMinigameState.isFlying = false;
+    introMinigameState.isDragging = false;
+    introMinigameState.vx = 0;
+    introMinigameState.vy = 0;
     introMinigameState.throwsLeft = introMinigameState.maxThrows || 5;
     const throwsEl = document.getElementById("intro-throws-val");
     if (throwsEl) throwsEl.textContent = `${introMinigameState.throwsLeft}/${introMinigameState.maxThrows || 5}`;
@@ -23771,6 +23919,17 @@
     }
     if (!introMinigameState.running && typeof initIntroMinigame === "function") {
       try { initIntroMinigame(); } catch (_) {}
+    }
+    const doReflow = () => {
+      try {
+        if (typeof introMinigameState._resizeFn === "function") introMinigameState._resizeFn();
+      } catch (_) {}
+    };
+    doReflow();
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(() => { doReflow(); setTimeout(doReflow, 80); });
+    } else {
+      setTimeout(doReflow, 60);
     }
     try {
       if (typeof startIntroMusic === "function") startIntroMusic();
@@ -24259,6 +24418,8 @@
      ============================================================ */
   function switchTitleTab(tab) {
     try { playButtonClickSound(); } catch (_) {}
+    const titleEl = document.getElementById("screen-title");
+    if (titleEl) titleEl.classList.remove("play-substep");
     const tabs = ["play", "pvp", "lore", "shop", "config"];
     tabs.forEach(t => {
       const btn = document.getElementById(`btn-tab-${t}`);
