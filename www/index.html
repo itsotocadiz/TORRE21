@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: gap: https://ssl.gstatic.com 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; media-src 'self' data: blob:; img-src 'self' data: blob:;">
   <meta name="theme-color" content="#07090e">
-  <meta name="version" content="v2.1.1 (BUILD 61)">
+  <meta name="version" content="v2.2.0 (BUILD 62)">
   <title>TORRE 21: EL PACTO DE BLACK JACK — Roguelike</title>
   <!-- Tipografías locales offline (Fredoka y Nunito) embebidas en css/style.css -->
   <link rel="stylesheet" href="css/style.css">
@@ -214,38 +214,26 @@
 
   <!-- ===== PANTALLA DE TÍTULO EXTENDIDA: LOS CUATRO HERALDOS ===== -->
   <div id="screen-title" class="overlay hidden">
-    <h2>♠ TORRE 21: EL PACTO DE BLACK JACK ♥</h2>
-    <div style="text-align:center;margin:-6px 0 8px 0;"><span style="font-size:11px;font-weight:700;color:#94a3b8;background:rgba(15,23,42,0.6);border:1px solid rgba(148,163,184,0.25);border-radius:12px;padding:3px 10px;letter-spacing:0.5px;">v2.1.1</span></div>
-
-    <!-- CHIP DE PERFIL / CUENTA (FASE 4) -->
-    <div id="user-profile-chip" class="user-profile-chip" onclick="switchTitleTab('config')">
-      <span class="upc-avatar" id="upc-avatar">👤</span>
-      <span class="upc-name" id="upc-name">Heraldo Invitado</span>
-      <span class="upc-status" id="upc-status">● Local</span>
+    <div class="title-top-header">
+      <div class="title-brand-row">
+        <h2>♠ TORRE 21 ♥</h2>
+        <span class="title-version-pill">v2.2.0</span>
+      </div>
+      <!-- CHIP DE PERFIL / CUENTA -->
+      <div id="user-profile-chip" class="user-profile-chip" onclick="switchTitleTab('config')">
+        <span class="upc-avatar" id="upc-avatar">👤</span>
+        <span class="upc-name" id="upc-name">Heraldo Invitado</span>
+        <span class="upc-status" id="upc-status">● Local</span>
+      </div>
     </div>
 
     <!-- NAVEGACIÓN POR 5 PESTAÑAS DEL MENÚ -->
     <div class="title-nav-tabs">
-      <button class="title-tab-btn active" id="btn-tab-play" onclick="switchTitleTab('play')">
-        <span class="tab-ico">⚔️</span>
-        <span>TORRE</span>
-      </button>
-      <button class="title-tab-btn" id="btn-tab-pvp" onclick="switchTitleTab('pvp')">
-        <span class="tab-ico">🏆</span>
-        <span>ARENA PVP</span>
-      </button>
-      <button class="title-tab-btn" id="btn-tab-lore" onclick="switchTitleTab('lore')">
-        <span class="tab-ico">📖</span>
-        <span>LORE</span>
-      </button>
-      <button class="title-tab-btn tab-shop" id="btn-tab-shop" onclick="switchTitleTab('shop')">
-        <span class="tab-ico">🏪</span>
-        <span>TIENDAS</span>
-      </button>
-      <button class="title-tab-btn" id="btn-tab-config" onclick="switchTitleTab('config')">
-        <span class="tab-ico">⚙️</span>
-        <span>AJUSTES</span>
-      </button>
+      <button class="title-tab-btn active" id="btn-tab-play" onclick="switchTitleTab('play')"><span class="tab-ico">⚔️</span><span>TORRE</span></button>
+      <button class="title-tab-btn" id="btn-tab-pvp" onclick="switchTitleTab('pvp')"><span class="tab-ico">🏆</span><span>ARENA</span></button>
+      <button class="title-tab-btn" id="btn-tab-lore" onclick="switchTitleTab('lore')"><span class="tab-ico">📖</span><span>LORE</span></button>
+      <button class="title-tab-btn tab-shop" id="btn-tab-shop" onclick="switchTitleTab('shop')"><span class="tab-ico">🏪</span><span>TIENDA</span></button>
+      <button class="title-tab-btn" id="btn-tab-config" onclick="switchTitleTab('config')"><span class="tab-ico">⚙️</span><span>AJUSTES</span></button>
     </div>
 
     <!-- PESTAÑA 1: JUGAR (DEFAULT) -->
@@ -302,14 +290,10 @@
       <div id="play-step-hero" class="play-step-pane hidden">
         <div class="step-topbar">
           <button type="button" class="step-back-btn" onclick="goPlayStep('home')">◀ INICIO</button>
-          <span class="step-pill">PASO 1/2 • PERSONAJE</span>
+          <span class="step-pill" id="hero-book-page-badge">HÉROE 1 / 4</span>
         </div>
 
         <div class="hero-book-wrapper">
-          <div class="hero-book-header">
-            <div class="hero-book-page-badge" id="hero-book-page-badge">📖 LIBRO DE HÉROES • 1 / 4</div>
-          </div>
-
           <div class="hero-book-main">
             <button class="hero-book-arrow prev" id="btn-hero-book-prev" onclick="prevHeroBook()" title="Héroe anterior" aria-label="Anterior">◀</button>
 
@@ -327,25 +311,7 @@
             <button class="hero-dot" onclick="setHeroBookIndex(3)" title="Nigromante"></button>
           </div>
 
-          <!-- Accesos directos del personaje: Árbol de Crecimiento, Habilidades y Aspectos -->
-          <div class="hero-progression-bar">
-            <button type="button" class="hero-prog-btn talent" onclick="openSelectedHeroTalents()">
-              <span>🌳 ÁRBOL</span>
-              <small id="hero-select-talent-pts">TALENTOS</small>
-            </button>
-            <button type="button" class="hero-prog-btn sheet" onclick="openSelectedHeroSheet()">
-              <span>📊 FICHA</span>
-              <small>HABILIDADES</small>
-            </button>
-            <button type="button" class="hero-prog-btn skins" onclick="openSelectedHeroSkins()">
-              <span>🎨 ASPECTOS</span>
-              <small>SKINS</small>
-            </button>
-          </div>
-
-          <button type="button" id="btn-step-to-tower" class="btn-step-next" onclick="goPlayStep('tower')">
-            SIGUIENTE: ELEGIR TORRE Y PISO ➔
-          </button>
+          <button type="button" id="btn-step-to-tower" class="btn-step-next" onclick="goPlayStep('tower')">SIGUIENTE: ELEGIR TORRE Y PISO ➔</button>
         </div>
       </div>
 
@@ -410,43 +376,30 @@
     
     <!-- PESTAÑA: ARENA MULTIJUGADOR PVP -->
     <div class="title-tab-pane" id="title-pane-pvp">
-      <div class="pvp-teaser-card active-arena-card" style="margin:16px auto;max-width:440px;" onclick="openArenaPvpModal()">
-        <div class="pvp-teaser-badge" id="pvp-arena-badge">⚔️ ARENA DEL 21 (DUELOS A K.O.)</div>
-        <div class="pvp-teaser-title">🏆 DUELOS DE LA ARENA • COMBATE A K.O.</div>
-        <div class="pvp-teaser-desc" id="pvp-arena-desc">Desafía a campeones y heraldos de la Torre con tu baraja forjada. ¡Combates por asaltos hasta noquear al rival a 0 HP!</div>
+      <div class="menu-clean-card pvp-teaser-card active-arena-card" onclick="openArenaPvpModal()">
+        <div class="pvp-teaser-badge" id="pvp-arena-badge">⚔️ ARENA DEL 21</div>
+        <div class="pvp-teaser-title">🏆 DUELOS DE LA ARENA • K.O.</div>
+        <div class="pvp-teaser-desc" id="pvp-arena-desc">Desafía a otros campeones con tu baraja forjada hasta bajar al rival a 0 HP.</div>
         <button class="pvp-enter-btn" onclick="event.stopPropagation(); openArenaPvpModal()">ENTRAR A LA ARENA ➔</button>
       </div>
     </div>
 
     <!-- PESTAÑA: LORE Y HISTORIA -->
     <div class="title-tab-pane" id="title-pane-lore">
-      <!-- LA LEYENDA DEL NAIPE MÁGICO -->
-      <div class="legend-cards-banner" style="background:linear-gradient(135deg,rgba(255,209,102,0.12),rgba(11,12,16,0.95));border:1px solid rgba(255,209,102,0.4);border-radius:10px;padding:12px 14px;margin:6px auto 10px;max-width:440px;text-align:left;">
-        <div style="font-family:var(--font-display);font-weight:700;font-size:12px;color:#ffd166;display:flex;align-items:center;gap:6px;margin-bottom:4px;">
-          <span>📖</span> <span>LA LEYENDA DEL NAIPE MÁGICO</span>
+      <div class="menu-clean-card">
+        <div class="menu-clean-title">📖 CÓDICE, LOGROS Y GUÍA</div>
+        <div class="menu-clean-stack title-action-buttons">
+          <button onclick="openAchievementsModal()" class="menu-clean-btn accent-gold">🏆 Salón de Logros (25)</button>
+          <button onclick="openCodex()" class="menu-clean-btn accent-cyan">📜 Códice y Colección</button>
+          <button id="btn-interactive-guide" onclick="openInteractiveTutorialModal()" class="menu-clean-btn accent-amber">🎓 Tutoriales Interactivos</button>
         </div>
-        <p style="font-size:11.5px;color:#cbd5e1;margin:0;line-height:1.5;">
-          En la Torre del 21 no se lucha con armas convencionales: cada naipe es un conjuro milenario forjado en la sangre de los antiguos Jacks. Quien domina la suma exacta del 21 domina el destino mismo de la Torre y los poderes arcanos del Abismo.
-        </p>
-      </div>
-
-      <div class="title-action-buttons" style="display:flex;flex-direction:column;gap:8px;max-width:380px;margin:10px auto;">
-        <button onclick="openAchievementsModal()" class="btn-glow-gold" style="border-color:#ffd166;color:#ffd166;padding:12px;font-size:11px;font-weight:700;background:rgba(255,209,102,0.12);min-height:44px;">
-          🏆 SALÓN DE LOGROS (25 DESAFÍOS)
-        </button>
-        <button onclick="openCodex()" class="btn-glow-gold" style="border-color:#48cae4;color:#48cae4;padding:12px;font-size:11px;font-weight:700;min-height:44px;">
-          📜 CÓDICE DE LA TORRE (ÁLBUMES Y COLECCIONABLES)
-        </button>
-        <button id="btn-interactive-guide" onclick="openInteractiveTutorialModal()" class="btn-glow-gold" style="border-color:#f59e0b;color:#fcd34d;padding:12px;font-size:11px;font-weight:700;background:rgba(245,158,11,0.12);min-height:44px;">
-          🎓 TUTORIALES INTERACTIVOS (CAMPAÑA Y ARENA)
-        </button>
       </div>
 
       <!-- GRIMORIO DE HISTORIA DE LOS 4 JACKS -->
-      <div class="lore-grimoire-section" style="max-width:440px;margin:12px auto;text-align:left;">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;border-bottom:1px solid rgba(255,209,102,0.3);padding-bottom:4px;">
-          <span style="font-family:var(--font-pixel,monospace);font-size:11px;color:#ffd166;">📚 CRÓNICAS Y MEMORIAS DE LOS 4 JACKS</span>
-          <span style="font-size:11px;color:#94a3b8;">Desbloqueo por Nivel</span>
+      <div class="menu-clean-card lore-grimoire-section">
+        <div class="menu-clean-row-head">
+          <span class="menu-clean-title">📚 CRÓNICAS DE LOS 4 JACKS</span>
+          <span class="menu-clean-sub">Por nivel</span>
         </div>
         <div id="lore-heroes-grimoire" class="lore-heroes-grimoire">
           <!-- Renderizado dinámicamente por renderLoreGrimoire() -->
@@ -456,117 +409,81 @@
 
     <!-- PESTAÑA 3: TIENDAS -->
     <div class="title-tab-pane" id="title-pane-shop">
-      <!-- SECCIÓN DESTACADA: RECOMPENSA DIARIA DE CONEXIÓN -->
-      <div class="shop-daily-reward-card" style="background:linear-gradient(135deg,rgba(42,157,143,0.22),rgba(15,23,42,0.96));border:1.5px solid #2a9d8f;border-radius:12px;padding:12px 14px;max-width:420px;margin:8px auto 12px;text-align:center;box-shadow:0 0 14px rgba(42,157,143,0.25);">
-        <div style="font-family:var(--font-pixel);font-size:11.5px;font-weight:700;color:#2a9d8f;margin-bottom:4px;display:flex;align-items:center;justify-content:center;gap:6px;">
-          <span>🎁</span> <span>RECOMPENSA DIARIA DE CONEXIÓN</span>
-        </div>
-        <div style="font-size:10px;color:#cbd5e1;margin-bottom:8px;line-height:1.4;">
-          ¡Inicia sesión diariamente en la Torre para reclamar Monedas de Cripta, pociones y bendiciones!
-        </div>
-        <button id="btn-daily-login" class="daily-login-badge-btn" onclick="openDailyLoginModal()" style="width:100%;max-width:280px;margin:0 auto;padding:10px 14px;justify-content:center;font-size:11px;min-height:44px;" title="Reclamar Recompensa Diaria">
-          <span class="daily-btn-ico">🎁</span>
-          <span class="daily-btn-lbl">RECLAMAR RECOMPENSA</span>
+      <!-- RECOMPENSA DIARIA COMPACTA -->
+      <div class="menu-clean-card shop-daily-reward-card">
+        <div class="menu-clean-row-head">
+          <span class="menu-clean-title">🎁 RECOMPENSA DIARIA</span>
           <span id="daily-login-status-tag" class="daily-status-tag pending">LISTA</span>
-        </button>
+        </div>
+        <button id="btn-daily-login" class="menu-clean-btn accent-teal daily-login-badge-btn" onclick="openDailyLoginModal()" title="Reclamar Recompensa Diaria"><span class="daily-btn-ico">🎁</span> <span class="daily-btn-lbl">RECLAMAR RECOMPENSA DE HOY</span></button>
       </div>
 
-      <div style="background:radial-gradient(circle at top,rgba(255,209,102,0.15),rgba(13,18,28,0.95));border:1.5px solid #ffd166;border-radius:12px;padding:14px 16px;max-width:420px;margin:8px auto;text-align:center;">
-        <div style="font-family:var(--font-pixel);font-size:12px;font-weight:700;color:#ffd166;margin-bottom:6px;">🏪 BAZAR Y MERCADO REAL</div>
-        
-        <div style="display:flex;justify-content:center;align-items:center;gap:12px;margin:10px 0;font-size:11px;">
-          <span style="display:inline-flex;align-items:center;gap:4px;background:rgba(230,57,70,0.15);padding:6px 12px;border-radius:8px;border:1px solid rgba(230,57,70,0.4);color:#ff758f;">
-            💀 MONEDAS DE CRIPTA: <b id="ui-crypt-coins" class="term" data-term="crypt" style="color:#ffd166;margin-left:4px;font-size:13px;">0</b>
-          </span>
+      <!-- BAZAR Y MERCADO -->
+      <div class="menu-clean-card">
+        <div class="menu-clean-row-head">
+          <span class="menu-clean-title">🏪 BAZAR DE LA TORRE</span>
+          <span class="menu-crypt-pill">💀 <b id="ui-crypt-coins" class="term" data-term="crypt">0</b></span>
         </div>
-
-        <p style="font-size:11.5px;color:#cbd5e1;line-height:1.5;margin:6px 0 12px;">
-          Las monedas de cripta son permanentes entre partidas. Se utilizan para desbloquear a Jack el Pícaro, Jack el Monje y Jack el Nigromante, o adquirir mejoras arcanas del Códice.
-        </p>
-
-        <div style="display:flex;flex-direction:column;gap:8px;max-width:320px;margin:0 auto;">
-          <button onclick="openHeroMarketModal()" style="background:radial-gradient(circle at center,rgba(102,252,241,0.22),rgba(15,23,42,0.96));border:1.5px solid #66fcf1;color:#66fcf1;padding:12px;font-family:var(--font-pixel);font-size:11px;font-weight:700;border-radius:8px;cursor:pointer;min-height:44px;box-shadow:0 0 12px rgba(102,252,241,0.25);">
-            ⚗️ MERCADO DE HÉROES • CARTAS Y SELLOS
-          </button>
-          <button onclick="showIAPModal('starter')" style="background:linear-gradient(135deg,#f4a261,#e63946);color:#ffffff;border:none;padding:12px;font-family:var(--font-pixel);font-size:11px;font-weight:700;border-radius:8px;cursor:pointer;min-height:44px;box-shadow:0 0 12px rgba(244,162,97,0.4);">
-            ⚡ TIENDA REAL (IAP) • VER OFERTAS
-          </button>
-          <button onclick="showIAPModal('hero_bundle')" style="background:rgba(255,255,255,0.06);border:1px solid #ffd166;color:#ffd166;padding:12px;font-family:var(--font-pixel);font-size:11px;font-weight:700;border-radius:8px;cursor:pointer;min-height:44px;">
-            👑 BUNDLE MAESTRO DE LOS 4 HÉROES
-          </button>
+        <div class="menu-clean-stack">
+          <button onclick="openHeroMarketModal()" class="menu-clean-btn accent-cyan">⚗️ Mercado de Héroes (Cartas y Sellos)</button>
+          <button onclick="showIAPModal('starter')" class="menu-clean-btn accent-crimson">⚡ Tienda Real • Ofertas</button>
+          <button onclick="showIAPModal('hero_bundle')" class="menu-clean-btn accent-gold">👑 Bundle de los 4 Héroes</button>
         </div>
       </div>
     </div>
 
     <!-- PESTAÑA 5: CONFIGURACIÓN -->
     <div class="title-tab-pane" id="title-pane-config">
-      <div style="max-width:420px;margin:6px auto;text-align:left;">
+      <div class="menu-clean-wrap">
 
-        <!-- BLOQUE DE CUENTA GOOGLE Y NUBE (FASE 4 & 6) -->
+        <!-- CUENTA GOOGLE Y NUBE -->
         <div class="config-account-card">
           <div class="cac-header">
-            <span class="cac-title">👤 CUENTA Y PROGRESO EN LA NUBE</span>
-            <span id="cfg-account-sync-badge" class="cac-badge">● MODO SEGURO OFFLINE</span>
+            <span class="cac-title">👤 CUENTA Y NUBE</span>
+            <span id="cfg-account-sync-badge" class="cac-badge">● OFFLINE</span>
           </div>
-          <div class="cac-desc" id="cfg-account-email">
-            Vincula tu cuenta de Google para respaldar tus héroes, cartas y logros.
-          </div>
+          <div class="cac-desc" id="cfg-account-email">Vincula Google para respaldar tu progreso.</div>
           <div class="cac-actions">
-            <button id="btn-google-auth" class="btn-google-auth" onclick="handleGoogleAuthToggle()">
-              🔗 VINCULAR CUENTA GOOGLE
-            </button>
-            <button id="btn-cloud-sync" class="btn-cloud-sync" onclick="manualCloudSync()" title="Sincronizar progreso ahora">
-              ☁️
-            </button>
+            <button id="btn-google-auth" class="btn-google-auth" onclick="handleGoogleAuthToggle()">🔗 VINCULAR GOOGLE</button>
+            <button id="btn-cloud-sync" class="btn-cloud-sync" onclick="manualCloudSync()" title="Sincronizar progreso ahora">☁️</button>
           </div>
         </div>
 
-        <!-- SELECTOR DE IDIOMA / LANGUAGE SELECTOR (v1.9.0) -->
-        <div class="config-account-card" style="margin-top:10px;">
+        <!-- IDIOMA -->
+        <div class="menu-clean-card config-account-card">
           <div class="cac-header">
             <span class="cac-title">🌐 IDIOMA / LANGUAGE</span>
             <span class="cac-badge">i18n</span>
           </div>
-          <div class="cac-desc">
-            Elige el idioma del juego / Select your preferred language:
-          </div>
-          <div style="display:flex;gap:10px;margin-top:8px;">
-            <button type="button" id="cfg-lang-es" class="lang-select-btn active" onclick="setGameLanguage('es')" style="flex:1;min-height:44px;padding:10px;border-radius:8px;border:1.5px solid #ffd166;background:rgba(255,209,102,0.15);color:#ffd166;font-family:var(--font-pixel);font-size:11px;font-weight:700;cursor:pointer;">
-              🇪🇸 ESPAÑOL
-            </button>
-            <button type="button" id="cfg-lang-en" class="lang-select-btn" onclick="setGameLanguage('en')" style="flex:1;min-height:44px;padding:10px;border-radius:8px;border:1.5px solid #45a29e;background:rgba(69,162,158,0.12);color:#66fcf1;font-family:var(--font-pixel);font-size:11px;font-weight:700;cursor:pointer;">
-              🇺🇸 ENGLISH
-            </button>
+          <div class="menu-lang-row">
+            <button type="button" id="cfg-lang-es" class="lang-select-btn active menu-clean-btn accent-gold" onclick="setGameLanguage('es')">🇪🇸 ESPAÑOL</button>
+            <button type="button" id="cfg-lang-en" class="lang-select-btn menu-clean-btn accent-cyan" onclick="setGameLanguage('en')">🇺🇸 ENGLISH</button>
           </div>
         </div>
 
-        <!-- ACCIONES RÁPIDAS DE CONFIGURACIÓN -->
-        <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">
-          <button onclick="showConfig()" style="background:rgba(69,162,158,0.15);border:1px solid #45a29e;color:#66fcf1;padding:12px;font-family:var(--font-pixel);font-size:11px;font-weight:700;border-radius:8px;cursor:pointer;min-height:44px;">
-            ⚙️ AJUSTES COMPLETOS (SONIDO, DIFICULTAD, ESTADÍSTICAS)
-          </button>
-          <button onclick="openPrivacyPolicy()" style="background:rgba(255,209,102,0.10);border:1px solid #ffd166;color:#ffd166;padding:12px;font-family:var(--font-pixel);font-size:11px;font-weight:700;border-radius:8px;cursor:pointer;min-height:44px;">
-            🔒 POLÍTICA DE PRIVACIDAD Y DATOS
-          </button>
-          <button onclick="resetCharacterProgress()" style="background:rgba(230,57,70,0.12);border:1px solid #e63946;color:#ff758f;padding:12px;font-family:var(--font-pixel);font-size:11px;font-weight:700;border-radius:8px;cursor:pointer;min-height:44px;">
-            🗑️ REINICIAR PROGRESO PERMANENTE (0 EXP)
-          </button>
+        <!-- ACCIONES DE CONFIGURACIÓN -->
+        <div class="menu-clean-card">
+          <div class="menu-clean-stack">
+            <button onclick="showConfig()" class="menu-clean-btn accent-cyan">⚙️ Audio, Música (8 Pistas) y Velocidad</button>
+            <button onclick="openPrivacyPolicy()" class="menu-clean-btn accent-gold">🔒 Política de Privacidad</button>
+            <button onclick="resetCharacterProgress()" class="menu-clean-btn accent-danger">🗑️ Reiniciar Progreso (0 EXP)</button>
+          </div>
         </div>
 
-        <!-- CRÉDITOS MUSICALES (OBLIGATORIO SI ALGUNA PISTA PASA A CC-BY) -->
-        <details style="margin-top:12px;padding:10px 12px;background:rgba(102,252,241,0.05);border:1px solid rgba(69,162,158,0.35);border-radius:8px;font-size:11px;color:#94a3b8;">
-          <summary style="cursor:pointer;color:#66fcf1;font-family:var(--font-pixel);font-size:11.5px;font-weight:700;">🎵 CRÉDITOS MUSICALES</summary>
-          <div style="margin-top:8px;line-height:1.7;">
-            <div>⚔️ Combate — "Determined Pursuit" por <b style="color:#66fcf1;">Emma_MA</b> · OpenGameArt · CC0</div>
-            <div>👑 Jefe final — "The Final Battle" por <b style="color:#66fcf1;">skrjablin</b> · OpenGameArt · CC0</div>
-            <div>🎰 Bazar — "Moil" por <b style="color:#66fcf1;">Ruskerdax</b> · OpenGameArt · CC0</div>
-            <div style="margin-top:6px;color:#2a9d8f;">Todas las pistas son de dominio público (CC0): uso libre, también comercial, sin atribución obligatoria. Efectos y marchas: síntesis procedural original de Black Jack: La Torre del 21.</div>
+        <!-- CRÉDITOS MUSICALES -->
+        <details class="menu-clean-details">
+          <summary>🎵 CRÉDITOS MUSICALES</summary>
+          <div class="menu-clean-details-body">
+            <div>🎸 Álbum Midwest Emo × Gótico (8 pistas): síntesis procedural original de Torre 21.</div>
+            <div>⚔️ Combate — "Determined Pursuit" por Emma_MA · OpenGameArt · CC0</div>
+            <div>👑 Jefe final — "The Final Battle" por skrjablin · OpenGameArt · CC0</div>
+            <div>🎰 Bazar — "Moil" por Ruskerdax · OpenGameArt · CC0</div>
           </div>
         </details>
 
-        <div style="margin-top:14px;padding:10px 12px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:8px;font-size:11px;color:#94a3b8;display:flex;justify-content:space-between;align-items:center;min-height:38px;">
-          <span id="settings-version">📱 VERSIÓN v2.1.1 (BUILD 61)</span>
-          <span style="color:#2a9d8f;">● 100% OFFLINE READY</span>
+        <div class="menu-version-footer">
+          <span id="settings-version">📱 VERSIÓN v2.2.0 (BUILD 62)</span>
+          <span style="color:#2a9d8f;">● OFFLINE READY</span>
         </div>
       </div>
     </div>

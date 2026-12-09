@@ -153,13 +153,27 @@ ok(htmlSrc.includes('js/core/state-router.js') && htmlSrc.includes('js/core/inpu
 ok(gameSrc.includes('window.goPlayStep = goPlayStep') && gameSrc.includes('window.toggleMusicStyle = toggleMusicStyle') && gameSrc.includes('window.cycleGameSpeed = cycleGameSpeed'), 'game.js expone goPlayStep, toggleMusicStyle y cycleGameSpeed');
 ok(gameSrc.includes('RITMO, EFECTOS Y ACCESIBILIDAD'), 'showConfig() incluye controles de velocidad, VFX y accesibilidad');
 
-console.log('\n== 5b. Sintetizador Midwest Emo (js/core/midwest-emo-synth.js) ==');
+console.log('\n== 5b. Sintetizador Midwest Emo × Gótico (8 pistas largas) ==');
 const emoSrc = read('js/core/midwest-emo-synth.js');
 const emoSandbox = { localStorage: { getItem: () => null, setItem: () => {} }, setInterval: () => 1, clearInterval: () => {} };
 emoSandbox.window = emoSandbox;
 vm.runInNewContext(emoSrc, emoSandbox);
 ok(Boolean(emoSandbox.MidwestEmoSynth) && emoSandbox.MidwestEmoSynth.getStyle() === 'midwest_emo', 'MidwestEmoSynth activo por defecto en estilo midwest_emo');
 ok(Boolean(emoSandbox.MidwestEmoSynth.SCENES.title && emoSandbox.MidwestEmoSynth.SCENES.combat && emoSandbox.MidwestEmoSynth.SCENES.campfire), 'MidwestEmoSynth define patrones FACGCE para title, combat y campfire');
+ok(Array.isArray(emoSandbox.MidwestEmoSynth.TRACKS) && emoSandbox.MidwestEmoSynth.TRACKS.length >= 8, 'Álbum Midwest Emo × Gótico contiene al menos 8 pistas distintas');
+ok(emoSandbox.MidwestEmoSynth.TRACKS.every(t => t.durationSec >= 65), 'Todas las 8 pistas duran al menos 65 segundos antes de repetir');
+ok(
+  emoSandbox.MidwestEmoSynth.resolveTrackForScene('combat', { act: 1 }) === 'act1_crypt' &&
+  emoSandbox.MidwestEmoSynth.resolveTrackForScene('combat', { act: 2 }) === 'act2_diamond' &&
+  emoSandbox.MidwestEmoSynth.resolveTrackForScene('combat', { act: 3 }) === 'act3_swamp' &&
+  emoSandbox.MidwestEmoSynth.resolveTrackForScene('combat', { act: 4 }) === 'act4_void' &&
+  emoSandbox.MidwestEmoSynth.resolveTrackForScene('boss', { act: 6 }) === 'boss_mandinga',
+  'Resolución contextual asigna pistas alegres y góticas distintas según Acto/Jefe'
+);
+ok(gameSrc.includes('case "tie":') && gameSrc.includes('sprite-tie-player') && gameSrc.includes('sprite-tie-enemy'), 'game.js implementa animaciones diferenciadas de empate (tie) en ambos sprites');
+ok(tokensCss.includes('@keyframes spriteTiePlayer') && tokensCss.includes('@keyframes spriteStrikePlayerV2') && tokensCss.includes('@keyframes spriteHurtPlayerV2'), 'tokens.css define movimientos distintos para ataque, empate y daño');
+ok(tokensCss.includes('#fighter-clash-icon') && tokensCss.includes('opacity: 0 !important'), 'Centro de batalla oculta el icono de choque en reposo');
+ok(!htmlSrc.includes('class="hero-progression-bar"') && gameSrc.includes('class="hero-card-tools-row"'), 'Selección de héroe elimina botones duplicados dejando una sola barra limpia');
 
 const themeJson = JSON.parse(read('data/theme-tokens.json'));
 const balanceJson = JSON.parse(read('data/balance.json'));

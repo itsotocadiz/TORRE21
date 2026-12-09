@@ -65,16 +65,16 @@ jobs:
         continue-on-error: true
         with:
           tag_name: build-${{ github.run_number }}
-          name: Black Jack Torre 21 — v2.1.1 (Build #${{ github.run_number }})
+          name: Black Jack Torre 21 — v2.2.0 (Build #${{ github.run_number }})
           body: |
-            ### ♠ Black Jack: La Torre del 21 — v2.1.1 (BUILD 61 • Menú 3 Pasos + Midwest Emo)
+            ### ♠ Black Jack: La Torre del 21 — v2.2.0 (BUILD 62 • Menús Limpios + Combate Ágil + Álbum Midwest Emo × Gótico)
             Compilación continua generada automáticamente en GitHub Actions para Android.
             
-            * Toca `BlackjackTorre21.apk` para instalar o actualizar el juego en tu dispositivo móvil (`versionCode 53`).
-            * Novedades v2.1.1:
-              - **MENÚ MÓVIL REDISEÑADO EN 3 PASOS** (*Balatro + Dawncaster + Slay the Spire*): Portada limpia (`JUGAR` / `REANUDAR`) ➔ Selección de Personaje con acceso directo a Árbol de Talentos, Habilidades y Aspectos ➔ Selección de Dificultad y Piso/Acto.
-              - **ALINEACIÓN MÓVIL CORREGIDA AL 100%**: Cómic perfectamente centrado dentro de pantalla (sin desplazamiento lateral) y simetría 50/50 en combate con Globo de Intención flotante.
-              - **BANDA SONORA MIDWEST EMO (FACGCE)**: Nuevo sintetizador de guitarra limpia *twinkly* en afinación abierta (`Fmaj9 → G6 → Am9 → Cmaj7`) con eco/delay y bajo cálido para Menú, Combate y Fogata (intercambiable con Clásica MP3 en Ajustes).
-              - **PIXEL ART 16-BIT + ICONO ANDROID**: 80 sprites, 12 fondos, 7 paneles de cómic e Icono "El Naipe 21 en Llamas".
+            * Toca `BlackjackTorre21.apk` para instalar o actualizar el juego en tu dispositivo móvil (`versionCode 54`).
+            * Novedades v2.2.0:
+              - **MENÚS LIMPIOS Y SIN DUPLICADOS**: Eliminación total de botones repetidos en Selección de Héroe (una sola fila limpia `🌳 ÁRBOL | 📊 FICHA | 🎨 ASPECTOS`), cabecera compacta y pestañas Arena / Lore / Tienda / Ajustes sobrias y ergonómicas en móvil.
+              - **CENTRO DE BATALLA DESPEJADO Y COMBATE ÁGIL**: Ocultado el icono central inútil en reposo (solo aparece en choques reales), reparto y tiempos muertos acelerados (~40% más fluido) y auto-avance suave entre rondas (cancelable al instante con un toque).
+              - **MOVIMIENTOS DIFERENCIADOS POR SPRITE (ATAQUE / EMPATE / DAÑO)**: Cada héroe y rival ejecuta una animación distinta al embestir en ataque, chocar con chispas y rebote defensivo en empate (*push*), o retroceder herido con *hit-flash* blanco arcade al recibir daño.
+              - **ÁLBUM MIDWEST EMO × GÓTICO (8 PISTAS LARGAS, 69–105s C/U)**: 8 temas completos multi-sección que combinan guitarras *twinkly* alegres (FACGCE / DAEAC#E) con temas oscuros de órgano de catedral y campanas góticas según el Acto/escena + selector manual en Ajustes.
             * APK `BlackjackTorre21.apk` listo para descargar.
           files: BlackjackTorre21.apk

@@ -1,8 +1,8 @@
 "use strict";
-  const GAME_VERSION = "v2.1.1";
+  const GAME_VERSION = "v2.2.0";
   window.GAME_VERSION = GAME_VERSION;
   /* ============================================================
-     TORRE DEL BLACKJACK 21 — ROGUELIKE (v2.1.1)
+     TORRE DEL BLACKJACK 21 — ROGUELIKE (v2.2.0)
      ============================================================ */
 
   const HERO_DATA = {
@@ -2214,12 +2214,22 @@
     const channel = ensureMusicChannel();
     if (!audioCtx || !channel) return false;
 
-    // Banda sonora Midwest Emo FACGCE (activada por defecto; intercambiable en Ajustes)
+    // Banda sonora Midwest Emo × Gótico (8 pistas largas; intercambiable en Ajustes)
     if (window.MidwestEmoSynth && window.MidwestEmoSynth.getStyle() === "midwest_emo") {
-      if (currentMusicScene === sceneKey && window.MidwestEmoSynth.getCurrentScene() === sceneKey) return true;
+      const actNum = (typeof getActForFloor === "function" && gameState && gameState.floor) ? getActForFloor(gameState.floor) : 1;
+      const isBoss = !!(gameState && gameState.enemy && (gameState.enemy.isBoss || String(gameState.enemy.name || "").indexOf("BLACK") >= 0));
+      const isArena = !!(gameState && gameState.isArenaMode);
+      const ctxInfo = { act: actNum, isArena, isBoss };
+      const targetScene = (sceneKey === "combat" && isBoss) ? "boss" : sceneKey;
+      const desiredTrack = typeof window.MidwestEmoSynth.resolveTrackForScene === "function"
+        ? window.MidwestEmoSynth.resolveTrackForScene(targetScene, ctxInfo)
+        : null;
+      if (currentMusicScene === sceneKey && desiredTrack && window.MidwestEmoSynth.getCurrentTrackId && window.MidwestEmoSynth.getCurrentTrackId() === desiredTrack) {
+        return true;
+      }
       stopSceneMusic(0.15);
       currentMusicScene = sceneKey;
-      window.MidwestEmoSynth.start(sceneKey, audioCtx, channel);
+      window.MidwestEmoSynth.start(targetScene, audioCtx, channel, ctxInfo);
       return true;
     }
 
@@ -3671,6 +3681,10 @@
         imgSrc = hero.imgAttack || hero.img;
         animClass = "sprite-parry-player";
         break;
+      case "tie":
+        imgSrc = hero.imgAttack || hero.img;
+        animClass = "sprite-tie-player";
+        break;
       case "dodge":
         imgSrc = hero.img;
         break;
@@ -3716,9 +3730,16 @@
     sp.className = `sprite ${hero.styleClass || ""}`;
     if (animClass) sp.classList.add(animClass);
 
-    const tempStates = ["windup", "strike", "attack", "recover", "block", "blocked", "parry", "dodge", "hit_weak", "hit_normal", "hurt", "hit_crit", "blackjack", "victory_pose", "bust"];
+    if (state === "hit_weak" || state === "hit_normal" || state === "hurt" || state === "hit_crit") {
+      sp.classList.remove("pixel-hit-flash");
+      try { void sp.offsetWidth; } catch (_) {}
+      sp.classList.add("pixel-hit-flash");
+      setTimeout(() => sp.classList.remove("pixel-hit-flash"), 160);
+    }
+
+    const tempStates = ["windup", "strike", "attack", "recover", "block", "blocked", "parry", "tie", "dodge", "hit_weak", "hit_normal", "hurt", "hit_crit", "blackjack", "victory_pose", "bust"];
     if (tempStates.includes(state) && p.hp > 0) {
-      const duration = (options && options.duration) ? options.duration : (state === "hit_crit" ? 750 : state === "strike" || state === "attack" ? 600 : 500);
+      const duration = (options && options.duration) ? options.duration : (state === "hit_crit" ? 620 : state === "tie" ? 560 : (state === "strike" || state === "attack") ? 520 : 440);
       playerSpriteTimer = setTimeout(() => {
         if (p.hp > 0) {
           setPlayerSpriteState("idle");
@@ -3754,6 +3775,9 @@
       case "blocked":
         animClass = "sprite-block-enemy";
         break;
+      case "tie":
+        animClass = "sprite-tie-enemy";
+        break;
       case "hit_weak":
         animClass = "sprite-hit-weak-enemy";
         break;
@@ -3775,7 +3799,7 @@
 
     const allEnemyAnim = [
       "sprite-idle-enemy", "sprite-windup-enemy", "sprite-strike-enemy", "enemy-attack", "sprite-recover-enemy",
-      "sprite-block-enemy", "sprite-hit-weak-enemy", "sprite-hit-normal-enemy",
+      "sprite-block-enemy", "sprite-tie-enemy", "sprite-hit-weak-enemy", "sprite-hit-normal-enemy",
       "sprite-hit-crit-enemy", "sprite-dead-enemy", "flash-damage"
     ];
     sp.classList.remove(...allEnemyAnim);
@@ -3785,12 +3809,12 @@
       sp.classList.remove("pixel-hit-flash");
       try { void sp.offsetWidth; } catch (_) {}
       sp.classList.add("pixel-hit-flash");
-      setTimeout(() => sp.classList.remove("pixel-hit-flash"), 140);
+      setTimeout(() => sp.classList.remove("pixel-hit-flash"), 160);
     }
 
-    const tempEnemyStates = ["windup", "strike", "attack", "recover", "block", "blocked", "hit_weak", "hit_normal", "hurt", "hit_crit"];
+    const tempEnemyStates = ["windup", "strike", "attack", "recover", "block", "blocked", "tie", "hit_weak", "hit_normal", "hurt", "hit_crit"];
     if (tempEnemyStates.includes(state) && (!e || e.hp > 0)) {
-      const duration = (options && options.duration) ? options.duration : (state === "hit_crit" ? 750 : state === "strike" || state === "attack" ? 600 : 500);
+      const duration = (options && options.duration) ? options.duration : (state === "hit_crit" ? 620 : state === "tie" ? 560 : (state === "strike" || state === "attack") ? 520 : 440);
       enemySpriteTimer = setTimeout(() => {
         if (!e || e.hp > 0) {
           setEnemySpriteState("idle");
@@ -7049,7 +7073,7 @@
 
     const pageBadge = document.getElementById("hero-book-page-badge");
     if (pageBadge) {
-      pageBadge.innerText = `📖 LIBRO DE LOS JACKS • ${currentHeroBookIndex + 1} / ${HERO_KEYS.length}`;
+      pageBadge.innerText = `PASO 1/2 • HÉROE ${currentHeroBookIndex + 1} / ${HERO_KEYS.length}`;
     }
 
     const talentBadge = document.getElementById("hero-talents-pts-badge");
@@ -7112,7 +7136,7 @@
     const towerLabel = curCfg ? curCfg.name.toUpperCase() : "TORRE DEL NOVICIO";
 
     const actionBtnHtml = isUnlocked
-      ? `<button class="hero-book-action-btn play" onclick="event.stopPropagation(); startGame('${heroKey}')">⚔️ DESAFIAR ${towerLabel} • ${hero.name.toUpperCase()}</button>`
+      ? ""
       : `<button class="hero-book-action-btn locked" onclick="event.stopPropagation(); selectLockedHero('${heroKey}')">🔒 BLOQUEADO — VER MISIÓN</button>`;
 
     const heroColor = heroKey === 'knight' ? '#2a9d8f' : (heroKey === 'rogue' ? '#f4a261' : (heroKey === 'monk' ? '#a8dadc' : '#c77dff'));
@@ -7174,10 +7198,16 @@
 
         ${missionHtml}
 
-        <div style="display:flex;gap:6px;width:100%;margin-bottom:6px;">
-          <button class="hero-book-sheet-btn" style="flex:1;font-size:10px;padding:6px 4px;" onclick="event.stopPropagation(); openHeroSheet('${heroKey}')">📊 FICHA DEL HÉROE</button>
-          <button class="hero-book-sheet-btn" style="flex:1;font-size:10px;padding:6px 4px;background:rgba(217,119,6,0.22);border-color:#d97706;color:#fef08a;" onclick="event.stopPropagation(); openHeroSkinModal('${heroKey}')">🎨 ASPECTOS</button>
-        </div>
+        ${(() => {
+          const availPts = (typeof getHeroAvailableTalentPoints === "function") ? getHeroAvailableTalentPoints(heroKey) : 0;
+          const ptsLabel = availPts > 0 ? `+${availPts}` : "ÁRBOL";
+          return `
+        <div class="hero-card-tools-row">
+          <button class="hero-book-sheet-btn tool-talent" onclick="event.stopPropagation(); openHeroTalentsModal('${heroKey}')">🌳 <span id="hero-select-talent-pts">${ptsLabel}</span></button>
+          <button class="hero-book-sheet-btn tool-sheet" onclick="event.stopPropagation(); openHeroSheet('${heroKey}')">📊 FICHA</button>
+          <button class="hero-book-sheet-btn tool-skins" onclick="event.stopPropagation(); openHeroSkinModal('${heroKey}')">🎨 ASPECTOS</button>
+        </div>`;
+        })()}
 
         ${actionBtnHtml}
       </div>
@@ -9135,13 +9165,13 @@
     gameState.isRolling = true;
     setButtonsDisabled(true);
     all.forEach((el, i) => {
-      el.style.animationDelay = (i * 0.18) + "s";
+      el.style.animationDelay = (i * 0.095) + "s";
       el.classList.add("deal-anim");
       setTimeout(() => {
         try { playCardDealSound(); } catch (_) {}
-      }, i * 180);
+      }, i * 95);
     });
-    await sleep((all.length - 1) * 180 + 450);
+    await sleep((all.length - 1) * 95 + 220);
     all.forEach(el => {
       el.classList.remove("deal-anim");
       el.style.animationDelay = "";
@@ -16453,13 +16483,34 @@
     const prevScene = currentMusicScene || "title";
     stopSceneMusic(0.1);
     if (prevScene === "combat" || prevScene === "boss") {
+      combatMusicActive = false;
       startCombatMusic();
     } else {
+      introMusicActive = false;
       startIntroMusic();
     }
     showConfig();
   }
   window.toggleMusicStyle = toggleMusicStyle;
+
+  function selectMidwestTrack(trackId) {
+    if (!window.MidwestEmoSynth || typeof window.MidwestEmoSynth.setManualTrack !== "function") return;
+    window.MidwestEmoSynth.setStyle("midwest_emo");
+    const chosen = window.MidwestEmoSynth.setManualTrack(trackId);
+    ensureAudio();
+    const channel = ensureMusicChannel();
+    if (gameState.audioEnabled && audioCtx && channel) {
+      if (chosen === "auto") {
+        const scene = currentMusicScene || "title";
+        const actNum = (typeof getActForFloor === "function" && gameState && gameState.floor) ? getActForFloor(gameState.floor) : 1;
+        window.MidwestEmoSynth.start(scene, audioCtx, channel, { act: actNum });
+      } else {
+        window.MidwestEmoSynth.playTrack(chosen, audioCtx, channel, currentMusicScene || "title");
+      }
+    }
+    showConfig();
+  }
+  window.selectMidwestTrack = selectMidwestTrack;
 
   function getSelectedHeroKeySafe() {
     return (typeof HERO_KEYS !== "undefined" && typeof currentHeroBookIndex === "number" && HERO_KEYS[currentHeroBookIndex])
@@ -16512,6 +16563,14 @@
 
     const titleEl = document.getElementById("screen-title");
     if (titleEl) titleEl.scrollTop = 0;
+
+    // Cambio musical suave entre Portada y Selección de Héroe/Torre en modo Midwest Emo
+    if (gameState && gameState.audioEnabled && window.MidwestEmoSynth && window.MidwestEmoSynth.getStyle() === "midwest_emo") {
+      const channel = ensureMusicChannel();
+      if (audioCtx && channel && window.MidwestEmoSynth.getManualTrack && window.MidwestEmoSynth.getManualTrack() === "auto") {
+        window.MidwestEmoSynth.start(valid === "home" ? "title" : "hero", audioCtx, channel, { step: valid });
+      }
+    }
     return true;
   }
   window.goPlayStep = goPlayStep;
@@ -19086,7 +19145,15 @@
         <div style="margin-top:10px;display:flex;gap:6px;justify-content:space-between;align-items:center;flex-wrap:wrap;">
           <button class="toggle-btn ${gameState.audioEnabled ? 'on' : ''}" onclick="toggleSound()" style="font-size: 9px;">${gameState.audioEnabled ? "Audio General: ON" : "Audio General: OFF"}</button>
           <button class="toggle-btn ${gameState.hapticsEnabled !== false ? 'on' : ''}" onclick="toggleHaptics()" style="font-size: 9px;">${gameState.hapticsEnabled !== false ? "Vibración: ON" : "Vibración: OFF"}</button>
-          <button class="toggle-btn ${(!window.MidwestEmoSynth || window.MidwestEmoSynth.getStyle() === 'midwest_emo') ? 'on' : ''}" onclick="toggleMusicStyle()" style="font-size: 9px;width:100%;margin-top:4px;min-height:44px;">🎸 Banda Sonora: ${(!window.MidwestEmoSynth || window.MidwestEmoSynth.getStyle() === 'midwest_emo') ? "MIDWEST EMO (FACGCE)" : "CLÁSICA (MP3)"}</button>
+          <button class="toggle-btn ${(!window.MidwestEmoSynth || window.MidwestEmoSynth.getStyle() === 'midwest_emo') ? 'on' : ''}" onclick="toggleMusicStyle()" style="font-size: 9px;width:100%;margin-top:4px;min-height:44px;">🎸 Banda Sonora: ${(!window.MidwestEmoSynth || window.MidwestEmoSynth.getStyle() === 'midwest_emo') ? "MIDWEST EMO × GÓTICO (8 PISTAS)" : "CLÁSICA (MP3)"}</button>
+          ${(window.MidwestEmoSynth && window.MidwestEmoSynth.TRACKS) ? `
+          <div style="width:100%;margin-top:6px;">
+            <label for="midwest-track-select" style="display:block;font-size:9px;color:#94a3b8;margin-bottom:4px;">💿 Pista Midwest Emo / Gótica:</label>
+            <select id="midwest-track-select" onchange="selectMidwestTrack(this.value)" style="width:100%;min-height:40px;background:#111827;color:#f8fafc;border:1px solid rgba(102,252,241,0.4);padding:6px 8px;border-radius:6px;font-family:inherit;font-size:10px;cursor:pointer;">
+              <option value="auto" ${window.MidwestEmoSynth.getManualTrack() === 'auto' ? 'selected' : ''}>✨ Automática por Escena y Acto (8 pistas)</option>
+              ${window.MidwestEmoSynth.TRACKS.map(t => `<option value="${t.id}" ${window.MidwestEmoSynth.getManualTrack() === t.id ? 'selected' : ''}>${t.title} — ${t.mood} (${t.durationSec}s)</option>`).join('')}
+            </select>
+          </div>` : ''}
         </div>
       </div>
 
@@ -20307,6 +20374,14 @@
       // -------------------------------------------------------------
       // CASO EMPATE (PUSH): CHOQUE DE ARMAS (0 DAÑO PARA AMBOS)
       // -------------------------------------------------------------
+      setPlayerSpriteState("tie", { duration: 560 });
+      setEnemySpriteState("tie", { duration: 560 });
+      if (clashIcon) {
+        clashIcon.classList.add("clashing");
+        setTimeout(() => clashIcon.classList.remove("clashing"), 520);
+      }
+      if (window.FXEngine) window.FXEngine.burst("diamonds", { xRatio: 0.5, yRatio: 0.58 });
+      triggerScreenShake("light");
       showCombatBanner("🤝 ¡CHOQUE DE ARMAS!", `Empate a ${p.playerScore} puntos. Los ataques se neutralizan.`, "tie");
       spawnFloatingText("player-sprite", "🛡️ CHOQUE (0)", "shield");
       spawnFloatingText("enemy-sprite", "🛡️ CHOQUE (0)", "shield");
@@ -20335,7 +20410,7 @@
         addLog("🌌 Anillo de la Nebulosa: En empate, absorbes 5 HP del rival.", "critical");
         updateHud();
       }
-      await sleep(450);
+      await sleep(340);
 
     } else if (isPlayerWin) {
       const isNatural21 = p.blackjack && p.playerHand.length === 2;
@@ -20890,7 +20965,7 @@
         showCombatBanner("🛡️ ¡GOLPE RESISTIDO!", `${e.name} resistió tu impacto con su armadura (DEF ${effectiveEnemyDef})`, "tie");
         spawnFloatingText("enemy-sprite", "🛡️ BLOQUEADO (0)", "shield");
         playShieldSound();
-        await sleep(650);
+        await sleep(340);
       } else {
         if (isNatural21) {
           triggerHaptic("blackjack");
@@ -20914,7 +20989,7 @@
         }
 
         setPlayerSpriteState("windup");
-        await sleep(100);
+        await sleep(65);
         setPlayerSpriteState("strike");
         const suddenTag = isSuddenDeath ? ` [🔥FURIA x${suddenMult}]` : "";
         const critTag = isCrit ? ` [⚡CRÍTICO x${critMultiplier}]` : "";
@@ -20998,14 +21073,14 @@
           }
 
           updateHud();
-          await sleep(450);
+          await sleep(260);
         }
 
         setPlayerSpriteState("idle");
 
         // Rasgo Guardián de Obsidiana: Espinas reflectantes (+1 estricto)
         if (e.trait === "thorns" && dmg > 0 && p.hp > 0) {
-          await sleep(350);
+          await sleep(180);
           p.hp = Math.max(0, p.hp - 1);
           trackRunStat("damageTaken", 1);
           spawnFloatingText("player-sprite", "ESPINAS -1", "damage");
@@ -21013,13 +21088,13 @@
           setPlayerSpriteState("hurt");
           playHitSound();
           updateHud();
-          await sleep(750);
+          await sleep(360);
           setPlayerSpriteState("idle");
         }
 
         // Rasgo Orco Berserker: Furia (+2 ATQ permanente al recibir daño o bajo 50% HP)
         if (e.trait === "fury" && e.hp > 0) {
-          await sleep(350);
+          await sleep(180);
           e.pwr = (e.pwr || 16) + 2;
           spawnFloatingText("enemy-sprite", "🔥 ¡FURIA! +2 ATQ", "damage");
           addLog(`🔥 ¡FURIA! ${e.name} enfurece por el golpe y aumenta su Ataque permanentemente (+2 ATQ, Total: ${e.pwr}).`, "warning");
@@ -21030,7 +21105,7 @@
             addLog(`🔥 ¡FRENESÍ! Al caer bajo el 50% de HP, ${e.name} desata furia sangrienta (+2 ATQ extra, Total: ${e.pwr}).`, "warning");
           }
           updateHud();
-          await sleep(600);
+          await sleep(320);
         }
       }
     } else {
@@ -21374,10 +21449,10 @@
             setTimeout(() => { flash.className = ""; }, 250);
           }
           updateHud();
-          await sleep(650);
+          await sleep(340);
         } else {
           addLog(`¡Tu Escudo protegió tu vida por completo! Vida intacta (${p.hp}/${p.maxHp} HP).`, "heal");
-          await sleep(350);
+          await sleep(220);
         }
 
         // Espinas de Baluarte Inmortal (Habilidad de Héroe)
@@ -21462,7 +21537,7 @@
     // FASE 3: EFECTOS DE ESTADO RESIDUALES
     // -------------------------------------------------------------
     if (gameState.status.enemyPoison > 0 && e.hp > 0) {
-      await sleep(400);
+      await sleep(200);
       const pDmg = gameState.status.enemyPoison;
       e.hp = Math.max(0, e.hp - pDmg);
       trackRunStat("damageDealt", pDmg);
@@ -21471,11 +21546,11 @@
       gameState.status.enemyPoison = Math.max(0, gameState.status.enemyPoison - 1);
       playPoisonSound();
       updateHud();
-      await sleep(700);
+      await sleep(340);
     }
 
     if (gameState.status.enemyBurn > 0 && e.hp > 0) {
-      await sleep(400);
+      await sleep(200);
       const bDmg = gameState.status.enemyBurn;
       e.hp = Math.max(0, e.hp - bDmg);
       trackRunStat("damageDealt", bDmg);
@@ -21484,11 +21559,11 @@
       gameState.status.enemyBurn = Math.max(0, gameState.status.enemyBurn - 1);
       playHitSound();
       updateHud();
-      await sleep(700);
+      await sleep(340);
     }
 
     if (gameState.status.playerPoison > 0 && p.hp > 0) {
-      await sleep(400);
+      await sleep(200);
       const pDmg = gameState.status.playerPoison;
       p.hp = Math.max(0, p.hp - pDmg);
       trackRunStat("damageTaken", pDmg);
@@ -21498,12 +21573,12 @@
       setPlayerSpriteState("hurt");
       playPoisonSound();
       updateHud();
-      await sleep(750);
+      await sleep(360);
       setPlayerSpriteState("idle");
     }
 
     if (gameState.status.playerBurn > 0 && p.hp > 0) {
-      await sleep(400);
+      await sleep(200);
       const bDmg = gameState.status.playerBurn;
       p.hp = Math.max(0, p.hp - bDmg);
       trackRunStat("damageTaken", bDmg);
@@ -21513,13 +21588,13 @@
       setPlayerSpriteState("hurt");
       playHitSound();
       updateHud();
-      await sleep(750);
+      await sleep(360);
       setPlayerSpriteState("idle");
     }
 
     // Aliento de fuego dracónico cada 2 manos
     if (e.trait === "dragon" && p.handNumber % 2 === 1 && e.hp > 0 && p.hp > 0) {
-      await sleep(450);
+      await sleep(220);
       p.hp = Math.max(0, p.hp - 3);
       trackRunStat("damageTaken", 3);
       spawnFloatingText("player-sprite", "🔥 FUEGO -3", "burn");
@@ -21527,7 +21602,7 @@
       setPlayerSpriteState("hurt");
       playHitSound();
       updateHud();
-      await sleep(800);
+      await sleep(380);
       setPlayerSpriteState("idle");
     }
 
@@ -21768,10 +21843,19 @@
   window.showStreakInfoModal = showStreakInfoModal;
 
   /* ============================================================
-     CONTROL MANUAL DE RONDAS DE COMBATE (UX MEJORADA)
+     CONTROL ÁGIL DE RONDAS DE COMBATE (AUTO-AVANCE SUAVE + TOQUE INSTANTÁNEO)
      ============================================================ */
+  let nextRoundAutoTimer = null;
+  function clearNextRoundAutoTimer() {
+    if (nextRoundAutoTimer) {
+      clearTimeout(nextRoundAutoTimer);
+      nextRoundAutoTimer = null;
+    }
+  }
+
   function showNextRoundButton() {
     gameState.isRolling = false;
+    clearNextRoundAutoTimer();
     const actionGrid = document.getElementById("action-grid");
     const nextRoundCont = document.getElementById("next-round-container");
     const btnNextRound = document.getElementById("btn-next-round");
@@ -21792,9 +21876,24 @@
         btnNextRound.innerText = `▶ SIGUIENTE RONDA (MANO ${nextHandNum}/${TURNS_PER_FLOOR})`;
       }
     }
+
+    // Auto-avance suave para ritmo ágil (cancelable tocando el botón o pausando)
+    const speed = (typeof gameSpeedMultiplier === "number" && gameSpeedMultiplier > 0) ? gameSpeedMultiplier : 1;
+    const autoDelay = Math.max(650, Math.round(1250 / speed));
+    nextRoundAutoTimer = setTimeout(() => {
+      nextRoundAutoTimer = null;
+      if (window.gamePaused || gamePaused) return;
+      if (window.UIRouter && window.UIRouter.isAnyModalOpen && window.UIRouter.isAnyModalOpen()) return;
+      const cont = document.getElementById("next-round-container");
+      const btn = document.getElementById("btn-next-round");
+      if (cont && !cont.classList.contains("hidden") && btn && !btn.disabled && gameState.player && gameState.player.hp > 0 && gameState.enemy && gameState.enemy.hp > 0) {
+        advanceToNextRound();
+      }
+    }, autoDelay);
   }
 
   function advanceToNextRound() {
+    clearNextRoundAutoTimer();
     gameState.isRolling = false;
     const btnNextRound = document.getElementById("btn-next-round");
     if (btnNextRound) {
