@@ -49,8 +49,9 @@ Desktop.ini
 .env.*
 *.env
 
-# Firmas, certificados y almacenes de claves Android
+# Firmas, certificados y almacenes de claves Android (excepto debug.keystore compartido de desarrollo)
 *.keystore
+!android/app/debug.keystore
 *.jks
 *.p12
 *.pfx

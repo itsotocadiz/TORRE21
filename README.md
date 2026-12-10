@@ -6,14 +6,14 @@ Roguelike táctico de cartas para Android y Web basado en la mística del 21, co
 
 ## 📱 Descarga del APK para Móviles
 
-👉 **[📥 DESCARGAR APK TORRE21 v3.2.0 (Click aquí para bajar en Android)](https://github.com/itsotocadiz/TORRE21/releases/latest/download/BlackjackTorre21.apk)**
+👉 **[📥 DESCARGAR APK TORRE21 v3.2.1 (Click aquí para bajar en Android)](https://github.com/itsotocadiz/TORRE21/releases/latest/download/BlackjackTorre21.apk)**
 
 El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante GitHub Actions. Cada actualización genera automáticamente un instalador APK listo para Android:
 
-👉 **[Descargar última versión v3.2.0 (APK) en GitHub Releases](https://github.com/itsotocadiz/TORRE21/releases)**  \
+👉 **[Descargar última versión v3.2.1 (APK) en GitHub Releases](https://github.com/itsotocadiz/TORRE21/releases)**  \
 📥 **[Enlace directo a GitHub Releases (Último APK compilado)](https://github.com/itsotocadiz/TORRE21/releases/latest)**
 
-1. Descarga el archivo `BlackjackTorre21.apk` (`v3.2.0`) desde tu celular Android.
+1. Descarga el archivo `BlackjackTorre21.apk` (`v3.2.1`) desde tu celular Android.
 2. Ábrelo para instalar o actualizar (permite la instalación de aplicaciones de fuentes confiables si tu dispositivo lo solicita). Preserva intactos todos tus progresos, talentos y partidas guardadas.
 3. ¡Asciende por la Torre!
 
@@ -67,7 +67,11 @@ El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante G
 
 ## 📜 Historial de Versiones (Changelog)
 
-### [v3.2.0] — Diciembre 2026 (Actual • BUILD 72 / versionCode 64)
+### [v3.2.1] — Diciembre 2026 (Actual • BUILD 73 / versionCode 65)
+* **Firma fija de desarrollo (`android/app/debug.keystore`) en Gradle y CI:**
+  * Configurado `signingConfigs.debug` en `android/app/build.gradle` con un almacén de firma de desarrollo compartido y constante (validez 10.000 días), eliminando el error *"No se instaló la app debido a un conflicto con el paquete"* al actualizar futuros APKs compilados en GitHub Actions.
+
+### [v3.2.0] — Diciembre 2026 (BUILD 72 / versionCode 64)
 * **Subida de Nivel de Cartas y Sellos (`Nv.1 ★ → Nv.3 ★★★`) 100% Real y Visible:**
   * Nueva función `getScaledSealDescription(seal, player)` que recalcula y muestra los valores reales del sello en la **Fragua** (incluyendo preview del siguiente nivel), **Modal 3D** y toast de mejora.
   * Escalado real en combate para los 7 sellos restantes (`malleable` ±1/±2/±3 + Escudo, `astral` x2.0/x2.3/x2.7 + daño, `phoenix` curación +8/+16 HP y daño, `chronos` +1/+2/+3 Rerolls + Escudo, `high_dragon` x2.0/x2.3/x2.7 + Quemadura, `high_midas` oro/criptas escalados, `high_fury` +25/+35/+50% Crítico, `glacial` -1/-2/-3 PWR).
