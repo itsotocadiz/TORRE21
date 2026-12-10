@@ -1,5 +1,5 @@
 "use strict";
-const GAME_VERSION = "v4.0.0";
+const GAME_VERSION = "v4.1.0";
   window.GAME_VERSION = GAME_VERSION;
   const MAX_FREE_DESTINY_REVIVES = 2;
   window.MAX_FREE_DESTINY_REVIVES = MAX_FREE_DESTINY_REVIVES;
@@ -27676,6 +27676,8 @@ window.closeArenaSeason = closeArenaSeason;
   function closeArenaPvpModal() {
     stopArenaTurnTimer();
     clearArenaCoinTimers(true);
+    if (typeof _clearArenaConditionTimers === "function") _clearArenaConditionTimers();
+    document.getElementById("arena-condition-overlay")?.classList.add("hidden");
     const modal = document.getElementById("screen-arena-pvp-modal");
     if (modal) modal.classList.add("hidden");
     document.getElementById("arena-stage-lobby")?.classList.remove("hidden");
@@ -27803,83 +27805,21 @@ window.closeArenaSeason = closeArenaSeason;
       setTimeout(() => triggerRivalSpeech(t, 2600), 400);
     }
 
-    // FASE: MONEDA AL AIRE INTERACTIVA (CON PARADA GARANTIZADA Y SALTO MANUAL)
+    // FASE v4.1.0: Sortear iniciativa e iniciar directamente la Ruleta Pre-Batalla de la Condición
+    // (integra la iniciativa en la tarjeta legible de 4.5s para no interrumpir con dos overlays)
     clearArenaCoinTimers(true);
-    const coinBox = document.getElementById("arena-coin-box");
-    const coinIcon = document.getElementById("arena-coin-icon");
-    const coinStatus = document.getElementById("arena-coin-status");
-    const coinSub = document.getElementById("arena-coin-result-sub");
-
-    if (coinBox) {
-      coinBox.classList.remove("hidden");
-      coinBox.style.display = "block";
-      if (coinIcon) {
-        coinIcon.classList.remove("landed");
-        coinIcon.classList.add("spinning");
-      }
-      if (coinStatus) coinStatus.innerText = "¡LANZANDO MONEDA AL AIRE!";
-      if (coinSub) coinSub.innerText = "Sorteando iniciativa de ronda... (Toca para continuar)";
-      try {
-        if (typeof playCoinSound === "function") playCoinSound();
-        if (typeof triggerHaptic === "function") triggerHaptic("coin");
-      } catch (_) {}
-
-      // Resolver resultado de la moneda a los 600ms
-      arenaCoinTimer1 = setTimeout(() => {
-        try {
-          const playerStarts = Math.random() < 0.5;
-          if (arenaMatch) {
-            arenaMatch.firstTurn = playerStarts ? "player" : "rival";
-            arenaMatch.settling = false;
-            arenaMatch._settling = false;
-          }
-          if (coinIcon) {
-            coinIcon.classList.remove("spinning");
-            coinIcon.classList.add("landed");
-          }
-          if (coinStatus) {
-            coinStatus.classList.add("commence-active");
-            coinStatus.innerText = "COMIENZA";
-          }
-          if (coinSub) {
-            coinSub.innerText = playerStarts
-              ? "🪙 INICIAS TÚ (Iniciativa táctica)"
-              : `🪙 INICIA ${rival.name.toUpperCase()}`;
-          }
-          if (typeof triggerHaptic === "function") triggerHaptic("button_click");
-          if (typeof playCoinLandSound === "function") playCoinLandSound();
-        } catch (_) {}
-
-        // Ocultar caja e iniciar combate de inmediato a los 550ms
-        arenaCoinTimer2 = setTimeout(() => {
-          clearArenaCoinTimers(true);
-          if (arenaMatch) {
-            arenaMatch.settling = false;
-            arenaMatch._settling = false;
-          }
-          const cBox = document.getElementById("arena-coin-box");
-          if (cBox) {
-            cBox.classList.add("hidden");
-            cBox.style.display = "none";
-          }
-          const actBox = document.getElementById("arena-actions");
-          if (actBox) {
-            actBox.classList.remove("hidden");
-            actBox.style.display = "flex";
-          }
-          initArenaRound();
-        }, 550);
-      }, 600);
-
-      // Failsafe de seguridad absoluto por si algún evento de pantalla interrumpe el timeout
-      arenaCoinTimerFailsafe = setTimeout(() => {
-        skipArenaCoinFlip();
-      }, 1600);
-    } else {
-      setTimeout(() => {
-        initArenaRound();
-      }, 150);
+    const playerStarts = Math.random() < 0.5;
+    if (arenaMatch) {
+      arenaMatch.firstTurn = playerStarts ? "player" : "rival";
+      arenaMatch.settling = false;
+      arenaMatch._settling = false;
     }
+    const coinBox = document.getElementById("arena-coin-box");
+    if (coinBox) {
+      coinBox.classList.add("hidden");
+      coinBox.style.display = "none";
+    }
+    initArenaRound();
   }
   window.startArenaMatch = startArenaMatch;
 
@@ -27923,9 +27863,10 @@ window.closeArenaSeason = closeArenaSeason;
     }
     const actionsBox = document.getElementById("arena-actions");
     if (actionsBox) {
+      actionsBox.style.removeProperty("display");
       actionsBox.classList.remove("hidden");
-      actionsBox.style.display = "flex";
     }
+    if (typeof switchArenaPkmnSubmenu === "function") switchArenaPkmnSubmenu("main");
     initArenaRound();
   }
   window.skipArenaCoinFlip = skipArenaCoinFlip;
@@ -27939,7 +27880,8 @@ window.closeArenaSeason = closeArenaSeason;
       name: "LÍMITE 22",
       icon: "⚖️",
       tag: "REGLA MODIFICADA",
-      desc: "El límite de Blackjack asciende a 22 puntos. ¡Arriesga más!",
+      desc: "El límite de Blackjack sube a 22 puntos en este asalto.",
+      tip: "Puedes arriesgar una carta extra con 17 o 18 sin pasarte tan fácil.",
       theme: "gold",
       limit: 22
     },
@@ -27948,7 +27890,8 @@ window.closeArenaSeason = closeArenaSeason;
       name: "PICAS CORTANTES",
       icon: "⚔️",
       tag: "EFECTO AL ROBAR",
-      desc: "Cada Pica (♠) que robes asesta 4 de daño directo al rival.",
+      desc: "Cada Pica (♠) que robes inflige 4 de daño directo al rival.",
+      tip: "Pedir cartas puede desgastar al rival incluso antes del choque final.",
       theme: "cyan"
     },
     {
@@ -27956,7 +27899,8 @@ window.closeArenaSeason = closeArenaSeason;
       name: "DIAMANTES VITALES",
       icon: "💎",
       tag: "EFECTO AL ROBAR",
-      desc: "Cada Diamante (♦) que robes regenera +5 HP a tu duelista.",
+      desc: "Cada Diamante (♦) que robes cura +5 HP a tu duelista.",
+      tip: "Ideal si tienes HP bajo: robar un Diamante te da oxígeno inmediato.",
       theme: "emerald"
     },
     {
@@ -27964,15 +27908,17 @@ window.closeArenaSeason = closeArenaSeason;
       name: "ASES ASTRALES",
       icon: "✨",
       tag: "VALOR ALTERADO",
-      desc: "Los Ases adquieren valor astronómico: valen 1 o 12 puntos.",
+      desc: "Los Ases valen 1 o 12 puntos en vez de 11.",
+      tip: "Un As + 9 ya suma 21 perfecto. Calcula bien antes de pedir.",
       theme: "purple"
     },
     {
       id: "blood_carnage",
       name: "FURIA CAÓTICA",
       icon: "🔥",
-      tag: "DAÑO CRÍTICO",
-      desc: "¡Ronda letal! Todo el daño del asalto se multiplica x2.",
+      tag: "DAÑO LETAL x2",
+      desc: "¡Asalto de alto voltaje! Todo el daño de la ronda se multiplica x2.",
+      tip: "Plántate seguro en 17–19; un BUST en esta ronda puede ser K.O.",
       theme: "crimson",
       damageMult: 2
     },
@@ -27980,8 +27926,9 @@ window.closeArenaSeason = closeArenaSeason;
       id: "iron_bulwark",
       name: "PIEL DE ACERO",
       icon: "🛡️",
-      tag: "DEFENSA TEMPORAL",
-      desc: "Ambos duelistas obtienen +15 de Escudo amortiguador inicial.",
+      tag: "ESCUDO INICIAL",
+      desc: "Ambos duelistas reciben +15 de Escudo protector al iniciar el asalto.",
+      tip: "Usa Demolición (Trance) o Doblar x2 para romper su muralla.",
       theme: "silver",
       shieldBonus: 15
     },
@@ -27990,42 +27937,133 @@ window.closeArenaSeason = closeArenaSeason;
       name: "MANO ESPEJO",
       icon: "🪞",
       tag: "SIMETRÍA MÍSTICA",
-      desc: "El azar se equipara: ambos duelistas inician con la misma suma.",
+      desc: "Ambos duelistas empiezan exactamente con las mismas 2 cartas iniciales.",
+      tip: "Ya sabes lo que tiene el rival en mano: decide si pedir o plantarte.",
       theme: "amber"
     }
   ];
   window.ARENA_MUTATORS = ARENA_MUTATORS;
 
   let _arenaMutatorInterval = null;
+  let _arenaConditionReadTimer = null;
+  let _arenaConditionReadPaused = false;
+  let _arenaConditionReadLeftMs = 4500;
+  let _arenaConditionCallback = null;
+
+  function _clearArenaConditionTimers() {
+    if (_arenaMutatorInterval) { clearInterval(_arenaMutatorInterval); _arenaMutatorInterval = null; }
+    if (_arenaConditionReadTimer) { clearInterval(_arenaConditionReadTimer); _arenaConditionReadTimer = null; }
+  }
+
+  function showCurrentArenaConditionToast() {
+    const m = arenaMatch && arenaMatch.currentMutator;
+    if (!m) {
+      if (typeof showGameToast === "function") showGameToast("Condición estándar del Coliseo (21).", "info");
+      return;
+    }
+    if (typeof showGameToast === "function") {
+      showGameToast(`${m.icon} ${m.name}: ${m.desc}`, m.theme === "crimson" ? "danger" : "gold");
+    }
+  }
+  window.showCurrentArenaConditionToast = showCurrentArenaConditionToast;
+
+  function toggleArenaConditionPause() {
+    _arenaConditionReadPaused = !_arenaConditionReadPaused;
+    const btn = document.getElementById("btn-acw-pause");
+    if (btn) {
+      btn.innerText = _arenaConditionReadPaused ? "▶ REANUDAR CUENTA" : "⏸ LEER CON CALMA";
+    }
+  }
+  window.toggleArenaConditionPause = toggleArenaConditionPause;
+
+  function confirmArenaConditionStart() {
+    _clearArenaConditionTimers();
+    const overlay = document.getElementById("arena-condition-overlay");
+    if (overlay) overlay.classList.add("hidden");
+    const chosen = arenaMatch ? arenaMatch.currentMutator : null;
+    if (chosen && arenaMatch) {
+      if (chosen.id === "iron_bulwark") {
+        arenaMatch.playerShield = (arenaMatch.playerShield || 0) + (chosen.shieldBonus || 15);
+        arenaMatch.rivalShield = (arenaMatch.rivalShield || 0) + (chosen.shieldBonus || 15);
+        if (typeof spawnFloatingText === "function") {
+          spawnFloatingText("arena-combat-player-avatar", "+15 ESCUDO", "defense");
+          spawnFloatingText("arena-combat-enemy-avatar", "+15 ESCUDO", "defense");
+        }
+      } else if (chosen.id === "mirror_hand") {
+        if (arenaMatch.playerHand && arenaMatch.rivalHand && arenaMatch.playerHand.length >= 2 && arenaMatch.rivalHand.length >= 2) {
+          arenaMatch.rivalHand[0] = { ...arenaMatch.playerHand[0] };
+          arenaMatch.rivalHand[1] = { ...arenaMatch.playerHand[1] };
+        }
+      }
+    }
+    switchArenaPkmnSubmenu("main");
+    renderArenaHands(false);
+    updateArenaPokemonHUD();
+    startArenaTurnTimer();
+    const cb = _arenaConditionCallback;
+    _arenaConditionCallback = null;
+    if (typeof cb === "function") cb(chosen);
+  }
+  window.confirmArenaConditionStart = confirmArenaConditionStart;
 
   function spinArenaMutator(callback) {
-    if (_arenaMutatorInterval) {
-      clearInterval(_arenaMutatorInterval);
-      _arenaMutatorInterval = null;
-    }
+    _clearArenaConditionTimers();
+    _arenaConditionCallback = typeof callback === "function" ? callback : null;
+    _arenaConditionReadPaused = false;
+    _arenaConditionReadLeftMs = 4500;
+
     const badge = document.getElementById("arena-mutator-badge");
     const iconEl = document.getElementById("amb-icon");
     const nameEl = document.getElementById("amb-name");
     const descEl = document.getElementById("amb-desc");
 
-    if (!badge || !iconEl || !nameEl || !descEl) {
+    const overlay = document.getElementById("arena-condition-overlay");
+    const kickerEl = document.getElementById("acw-kicker");
+    const discEl = document.getElementById("acw-wheel-disc");
+    const centerIconEl = document.getElementById("acw-center-icon");
+    const tagEl = document.getElementById("acw-cond-tag");
+    const titleEl = document.getElementById("acw-cond-title");
+    const oDescEl = document.getElementById("acw-cond-desc");
+    const tipEl = document.getElementById("acw-cond-tip");
+    const initPill = document.getElementById("acw-initiative-pill");
+    const countWrap = document.getElementById("acw-countdown-wrap");
+    const countSec = document.getElementById("acw-countdown-sec");
+    const countFill = document.getElementById("acw-countdown-fill");
+    const actionsEl = document.getElementById("acw-actions");
+    const pauseBtn = document.getElementById("btn-acw-pause");
+
+    if (!overlay || !discEl) {
       const chosen = ARENA_MUTATORS[Math.floor(Math.random() * ARENA_MUTATORS.length)];
       if (arenaMatch) arenaMatch.currentMutator = chosen;
-      if (typeof callback === "function") callback(chosen);
+      confirmArenaConditionStart();
       return;
     }
 
-    badge.classList.remove("hidden");
-    badge.className = "arena-mutator-badge spinning";
+    if (typeof stopArenaTurnTimer === "function") stopArenaTurnTimer();
+    overlay.classList.remove("hidden");
+    if (kickerEl) kickerEl.innerText = `🎲 RULETA DE LA CONDICIÓN • RONDA ${arenaMatch ? arenaMatch.round : 1}`;
+    if (tagEl) tagEl.innerText = "SORTEANDO CONDICIÓN DEL DUELO...";
+    if (titleEl) titleEl.innerText = "GIRANDO RULETA...";
+    if (oDescEl) oDescEl.innerText = "La ruleta definirá una regla especial para esta ronda.";
+    if (tipEl) tipEl.classList.add("hidden");
+    if (initPill) initPill.classList.add("hidden");
+    if (countWrap) countWrap.classList.add("hidden");
+    if (actionsEl) actionsEl.classList.add("hidden");
+    if (pauseBtn) pauseBtn.innerText = "⏸ LEER CON CALMA";
+    discEl.classList.remove("landed");
+    discEl.classList.add("spinning");
 
     let ticks = 0;
-    const maxTicks = 10;
+    const maxTicks = 14;
+    let rotDeg = 0;
     _arenaMutatorInterval = setInterval(() => {
       ticks++;
-      const randomM = ARENA_MUTATORS[Math.floor(Math.random() * ARENA_MUTATORS.length)];
-      iconEl.innerText = randomM.icon;
-      nameEl.innerText = randomM.name;
-      descEl.innerText = randomM.desc;
+      rotDeg += 95;
+      discEl.style.transform = `rotate(${rotDeg}deg)`;
+      const randomM = ARENA_MUTATORS[ticks % ARENA_MUTATORS.length];
+      if (centerIconEl) centerIconEl.innerText = randomM.icon;
+      if (titleEl) titleEl.innerText = randomM.name;
+      try { if (ticks % 3 === 0 && typeof playCardDealSound === "function") playCardDealSound(); } catch (_) {}
 
       if (ticks >= maxTicks) {
         clearInterval(_arenaMutatorInterval);
@@ -28033,47 +28071,205 @@ window.closeArenaSeason = closeArenaSeason;
         const chosen = ARENA_MUTATORS[Math.floor(Math.random() * ARENA_MUTATORS.length)];
         if (arenaMatch) arenaMatch.currentMutator = chosen;
 
-        badge.className = `arena-mutator-badge theme-${chosen.theme} selected-flash`;
-        iconEl.innerText = chosen.icon;
-        nameEl.innerText = chosen.name;
-        descEl.innerText = chosen.desc;
+        discEl.classList.remove("spinning");
+        discEl.classList.add("landed");
+        if (centerIconEl) centerIconEl.innerText = chosen.icon;
+        if (tagEl) tagEl.innerText = `${chosen.icon} ${chosen.tag}`;
+        if (titleEl) titleEl.innerText = chosen.name;
+        if (oDescEl) oDescEl.innerText = chosen.desc;
+        if (tipEl) {
+          tipEl.innerText = `💡 ${chosen.tip || "Adapta tu estrategia a esta condición."}`;
+          tipEl.classList.remove("hidden");
+        }
+        if (initPill && arenaMatch) {
+          initPill.innerText = arenaMatch.firstTurn === "rival"
+            ? `🪙 INICIA ${(arenaMatch.rival && arenaMatch.rival.name ? arenaMatch.rival.name : "RIVAL").toUpperCase()}`
+            : "🪙 INICIAS TÚ (Iniciativa táctica)";
+          initPill.classList.remove("hidden");
+        }
+        if (badge) {
+          badge.classList.remove("hidden");
+          badge.className = `arena-mutator-badge pkmn-cond-pill theme-${chosen.theme}`;
+        }
+        if (iconEl) iconEl.innerText = chosen.icon;
+        if (nameEl) nameEl.innerText = chosen.name;
+        if (descEl) descEl.innerText = chosen.desc;
 
         try {
           if (typeof playTacticalAbilitySound === "function") playTacticalAbilitySound();
+          if (typeof triggerHaptic === "function") triggerHaptic("button_click");
         } catch (_) {}
 
-        if (typeof showGameToast === "function") {
-          showGameToast(`${chosen.icon} ¡${chosen.name}!: ${chosen.desc}`, chosen.theme === "crimson" ? "danger" : "gold");
-        }
         if (typeof addLog === "function") {
-          addLog(`🎲 Regla de Asalto [${chosen.name}]: ${chosen.desc}`, "magic");
+          addLog(`🎲 Condición de Arena [${chosen.name}]: ${chosen.desc}`, "magic");
         }
 
-        // Efectos inmediatos
-        if (chosen.id === "iron_bulwark" && arenaMatch) {
-          arenaMatch.playerShield = (arenaMatch.playerShield || 0) + chosen.shieldBonus;
-          arenaMatch.rivalShield = (arenaMatch.rivalShield || 0) + chosen.shieldBonus;
-          if (typeof spawnFloatingText === "function") {
-            spawnFloatingText("arena-combat-player-avatar", "+15 ESCUDO", "defense");
-            spawnFloatingText("arena-combat-enemy-avatar", "+15 ESCUDO", "defense");
+        // Mostrar lectura de 4.5s + botones de iniciar / leer con calma
+        if (countWrap) countWrap.classList.remove("hidden");
+        if (actionsEl) actionsEl.classList.remove("hidden");
+        _arenaConditionReadLeftMs = 4500;
+        const totalMs = 4500;
+        _arenaConditionReadTimer = setInterval(() => {
+          if (_arenaConditionReadPaused) return;
+          _arenaConditionReadLeftMs = Math.max(0, _arenaConditionReadLeftMs - 100);
+          if (countSec) countSec.innerText = `${(_arenaConditionReadLeftMs / 1000).toFixed(1)}s`;
+          if (countFill) countFill.style.width = `${Math.round((_arenaConditionReadLeftMs / totalMs) * 100)}%`;
+          if (_arenaConditionReadLeftMs <= 0) {
+            confirmArenaConditionStart();
           }
-        } else if (chosen.id === "mirror_hand" && arenaMatch) {
-          if (arenaMatch.playerHand && arenaMatch.rivalHand && arenaMatch.playerHand.length >= 2 && arenaMatch.rivalHand.length >= 2) {
-            arenaMatch.rivalHand[0] = { ...arenaMatch.playerHand[0] };
-            arenaMatch.rivalHand[1] = { ...arenaMatch.playerHand[1] };
-          }
-        }
-
-        renderArenaHands(false);
-
-        // Iniciar temporizador de decisión de turno
-        startArenaTurnTimer();
-
-        if (typeof callback === "function") callback(chosen);
+        }, 100);
       }
-    }, 70);
+    }, 95);
   }
   window.spinArenaMutator = spinArenaMutator;
+
+  /* ============================================================
+     v4.1.0: MENÚ 2x2 ESTILO POKÉMON, BARRAS HP Y ATAQUES ELEMENTALES
+     ============================================================ */
+  function switchArenaPkmnSubmenu(mode) {
+    const mainMenu = document.getElementById("arena-actions");
+    const powersMenu = document.getElementById("pkmn-submenu-powers");
+    const tacticsMenu = document.getElementById("pkmn-submenu-tactics");
+    if (mainMenu) {
+      mainMenu.style.removeProperty("display");
+      mainMenu.classList.toggle("hidden", mode !== "main");
+    }
+    if (powersMenu) powersMenu.classList.toggle("hidden", mode !== "powers");
+    if (tacticsMenu) tacticsMenu.classList.toggle("hidden", mode !== "tactics");
+  }
+  window.switchArenaPkmnSubmenu = switchArenaPkmnSubmenu;
+
+  function confirmArenaForfeit() {
+    if (typeof showGameConfirm === "function") {
+      showGameConfirm({
+        title: "RETIRARSE DEL DUELO",
+        message: "¿Seguro que quieres abandonar esta batalla de Arena y volver al Coliseo?",
+        onConfirm: () => {
+          _clearArenaConditionTimers();
+          if (typeof stopArenaTurnTimer === "function") stopArenaTurnTimer();
+          document.getElementById("arena-stage-battle")?.classList.add("hidden");
+          document.getElementById("arena-stage-lobby")?.classList.remove("hidden");
+          switchArenaPkmnSubmenu("main");
+        },
+        okLabel: "SÍ, RETIRARME",
+        cancelLabel: "SEGUIR PELEANDO"
+      });
+    }
+  }
+  window.confirmArenaForfeit = confirmArenaForfeit;
+
+  function resolveArenaMoveSignature(hand, score, maxLim, isNaturalBJ) {
+    if (isNaturalBJ || score === maxLim) {
+      return { name: "⚡ ¡GOLPE SUPREMO 21!", suit: "⚡", fxClass: "fx-pkmn-super", isSuper: true };
+    }
+    const counts = { "♠": 0, "♦": 0, "♥": 0, "♣": 0 };
+    if (Array.isArray(hand)) {
+      hand.forEach(c => { if (c && counts[c.suit] !== undefined) counts[c.suit]++; });
+    }
+    let bestSuit = "♠";
+    let bestVal = -1;
+    Object.keys(counts).forEach(s => { if (counts[s] > bestVal) { bestVal = counts[s]; bestSuit = s; } });
+    const map = {
+      "♠": { name: "♠ ESTOCADA SOMBRÍA", suit: "♠", fxClass: "fx-pkmn-spade", isSuper: false },
+      "♦": { name: "♦ IMPACTO BASTIÓN",  suit: "♦", fxClass: "fx-pkmn-diamond", isSuper: false },
+      "♥": { name: "♥ GOLPE CARMESÍ",    suit: "♥", fxClass: "fx-pkmn-heart", isSuper: false },
+      "♣": { name: "♣ DESCARGA ARCANA",  suit: "♣", fxClass: "fx-pkmn-club", isSuper: false }
+    };
+    return map[bestSuit] || map["♠"];
+  }
+  window.resolveArenaMoveSignature = resolveArenaMoveSignature;
+
+  function _setPkmnHpBar(barId, hp, maxHp) {
+    const bar = document.getElementById(barId);
+    if (!bar) return;
+    const pct = Math.max(0, Math.min(100, Math.round(((hp || 0) / Math.max(1, maxHp || 1)) * 100)));
+    bar.style.width = `${pct}%`;
+    bar.classList.remove("hp-high", "hp-mid", "hp-low");
+    if (pct > 50) bar.classList.add("hp-high");
+    else if (pct > 25) bar.classList.add("hp-mid");
+    else bar.classList.add("hp-low");
+  }
+
+  function updateArenaPokemonHUD(customDialog, customSub) {
+    if (!arenaMatch) return;
+    const pHp = arenaMatch.playerStats ? arenaMatch.playerStats.hp : 0;
+    const pMax = arenaMatch.playerStats ? arenaMatch.playerStats.maxHp : 90;
+    const rHp = arenaMatch.rivalHp || 0;
+    const rMax = arenaMatch.rivalMaxHp || 90;
+
+    _setPkmnHpBar("arena-player-hp-bar", pHp, pMax);
+    _setPkmnHpBar("arena-rival-hp-bar", rHp, rMax);
+
+    const pScore = calculateHandScore(arenaMatch.playerHand || []);
+    const maxLim = (arenaMatch.currentMutator && arenaMatch.currentMutator.id === "bust_22") ? 22 : 21;
+    const isNat = (arenaMatch.playerHand || []).length === 2 && pScore === maxLim;
+    const move = resolveArenaMoveSignature(arenaMatch.playerHand, pScore, maxLim, isNat);
+
+    const atkSub = document.getElementById("pkmn-attack-sub");
+    if (atkSub) {
+      const estDmg = Math.max(8, (arenaMatch.playerStats?.pwr || 12) + Math.max(0, pScore - 15) - (arenaMatch.rival?.def || 6));
+      atkSub.innerText = `${move.suit} ${move.name.replace(/^[♠♦♥♣⚡]\s*/, "")} · ~${estDmg} HP`;
+    }
+
+    const powBtn = document.getElementById("btn-pkmn-powers");
+    const powSub = document.getElementById("pkmn-powers-sub");
+    const od = arenaMatch.overdrive || 0;
+    if (powBtn) powBtn.classList.toggle("trance-ready", od >= 100);
+    if (powSub) powSub.innerText = od >= 100 ? "⚡ ¡TRANCE 100% LISTO!" : `Trance ${od}% / Skills`;
+
+    const dlg = document.getElementById("arena-pkmn-dialog");
+    const dlgSub = document.getElementById("arena-pkmn-dialog-sub");
+    if (dlg) {
+      if (customDialog) {
+        dlg.innerText = customDialog;
+      } else {
+        const heroLabel = document.getElementById("arena-combat-player-name")?.innerText || "TU HÉROE";
+        dlg.innerText = `¿Qué hará ${heroLabel}? (Mano: ${pScore}/${maxLim})`;
+      }
+    }
+    if (dlgSub) {
+      if (customSub !== undefined) {
+        dlgSub.innerText = customSub;
+      } else {
+        const condName = arenaMatch.currentMutator ? `${arenaMatch.currentMutator.icon} ${arenaMatch.currentMutator.name}` : "Duelo estándar";
+        dlgSub.innerText = `Ataque listo: ${move.name} • ${condName}`;
+      }
+    }
+  }
+  window.updateArenaPokemonHUD = updateArenaPokemonHUD;
+
+  function playArenaPokemonAttackFX(attacker, move, summaryLine, isSuper, isDraw) {
+    const fxTargetId = attacker === "player" ? "arena-fx-enemy" : "arena-fx-player";
+    const victimAvatarId = attacker === "player" ? "arena-combat-enemy-avatar" : "arena-combat-player-avatar";
+    const fxEl = document.getElementById(fxTargetId);
+    const victimEl = document.getElementById(victimAvatarId);
+
+    if (fxEl && !isDraw) {
+      fxEl.className = "pkmn-fx-burst";
+      void fxEl.offsetWidth;
+      fxEl.innerText = move ? move.suit : "💥";
+      fxEl.classList.add("active", (move && move.fxClass) || "fx-pkmn-spade");
+      setTimeout(() => { fxEl.className = "pkmn-fx-burst"; fxEl.innerText = ""; }, 780);
+    }
+    if (victimEl && !isDraw) {
+      victimEl.classList.remove("pkmn-hit-blink");
+      void victimEl.offsetWidth;
+      victimEl.classList.add("pkmn-hit-blink");
+      setTimeout(() => victimEl.classList.remove("pkmn-hit-blink"), 680);
+    }
+
+    const actorName = attacker === "player"
+      ? (document.getElementById("arena-combat-player-name")?.innerText || "TÚ")
+      : (arenaMatch && arenaMatch.rival ? arenaMatch.rival.name.toUpperCase() : "RIVAL");
+
+    if (isDraw) {
+      updateArenaPokemonHUD("🛡️ ¡CHOQUE DE GUARDIAS! Ambos bloquean el ataque.", summaryLine);
+    } else {
+      const superTag = isSuper ? " ¡ES SÚPER EFECTIVO!" : "";
+      updateArenaPokemonHUD(`¡${actorName} usó ${move.name}!${superTag}`, summaryLine);
+    }
+  }
+  window.playArenaPokemonAttackFX = playArenaPokemonAttackFX;
 
   function initArenaRound() {
     clearArenaCoinTimers(true);
@@ -28084,9 +28280,10 @@ window.closeArenaSeason = closeArenaSeason;
     }
     const actionsBox = document.getElementById("arena-actions");
     if (actionsBox) {
+      actionsBox.style.removeProperty("display");
       actionsBox.classList.remove("hidden");
-      actionsBox.style.display = "flex";
     }
+    if (typeof switchArenaPkmnSubmenu === "function") switchArenaPkmnSubmenu("main");
     
     try {
       if (arenaMatch) {
@@ -28235,9 +28432,10 @@ window.closeArenaSeason = closeArenaSeason;
         coinBox.style.display = "none";
       }
       if (actionsBox) {
+        actionsBox.style.removeProperty("display");
         actionsBox.classList.remove("hidden");
-        actionsBox.style.display = "flex";
       }
+      if (typeof updateArenaPokemonHUD === "function") updateArenaPokemonHUD();
     }
   }
   window.initArenaRound = initArenaRound;
@@ -28309,6 +28507,7 @@ window.closeArenaSeason = closeArenaSeason;
       }
     }
     if (typeof updateTacticalOddsHUD === "function") updateTacticalOddsHUD("arena");
+    if (typeof updateArenaPokemonHUD === "function") updateArenaPokemonHUD();
   }
 
   function arenaPlayerHit() {
@@ -28694,7 +28893,18 @@ window.closeArenaSeason = closeArenaSeason;
     if (titleEl) titleEl.innerText = title;
     const nextBtn = document.querySelector(".arena-next-round-btn") || document.getElementById("btn-arena-next-round");
     if (nextBtn) nextBtn.disabled = false;
+    if (typeof switchArenaPkmnSubmenu === "function") switchArenaPkmnSubmenu("none");
     if (resEl) resEl.classList.remove("hidden");
+
+    const pMoveSig = resolveArenaMoveSignature(arenaMatch.playerHand, pScore, maxLim, pNaturalBJ);
+    const rMoveSig = resolveArenaMoveSignature(arenaMatch.rivalHand, rScore, maxLim, rNaturalBJ);
+    if (playerWonRound) {
+      playArenaPokemonAttackFX("player", pMoveSig, title, pNaturalBJ || pScore === maxLim, false);
+    } else if (!isDraw) {
+      playArenaPokemonAttackFX("rival", rMoveSig, title, rNaturalBJ || rScore === maxLim, false);
+    } else {
+      playArenaPokemonAttackFX("player", pMoveSig, title, false, true);
+    }
 
     if (playerWonRound) {
       const playerAvatar = document.getElementById("arena-combat-player-avatar");

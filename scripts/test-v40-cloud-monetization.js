@@ -29,15 +29,16 @@ const ok = (msg) => { pass++; console.log('  PASS  ' + msg); };
 console.log('=== SUITE #53 — v4.0.0 CLOUD, RANKING GLOBAL & MONETIZACIÓN ÉTICA ===');
 
 // 1. Versionado y plugins Capacitor 8
-assert.strictEqual(pkgJson.version, '4.0.0', 'package.json debe ser 4.0.0');
+const vTag = 'v' + pkgJson.version;
+assert(/^4\.\d+\.\d+$/.test(pkgJson.version), 'package.json debe estar en 4.x.x');
 assert(pkgJson.dependencies['@capacitor-firebase/authentication'], 'Debe tener @capacitor-firebase/authentication');
 assert(pkgJson.dependencies['@capacitor-community/admob'], 'Debe tener @capacitor-community/admob');
-assert(gameJs.includes('const GAME_VERSION = "v4.0.0"'), 'GAME_VERSION debe ser v4.0.0');
-assert(impJs.includes('IMPROVEMENTS_VERSION = "v4.0.0"'), 'IMPROVEMENTS_VERSION debe ser v4.0.0');
+assert(gameJs.includes(`const GAME_VERSION = "${vTag}"`), `GAME_VERSION debe ser ${vTag}`);
+assert(impJs.includes(`IMPROVEMENTS_VERSION = "${vTag}"`), `IMPROVEMENTS_VERSION debe ser ${vTag}`);
 const vcM = gradleTxt.match(/versionCode\s+(\d+)/);
-assert(vcM && Number(vcM[1]) >= 67, 'versionCode debe ser >= 67');
-assert(gradleTxt.includes('versionName "4.0.0"'), 'versionName debe ser 4.0.0');
-ok('Versionado 4.0.0 (versionCode >= 67) y plugins Firebase Auth + AdMob instalados');
+assert(vcM && Number(vcM[1]) >= 68, 'versionCode debe ser >= 68');
+assert(gradleTxt.includes(`versionName "${pkgJson.version}"`), `versionName debe ser ${pkgJson.version}`);
+ok(`Versionado ${pkgJson.version} (versionCode >= 68) y plugins Firebase Auth + AdMob instalados`);
 
 // 2. Configuración Android, CSP y AdMob Test ID seguro
 assert(manifestXml.includes('com.google.android.gms.ads.APPLICATION_ID'), 'AndroidManifest debe declarar AdMob APPLICATION_ID');
@@ -87,5 +88,14 @@ assert(rulesTxt.includes('match /leaderboards_arena/{uid}') && rulesTxt.includes
 assert(cloudJs.includes('showRealRewardedAd') && cloudJs.includes('deleteCloudAccountAndData'), 'cloud-service.js completo');
 assert(privacyHtml.includes('Firebase Authentication') && privacyHtml.includes('Google AdMob') && privacyHtml.includes('Eliminar Cuenta'), 'privacy-policy.html actualizada para Play Store');
 ok('Ranking Global (Arena + Torre), Apodo editable, firestore.rules, eliminación de cuenta y Privacidad verificados');
+
+// 7. v4.1.0: Modo Historia Edge-to-Edge, Ruleta Pre-Batalla Condición y Arena PvP estilo Pokémon
+const tokensCss = read('css/tokens.css');
+assert(tokensCss.includes('justify-content: space-between !important;') && tokensCss.includes('.pkmn-menu-2x2'), 'CSS debe incluir layout edge-to-edge y estilos Batalla Pokémon');
+assert(indexHtml.includes('id="arena-condition-overlay"') && indexHtml.includes('id="acw-wheel-disc"'), 'HTML debe incluir overlay de Ruleta Pre-Batalla de la Condición');
+assert(indexHtml.includes('id="arena-pkmn-dialog"') && indexHtml.includes('id="pkmn-submenu-powers"') && indexHtml.includes('id="pkmn-submenu-tactics"'), 'HTML debe incluir caja de narración y submenús 2x2 Pokémon');
+assert(gameJs.includes('function confirmArenaConditionStart') && gameJs.includes('function toggleArenaConditionPause'), 'game.js debe exponer controles de lectura de Ruleta Pre-Batalla');
+assert(gameJs.includes('function switchArenaPkmnSubmenu') && gameJs.includes('function resolveArenaMoveSignature') && gameJs.includes('function playArenaPokemonAttackFX'), 'game.js debe implementar Menú 2x2 y Ataques Elementales Pokémon');
+ok('v4.1.0: Modo Historia edge-to-edge, Ruleta Pre-Batalla y Arena PvP estilo Pokémon verificados');
 
 console.log(`\nRESULTADO SUITE #53: ${pass} pass / 0 fail`);

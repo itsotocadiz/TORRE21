@@ -113,20 +113,16 @@ jobs:
         continue-on-error: true
         with:
           tag_name: build-${{ github.run_number }}
-          name: Black Jack Torre 21 — v4.0.0 (Build #${{ github.run_number }})
+          name: Black Jack Torre 21 — v4.1.0 (Build #${{ github.run_number }})
           body: |
-            ### ♠ Black Jack: La Torre del 21 — v4.0.0 (BUILD 75 • Login Google, Ranking Global, AdMob Rewarded 2+1 & Play Store Ready)
-            Compilación continua generada automáticamente en GitHub Actions para Android (firma fija — actualiza encima en 1 toque desde `v3.2.1+`).
+            ### ♠ Black Jack: La Torre del 21 — v4.1.0 (BUILD 76 • Modo Historia Edge-to-Edge + Ruleta Pre-Batalla + Arena PvP Estilo Pokémon)
+            Compilación continua generada automáticamente en GitHub Actions para Android (firma fija + Firebase `torre-del-21` activo).
             
-            * Toca `BlackjackTorre21.apk` para instalar o actualizar (`versionCode 67`).
-            * Novedades v4.0.0:
-              - **Login Google real + Apodo editable:** integración nativa con `@capacitor-firebase/authentication`, Cloud Firestore (`users/{uid}`), modal de Apodo de Gladiador, eliminación del login demo falso y botón real de **Eliminar Cuenta y Datos**.
-              - **Ranking Global Real (Arena PvP + Torre del 21):** graba automáticamente tu nombre de Google / apodo y muestra el Top 50 mundial (con pestañas Arena y Torre + `firestore.rules` anti-trampa).
-              - **Regla unificada 2 Gratis → 3.ª con Video (AdMob Rewarded):**
-                1. **Revivir en la Torre:** 2 oportunidades gratuitas en el Altar de las 5 Cartas (`1/2` y `2/2`); solo tras agotarlas aparece `🎬 VER VIDEO Y REVIVIR (+40% HP)` o `💎 FICHA DE CONTINUAR`.
-                2. **Tirachinas (`⚡ x2` 5 s):** 2 activaciones gratis de 5 segundos; desde la 3.ª pide video recompensado (`🎬 x2`).
-              - **Poda limpia para app de pago:** eliminados `ad_gold/potion/exp`, retirada la pestaña `TESORO REAL` del Bazar en combate (3 pestañas puras de Oro) y unificada la **Tienda de Apoyo (Google Play)** con *Fichas de Continuar* y *Restaurar Compras*.
-              - **Preparado para Play Store:** soporte `bundleRelease` (`.aab` firmado vía Secrets), `privacy-policy.html` actualizada y Test App/Ad Unit IDs oficiales de Google AdMob activos por defecto.
+            * Toca `BlackjackTorre21.apk` para instalar o actualizar (`versionCode 68`).
+            * Novedades v4.1.0:
+              - **Modo Historia optimizado verticalmente:** redistribución `edge-to-edge` (`space-between`) que sube las cartas y barra superior al ras y baja los luchadores y controles al borde inferior sin aire muerto.
+              - **Ruleta Pre-Batalla de la Condición en Arena PvP:** antes de iniciar cada ronda gira una ruleta visual con las 7 condiciones del Coliseo, explica la regla + tip táctico + iniciativa con **4,5 s de lectura** (pausable con *Leer con calma* o inicio inmediato con *⚔️ ¡Iniciar Batalla!*).
+              - **Combate PvP estilo Batalla Pokémon:** escenario diagonal sobre plataformas, placas de HP animadas (verde → amarillo → rojo), ataques con nombre y animación elemental (*Estocada Sombría ♠, Impacto Bastión ♦, Golpe Carmesí ♥, Descarga Arcana ♣, ¡Golpe Supremo 21!*), parpadeo de impacto, caja de narración en vivo y **Menú Táctico 2×2** con submenús (*Pedir / Atacar / Poderes / Táctica*) sin scroll.
             * APK `BlackjackTorre21.apk` listo para descargar.
           files: |
             BlackjackTorre21.apk

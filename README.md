@@ -6,14 +6,14 @@ Roguelike táctico de cartas para Android y Web basado en la mística del 21, co
 
 ## 📱 Descarga del APK para Móviles
 
-👉 **[📥 DESCARGAR APK TORRE21 v4.0.0 (Click aquí para bajar en Android)](https://github.com/itsotocadiz/TORRE21/releases/latest/download/BlackjackTorre21.apk)**
+👉 **[📥 DESCARGAR APK TORRE21 v4.1.0 (Click aquí para bajar en Android)](https://github.com/itsotocadiz/TORRE21/releases/latest/download/BlackjackTorre21.apk)**
 
 El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante GitHub Actions. Cada actualización genera automáticamente un instalador APK listo para Android:
 
-👉 **[Descargar última versión v4.0.0 (APK) en GitHub Releases](https://github.com/itsotocadiz/TORRE21/releases)**  \
+👉 **[Descargar última versión v4.1.0 (APK) en GitHub Releases](https://github.com/itsotocadiz/TORRE21/releases)**  \
 📥 **[Enlace directo a GitHub Releases (Último APK compilado)](https://github.com/itsotocadiz/TORRE21/releases/latest)**
 
-1. Descarga el archivo `BlackjackTorre21.apk` (`v4.0.0`) desde tu celular Android.
+1. Descarga el archivo `BlackjackTorre21.apk` (`v4.1.0`) desde tu celular Android.
 2. Ábrelo para instalar o actualizar (permite la instalación de aplicaciones de fuentes confiables si tu dispositivo lo solicita). Preserva intactos todos tus progresos, talentos y partidas guardadas.
 3. ¡Asciende por la Torre!
 
@@ -67,7 +67,12 @@ El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante G
 
 ## 📜 Historial de Versiones (Changelog)
 
-### [v4.0.0] — Diciembre 2026 (Actual • BUILD 75 / versionCode 67)
+### [v4.1.0] — Diciembre 2026 (Actual • BUILD 76 / versionCode 68)
+* **📱 Modo Historia Edge-to-Edge:** Reubicación vertical del escenario de campaña (`justify-content: space-between` + eliminación de padding superior duplicado) para subir las cartas/barra EXP al borde superior y anclar los luchadores y la botonera al borde inferior sin espacio desaprovechado.
+* **🎲 Arena PvP — Ruleta Pre-Batalla de la Condición:** Nuevo overlay interactivo `#arena-condition-overlay` con rueda animada de 7 sectores, tarjeta explicativa con regla + consejo táctico + iniciativa de ronda, lectura de **4,5 s** pausable (*Leer con calma*) y botón **`⚔️ ¡INICIAR BATALLA!`**.
+* **⚡ Arena PvP Estilo Batalla Pokémon:** Escenario diagonal sobre plataformas, placas de HP animadas con color dinámico (verde → amarillo → rojo), barra de Trance integrada, caja de narración de combate en vivo, ataques elementales con nombre y animación (*Estocada Sombría ♠*, *Impacto Bastión ♦*, *Golpe Carmesí ♥*, *Descarga Arcana ♣*, *¡Golpe Supremo 21!*) con parpadeo de impacto, y **Menú Táctico 2×2** (*Pedir / Atacar / Poderes / Táctica*) con submenús in-place sin scroll.
+
+### [v4.0.0] — Diciembre 2026 (BUILD 75 / versionCode 67)
 * **🔐 Inicio de Sesión con Google Real + Apodo Editable:** Integración nativa con `@capacitor-firebase/authentication` y `js/core/cloud-service.js` sobre Cloud Firestore (`users/{uid}`), eliminando el antiguo login demo falso. Incluye modal de **Apodo de Gladiador** (3–18 caracteres) y botón real de **Eliminar Cuenta y Datos en la Nube** exigido por Google Play.
 * **🏆 Ranking Global Real (Arena PvP + Torre del 21):** Nuevo sistema de clasificación Top 50 en Firestore (`leaderboards_arena` y `leaderboards_tower`, protegido con `firestore.rules`) que graba automáticamente tu nombre de Google / apodo tras cada duelo de Arena o run de la Torre.
 * **🎬 Regla Unificada 2 Gratis → 3.ª con Video (`@capacitor-community/admob` + UMP):**

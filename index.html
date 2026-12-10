@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: gap: https://ssl.gstatic.com 'unsafe-inline' 'unsafe-eval'; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; style-src 'self' 'unsafe-inline'; media-src 'self' data: blob:; img-src 'self' data: blob: https://lh3.googleusercontent.com https://*.googleusercontent.com;">
   <meta name="theme-color" content="#07090e">
-  <meta name="version" content="v4.0.0 (BUILD 75)">
+  <meta name="version" content="v4.1.0 (BUILD 76)">
   <title>TORRE 21: EL PACTO DE BLACK JACK — Roguelike</title>
   <!-- Tipografías locales offline (Fredoka y Nunito) embebidas en css/style.css -->
   <link rel="stylesheet" href="css/style.css">
@@ -216,7 +216,7 @@
     <div class="title-top-header">
       <div class="title-brand-row">
         <h2>♠ TORRE 21 ♥</h2>
-        <span class="title-version-pill">v4.0.0</span>
+        <span class="title-version-pill">v4.1.0</span>
       </div>
       <!-- CHIP DE PERFIL / CUENTA -->
       <div id="user-profile-chip" class="user-profile-chip" onclick="switchTitleTab('config')">
@@ -483,7 +483,7 @@
         </details>
 
         <div class="menu-version-footer">
-          <span id="settings-version">📱 VERSIÓN v4.0.0 (BUILD 75)</span>
+          <span id="settings-version">📱 VERSIÓN v4.1.0 (BUILD 76)</span>
           <span style="color:#2a9d8f;">● OFFLINE READY</span>
         </div>
       </div>
@@ -1862,139 +1862,209 @@
         <div class="arena-rules-card">
           <div>⚡ Decide en &lt;1.8s (<b>+20% daño</b>) • Tus <b>Sellos de la Torre</b> aplican en PvP.</div>
         </div>
-        <button class="arena-start-btn" onclick="startArenaMatch()">⚔️ ENTRAR A LA ARENA Y LANZAR MONEDA</button>
+        <button class="arena-start-btn" onclick="startArenaMatch()">⚔️ ENTRAR A LA ARENA • GIRAR CONDICIÓN</button>
       </div>
 
-      <!-- PANTALLA 2: COMBATE ARENA BO3 ACTIVO -->
-      <div id="arena-stage-battle" class="arena-stage hidden">
-        <!-- OVERLAY MONEDA AL AIRE -->
+      <!-- PANTALLA 2: COMBATE ARENA PVP ESTILO BATALLA POKÉMON (v4.1.0) -->
+      <div id="arena-stage-battle" class="arena-stage pkmn-arena-stage hidden">
+        <!-- OVERLAY LEGADO MONEDA (mantenido oculto por compatibilidad) -->
         <div id="arena-coin-box" class="arena-coin-box hidden" onclick="skipArenaCoinFlip()" title="Toca para continuar...">
           <div class="arena-coin spinning" id="arena-coin-icon">🪙</div>
           <div class="arena-coin-text" id="arena-coin-status">¡LANZANDO MONEDA AL AIRE!</div>
           <div class="arena-coin-sub" id="arena-coin-result-sub" style="font-size:11.5px;color:#cbd5e1;margin-top:4px;">Sorteando iniciativa de ronda...</div>
         </div>
-        
-        <!-- BOTE EN MESA Y RACHA (PLAN E) -->
-        <div class="arena-center-hud">
-          <div class="arena-pot-badge" id="arena-pot-badge" title="Bote acumulado en disputa">
-            <span class="apb-icon">💰</span>
-            <span class="apb-val" id="arena-pot-value">BOTE: 50 🪙</span>
-          </div>
-          <div class="arena-streak-badge" id="arena-streak-badge" title="Racha de victorias consecutivas">
-            <span class="asb-flame">🔥</span>
-            <span class="asb-val" id="arena-streak-val">RACHA: 0</span>
-          </div>
-        </div>
 
-        <!-- ZONA DEL RIVAL -->
-        <div class="arena-combat-zone enemy-zone">
-          <div class="combat-actor-box">
-            <div id="arena-combat-enemy-avatar" class="actor-avatar">💀</div>
-            <div id="arena-combat-enemy-name" class="actor-name">RIVAL</div>
-            <div class="actor-hp">HP: <span id="arena-score-rival-hp">0</span></div>
-            <div id="arena-combat-enemy-power" class="actor-power-badge">⚔️ PWR -- | 🛡️ DEF --</div>
-          </div>
-          <div class="arena-hand-block">
-            <!-- GLOBO DE DIÁLOGO PSICOLÓGICO DEL RIVAL (PLAN B) -->
-            <div id="arena-rival-speech-bubble" class="arena-speech-bubble hidden">
-              <span class="asb-text" id="arena-rival-speech-text">«¡El miedo es para los débiles!»</span>
+        <!-- OVERLAY PRE-BATALLA v4.1.0: RULETA DE LA CONDICIÓN + EXPLICACIÓN LEGIBLE -->
+        <div id="arena-condition-overlay" class="arena-condition-overlay hidden">
+          <div class="acw-card">
+            <div class="acw-kicker" id="acw-kicker">🎲 RULETA DE LA CONDICIÓN • RONDA 1</div>
+            <div class="acw-wheel-stage" id="acw-wheel-stage">
+              <div class="acw-pointer">▼</div>
+              <div class="acw-wheel-disc" id="acw-wheel-disc">
+                <div class="acw-wheel-center" id="acw-center-icon">🎲</div>
+              </div>
             </div>
-            <div class="ah-title">PUNTOS: <span id="arena-rival-sum">?</span></div>
-            <div class="ah-cards" id="arena-rival-cards"></div>
-          </div>
-        </div>
-
-        <!-- SCOREBOARD (MARCADOR DE VICTORIAS) -->
-        <div class="arena-scoreboard">
-          <div class="as-score" id="arena-score-player">TÚ: 0</div>
-          <div class="as-round-pill" id="arena-round-pill">RONDA 1 / 3</div>
-          <div class="as-score" id="arena-score-rival">RIVAL: 0</div>
-        </div>
-
-        <!-- MODIFICADOR CAÓTICO DE RONDA (PLAN D: RULETA TÁCTICA) -->
-        <div id="arena-mutator-badge" class="arena-mutator-badge">
-          <div class="amb-spin-icon" id="amb-icon">🎲</div>
-          <div class="amb-body">
-            <div class="amb-header">
-              <span class="amb-tag">REGLA DEL ASALTO:</span>
-              <span class="amb-title" id="amb-name">GIRANDO RULETA...</span>
+            <div class="acw-reveal-box" id="acw-reveal-box">
+              <div class="acw-cond-tag" id="acw-cond-tag">SORTEANDO REGLA DEL ASALTO...</div>
+              <div class="acw-cond-title" id="acw-cond-title">GIRANDO RULETA...</div>
+              <div class="acw-cond-desc" id="acw-cond-desc">Preparando la condición especial de esta ronda.</div>
+              <div class="acw-cond-tip hidden" id="acw-cond-tip">💡 Consejo táctico</div>
+              <div class="acw-initiative-pill hidden" id="acw-initiative-pill">🪙 INICIAS TÚ</div>
             </div>
-            <div class="amb-desc" id="amb-desc">Sorteando mutador caótico de la ronda...</div>
+            <div class="acw-countdown-wrap hidden" id="acw-countdown-wrap">
+              <div class="acw-countdown-label">Iniciando en <b id="acw-countdown-sec">4.5s</b>...</div>
+              <div class="acw-countdown-track"><div class="acw-countdown-fill" id="acw-countdown-fill" style="width:100%;"></div></div>
+            </div>
+            <div class="acw-actions hidden" id="acw-actions">
+              <button type="button" class="go-btn go-btn-primary acw-btn-start" onclick="confirmArenaConditionStart()">⚔️ ¡INICIAR BATALLA!</button>
+              <button type="button" id="btn-acw-pause" class="go-btn go-btn-secondary acw-btn-pause" onclick="toggleArenaConditionPause()">⏸ LEER CON CALMA</button>
+            </div>
           </div>
         </div>
 
-        <!-- TEMPORIZADOR DE REFLEJOS ARCANOS (PLAN A) -->
-        <div class="arena-timer-container" id="arena-timer-container">
-          <div class="arena-timer-bar-wrap">
-            <div class="arena-timer-bar" id="arena-turn-timer-bar"></div>
+        <!-- FRANJA SUPERIOR ULTRA-COMPACTA: RONDA, MARCADOR, CONDICIÓN Y BOTE -->
+        <div class="pkmn-arena-topbar">
+          <div class="arena-scoreboard pkmn-scoreboard">
+            <div class="as-score" id="arena-score-player">TÚ: 0</div>
+            <div class="as-round-pill" id="arena-round-pill">RONDA 1 / 3</div>
+            <div class="as-score" id="arena-score-rival">RIVAL: 0</div>
           </div>
-          <div class="arena-timer-caption" id="arena-timer-caption">⚡ DECISIÓN: 5.0s (¡Reflejos rápidos = +20% Daño!)</div>
+          <div class="pkmn-meta-strip">
+            <div id="arena-mutator-badge" class="arena-mutator-badge pkmn-cond-pill" onclick="showCurrentArenaConditionToast()" title="Toca para releer la condición activa">
+              <span class="amb-spin-icon" id="amb-icon">🎲</span>
+              <span class="amb-title" id="amb-name">CONDICIÓN</span>
+              <span class="amb-desc hidden" id="amb-desc"></span>
+            </div>
+            <div class="arena-center-hud pkmn-pot-strip">
+              <div class="arena-pot-badge" id="arena-pot-badge"><span class="apb-icon">💰</span><span class="apb-val" id="arena-pot-value">BOTE: 50 🪙</span></div>
+              <div class="arena-streak-badge" id="arena-streak-badge"><span class="asb-flame">🔥</span><span class="asb-val" id="arena-streak-val">0</span></div>
+            </div>
+          </div>
         </div>
 
-        <!-- VISOR TÁCTICO EN ARENA: RANGO DE ATAQUE PREDICTIVO -->
-        <div id="arena-dnd-odds-hud" class="dnd-tactical-odds-hud" title="Toca para ver el desglose de tu Daño">
+        <!-- CAMPO DE BATALLA DIAGONAL ESTILO POKÉMON -->
+        <div class="pkmn-battlefield">
+          <!-- FILA SUPERIOR: PLACA HP RIVAL (IZQ) + SPRITE RIVAL EN PLATAFORMA (DER) -->
+          <div class="arena-combat-zone enemy-zone pkmn-row-enemy">
+            <div class="pkmn-hud-plate rival-plate">
+              <div class="pkmn-plate-head">
+                <div id="arena-combat-enemy-name" class="actor-name">RIVAL</div>
+                <div class="actor-hp">HP <span id="arena-score-rival-hp">0</span></div>
+              </div>
+              <div class="pkmn-hp-track">
+                <div id="arena-rival-hp-bar" class="pkmn-hp-fill hp-high" style="width:100%;"></div>
+              </div>
+              <div id="arena-combat-enemy-power" class="actor-power-badge pkmn-sub-stats">⚔️ PWR -- | 🛡️ DEF --</div>
+              <div class="arena-hand-block pkmn-hand-compact">
+                <div class="ah-title">MANO RIVAL: <span id="arena-rival-sum">?</span></div>
+                <div class="ah-cards" id="arena-rival-cards"></div>
+              </div>
+            </div>
+            <div class="combat-actor-box pkmn-actor-stage rival-stage">
+              <div id="arena-rival-speech-bubble" class="arena-speech-bubble hidden">
+                <span class="asb-text" id="arena-rival-speech-text">«¡El miedo es para los débiles!»</span>
+              </div>
+              <div class="pkmn-fx-burst" id="arena-fx-enemy" aria-hidden="true"></div>
+              <div id="arena-combat-enemy-avatar" class="actor-avatar pkmn-sprite-box">💀</div>
+              <div class="pkmn-platform enemy-platform" aria-hidden="true"></div>
+            </div>
+          </div>
+
+          <!-- FILA INFERIOR: SPRITE HÉROE EN PLATAFORMA (IZQ) + PLACA HP/TRANCE/MANO JUGADOR (DER) -->
+          <div class="arena-combat-zone player-zone pkmn-row-player">
+            <div class="combat-actor-box pkmn-actor-stage player-stage">
+              <div class="pkmn-fx-burst" id="arena-fx-player" aria-hidden="true"></div>
+              <div id="arena-combat-player-avatar" class="actor-avatar pkmn-sprite-box">🛡️</div>
+              <div class="pkmn-platform player-platform" aria-hidden="true"></div>
+            </div>
+            <div class="pkmn-hud-plate player-plate">
+              <div class="pkmn-plate-head">
+                <div id="arena-combat-player-name" class="actor-name">TÚ</div>
+                <div class="actor-hp">HP <span id="arena-score-player-hp">0</span></div>
+              </div>
+              <div class="pkmn-hp-track">
+                <div id="arena-player-hp-bar" class="pkmn-hp-fill hp-high" style="width:100%;"></div>
+              </div>
+              <div class="arena-overdrive-hud pkmn-exp-trance" id="arena-overdrive-hud">
+                <span class="aoh-label">⚡ TRANCE</span>
+                <div class="aoh-bar-track"><div class="aoh-bar-fill" id="arena-overdrive-fill" style="width:0%;"></div></div>
+                <span class="aoh-pct" id="arena-overdrive-pct">0%</span>
+              </div>
+              <div id="arena-combat-player-power" class="actor-power-badge pkmn-sub-stats">⚔️ PWR -- | 🛡️ DEF --</div>
+              <div class="arena-hand-block pkmn-hand-compact">
+                <div class="ah-title">TU MANO: <span id="arena-player-sum">0</span></div>
+                <div class="ah-cards" id="arena-player-cards"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- VISOR TÁCTICO COMPACTO OCULTO/COMPATIBLE (sincroniza #arena-dnd-projected-dmg) -->
+        <div id="arena-dnd-odds-hud" class="dnd-tactical-odds-hud pkmn-odds-hidden" aria-hidden="true">
           <span class="dnd-odds-pill crit interactive" id="arena-dnd-crit-odds" style="display:none;" onclick="explainTacticalOdds('crit')">⚡ CRÍTICO: --%</span>
           <span class="dnd-odds-pill dmg interactive" id="arena-dnd-projected-dmg" onclick="explainTacticalOdds('dmg')">⚔️ ATAQUE: -- HP</span>
         </div>
 
-        <!-- ZONA DEL JUGADOR -->
-        <div class="arena-combat-zone player-zone">
-          <div class="arena-hand-block">
-            <div class="ah-title">TUS PUNTOS: <span id="arena-player-sum">0</span></div>
-            <div class="ah-cards" id="arena-player-cards"></div>
+        <!-- CONSOLA INFERIOR ESTILO POKÉMON: BARRA REFLEJOS + NARRACIÓN + MENÚ 2x2 -->
+        <div class="pkmn-command-dock">
+          <div class="arena-timer-container pkmn-timer-slim" id="arena-timer-container">
+            <div class="arena-timer-bar-wrap">
+              <div class="arena-timer-bar" id="arena-turn-timer-bar"></div>
+            </div>
+            <div class="arena-timer-caption" id="arena-timer-caption">⚡ DECISIÓN RÁPIDA: 5.0s (+20% Daño)</div>
           </div>
-          <div class="combat-actor-box">
-            <div id="arena-combat-player-avatar" class="actor-avatar">🛡️</div>
-            <div id="arena-combat-player-name" class="actor-name">TÚ</div>
-            <div class="actor-hp">HP: <span id="arena-score-player-hp">0</span></div>
-            <div id="arena-combat-player-power" class="actor-power-badge">⚔️ PWR -- | 🛡️ DEF --</div>
-          </div>
-        </div>
 
-        <!-- BARRA DE TRANCE OVERDRIVE DEL JUGADOR (PLAN C) -->
-        <div class="arena-overdrive-hud" id="arena-overdrive-hud">
-          <div class="aoh-header">
-            <span class="aoh-label">⚡ TRANCE ARCANO (OVERDRIVE)</span>
-            <span class="aoh-pct" id="arena-overdrive-pct">0%</span>
+          <div class="pkmn-dialog-box" id="arena-pkmn-dialog-box">
+            <div class="pkmn-dialog-text" id="arena-pkmn-dialog">¿Qué hará tu héroe? Elige una acción.</div>
+            <div class="pkmn-dialog-sub" id="arena-pkmn-dialog-sub">Acércate a 21 y desata tu ataque elemental.</div>
           </div>
-          <div class="aoh-bar-track">
-            <div class="aoh-bar-fill" id="arena-overdrive-fill" style="width: 0%;"></div>
+
+          <!-- MENÚ PRINCIPAL 2x2 ESTILO POKÉMON -->
+          <div class="arena-actions-grid pkmn-menu-2x2" id="arena-actions">
+            <button type="button" class="arena-act-btn pkmn-btn pkmn-btn-hit hit" onclick="arenaPlayerHit()">
+              <span class="pkmn-btn-main"><img src="assets/svg/ui/icon_card_draw.svg" class="btn-icon" alt=""> PEDIR</span>
+              <span class="pkmn-btn-sub" id="pkmn-hit-sub">Robar carta</span>
+            </button>
+            <button type="button" class="arena-act-btn pkmn-btn pkmn-btn-atk stand" onclick="arenaPlayerStand()">
+              <span class="pkmn-btn-main">⚔️ ATACAR</span>
+              <span class="pkmn-btn-sub" id="pkmn-attack-sub">Plantar y golpear</span>
+            </button>
+            <button type="button" class="arena-act-btn pkmn-btn pkmn-btn-powers" id="btn-pkmn-powers" onclick="switchArenaPkmnSubmenu('powers')">
+              <span class="pkmn-btn-main">⚡ PODERES</span>
+              <span class="pkmn-btn-sub" id="pkmn-powers-sub">Trance y Skills</span>
+            </button>
+            <button type="button" class="arena-act-btn pkmn-btn pkmn-btn-tactics" onclick="switchArenaPkmnSubmenu('tactics')">
+              <span class="pkmn-btn-main">🔥 TÁCTICA</span>
+              <span class="pkmn-btn-sub">Doblar / Regla</span>
+            </button>
           </div>
-        </div>
 
-        <!-- BANDEJA DE PODERES DEFINITIVOS OVERDRIVE (PLAN C) -->
-        <div class="arena-overdrive-powers-grid hidden" id="arena-overdrive-powers">
-          <button type="button" class="aoh-power-btn surge" id="btn-overdrive-surge" onclick="triggerOverdrivePower('surge')" title="Elige la carta exacta entre 3 opciones">
-            <span class="opb-icon">👁️</span>
-            <span class="opb-name">EXTRACCIÓN</span>
-            <span class="opb-sub">Elige 1 de 3</span>
-          </button>
-          <button type="button" class="aoh-power-btn execute" id="btn-overdrive-execute" onclick="triggerOverdrivePower('execute')" title="Ignora la defensa rival y suma +10 de daño directo">
-            <span class="opb-icon">💥</span>
-            <span class="opb-name">DEMOLICIÓN</span>
-            <span class="opb-sub">+10 Dmg Puro</span>
-          </button>
-          <button type="button" class="aoh-power-btn drain" id="btn-overdrive-drain" onclick="triggerOverdrivePower('drain')" title="El daño que inflijas te cura un 60%">
-            <span class="opb-icon">🩸</span>
-            <span class="opb-name">DRENAJE</span>
-            <span class="opb-sub">Cura 60%</span>
-          </button>
-        </div>
+          <!-- SUBMENÚ 2x2: PODERES (TRANCE OVERDRIVE + SKILLS) -->
+          <div class="pkmn-submenu-wrap hidden" id="pkmn-submenu-powers">
+            <div class="arena-overdrive-powers-grid pkmn-sub-grid" id="arena-overdrive-powers">
+              <button type="button" class="aoh-power-btn surge" id="btn-overdrive-surge" onclick="triggerOverdrivePower('surge')" title="Elige la carta exacta entre 3 opciones">
+                <span class="opb-icon">👁️</span><span class="opb-name">EXTRACCIÓN</span><span class="opb-sub">Elige 1 de 3</span>
+              </button>
+              <button type="button" class="aoh-power-btn execute" id="btn-overdrive-execute" onclick="triggerOverdrivePower('execute')" title="Ignora defensa rival y suma +10 daño directo">
+                <span class="opb-icon">💥</span><span class="opb-name">DEMOLICIÓN</span><span class="opb-sub">+10 Dmg Puro</span>
+              </button>
+              <button type="button" class="aoh-power-btn drain" id="btn-overdrive-drain" onclick="triggerOverdrivePower('drain')" title="El daño que inflijas te cura un 60%">
+                <span class="opb-icon">🩸</span><span class="opb-name">DRENAJE</span><span class="opb-sub">Cura 60%</span>
+              </button>
+            </div>
+            <div class="arena-skills-grid pkmn-sub-grid" id="arena-skills">
+              <button type="button" class="arena-act-btn skill hidden" id="btn-arena-spy" onclick="arenaPlayerSpy(); switchArenaPkmnSubmenu('main');">👁️ ESPIAR</button>
+              <button type="button" class="arena-act-btn skill hidden" id="btn-arena-swap" onclick="arenaPlayerSwap(); switchArenaPkmnSubmenu('main');">🔄 CAMBIAR</button>
+              <button type="button" class="arena-act-btn skill hidden" id="btn-arena-steal" onclick="arenaPlayerSteal(); switchArenaPkmnSubmenu('main');">🥷 ROBO</button>
+              <button type="button" class="arena-act-btn pkmn-btn-back" onclick="switchArenaPkmnSubmenu('main')">◀ VOLVER</button>
+            </div>
+          </div>
 
-        <!-- BOTONERA DE ACCIONES DE COMBATE (PIXEL ART UNIFICADO) -->
-        <div class="arena-actions-grid" id="arena-actions">
-          <button type="button" class="arena-act-btn hit" onclick="arenaPlayerHit()"><img src="assets/svg/ui/icon_card_draw.svg" class="btn-icon" alt=""> PEDIR</button>
-          <button type="button" class="arena-act-btn double" id="btn-arena-double" onclick="arenaPlayerDouble()"><img src="assets/svg/items/item_bolt.svg" class="btn-icon pixel-item-icon" alt=""><span class="aab-mult">x2</span> DOBLAR</button>
-          <button type="button" class="arena-act-btn stand" onclick="arenaPlayerStand()"><img src="assets/svg/ui/icon_stand.svg" class="btn-icon" alt=""> PLANTAR</button>
-        </div>
-        <div class="arena-skills-grid" id="arena-skills">
-          <button type="button" class="arena-act-btn skill hidden" id="btn-arena-spy" onclick="arenaPlayerSpy()">👁️ ESPIAR</button>
-          <button type="button" class="arena-act-btn skill hidden" id="btn-arena-swap" onclick="arenaPlayerSwap()">🔄 CAMBIAR</button>
-          <button type="button" class="arena-act-btn skill hidden" id="btn-arena-steal" onclick="arenaPlayerSteal()">🥷 ROBO</button>
-        </div>
-        <div id="arena-round-result" class="arena-round-result hidden">
-          <div class="arr-title" id="arr-title">¡GANASTE LA RONDA!</div>
-          <button type="button" id="btn-arena-next-round" class="arena-next-round-btn" onclick="arenaNextRound()">SIGUIENTE RONDA ➔</button>
+          <!-- SUBMENÚ 2x2: TÁCTICA (DOBLAR / CONDICIÓN / RETIRARSE / VOLVER) -->
+          <div class="pkmn-submenu-wrap pkmn-menu-2x2 hidden" id="pkmn-submenu-tactics">
+            <button type="button" class="arena-act-btn pkmn-btn pkmn-btn-double double" id="btn-arena-double" onclick="arenaPlayerDouble(); switchArenaPkmnSubmenu('main');">
+              <span class="pkmn-btn-main"><img src="assets/svg/items/item_bolt.svg" class="btn-icon pixel-item-icon" alt=""><span class="aab-mult">x2</span> DOBLAR</span>
+              <span class="pkmn-btn-sub">Daño x2 (1 carta)</span>
+            </button>
+            <button type="button" class="arena-act-btn pkmn-btn pkmn-btn-info" onclick="showCurrentArenaConditionToast()">
+              <span class="pkmn-btn-main">🎲 CONDICIÓN</span>
+              <span class="pkmn-btn-sub">Leer regla activa</span>
+            </button>
+            <button type="button" class="arena-act-btn pkmn-btn pkmn-btn-flee" onclick="confirmArenaForfeit()">
+              <span class="pkmn-btn-main">🏳️ RETIRARSE</span>
+              <span class="pkmn-btn-sub">Salir del duelo</span>
+            </button>
+            <button type="button" class="arena-act-btn pkmn-btn pkmn-btn-back" onclick="switchArenaPkmnSubmenu('main')">
+              <span class="pkmn-btn-main">◀ VOLVER</span>
+              <span class="pkmn-btn-sub">Menú principal</span>
+            </button>
+          </div>
+
+          <!-- RESULTADO DE RONDA Y BOTÓN SIGUIENTE -->
+          <div id="arena-round-result" class="arena-round-result pkmn-round-result hidden">
+            <div class="arr-title" id="arr-title">¡GANASTE LA RONDA!</div>
+            <button type="button" id="btn-arena-next-round" class="arena-next-round-btn" onclick="arenaNextRound()">SIGUIENTE RONDA ➔</button>
+          </div>
         </div>
 
         <!-- MODAL OVERDRIVE: EXTRACCIÓN QUIRÚRGICA (1 DE 3 CARTAS) -->
