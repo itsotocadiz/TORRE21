@@ -3322,3 +3322,300 @@ input, select, textarea, p, .cac-desc, .hero-book-passive-desc {
   font-weight: 900;
   letter-spacing: 0.4px;
 }
+
+/* ============================================================
+   v3.2.0 — SELLOS Nv.1→3 VISIBLES, MANO BLINDADA 5-9+ CARTAS,
+   ENCUADRES DE TEXTOS MÓVIL Y PANTALLA DE MUERTE SIMPLE (1 CONSEJO)
+   ============================================================ */
+
+/* 1. Distintivo de Nivel de Sello (★2 / ★3) en carta y preview en Fragua */
+.card-seal-lvl {
+  position: absolute;
+  bottom: 2px;
+  right: 2px;
+  padding: 0 3px;
+  border-radius: 3px;
+  font-family: var(--font-display);
+  font-size: 9px;
+  font-weight: 900;
+  line-height: 1.25;
+  z-index: 6;
+  background: rgba(15, 23, 42, 0.92);
+  color: #ffd166;
+  border: 1px solid #ffd166;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+}
+.card-seal-lvl.lvl-3 {
+  background: linear-gradient(135deg, #f59e0b, #ef4444);
+  color: #fffbeb;
+  border-color: #fff3b0;
+  box-shadow: 0 0 8px rgba(255, 209, 102, 0.75);
+}
+.card-face.seal-lvl-2 {
+  box-shadow: 2px 2px 0 rgba(23, 17, 12, 0.5), 0 0 10px rgba(255, 209, 102, 0.45) !important;
+}
+.card-face.seal-lvl-3 {
+  box-shadow: 2px 2px 0 rgba(23, 17, 12, 0.55), 0 0 14px rgba(255, 183, 3, 0.75) !important;
+  outline: 2px solid #ffd166 !important;
+}
+.shop-seal-desc-live {
+  font-size: 11px;
+  color: #cbd5e1;
+  line-height: 1.3;
+  margin-top: 2px;
+  overflow-wrap: break-word;
+}
+.shop-seal-next-preview {
+  font-size: 11px;
+  color: #7ae582;
+  line-height: 1.25;
+  margin-top: 2px;
+  font-weight: 700;
+  overflow-wrap: break-word;
+}
+.arena-tower-seal-tag {
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 4px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #b45309, #d97706);
+  border: 1px solid #fde68a;
+  color: #fffbeb;
+  font-family: var(--font-display);
+  font-size: 7.5px;
+  font-weight: 900;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+  z-index: 8;
+  pointer-events: none;
+}
+
+/* 2. Mano blindada para 5, 6, 7, 8+ cartas (Torre jugador/rival y Arena PvP) — CERO deformación */
+.hands-row {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  overflow: visible;
+}
+.hands-row > .battle-player,
+.hands-row > .battle-enemy {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow: visible;
+}
+.cards-hand,
+.ah-cards {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  justify-content: center !important;
+  align-items: center !important;
+  max-width: 100% !important;
+  width: 100%;
+  min-height: 60px;
+  height: 64px;
+  box-sizing: border-box;
+  overflow: visible;
+}
+.cards-hand .card-face,
+.ah-cards .card-face {
+  flex: 0 0 auto !important;
+}
+.cards-hand.hand-compact-4,
+.ah-cards.hand-compact-4 {
+  gap: 0 !important;
+}
+.cards-hand.hand-compact-4 .card-face:not(:first-child),
+.ah-cards.hand-compact-4 .card-face:not(:first-child) {
+  margin-left: -10px !important;
+}
+.cards-hand.hand-compact-5,
+.ah-cards.hand-compact-5 {
+  gap: 0 !important;
+}
+.cards-hand.hand-compact-5 .card-face,
+.ah-cards.hand-compact-5 .card-face {
+  transform: scale(0.94);
+}
+.cards-hand.hand-compact-5 .card-face:not(:first-child),
+.ah-cards.hand-compact-5 .card-face:not(:first-child) {
+  margin-left: -18px !important;
+}
+.cards-hand.hand-compact-6,
+.ah-cards.hand-compact-6 {
+  gap: 0 !important;
+}
+.cards-hand.hand-compact-6 .card-face,
+.ah-cards.hand-compact-6 .card-face {
+  transform: scale(0.89);
+}
+.cards-hand.hand-compact-6 .card-face:not(:first-child),
+.ah-cards.hand-compact-6 .card-face:not(:first-child) {
+  margin-left: -23px !important;
+}
+.cards-hand.hand-compact-7plus,
+.ah-cards.hand-compact-7plus {
+  gap: 0 !important;
+}
+.cards-hand.hand-compact-7plus .card-face,
+.ah-cards.hand-compact-7plus .card-face {
+  transform: scale(0.84);
+}
+.cards-hand.hand-compact-7plus .card-face:not(:first-child),
+.ah-cards.hand-compact-7plus .card-face:not(:first-child) {
+  margin-left: -27px !important;
+}
+.cards-hand.hand-fanned .card-face:hover,
+.cards-hand.hand-fanned .card-face:active,
+.ah-cards.hand-fanned .card-face:hover,
+.ah-cards.hand-fanned .card-face:active {
+  transform: translateY(-14px) scale(1.06) !important;
+  z-index: 30 !important;
+}
+
+/* 3. Encuadres de textos en móvil (360px+) y piso tipográfico legible */
+.fighter-meta,
+.fighter-title-row,
+.fighter-badge-zone,
+.shop-item-details,
+.shop-card-left,
+.shop-seal-upgrade-row,
+.prestige-hero-row,
+.prestige-title-row,
+.menu-clean-card,
+.tutorial-card,
+.combat-start-box {
+  min-width: 0;
+  box-sizing: border-box;
+}
+.fighter-name,
+.player-hero-badge,
+.enemy-trait-badge,
+.shop-item-title,
+.shop-item-desc,
+.tut-step-body,
+.cs-fighter-name,
+.cs-fighter-sub,
+.cs-sub {
+  overflow-wrap: break-word;
+  word-break: break-word;
+  white-space: normal !important;
+}
+.fighter-name {
+  font-size: 11px !important;
+  line-height: 1.2;
+}
+.player-hero-badge,
+.enemy-trait-badge,
+.hands-row .hand-label,
+.fighters-row .meter-header,
+.hand-total {
+  font-size: max(11px, 0.68rem) !important;
+}
+
+/* Tarjeta resumen rápido en 4 puntos del Tutorial */
+.tut-quick-4-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.tq4-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  border-radius: 7px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(255, 209, 102, 0.38);
+  text-align: left;
+}
+.tq4-card b {
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  color: #ffd166;
+}
+.tq4-card span {
+  font-family: var(--font-body);
+  font-size: 11px;
+  color: #cbd5e1;
+  line-height: 1.25;
+}
+
+/* 4. Pantalla de Muerte Ultra-Simple (1 solo consejo + resumen colapsado) */
+.go-simple-card {
+  gap: 8px !important;
+  padding: 12px !important;
+}
+.go-quick-stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.go-qs-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 7px 6px;
+  border-radius: 7px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+}
+.go-qs-item span {
+  font-size: 11px;
+  color: #94a3b8;
+}
+.go-qs-item b {
+  font-family: var(--font-display);
+  font-size: 13px;
+  color: #ffd166;
+}
+.go-exp-slim {
+  height: 7px !important;
+  margin: 0 !important;
+}
+.postmortem-box.go-single-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 11px !important;
+  border-radius: 8px;
+  background: rgba(255, 209, 102, 0.08) !important;
+  border: 1.5px solid rgba(255, 209, 102, 0.45) !important;
+}
+.go-tip-badge {
+  flex-shrink: 0;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgba(255, 209, 102, 0.2);
+  color: #ffd166;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 800;
+}
+.go-tip-text {
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: #f1f5f9;
+  line-height: 1.35;
+  text-align: left;
+}
+.go-stats-details {
+  border-radius: 8px;
+  background: rgba(11, 16, 26, 0.75);
+  border: 1px solid rgba(102, 252, 241, 0.22);
+  padding: 6px 8px;
+  text-align: left;
+}
+.go-stats-details > summary {
+  cursor: pointer;
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #66fcf1;
+  padding: 4px 2px;
+  list-style: none;
+}
+.go-stats-details[open] > summary {
+  margin-bottom: 6px;
+}

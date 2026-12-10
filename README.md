@@ -6,14 +6,14 @@ Roguelike táctico de cartas para Android y Web basado en la mística del 21, co
 
 ## 📱 Descarga del APK para Móviles
 
-👉 **[📥 DESCARGAR APK TORRE21 v3.1.0 (Click aquí para bajar en Android)](https://github.com/itsotocadiz/TORRE21/releases/latest/download/BlackjackTorre21.apk)**
+👉 **[📥 DESCARGAR APK TORRE21 v3.2.0 (Click aquí para bajar en Android)](https://github.com/itsotocadiz/TORRE21/releases/latest/download/BlackjackTorre21.apk)**
 
 El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante GitHub Actions. Cada actualización genera automáticamente un instalador APK listo para Android:
 
-👉 **[Descargar última versión v3.1.0 (APK) en GitHub Releases](https://github.com/itsotocadiz/TORRE21/releases)**  \
+👉 **[Descargar última versión v3.2.0 (APK) en GitHub Releases](https://github.com/itsotocadiz/TORRE21/releases)**  \
 📥 **[Enlace directo a GitHub Releases (Último APK compilado)](https://github.com/itsotocadiz/TORRE21/releases/latest)**
 
-1. Descarga el archivo `BlackjackTorre21.apk` (`v3.1.0`) desde tu celular Android.
+1. Descarga el archivo `BlackjackTorre21.apk` (`v3.2.0`) desde tu celular Android.
 2. Ábrelo para instalar o actualizar (permite la instalación de aplicaciones de fuentes confiables si tu dispositivo lo solicita). Preserva intactos todos tus progresos, talentos y partidas guardadas.
 3. ¡Asciende por la Torre!
 
@@ -67,7 +67,19 @@ El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante G
 
 ## 📜 Historial de Versiones (Changelog)
 
-### [v3.1.0] — Diciembre 2026 (Actual • BUILD 71 / versionCode 63)
+### [v3.2.0] — Diciembre 2026 (Actual • BUILD 72 / versionCode 64)
+* **Subida de Nivel de Cartas y Sellos (`Nv.1 ★ → Nv.3 ★★★`) 100% Real y Visible:**
+  * Nueva función `getScaledSealDescription(seal, player)` que recalcula y muestra los valores reales del sello en la **Fragua** (incluyendo preview del siguiente nivel), **Modal 3D** y toast de mejora.
+  * Escalado real en combate para los 7 sellos restantes (`malleable` ±1/±2/±3 + Escudo, `astral` x2.0/x2.3/x2.7 + daño, `phoenix` curación +8/+16 HP y daño, `chronos` +1/+2/+3 Rerolls + Escudo, `high_dragon` x2.0/x2.3/x2.7 + Quemadura, `high_midas` oro/criptas escalados, `high_fury` +25/+35/+50% Crítico, `glacial` -1/-2/-3 PWR).
+  * `upgradeCardSeal()` actualiza `seal.desc`, propaga la mejora a las cartas de la baraja/mano y la persiste en `savePersistentDeckSeal()`; las cartas en mano muestran insignia `★2` / `★3` y halo dorado, y refrescan `#player-intent-badge` al instante.
+* **Mano Blindada para 5–9+ Cartas (Cero Deformación de Pantalla):**
+  * Nuevo sistema `applyHandDensityClasses()` (`hand-compact-4/5/6/7plus`) aplicado a jugador, rival y Arena PvP en una sola fila con altura fija, manteniendo intacto el grid 50/50 incluso con 8 o 9 cartas en mano.
+* **Pantalla de Muerte Simplificada con 1 Solo Consejo:**
+  * `_buildPostMortem()` entrega exactamente **1 consejo prioritario** y `showGameOver()` condensa la vista en una sola pantalla con acordeón opcional `<details>` para el resumen completo.
+* **Encuadres Móvil y Correcciones del Estudio Global (10.000 Jugadores × 15h):**
+  * Encuadres seguros de texto (`overflow-wrap`, piso `11px`), eliminados los últimos textos `/13` (`#cs-floor-badge` y estado), mute real en el gong de `playDestinyVoiceAnnouncer`, fallback de voz en español para Android sin voces `en-US`, reparación del selector i18n `.title-nav-tabs`, resumen rápido en 4 puntos en el tutorial, sugerencia única de *Inicio Rápido* al llegar al Piso 4 y etiqueta `✨ TORRE` en Arena PvP.
+
+### [v3.1.0] — Diciembre 2026 (BUILD 71 / versionCode 63)
 * **Ataque Simétrico en Pantalla de Batalla:**
   * Eliminada la barra superior de Ataque y Crítico (`#dnd-tactical-odds-hud`), centrando la franja superior (`MANO X/Y` + `🔥 Fiebre`).
   * Nuevo badge gemelo `#player-intent-badge` sobre el héroe, idéntico al `#enemy-intent-badge` del rival (`⚔️ X`, `⚡ x2 • ⚔️ X`, `👑 21 • ⚔️ X`, `💀 BUST`), táctil para inspeccionar desglose de daño.

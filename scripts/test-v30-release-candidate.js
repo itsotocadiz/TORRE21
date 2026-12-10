@@ -207,5 +207,29 @@ assert(Array.isArray(sampleDeck) && sampleDeck.length === 5, "buildDestinyDeck5 
 assert(sampleDeck.filter(x => x === "live").length === 3, "buildDestinyDeck5 contiene exactamente 3 cartas VIVIR");
 assert(sampleDeck.filter(x => x === "death").length === 2, "buildDestinyDeck5 contiene exactamente 2 cartas MUERTE");
 
+// 9. v3.2.0: Escalado real de sellos Nv.1→3, mano blindada 5-9+ cartas, Muerte simple (1 consejo) y apuntes 10k
+assert(gameJs.includes("window.getScaledSealDescription = getScaledSealDescription"), "getScaledSealDescription existe y está exportada");
+assert(gameJs.includes("p._astralMult") && gameJs.includes("p._handDragonMult") && gameJs.includes("const rAdd = sealLvl;"), "Sellos astral, high_dragon y chronos escalan realmente con sealLvl");
+assert(gameJs.includes("savePersistentDeckSeal(cid, seal)") && gameJs.includes("card-seal-lvl"), "upgradeCardSeal persiste sello mejorado y renderCards muestra ★2/★3");
+assert(gameJs.includes("window.applyHandDensityClasses = applyHandDensityClasses") && tokensCss.includes(".cards-hand.hand-compact-7plus"), "Compresión dinámica de manos 4-9+ cartas activa en JS y CSS");
+assert(gameJs.includes("go-single-tip") && gameJs.includes("go-stats-details"), "Pantalla de Muerte simplificada con 1 solo consejo y resumen colapsado");
+assert(gameJs.includes("if (typeof gameState !== \"undefined\" && gameState.soundEnabled === false) return;"), "playDestinyVoiceAnnouncer respeta silencio total (Web Audio + voz)");
+assert(gameJs.includes('document.querySelector("#title-nav-tabs, .title-nav-tabs")'), "applyGameLanguage corrige selector .title-nav-tabs para EN/ES");
+assert(!indexHtml.includes("PISO 1 / 13") && !gameJs.includes("${gameState.floor}/13"), "Sin referencias residuales obsoletas a 13 pisos");
+assert(indexHtml.includes("tut-quick-4-grid") && gameJs.includes("arena-tower-seal-tag"), "Tutorial resumen rápido 4 puntos y etiqueta ✨ TORRE en Arena PvP");
+
+// Probar en VM getScaledSealDescription para Nv.1 vs Nv.2 vs Nv.3
+const sealHelpersStart = gameJs.indexOf("function getSealLevel(seal)");
+const sealHelpersEnd = gameJs.indexOf("window.getScaledSealDescription = getScaledSealDescription;");
+const sCtx = vm.createContext({ window: {}, Math, resolveSealCanonicalId: (s) => s.id || s.type });
+vm.runInContext(gameJs.slice(sealHelpersStart, sealHelpersEnd + 60), sCtx);
+const dFury1 = sCtx.window.getScaledSealDescription({ id: "fury", level: 1 }, null);
+const dFury2 = sCtx.window.getScaledSealDescription({ id: "fury", level: 2 }, null);
+const dFury3 = sCtx.window.getScaledSealDescription({ id: "fury", level: 3 }, null);
+const dMidas1 = sCtx.window.getScaledSealDescription({ id: "high_midas", level: 1 }, null);
+const dMidas3 = sCtx.window.getScaledSealDescription({ id: "high_midas", level: 3 }, null);
+assert(dFury1.includes("+5") && dFury2.includes("+8") && dFury3.includes("+12"), `Furia escala Nv.1->2->3 (${dFury1} | ${dFury2} | ${dFury3})`);
+assert(dMidas1.includes("+20 Oro") && dMidas3.includes("+46 Oro"), `Midas escala Nv.1->3 (${dMidas1} | ${dMidas3})`);
+
 console.log(`Resultado: ${passed} passed, ${failed} failed.`);
 if (failed > 0) process.exit(1);

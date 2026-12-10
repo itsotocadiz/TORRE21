@@ -1,8 +1,8 @@
 "use strict";
-const GAME_VERSION = "v3.1.0";
+const GAME_VERSION = "v3.2.0";
   window.GAME_VERSION = GAME_VERSION;
   /* ============================================================
-   TORRE DEL BLACKJACK 21 — ROGUELIKE (v3.1.0)
+   TORRE DEL BLACKJACK 21 — ROGUELIKE (v3.2.0)
      ============================================================ */
 
   /* ============================================================
@@ -3625,16 +3625,17 @@ const GAME_VERSION = "v3.1.0";
       score += 1;
     }
 
-    // Autoajuste inteligente de Sello Maleable / Camaleónico (±1)
+    // Autoajuste inteligente de Sello Maleable / Camaleónico (v3.2.0: ±1 Nv.1, ±2 Nv.2, ±3 Nv.3)
     const malleableCards = hand.filter(c => c && c.enchantment && (c.enchantment.id === "malleable" || c.enchantment.type === "malleable"));
     if (malleableCards.length > 0) {
       for (let i = 0; i < malleableCards.length; i++) {
-        if (score > limit && (score - 1) <= limit) {
-          score -= 1;
+        const mLvl = (typeof getSealLevel === "function") ? getSealLevel(malleableCards[i].enchantment) : (Number(malleableCards[i].enchantment.level) || 1);
+        const maxShift = Math.max(1, Math.min(3, mLvl));
+        if (score > limit && (score - maxShift) <= limit) {
+          score = limit;
+        } else if (score < limit && (limit - score) <= maxShift) {
+          score = limit;
         }
-      }
-      if (score === limit - 1) {
-        score = limit;
       }
     }
 
@@ -4615,11 +4616,10 @@ const GAME_VERSION = "v3.1.0";
     } else if (type === "dmg") {
       showGameAlert(
         "⚔️ CÁLCULO DE ATAQUE EN TIEMPO REAL\n\n" +
-        "Muestra el daño exacto que infligirás al ganar la mano de Blackjack:\n\n" +
-        "• FÓRMULA DIRECTA: (Ataque Base + Bonos de Cartas/Sellos/Afinidades) * Buffs - DEF Rival.\n" +
-        "• ¡Las cartas suman puntos para ganar la ronda de Blackjack, pero nunca se suman como daño!\n" +
-        "• La píldora ⚡ CRÍTICO a la izquierda muestra tu probabilidad porcentual exacta de asestar un crítico (daño x2.0).\n" +
-        "• Al pulsar '¡DOBLAR!', tu ataque se duplica x2 automáticamente.",
+        "La insignia sobre tu héroe muestra el daño proyectado al ganar la mano (igual que la del rival):\n\n" +
+        "• FÓRMULA DIRECTA: (Ataque Base + Sellos/Afinidades/Artefactos) × Buffs − DEF Rival.\n" +
+        "• Al lograr 21 o Blackjack, tu golpe activa daño Crítico (x2.0 / x2.5) e ignora armadura.\n" +
+        "• Al pulsar '¡DOBLAR!', tu ataque proyectado se duplica automáticamente (⚡ x2).",
         "TÁCTICA: PODER DE ATAQUE"
       );
     }
@@ -9362,6 +9362,23 @@ const GAME_VERSION = "v3.1.0";
     updateCombatState();
   }
 
+  function applyHandDensityClasses(containerEl, count) {
+    if (!containerEl) return;
+    const n = Math.max(0, Number(count) || 0);
+    containerEl.style.setProperty("--hand-count", String(n));
+    containerEl.classList.remove("hand-compact-4", "hand-compact-5", "hand-compact-6", "hand-compact-7plus", "hand-fanned", "player-cards-fanned");
+    if (n === 4) {
+      containerEl.classList.add("hand-compact-4");
+    } else if (n === 5) {
+      containerEl.classList.add("hand-compact-5", "hand-fanned", "player-cards-fanned");
+    } else if (n === 6) {
+      containerEl.classList.add("hand-compact-6", "hand-fanned", "player-cards-fanned");
+    } else if (n >= 7) {
+      containerEl.classList.add("hand-compact-7plus", "hand-fanned", "player-cards-fanned");
+    }
+  }
+  window.applyHandDensityClasses = applyHandDensityClasses;
+
   function renderCards() {
     const pHandEl = document.getElementById("player-cards");
     const eHandEl = document.getElementById("enemy-cards");
@@ -9371,12 +9388,11 @@ const GAME_VERSION = "v3.1.0";
     const p = gameState.player;
     const e = gameState.enemy;
 
-    // Disposición responsiva de la mano en móvil (ARQ-01): abanico dinámico con 5 o más cartas
-    if (p.playerHand && p.playerHand.length >= 5) {
-      pHandEl.classList.add("hand-fanned", "player-cards-fanned");
-    } else {
-      pHandEl.classList.remove("hand-fanned", "player-cards-fanned");
-    }
+    // Disposición responsiva anti-deformación (v3.2.0): compresión dinámica de 4 a 9+ cartas en jugador y rival
+    const pCount = (p && Array.isArray(p.playerHand)) ? p.playerHand.length : 0;
+    const eCount = (e && Array.isArray(e.enemyHand)) ? e.enemyHand.length : 0;
+    applyHandDensityClasses(pHandEl, pCount);
+    applyHandDensityClasses(eHandEl, eCount);
 
     pHandEl.innerHTML = "";
     p.playerHand.forEach((card, idx) => {
@@ -9393,7 +9409,11 @@ const GAME_VERSION = "v3.1.0";
         const tiltPool = [-1.5, 1.2, -0.8, 1.8, -1.2, 1.5];
         card._tiltDeg = tiltPool[idx % tiltPool.length];
       }
-      el.style.transform = `rotate(${card._tiltDeg}deg)`;
+      if (pCount < 5) {
+        el.style.transform = `rotate(${card._tiltDeg}deg)`;
+      } else {
+        el.style.transform = "";
+      }
       if (isNewCard) {
         el.style.animationDelay = `${idx * 90}ms`;
         card._animPlayed = true;
@@ -9414,7 +9434,10 @@ const GAME_VERSION = "v3.1.0";
       }
       const effectiveVal = (typeof card.currentAdaptedValue === "number") ? card.currentAdaptedValue : card.value;
       const lootPill = card.badgeText ? `<span class="card-trait-pill ${card.badgeClass || ''}">${card.badgeText}</span>` : '';
-      const sealMarkup = card.enchantment ? `<span class="card-seal-icon">${renderPixelItemIcon(`${card.enchantment.icon || ''} ${card.enchantment.id || ''} ${card.enchantment.element || ''}`, false)}</span>` : '';
+      const sealLvlNum = card.enchantment && typeof getSealLevel === "function" ? getSealLevel(card.enchantment) : ((card.enchantment && Number(card.enchantment.level)) || 1);
+      const sealLvlPill = (card.enchantment && sealLvlNum > 1) ? `<span class="card-seal-lvl lvl-${sealLvlNum}" title="Sello Nivel ${sealLvlNum}">★${sealLvlNum}</span>` : '';
+      const sealMarkup = card.enchantment ? `<span class="card-seal-icon">${renderPixelItemIcon(`${card.enchantment.icon || ''} ${card.enchantment.id || ''} ${card.enchantment.element || ''}`, false)}</span>${sealLvlPill}` : '';
+      if (card.enchantment && sealLvlNum > 1) el.classList.add(`seal-lvl-${sealLvlNum}`);
       const suitMarkup = renderPixelSuitIcon(card.suit, 15);
 
       let cosmeticMarkup = "";
@@ -9487,7 +9510,11 @@ const GAME_VERSION = "v3.1.0";
         const tiltPool = [1.4, -1.6, 1.1, -1.9, 0.9, -1.3];
         card._tiltDeg = tiltPool[i % tiltPool.length];
       }
-      el.style.transform = `rotate(${card._tiltDeg}deg)`;
+      if (eCount < 5) {
+        el.style.transform = `rotate(${card._tiltDeg}deg)`;
+      } else {
+        el.style.transform = "";
+      }
       if (isNewEnemyCard) {
         el.style.animationDelay = `${i * 90}ms`;
         card._animPlayed = true;
@@ -9943,8 +9970,17 @@ const GAME_VERSION = "v3.1.0";
       if (p.playerScore > BUST_LIMIT && phoenixCard) {
         phoenixCard.value = 1;
         p.playerScore = calculateHandScore(p.playerHand);
-        spawnFloatingText("player-sprite", "🔥 ¡FÉNIX SALVADOR!", "crit");
-        addLog("🔥 ¡El Sello Fénix te salvó del BUST transmutando su valor a 1!", "critical");
+        const phxLvl = (typeof getSealLevel === "function") ? getSealLevel(phoenixCard.enchantment) : 1;
+        if (phxLvl >= 2) {
+          const healAmt = phxLvl >= 3 ? 16 : 8;
+          healPlayerWithOverheal(healAmt);
+          if (phxLvl >= 3) grantPlayerShield(8);
+          spawnFloatingText("player-sprite", phxLvl >= 3 ? `🔥 FÉNIX ★★★ +${healAmt}HP +8🛡️` : `🔥 FÉNIX ★★ +${healAmt}HP`, "heal");
+          addLog(`🔥 ¡Sello Fénix ${"★".repeat(phxLvl)} te salvó del BUST (+${healAmt} HP${phxLvl >= 3 ? " y +8 Escudo" : ""})!`, "critical");
+        } else {
+          spawnFloatingText("player-sprite", "🔥 ¡FÉNIX SALVADOR!", "crit");
+          addLog("🔥 ¡El Sello Fénix te salvó del BUST transmutando su valor a 1!", "critical");
+        }
         playVictorySound();
       } else if (p.playerScore > BUST_LIMIT && hasCardUpgrade("phoenix_card") && !p.phoenixUsedThisFloor) {
         p.phoenixUsedThisFloor = true;
@@ -14535,6 +14571,49 @@ const GAME_VERSION = "v3.1.0";
   }
   window.getSealPowerMultiplier = getSealPowerMultiplier;
 
+  /* ============================================================
+     v3.2.0 — DESCRIPCIÓN DINÁMICA ESCALADA POR NIVEL DE SELLO (Nv.1→3)
+     Refleja los valores reales al subir de nivel en Fragua, Modal 3D y Mazo
+     ============================================================ */
+  function getScaledSealDescription(seal, player) {
+    if (!seal) return "Efecto activo al robar.";
+    const sid = (typeof resolveSealCanonicalId === "function") ? resolveSealCanonicalId(seal) : (seal.id || seal.type);
+    const lvl = getSealLevel(seal);
+    const mult = getSealPowerMultiplier(seal, player);
+    const sc = (v) => Math.max(1, Math.round(v * mult));
+    const stars = "★".repeat(lvl);
+    switch (sid) {
+      case "vampiric":       return `[${stars}] Drena ${sc(4)} HP del rival y te cura al robar.`;
+      case "healing":        return `[${stars}] Restaura +${sc(6)} HP al robar esta carta.`;
+      case "steel":          return `[${stars}] Otorga +${sc(6)} Escudo azul protector al robar.`;
+      case "fury":           return `[${stars}] +${sc(5)} de daño directo al impacto esta mano.`;
+      case "sharp":          return `[${stars}] +${sc(4)} daño e ignora ${sc(2)} DEF del rival.`;
+      case "malleable":      return `[${stars}] Ajusta tu suma ±${lvl} para clavar 21 o evitar BUST${lvl >= 2 ? ` (+${lvl === 3 ? 5 : 2} Escudo)` : ""}.`;
+      case "ignite":         return `[${stars}] Aplica +${sc(4)} Quemadura y -1 DEF al rival.`;
+      case "poison":         return `[${stars}] Inocula +${sc(3)} de Veneno al rival.`;
+      case "gold":           return `[${stars}] +${sc(5)} Oro inmediato al robarla.`;
+      case "astral":         return `[${stars}] Daño x${lvl === 3 ? "2.7" : (lvl === 2 ? "2.3" : "2.0")} en 21${lvl >= 2 ? ` (+${lvl === 3 ? 8 : 4} daño al robar)` : ""}.`;
+      case "phoenix":        return `[${stars}] Salva de BUST (valor→1)${lvl >= 2 ? ` y cura +${lvl === 3 ? 16 : 8} HP (+${lvl === 3 ? 8 : 4} daño)` : ""}.`;
+      case "thunder":        return `[${stars}] +${sc(3)} daño y aturde al rival.`;
+      case "glacial":        return `[${stars}] -${lvl} PWR al rival y +${sc(4)} Escudo protector.`;
+      case "void":           return `[${stars}] ${sc(4)} daño directo que atraviesa armadura.`;
+      case "void_mirror":    return `[${stars}] Drena ${sc(3)} HP y genera +${sc(6)} Escudo.`;
+      case "storm_surge":    return `[${stars}] +${sc(5)} daño e ignora ${sc(2)} DEF del rival.`;
+      case "chronos":        return `[${stars}] +${lvl} Reroll gratis${lvl >= 2 ? ` y +${lvl === 3 ? 8 : 4} Escudo` : ""}.`;
+      case "crystal_shield": return `[${stars}] +${sc(8)} Escudo y purga ${sc(2)} Veneno.`;
+      case "high_fury":      return `[${stars}] +${sc(6)} daño y +${lvl === 3 ? 50 : (lvl === 2 ? 35 : 25)}% Crítico esta mano.`;
+      case "high_bastion":   return `[${stars}] +${sc(8)} Escudo sagrado al robarla.`;
+      case "high_crimson":   return `[${stars}] Drena +${sc(7)} HP al ganar la mano.`;
+      case "high_cosmic":    return `[${stars}] +${sc(15)} Oro y duplica tus afinidades esta mano.`;
+      case "high_tempest":   return `[${stars}] +${sc(5)} daño, ${sc(3)} electrocución e ignora ${sc(3)} DEF.`;
+      case "high_obsidian":  return `[${stars}] +${sc(10)} Escudo y +${sc(4)} espinas reactivas.`;
+      case "high_dragon":    return `[${stars}] Daño x${lvl === 3 ? "2.7" : (lvl === 2 ? "2.3" : "2.0")} en 20/21${lvl >= 2 ? ` (+${lvl === 3 ? 8 : 4} Quemadura)` : ""}.`;
+      case "high_midas":     return `[${stars}] +${Math.round(20 * mult)} Oro y +${Math.round(2 * mult)} 💀 al ganar la ronda.`;
+      default:               return seal.desc || "Efecto arcano activo al robar.";
+    }
+  }
+  window.getScaledSealDescription = getScaledSealDescription;
+
   function grantPlayerShield(amount) {
     if (!(amount > 0)) return 0;
     const p = gameState && gameState.player;
@@ -14706,9 +14785,10 @@ const GAME_VERSION = "v3.1.0";
       if (card.enchantment) {
         const seal = card.enchantment;
         const sealId = resolveSealCanonicalId(seal);
+        const sealLvl = getSealLevel(seal);
         const mult = getSealPowerMultiplier(seal, p);
         const sc = (val) => Math.max(1, Math.round(val * mult));
-        const lvlTag = getSealLevel(seal) > 1 ? ` ${"★".repeat(getSealLevel(seal))}` : "";
+        const lvlTag = sealLvl > 1 ? ` ${"★".repeat(sealLvl)}` : "";
 
         if (sealId === "vampiric") {
           if (gameState.enemy && gameState.enemy.hp > 0) {
@@ -14748,9 +14828,12 @@ const GAME_VERSION = "v3.1.0";
           addLog(`🗡️ Sello Afilado${lvlTag} (${card.rank}${card.suit}): +${d} daño e ignora ${prc} DEF rival.`, "critical");
           playSwordClashSound();
         } else if (sealId === "malleable") {
-          spawnFloatingText("player-sprite", "🔮 MALEABLE ±1", "crit");
-          addLog(`🔮 Sello Maleable${lvlTag} (${card.rank}${card.suit}): Se autoajusta ±1 para evitar BUST.`, "info");
+          const shBonus = sealLvl === 3 ? 5 : (sealLvl === 2 ? 2 : 0);
+          if (shBonus > 0) grantPlayerShield(shBonus);
+          spawnFloatingText("player-sprite", `🔮 MALEABLE ±${sealLvl}${shBonus ? ` +${shBonus}🛡️` : ""}`, "crit");
+          addLog(`🔮 Sello Maleable${lvlTag} (${card.rank}${card.suit}): Se autoajusta ±${sealLvl} para evitar BUST${shBonus ? ` y otorga +${shBonus} Escudo` : ""}.`, "info");
           playEnchantChimeSound();
+          if (shBonus > 0) updateHud();
         } else if (sealId === "ignite") {
           if (gameState.enemy && gameState.enemy.hp > 0) {
             if (!gameState.status) gameState.status = {};
@@ -14781,12 +14864,20 @@ const GAME_VERSION = "v3.1.0";
           updateHud();
         } else if (sealId === "astral") {
           p.astralCardInHand = true;
-          spawnFloatingText("player-sprite", "✨ PODER ASTRAL", "crit");
-          addLog(`✨ Sello Astral${lvlTag} (${card.rank}${card.suit}): Si logras 21, ¡tu daño se duplica x2!`, "critical");
+          const aMult = sealLvl === 3 ? 2.7 : (sealLvl === 2 ? 2.3 : 2.0);
+          p._astralMult = Math.max(p._astralMult || 2.0, aMult);
+          const aDmg = sealLvl === 3 ? 8 : (sealLvl === 2 ? 4 : 0);
+          if (aDmg > 0) p.cardBonusDamage = (p.cardBonusDamage || 0) + aDmg;
+          spawnFloatingText("player-sprite", `✨ ASTRAL x${aMult}${aDmg ? ` +${aDmg}` : ""}`, "crit");
+          addLog(`✨ Sello Astral${lvlTag} (${card.rank}${card.suit}): Si logras 21, daño x${aMult}${aDmg ? ` y +${aDmg} daño directo` : ""}!`, "critical");
           playEnchantChimeSound();
         } else if (sealId === "phoenix") {
-          spawnFloatingText("player-sprite", "🔥 FÉNIX LISTO", "crit");
-          addLog(`🔥 Sello Fénix${lvlTag} (${card.rank}${card.suit}): Si te pasas de 21, se transmutará a As (1).`, "info");
+          const phxDmg = sealLvl === 3 ? 8 : (sealLvl === 2 ? 4 : 0);
+          if (phxDmg > 0) p.cardBonusDamage = (p.cardBonusDamage || 0) + phxDmg;
+          if (sealLvl === 3) grantPlayerShield(4);
+          spawnFloatingText("player-sprite", phxDmg ? `🔥 FÉNIX +${phxDmg}⚔️` : "🔥 FÉNIX LISTO", "crit");
+          addLog(`🔥 Sello Fénix${lvlTag} (${card.rank}${card.suit}): Salva de BUST${phxDmg ? ` (+${phxDmg} daño al robar y curación al salvarte)` : ""}.`, "info");
+          if (sealLvl === 3) updateHud();
         } else if (sealId === "thunder") {
           const d = sc(3);
           p.cardBonusDamage = (p.cardBonusDamage || 0) + d;
@@ -14796,13 +14887,14 @@ const GAME_VERSION = "v3.1.0";
           addLog(`⚡ Sello del Trueno${lvlTag} (${card.rank}${card.suit}): +${d} daño y aturde al rival.`, "critical");
           playHitSound();
         } else if (sealId === "glacial") {
+          const pwrDrop = sealLvl;
           if (gameState.enemy && gameState.enemy.pwr > 1) {
-            gameState.enemy.pwr = Math.max(1, gameState.enemy.pwr - 1);
+            gameState.enemy.pwr = Math.max(1, gameState.enemy.pwr - pwrDrop);
           }
           const sh = grantPlayerShield(sc(4));
           spawnFloatingText("player-sprite", `❄️ ESCUDO +${sh}`, "shield");
-          spawnFloatingText("enemy-sprite", "❄️ PWR -1", "damage");
-          addLog(`❄️ Sello Glacial${lvlTag} (${card.rank}${card.suit}): Congela rival (-1 PWR) y +${sh} Escudo.`, "heal");
+          spawnFloatingText("enemy-sprite", `❄️ PWR -${pwrDrop}`, "damage");
+          addLog(`❄️ Sello Glacial${lvlTag} (${card.rank}${card.suit}): Congela rival (-${pwrDrop} PWR) y +${sh} Escudo.`, "heal");
           playSteelSound();
           updateHud();
         } else if (sealId === "void") {
@@ -14838,10 +14930,14 @@ const GAME_VERSION = "v3.1.0";
           addLog(`⚡ Tormenta Eléctrica${lvlTag} (${card.rank}${card.suit}): +${d} daño e ignora ${prc} DEF.`, "critical");
           playHitSound();
         } else if (sealId === "chronos") {
-          p.rerollsAvailable = (p.rerollsAvailable || 0) + 1;
-          spawnFloatingText("player-sprite", "⏳ +1 REROLL", "gold");
-          addLog(`⏳ Sello de Cronos${lvlTag} (${card.rank}${card.suit}): +1 Dado de Reroll adicional.`, "info");
+          const rAdd = sealLvl;
+          p.rerollsAvailable = (p.rerollsAvailable || 0) + rAdd;
+          const chSh = sealLvl === 3 ? 8 : (sealLvl === 2 ? 4 : 0);
+          if (chSh > 0) grantPlayerShield(chSh);
+          spawnFloatingText("player-sprite", `⏳ +${rAdd} REROLL${chSh ? ` +${chSh}🛡️` : ""}`, "gold");
+          addLog(`⏳ Sello de Cronos${lvlTag} (${card.rank}${card.suit}): +${rAdd} Dado${rAdd > 1 ? "s" : ""} de Reroll${chSh ? ` y +${chSh} Escudo` : ""}.`, "info");
           playEnchantChimeSound();
+          if (chSh > 0) updateHud();
         } else if (sealId === "crystal_shield") {
           const sh = grantPlayerShield(sc(8));
           if (gameState.status && gameState.status.playerPoison > 0) {
@@ -14855,10 +14951,11 @@ const GAME_VERSION = "v3.1.0";
         // --- SELLOS DE ALTO NIVEL DEL MERCADO DE CRIPTA (v2.7.0 — 100% ACTIVOS) ---
         else if (sealId === "high_fury") {
           const d = sc(6);
+          const critAdd = sealLvl === 3 ? 50 : (sealLvl === 2 ? 35 : 25);
           p.cardBonusDamage = (p.cardBonusDamage || 0) + d;
-          p._handBonusCritChance = (p._handBonusCritChance || 0) + 25;
-          spawnFloatingText("player-sprite", `🔥 +${d} FURIA +25% CRIT`, "crit");
-          addLog(`🔥 Sello de Furia Ancestral${lvlTag} (${card.rank}${card.suit}): +${d} daño y +25% Crítico esta mano.`, "critical");
+          p._handBonusCritChance = (p._handBonusCritChance || 0) + critAdd;
+          spawnFloatingText("player-sprite", `🔥 +${d} FURIA +${critAdd}% CRIT`, "crit");
+          addLog(`🔥 Sello de Furia Ancestral${lvlTag} (${card.rank}${card.suit}): +${d} daño y +${critAdd}% Crítico esta mano.`, "critical");
           playHitSound();
         } else if (sealId === "high_bastion") {
           const sh = grantPlayerShield(sc(8));
@@ -14900,19 +14997,28 @@ const GAME_VERSION = "v3.1.0";
           updateHud();
         } else if (sealId === "high_dragon") {
           p._handDragonDouble20 = true;
-          spawnFloatingText("player-sprite", "🐉 DRAGÓN x2 (20/21)", "crit");
-          addLog(`🐉 Sello del Dragón Celestial${lvlTag} (${card.rank}${card.suit}): ¡Daño x2 garantizado si ganas con 20 o 21!`, "critical");
+          const dMult = sealLvl === 3 ? 2.7 : (sealLvl === 2 ? 2.3 : 2.0);
+          p._handDragonMult = Math.max(p._handDragonMult || 2.0, dMult);
+          const dBurn = sealLvl === 3 ? 8 : (sealLvl === 2 ? 4 : 0);
+          if (dBurn > 0 && gameState.enemy && gameState.enemy.hp > 0) {
+            if (!gameState.status) gameState.status = {};
+            gameState.status.enemyBurn = (gameState.status.enemyBurn || 0) + dBurn;
+          }
+          spawnFloatingText("player-sprite", `🐉 DRAGÓN x${dMult}${dBurn ? ` 🔥+${dBurn}` : ""}`, "crit");
+          addLog(`🐉 Sello del Dragón Celestial${lvlTag} (${card.rank}${card.suit}): Daño x${dMult} en 20/21${dBurn ? ` y +${dBurn} Quemadura` : ""}!`, "critical");
           playEnchantChimeSound();
+          if (dBurn > 0) updateHud();
         } else if (sealId === "high_midas") {
-          p._handMidasBonus = (p._handMidasBonus || 0) + 1;
-          spawnFloatingText("player-sprite", "🪙 MIDAS LISTO", "gold");
-          addLog(`🪙 Sello de Midas${lvlTag} (${card.rank}${card.suit}): +20 Oro y +2 Metamonedas al ganar esta ronda.`, "gold");
+          p._handMidasBonus = (p._handMidasBonus || 0) + mult;
+          spawnFloatingText("player-sprite", `🪙 MIDAS +${Math.round(20 * mult)}🪙`, "gold");
+          addLog(`🪙 Sello de Midas${lvlTag} (${card.rank}${card.suit}): +${Math.round(20 * mult)} Oro y +${Math.round(2 * mult)} 💀 al ganar esta ronda.`, "gold");
         }
       }
     }
 
-    // Comprobación de Sinergias Elementales en Mano
+    // Comprobación de Sinergias Elementales en Mano y refresco inmediato del ataque proyectado
     triggerHandSynergies();
+    if (typeof updateTacticalOddsHUD === "function") updateTacticalOddsHUD("tower");
   }
   window.applyDrawnCardUpgrades = applyDrawnCardUpgrades;
 
@@ -15094,11 +15200,29 @@ const GAME_VERSION = "v3.1.0";
     gameState.gold -= cost;
     if (typeof recordGoldShopPurchase === "function") recordGoldShopPurchase("seal_upgrade");
     seal.level = curLvl + 1;
+    const updatedDesc = (typeof getScaledSealDescription === "function") ? getScaledSealDescription(seal, p) : (seal.desc || "");
+    seal.desc = updatedDesc;
+    // Propagar el sello subido de nivel a las cartas ya existentes en baraja/mano y persistirlo si era permanente
+    const syncList = [...(gameState.deck || []), ...(p.playerHand || [])];
+    syncList.forEach(c => {
+      if (!c) return;
+      const cKey1 = `${c.suit}_${c.rank}`;
+      const cKey2 = `${c.rank}${c.suit}`;
+      if (cKey1 === cid || cKey2 === cid || c.id === cid) {
+        c.enchantment = Object.assign({}, seal);
+      }
+    });
+    try {
+      const pSeals = (typeof getPersistentDeckSeals === "function") ? (getPersistentDeckSeals() || {}) : {};
+      if ((pSeals[cid] || seal.isPermanent) && typeof savePersistentDeckSeal === "function") {
+        savePersistentDeckSeal(cid, seal);
+      }
+    } catch (_) {}
     const stars = "★".repeat(seal.level);
     try { playEnchantChimeSound(); } catch (_) {}
     try { playCoinSound(); } catch (_) {}
-    addLog(`✨ Fragua: ¡Fusionaste [${cid}] (${seal.name}) a Nivel ${seal.level} (${stars})! (-${cost} 🪙)`, "critical");
-    if (typeof showGameToast === "function") showGameToast(`✨ ${cid} subió a ${seal.name} ${stars}!`, "success");
+    addLog(`✨ Fragua: ¡Fusionaste [${cid}] (${seal.name}) a Nivel ${seal.level} (${stars}) → ${updatedDesc} (-${cost} 🪙)`, "critical");
+    if (typeof showGameToast === "function") showGameToast(`✨ ${cid} subió a ${stars}: ${updatedDesc}`, "success");
     saveMidRunState();
     updateHud();
     showShopModal("cards");
@@ -15438,21 +15562,26 @@ const GAME_VERSION = "v3.1.0";
             const isRed = (suit === "♥" || suit === "♦");
             const sLvl = getSealLevel(seal);
             const stars = "★".repeat(sLvl);
+            const curDesc = (typeof getScaledSealDescription === "function") ? getScaledSealDescription(seal, p) : (seal.desc || 'Efecto activo al robar');
+            const nextPreview = sLvl < 3 && typeof getScaledSealDescription === "function"
+              ? getScaledSealDescription(Object.assign({}, seal, { level: sLvl + 1 }), p)
+              : "";
             const upCost = Math.round((sLvl === 1 ? 35 : 55) * shopDiscount);
             const canUp = sLvl < 3 && gameState.gold >= upCost;
             return `
               <div class="shop-seal-upgrade-row">
-                <div style="display:flex;align-items:center;gap:6px;">
-                  <span style="font-size:15px;">${seal.icon || '✨'}</span>
-                  <div>
+                <div style="display:flex;align-items:center;gap:6px;min-width:0;flex:1;">
+                  <span style="font-size:15px;flex-shrink:0;">${seal.icon || '✨'}</span>
+                  <div style="min-width:0;flex:1;">
                     <span style="font-weight:bold;color:${isRed ? '#ff4d6d' : '#f1f5f9'};">${rank}${suit}</span>
-                    <span style="color:#ffd166;font-size:10px;margin-left:4px;">${seal.name} <b>${stars}</b></span>
-                    <div style="font-size:8.5px;color:#94a3b8;">${seal.desc || 'Efecto activo al robar'}</div>
+                    <span style="color:#ffd166;font-size:11px;margin-left:4px;">${seal.name} <b>${stars}</b></span>
+                    <div class="shop-seal-desc-live">${curDesc}</div>
+                    ${nextPreview ? `<div class="shop-seal-next-preview">⬆️ Nv.${sLvl + 1}: ${nextPreview}</div>` : ""}
                   </div>
                 </div>
                 ${sLvl < 3
                   ? `<button class="shop-seal-up-btn" onclick="upgradeCardSeal('${cid}')" ${canUp ? '' : 'disabled'}>⬆️ Nv.${sLvl+1} (${upCost} 🪙)</button>`
-                  : `<span style="font-size:9px;color:#ffd166;font-weight:700;padding:4px 8px;">★ MÁX</span>`
+                  : `<span style="font-size:11px;color:#ffd166;font-weight:700;padding:4px 8px;">★★★ MÁX</span>`
                 }
               </div>
             `;
@@ -16558,11 +16687,18 @@ const GAME_VERSION = "v3.1.0";
         sealIconEl.innerHTML = renderPixelItemIcon(`${seal.icon || ''} ${seal.id || ''} ${seal.element || ''}`, false);
         sealIconEl.style.display = "";
       }
+      const sLvlModal = (typeof getSealLevel === "function") ? getSealLevel(seal) : (Number(seal.level) || 1);
+      const sStarsModal = "★".repeat(sLvlModal);
       if (sealBadgeEl) {
-        sealBadgeEl.innerText = `${seal.icon || ''} ${seal.name || 'SELLO ARCANO'} (${seal.badge || 'FORJADO'})`;
+        sealBadgeEl.innerText = `${seal.icon || ''} ${seal.name || 'SELLO ARCANO'} • Nv.${sLvlModal} ${sStarsModal}`;
         sealBadgeEl.style.display = "";
       }
-      if (descEl) descEl.innerText = seal.desc || "Carta forjada con energía arcana.";
+      if (descEl) {
+        const liveDesc = (typeof getScaledSealDescription === "function")
+          ? getScaledSealDescription(seal, typeof gameState !== "undefined" ? gameState.player : null)
+          : (seal.desc || "Carta forjada con energía arcana.");
+        descEl.innerText = liveDesc;
+      }
       
       const elNames = {
         fire: "Fuego (Explosión Ígnea)",
@@ -19185,17 +19321,18 @@ const GAME_VERSION = "v3.1.0";
     if (typeof document.querySelector !== "function") return;
     const t = I18N_TRANSLATIONS[lang] || I18N_TRANSLATIONS.es;
 
-    // 1. Pestañas del menú principal
-    const tabTower = document.querySelector("#title-nav-tabs button:nth-child(1) span");
-    if (tabTower) tabTower.innerText = t.tab_tower;
-    const tabArena = document.querySelector("#title-nav-tabs button:nth-child(2) span");
-    if (tabArena) tabArena.innerText = t.tab_arena;
-    const tabLore = document.querySelector("#title-nav-tabs button:nth-child(3) span");
-    if (tabLore) tabLore.innerText = t.tab_lore;
-    const tabShops = document.querySelector("#title-nav-tabs button:nth-child(4) span");
-    if (tabShops) tabShops.innerText = t.tab_shops;
-    const tabConfig = document.querySelector("#title-nav-tabs button:nth-child(5) span");
-    if (tabConfig) tabConfig.innerText = t.tab_config;
+    // 1. Pestañas del menú principal (fix v3.2.0: selector .title-nav-tabs además de #title-nav-tabs)
+    const navSel = document.querySelector("#title-nav-tabs, .title-nav-tabs");
+    if (navSel) {
+      const tabBtns = navSel.querySelectorAll("button");
+      const labels = [t.tab_tower, t.tab_arena, t.tab_lore, t.tab_shops, t.tab_config];
+      tabBtns.forEach((b, idx) => {
+        const lbl = labels[idx];
+        if (!lbl) return;
+        const sp = b.querySelector("span:last-child") || b.querySelector("span");
+        if (sp) sp.innerText = lbl;
+      });
+    }
 
     // 2. Botones de combate
     const btnHit = document.getElementById("btn-hit");
@@ -19272,11 +19409,21 @@ const GAME_VERSION = "v3.1.0";
       else { cfgLangEs.classList.remove("active"); cfgLangEn.classList.add("active"); }
     }
 
-    // 7. Textos dinámicos de botín y UI de combate
+    // 7. Textos dinámicos de botín y UI de combate + portada EN/ES (v3.2.0)
     const lootTitle = document.getElementById("combat-loot-title");
     if (lootTitle) lootTitle.innerText = t.loot_title || "BOTÍN DE COMBATE OBTENIDO";
     const lootBtn = document.getElementById("btn-combat-loot-continue");
     if (lootBtn) lootBtn.innerText = t.loot_btn || "RECLAMAR RECOMPENSA";
+    const fastBtn = document.getElementById("btn-fast-floor-toggle");
+    if (fastBtn && typeof isFastFloorStartEnabled === "function") {
+      const fastOn = isFastFloorStartEnabled();
+      fastBtn.innerText = lang === "en"
+        ? (fastOn ? "⚡ Fast Floor Start: ON (skips normal VS popup)" : "⚡ Fast Floor Start: OFF")
+        : (fastOn ? "⚡ Inicio Rápido de Piso: ACTIVADO (salta cartel en pisos normales)" : "⚡ Inicio Rápido de Piso: DESACTIVADO");
+    }
+    const playMainBtn = document.querySelector(".hub-play-cta, #btn-title-play");
+    if (playMainBtn && lang === "en") playMainBtn.innerText = "⚔️ PLAY TOWER";
+    else if (playMainBtn && lang === "es") playMainBtn.innerText = "⚔️ JUGAR TORRE";
 
     // 8. Refrescar HUD y mochila si procede
     if (typeof updateHud === "function" && typeof gameState !== "undefined" && gameState.inCombat) {
@@ -19314,41 +19461,27 @@ const GAME_VERSION = "v3.1.0";
   window.setRunStatMax = setRunStatMax;
 
   function _buildPostMortem(p, floor) {
-    // Analiza la causa más probable de derrota y da un consejo contextual
+    // v3.2.0: Pantalla de Muerte limpia — entrega exactamente 1 solo consejo prioritario y conciso
     const bust = (p._runBustCount || 0);
     const lowDef = p.def <= 1;
     const highBet = (p.betAmount || 0) >= 10;
     const lowHp = p.hp <= 0 && p.maxHp <= 80;
-    const reasons = [];
-    const tips = [];
+    let bestTip = "Cada partida suma Maestría permanente: sube tus talentos y vuelve más fuerte.";
 
     if (bust >= 2) {
-      reasons.push(`💥 Sufriste BUST ${bust} veces → el rival atacó sin que pudieras defenderte`);
-      tips.push("Cuando tengas 17-18 puntos, es más seguro Plantarse que pedir carta");
-    }
-    if (highBet && lowDef) {
-      reasons.push(`⚠️ Apostaste ${p.betAmount} HP con solo ${p.def} DEF → daño recibido amplificado`);
-      tips.push("Con DEF baja (≤1), apuesta conservador (0-5 HP) en los primeros pisos");
-    }
-    if (lowHp && floor <= 4) {
-      reasons.push(`❤️ Tu HP máximo (${p.maxHp}) era bajo para el Piso ${floor}`);
-      tips.push("Compra el Corazón de Titán o Colgante de Hierro en la tienda para aumentar resistencia");
-    }
-    if (floor >= 7) {
-      reasons.push(`🔥 Los pisos superiores (7+) tienen rivales con rasgos especiales muy agresivos`);
-      tips.push("Llega al Piso 7+ con al menos 2 artefactos equipados y una Bendición activa");
-    }
-    if (reasons.length === 0) {
-      reasons.push("La suerte del mazo no estuvo de tu lado esta vez");
-      tips.push("El azar es parte del roguelike — tus bonificaciones de Maestría te harán más fuerte cada run");
+      bestTip = "Plántate con 17–18 puntos en vez de arriesgar un BUST que te deje expuesto.";
+    } else if (highBet && lowDef) {
+      bestTip = "Con armadura baja (≤1 DEF), elige apuestas prudentes (0–5 HP) al inicio.";
+    } else if (lowHp && floor <= 4) {
+      bestTip = "Prioriza 1 artefacto defensivo o Poción de Armadura en el Bazar de Acto I.";
+    } else if (floor >= 7) {
+      bestTip = "Combina 2 sellos del mismo elemento en tu mazo para activar sinergias de mano.";
     }
 
     return `
-      <div class="postmortem-box">
-        <div class="postmortem-title">💀 ¿POR QUÉ CAÍSTE?</div>
-        <ul class="postmortem-list">${reasons.map(r => `<li>${r}</li>`).join("")}</ul>
-        <div class="postmortem-tip-title">💡 CONSEJO PARA TU PRÓXIMA RUN:</div>
-        <ul class="postmortem-list tip">${tips.map(t => `<li>${t}</li>`).join("")}</ul>
+      <div class="postmortem-box go-single-tip">
+        <span class="go-tip-badge">💡 CONSEJO</span>
+        <span class="go-tip-text">${bestTip}</span>
       </div>
     `;
   }
@@ -19432,7 +19565,7 @@ const GAME_VERSION = "v3.1.0";
 
     document.getElementById("event-title").innerText = "💀 CAÍDA EN LA TORRE";
     document.getElementById("event-desc").innerHTML = `
-      <div class="gameover-cinema-card">
+      <div class="gameover-cinema-card go-simple-card">
         <div class="go-hero-stage">
           <div class="go-hero-frame">
             <img src="${deadImg}" class="go-hero-sprite" alt="Héroe Derrotado" onerror="this.outerHTML='💀'">
@@ -19442,25 +19575,23 @@ const GAME_VERSION = "v3.1.0";
             <div class="go-hero-name">${p.name}</div>
             <div class="go-hero-pills">
               <span class="go-pill floor">🏰 ${floorLabel}</span>
-              <span class="go-pill lvl">⭐ Nv. ${p.level}</span>
-              <span class="go-pill gold">🪙 ${gameState.gold}</span>
+              <span class="go-pill lvl">⭐ Nv. ${mLevel}</span>
             </div>
           </div>
         </div>
-        ${postMortem}
-        ${_buildRunSummaryWidget(p, gameState.floor)}
-        <div class="dopamine-mastery-banner go-mastery-card">
-          <div class="dopamine-banner-title">🌟 MAESTRÍA PERMANENTE GUARDADA</div>
-          <div class="dopamine-progress-text">NIVEL ${mLevel} • ${hMeta.totalExp.toLocaleString()} EXP TOTAL</div>
-          <div class="dopamine-progress-bar-bg">
-            <div class="dopamine-progress-bar-fill" style="width:${expProgressPct}%;"></div>
-          </div>
-          <div class="dopamine-unlock-chips">
-            <span class="dopamine-chip">✨ ${unlockedBlessingsCount}/20 Bendiciones</span>
-            <span class="dopamine-chip">🎴 ${unlockedArtifactsCount}/30 Artefactos</span>
-            <span class="dopamine-chip">Tier ${Math.min(4, Math.ceil(mLevel / 3))}</span>
-          </div>
+        <div class="go-quick-stats-row">
+          <div class="go-qs-item"><span>⚔️ Bajas</span><b>${gameState.killCount || 0}</b></div>
+          <div class="go-qs-item"><span>🪙 Oro</span><b>${gameState.gold || 0}</b></div>
+          <div class="go-qs-item"><span>🌟 EXP Total</span><b>${hMeta.totalExp.toLocaleString()}</b></div>
         </div>
+        <div class="dopamine-progress-bar-bg go-exp-slim">
+          <div class="dopamine-progress-bar-fill" style="width:${expProgressPct}%;"></div>
+        </div>
+        ${postMortem}
+        <details class="go-stats-details">
+          <summary>📋 Ver resumen completo de la run</summary>
+          ${_buildRunSummaryWidget(p, gameState.floor)}
+        </details>
       </div>
     `;
 
@@ -19472,10 +19603,10 @@ const GAME_VERSION = "v3.1.0";
           </button>
         ` : ""}
         <button type="button" class="go-btn go-btn-primary" onclick="confirmRestart()">
-          ⚔️ REINTENTAR ASCENSIÓN
+          ⚔️ REINTENTAR
         </button>
         <button type="button" class="go-btn go-btn-secondary" onclick="confirmLeave()">
-          🏠 VOLVER AL CAMPAMENTO
+          🏠 CAMPAMENTO
         </button>
       </div>
     `;
@@ -19839,7 +19970,7 @@ const GAME_VERSION = "v3.1.0";
 
       <div class="config-group">
         <label>📊 ESTADÍSTICAS DE LA PARTIDA</label>
-        <div class="status-row"><span>Pisos subidos</span><span style="color:#66fcf1;">${gameState.floor}/13</span></div>
+        <div class="status-row"><span>Pisos subidos</span><span style="color:#66fcf1;">${gameState.floor > 21 ? `♾️ Abismo ${gameState.floor}` : `${gameState.floor}/21`}</span></div>
         <div class="status-row"><span>Oro acumulado</span><span style="color:#66fcf1;">${gameState.gold}</span></div>
         <div class="status-row"><span>HP actual</span><span style="color:#2a9d8f;">${gameState.player.hp}/${gameState.player.maxHp}</span></div>
         <div class="status-row"><span>Clase</span><span style="color:#66fcf1;">${gameState.player.name}</span></div>
@@ -20236,11 +20367,13 @@ const GAME_VERSION = "v3.1.0";
     p.cardBonusDamage = 0;
     p.sharpArmorPierce = 0;
     p.astralCardInHand = false;
+    p._astralMult = 2.0;
     p._handBonusCritChance = 0;
     p._handCrimsonSealDrain = 0;
     p._handCosmicAffinityDouble = false;
     p._handObsidianThorns = 0;
     p._handDragonDouble20 = false;
+    p._handDragonMult = 2.0;
     p._handMidasBonus = 0;
     p._phantomCushion = 0;
     if (typeof updateFeverStreakHUD === "function") updateFeverStreakHUD();
@@ -21538,8 +21671,9 @@ const GAME_VERSION = "v3.1.0";
         addLog("🧣 Guantelete de Midas: +" + midasGold + " Oro transmutado por impacto.", "gold");
       }
       if (p.astralCardInHand && isNatural21) {
-        dmg = Math.round(dmg * 2.0);
-        addLog("✨ ¡Sello Astral Arcano! Impacto cósmico duplica x2 tu daño final.", "critical");
+        const aMult = p._astralMult || 2.0;
+        dmg = Math.round(dmg * aMult);
+        addLog(`✨ ¡Sello Astral Arcano! Impacto cósmico multiplica x${aMult} tu daño final.`, "critical");
       }
 
       const isBlackjackImpact = isNatural21 || p.blackjack || (p.playerScore === 21);
@@ -21608,9 +21742,10 @@ const GAME_VERSION = "v3.1.0";
 
       // Efectos de Cartas Transmutadas y Sellos de Alto Nivel al ganar la mano (v2.7.0)
       if (p._handDragonDouble20 && (p.playerScore === 20 || p.playerScore === 21) && dmg > 0) {
-        dmg = Math.round(dmg * 2.0);
-        spawnFloatingText("enemy-sprite", "🐉 x2 DRAGÓN CELESTIAL", "crit");
-        addLog("🐉 Sello del Dragón Celestial: ¡Daño duplicado x2 por mano de 20/21!", "critical");
+        const dMult = p._handDragonMult || 2.0;
+        dmg = Math.round(dmg * dMult);
+        spawnFloatingText("enemy-sprite", `🐉 x${dMult} DRAGÓN CELESTIAL`, "crit");
+        addLog(`🐉 Sello del Dragón Celestial: ¡Daño multiplicado x${dMult} por mano de 20/21!`, "critical");
       }
       if (p._handCrimsonSealDrain > 0) {
         const drain = Math.min(e ? e.hp : p._handCrimsonSealDrain, p._handCrimsonSealDrain);
@@ -21620,8 +21755,8 @@ const GAME_VERSION = "v3.1.0";
         addLog(`🩸 Sello de Éter Carmesí: Drenaste +${drain} HP al ganar la mano.`, "heal");
       }
       if (p._handMidasBonus > 0) {
-        const mGold = 20 * p._handMidasBonus;
-        const mCrypt = 2 * p._handMidasBonus;
+        const mGold = Math.round(20 * p._handMidasBonus);
+        const mCrypt = Math.max(1, Math.round(2 * p._handMidasBonus));
         gameState.gold = (gameState.gold || 0) + mGold;
         if (typeof addPlayerCryptCoins === "function") addPlayerCryptCoins(mCrypt);
         spawnFloatingText("player-sprite", `🪙 +${mGold} +${mCrypt}💀 MIDAS`, "gold");
@@ -22788,6 +22923,8 @@ const GAME_VERSION = "v3.1.0";
      100% offline: Gong metálico + Sub-bajo Web Audio + SpeechSynthesis grave
      ============================================================ */
   function playDestinyVoiceAnnouncer(phrase = "SHOW YOUR DESTINY") {
+    // v3.2.0: Respetar silencio total (ni gong ni voz si el jugador desactivó el sonido)
+    if (typeof gameState !== "undefined" && gameState.soundEnabled === false) return;
     try {
       const ctx = ensureAudio();
       if (ctx) {
@@ -22829,20 +22966,32 @@ const GAME_VERSION = "v3.1.0";
       }
     } catch (_) {}
 
-    // 3. Voz gutural grave estilo locutor Mortal Kombat (Web Speech API offline)
+    // 3. Voz gutural grave estilo locutor Mortal Kombat (Web Speech API offline + fallback inteligente ES en Android)
     try {
       if (typeof window !== "undefined" && window.speechSynthesis && typeof SpeechSynthesisUtterance === "function" && gameState.soundEnabled !== false) {
         window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(String(phrase || "SHOW YOUR DESTINY"));
-        utter.lang = "en-US";
+        const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+        const hasVoiceList = Array.isArray(voices) && voices.length > 0;
+        const deepEnVoice = hasVoiceList
+          ? (voices.find(v => /^en/i.test(v.lang) && /(male|david|george|daniel|mark|alex|google us english)/i.test(v.name)) || voices.find(v => /^en/i.test(v.lang)))
+          : null;
+        const rawPhrase = String(phrase || "SHOW YOUR DESTINY");
+        const esFallbackMap = {
+          "SHOW YOUR DESTINY": "MUESTRA TU DESTINO",
+          "YOU LIVE": "SOBREVIVES",
+          "FATALITY": "MUERTE"
+        };
+        const useEsFallback = hasVoiceList && !deepEnVoice;
+        const spokenText = useEsFallback ? (esFallbackMap[rawPhrase.toUpperCase()] || rawPhrase) : rawPhrase;
+        const utter = new SpeechSynthesisUtterance(spokenText);
+        utter.lang = useEsFallback ? "es-ES" : "en-US";
         utter.pitch = 0.22;
         utter.rate = 0.72;
         utter.volume = Math.min(1, Math.max(0.35, Number(gameState.audioVolume) || 0.9));
-        const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-        if (Array.isArray(voices) && voices.length > 0) {
-          const deepVoice = voices.find(v => /en/i.test(v.lang) && /(male|david|george|daniel|mark|alex|google us english)/i.test(v.name))
-            || voices.find(v => /en/i.test(v.lang));
-          if (deepVoice) utter.voice = deepVoice;
+        if (deepEnVoice) utter.voice = deepEnVoice;
+        else if (useEsFallback) {
+          const esVoice = voices.find(v => /^es/i.test(v.lang));
+          if (esVoice) utter.voice = esVoice;
         }
         window.speechSynthesis.speak(utter);
       }
@@ -24007,6 +24156,18 @@ const GAME_VERSION = "v3.1.0";
     renderCards();
     updateHud();
     addLog(`PISO ${gameState.floor}: ¡${e.name} (${e.hp}/${e.maxHp} HP)! Pulsa Iniciar Combate para desafiarlo.`, "info");
+
+  // Sugerencia única (v3.2.0) tras superar el Acto I: activar Inicio Rápido de Piso
+  if (gameState.floor === 4 && typeof isFastFloorStartEnabled === "function" && !isFastFloorStartEnabled()) {
+    try {
+      if (!localStorage.getItem("torre21_fast_floor_hint_shown")) {
+        localStorage.setItem("torre21_fast_floor_hint_shown", "1");
+        if (typeof showGameToast === "function") {
+          showGameToast("⚡ Consejo: activa «Inicio Rápido de Piso» en Ajustes o en este cartel para subir pisos más rápido.", "info");
+        }
+      }
+    } catch (_) {}
+  }
 
   // Modal interactivo de inicio de combate manual (o salto rápido v3.0.0 en pisos no-Jefe)
   const isBossFloorNow = Boolean(
@@ -27897,18 +28058,23 @@ window.closeArenaSeason = closeArenaSeason;
     const maxLim = (arenaMatch.currentMutator && arenaMatch.currentMutator.id === "bust_22") ? 22 : 21;
 
     if (pCardsEl) {
+      if (typeof applyHandDensityClasses === "function") applyHandDensityClasses(pCardsEl, arenaMatch.playerHand.length);
       pCardsEl.innerHTML = arenaMatch.playerHand.map(c => {
         const isAbility = c.cardType === "ability" || c.abilityAction || c.fusion || c.dynamicValues;
         const isSeal = c.cardType === "seal" || c.sealEffect || c.enchantment;
         const sTheme = c.sealTheme || (c.enchantment && c.enchantment.element) || (c.rarity === "legendary" ? "gold" : (c.badgeClass === "mult" ? "crimson" : "emerald"));
         const sealIconKey = c.enchantment ? `${c.enchantment.icon || ''} ${c.enchantment.id || ''} ${c.enchantment.element || ''}` : (sTheme === 'crimson' ? 'sword' : (sTheme === 'emerald' ? 'shield' : 'star'));
+        const sLvl = (c.enchantment && typeof getSealLevel === "function") ? getSealLevel(c.enchantment) : 1;
+        const sealLvlTag = (c.enchantment && sLvl > 1) ? `<span class="card-seal-lvl lvl-${sLvl}">★${sLvl}</span>` : '';
+        const towerForgedTag = (isSeal || c.isWonCard) ? `<span class="arena-tower-seal-tag">✨ TORRE</span>` : '';
         const sealBadge = isSeal
-          ? `<span class="card-seal-icon card-seal-stamp ${sTheme}">${renderPixelItemIcon(sealIconKey, false)}</span>`
+          ? `<span class="card-seal-icon card-seal-stamp ${sTheme}">${renderPixelItemIcon(sealIconKey, false)}</span>${sealLvlTag}`
           : (isAbility ? `<span class="card-seal-icon card-seal-stamp arcane">${renderPixelItemIcon("bolt", false)}</span>` : '');
         const suitCls = (c.suit === "♥" || c.suit === "♦") ? "suit-red" : "";
         return `
-          <div class="card-face player-card ${suitCls} ${c.isWonCard ? 'won-loot-card card-holographic' : ''} ${isAbility ? 'card-has-ability' : ''} ${isSeal ? 'card-has-seal enchanted' : ''}">
+          <div class="card-face player-card ${suitCls} ${c.isWonCard ? 'won-loot-card card-holographic' : ''} ${isAbility ? 'card-has-ability' : ''} ${isSeal ? 'card-has-seal enchanted' : ''} ${sLvl > 1 ? `seal-lvl-${sLvl}` : ''}">
             ${sealBadge}
+            ${towerForgedTag}
             <span class="card-value">${c.rank}</span>
             <span class="suit">${renderPixelSuitIcon(c.suit, 15)}</span>
             ${c.name ? `<span class="card-spec-name">${c.name}</span>` : ''}
@@ -27919,6 +28085,7 @@ window.closeArenaSeason = closeArenaSeason;
     if (pSumEl) pSumEl.innerText = pScore > maxLim ? `${pScore} (BUST)` : pScore;
 
     if (rCardsEl) {
+      if (typeof applyHandDensityClasses === "function") applyHandDensityClasses(rCardsEl, showAllRival ? arenaMatch.rivalHand.length : 2);
       if (showAllRival) {
         rCardsEl.innerHTML = arenaMatch.rivalHand.map(c => {
           const suitCls = (c.suit === "♥" || c.suit === "♦") ? "suit-red" : "";

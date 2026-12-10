@@ -65,15 +65,22 @@ jobs:
         continue-on-error: true
         with:
           tag_name: build-${{ github.run_number }}
-          name: Black Jack Torre 21 — v3.1.0 (Build #${{ github.run_number }})
+          name: Black Jack Torre 21 — v3.2.0 (Build #${{ github.run_number }})
           body: |
-            ### ♠ Black Jack: La Torre del 21 — v3.1.0 (BUILD 71 • Batalla Simétrica, Derrota Cinematográfica & "SHOW YOUR DESTINY")
+            ### ♠ Black Jack: La Torre del 21 — v3.2.0 (BUILD 72 • Sellos Nv.1→3 Reales, Mano Blindada 5-9+ Cartas & Muerte Simple)
             Compilación continua generada automáticamente en GitHub Actions para Android.
             
-            * Toca `BlackjackTorre21.apk` para instalar o actualizar el juego en tu dispositivo móvil (`versionCode 63`).
-            * Novedades v3.1.0:
-              - **Ataque Simétrico en Pantalla de Batalla:** eliminada la barra superior de Ataque/Crítico; ahora tu ataque aparece como badge gemelo (`#player-intent-badge`) sobre tu héroe igual que el del rival (`⚔️ X`, `⚡ x2`, `👑 21`), dejando la franja superior limpia y centrada.
-              - **Pantalla de Derrota Cinematográfica (Gótico × Pixel Art):** rediseño completo con medallón Pixel Art del héroe caído, piso real alcanzado (`Piso X / 21` o `♾️ Abismo`), resumen compacto en grilla 2×N, maestría guardada y botones táctiles de 48px+.
-              - **Altar de las 5 Cartas del Destino ("SHOW YOUR DESTINY"):** al morir eliges 1 carta entre 5 boca abajo (**3 VIVIR** / **2 MUERTE**) con animación flip 3D, revelación de las 4 restantes, protección por Suerte y **voz grave sintetizada estilo Mortal Kombat** 100% offline (*"SHOW YOUR DESTINY"*, *"YOU LIVE"*, *"FATALITY"*).
+            * Toca `BlackjackTorre21.apk` para instalar o actualizar el juego en tu dispositivo móvil (`versionCode 64`).
+            * Novedades v3.2.0:
+              - **Subida de Nivel de Cartas/Sellos 100% Real y Visible (`Nv.1 ★ → Nv.3 ★★★`):**
+                * `getScaledSealDescription()` actualiza dinámicamente los poderes reales en la Fragua (con preview del siguiente nivel), Modal 3D y toast de mejora.
+                * Escalado real conectado en los 7 sellos restantes (`malleable`, `astral`, `phoenix`, `chronos`, `high_dragon`, `high_midas`, `high_fury` y `glacial`), propagación inmediata a la baraja/mano y persistencia en mazo permanente.
+                * Insignias `★2` / `★3` y halo dorado en tu mano + refresco inmediato de `#player-intent-badge`.
+              - **Mano Blindada para 5–9+ Cartas (Cero Deformación):**
+                * Compresión dinámica (`hand-compact-4/5/6/7plus`) aplicada al jugador, al rival y a la Arena PvP en una sola fila horizontal con altura fija, evitando que la pantalla se deforme o se desborde.
+              - **Pantalla de Muerte Simple con 1 Solo Consejo:**
+                * Vista limpia que cabe en 1 pantalla (retrato Pixel Art, 3 métricas clave, barra EXP, **1 único consejo contextual** y acordeón opcional con estadísticas completas).
+              - **Encuadres Móvil + Mejoras del Estudio Global de 10.000 Jugadores:**
+                * Encuadres seguros de texto (`overflow-wrap`, piso `11px`, eliminados los últimos `/13`), mute real en el gong *"SHOW YOUR DESTINY"*, fallback de voz en Android sin paquete `en-US`, selector i18n `.title-nav-tabs` reparado, tarjeta de resumen rápido en 4 puntos y etiqueta `✨ TORRE` en Arena PvP.
             * APK `BlackjackTorre21.apk` listo para descargar.
           files: BlackjackTorre21.apk
