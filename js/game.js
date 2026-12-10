@@ -1,8 +1,8 @@
 "use strict";
-const GAME_VERSION = "v3.2.1";
+const GAME_VERSION = "v3.3.0";
   window.GAME_VERSION = GAME_VERSION;
   /* ============================================================
-   TORRE DEL BLACKJACK 21 — ROGUELIKE (v3.2.1)
+   TORRE DEL BLACKJACK 21 — ROGUELIKE (v3.3.0)
      ============================================================ */
 
   /* ============================================================
@@ -3317,14 +3317,32 @@ const GAME_VERSION = "v3.2.1";
       if (isPlayer) xOffset -= 8;
       else if (isEnemy) xOffset += 8;
 
+      // Escalonamiento vertical anti-solapamiento (v3.3.0): hasta 4 carriles verticales limpios
+      const laneIdx = (floatingDirectionIndex - 1) % 4;
+      const yStagger = laneIdx * -18;
+
       el.style.left = `${Math.max(10, rect.left - stageRect.left + xOffset)}px`;
-      el.style.top = `${Math.max(10, rect.top - stageRect.top + (rect.height * 0.35))}px`;
+      el.style.top = `${Math.max(10, rect.top - stageRect.top + (rect.height * 0.35) + yStagger)}px`;
       stage.appendChild(el);
       setTimeout(() => {
         if (el.parentNode) el.parentNode.removeChild(el);
       }, 1700);
     } catch (_) {}
   }
+
+  /* ============================================================
+     v3.3.0 — ESPERA SINCRONIZADA DE MENSAJES DE ATAQUE
+     Garantiza que todos los popups de ataque/veneno/quemadura se lean
+     antes de mostrar el banner o menú de siguiente mano.
+     ============================================================ */
+  async function waitForCombatMessagesToFinish() {
+    const startWait = Date.now();
+    while ((floatingTextQueue.length > 0 || isProcessingFloatingQueue) && (Date.now() - startWait) < 2200) {
+      await sleep(120);
+    }
+    await sleep(850);
+  }
+  window.waitForCombatMessagesToFinish = waitForCombatMessagesToFinish;
 
   function explainCombatStatus(type, isEnemy = false) {
     try { playButtonClickSound(); } catch (_) {}
@@ -3396,38 +3414,25 @@ const GAME_VERSION = "v3.2.1";
     }
 
     if (pBadges) {
-      let html = "";
-      // Chip de escudo suelto eliminado en v1.8.1 (el valor unificado se consulta en la barra de escudo limpia)
-      if (st.playerPoison > 0) html += `<div class="status-badge poison" onclick="explainCombatStatus('poison', false)" style="cursor:pointer;" title="Veneno residual (Toca para ver)">☠️ ${st.playerPoison}</div>`;
-      if (st.playerBurn > 0) html += `<div class="status-badge burn" onclick="explainCombatStatus('burn', false)" style="cursor:pointer;" title="Quemadura activa (Toca para ver)">🔥 ${st.playerBurn}</div>`;
-      if (p && p.turnDoubleDamage) html += `<div class="status-badge fury" onclick="explainCombatStatus('fury', false)" style="cursor:pointer;" title="Golpe Traicionero x2 (Toca para ver)">⚡ x2</div>`;
-
-      // Insignias de Pactos del Abismo activos en el héroe
-      if (p && p._pactThornPedir) {
-        html += `<div class="status-badge thorn" onclick="explainCombatStatus('pact_thorn', false)" style="cursor:pointer;background:rgba(217,119,6,0.25);border:1px solid #f59e0b;color:#fde047;" title="Pacto de la Espina: -3 HP al pedir carta (Toca para ver)">🌵 ESPINA (-3)</div>`;
-      }
-      if (p && p._pactNoPotions) {
-        html += `<div class="status-badge pact-curse" onclick="explainCombatStatus('pact_no_potions', false)" style="cursor:pointer;background:rgba(220,38,38,0.25);border:1px solid #ef4444;color:#fca5a5;" title="Sin pociones este piso">🚫 SIN POCIONES</div>`;
-      }
-      if (p && p._pactNoReroll) {
-        html += `<div class="status-badge pact-curse" onclick="explainCombatStatus('pact_no_reroll', false)" style="cursor:pointer;background:rgba(220,38,38,0.25);border:1px solid #ef4444;color:#fca5a5;" title="Sin reroll este piso">🎲 SIN REROLL</div>`;
-      }
-      if (p && p._pactGoldBlood) {
-        html += `<div class="status-badge pact-curse" onclick="explainCombatStatus('pact_gold_blood', false)" style="cursor:pointer;background:rgba(234,179,8,0.25);border:1px solid #eab308;color:#fef08a;" title="Sangre por Oro: -3 HP por mano">🩸 SANGRE/ORO</div>`;
-      }
-      if (p && p._pactAlwaysReveal) {
-        html += `<div class="status-badge pact-buff" onclick="explainCombatStatus('pact_seer', false)" style="cursor:pointer;background:rgba(59,130,246,0.25);border:1px solid #3b82f6;color:#93c5fd;" title="Ojo Vidente: Carta rival revelada">👁️ VIDENTE</div>`;
-      }
-
-      pBadges.innerHTML = html;
+      // v3.3.0: Badges unificados de tamaño fijo, orden canónico y 0 duplicados
+      const pMap = new Map();
+      if (p && p.turnDoubleDamage) pMap.set("fury_x2", `<div class="status-badge fury" onclick="explainCombatStatus('fury', false)" title="Ataque x2 activo">⚡ x2</div>`);
+      if (st.playerPoison > 0) pMap.set("poison", `<div class="status-badge poison" onclick="explainCombatStatus('poison', false)" title="Veneno residual">☠️ ${st.playerPoison}</div>`);
+      if (st.playerBurn > 0) pMap.set("burn", `<div class="status-badge burn" onclick="explainCombatStatus('burn', false)" title="Quemadura activa">🔥 ${st.playerBurn}</div>`);
+      if (p && p._pactThornPedir) pMap.set("pact_thorn", `<div class="status-badge thorn" onclick="explainCombatStatus('pact_thorn', false)" title="Espina: -3 HP al pedir">🌵 -3</div>`);
+      if (p && p._pactNoPotions) pMap.set("pact_nopot", `<div class="status-badge pact-curse" onclick="explainCombatStatus('pact_no_potions', false)" title="Sin pociones">🚫 🧪</div>`);
+      if (p && p._pactNoReroll) pMap.set("pact_norr", `<div class="status-badge pact-curse" onclick="explainCombatStatus('pact_no_reroll', false)" title="Sin reroll">🚫 🎲</div>`);
+      if (p && p._pactGoldBlood) pMap.set("pact_gb", `<div class="status-badge pact-curse" onclick="explainCombatStatus('pact_gold_blood', false)" title="Sangre por Oro">🩸 🪙</div>`);
+      if (p && p._pactAlwaysReveal) pMap.set("pact_seer", `<div class="status-badge pact-buff" onclick="explainCombatStatus('pact_seer', false)" title="Carta rival visible">👁️ VER</div>`);
+      pBadges.innerHTML = Array.from(pMap.values()).join("");
     }
 
     if (eBadges) {
-      let html = "";
-      // Chip de escudo suelto rival eliminado en v1.8.1
-      if (st.enemyPoison > 0) html += `<div class="status-badge poison" onclick="explainCombatStatus('poison', true)" style="cursor:pointer;" title="Veneno rival (Toca para ver)">☠️ ${st.enemyPoison}</div>`;
-      if (st.enemyBurn > 0) html += `<div class="status-badge burn" onclick="explainCombatStatus('burn', true)" style="cursor:pointer;" title="Quemadura rival (Toca para ver)">🔥 ${st.enemyBurn}</div>`;
-      eBadges.innerHTML = html;
+      const eMap = new Map();
+      if (st.enemyStunned) eMap.set("stun", `<div class="status-badge stun" title="Aturdido: pierde su contraataque">⚡ ATURDIDO</div>`);
+      if (st.enemyPoison > 0) eMap.set("poison", `<div class="status-badge poison" onclick="explainCombatStatus('poison', true)" title="Veneno rival">☠️ ${st.enemyPoison}</div>`);
+      if (st.enemyBurn > 0) eMap.set("burn", `<div class="status-badge burn" onclick="explainCombatStatus('burn', true)" title="Quemadura rival">🔥 ${st.enemyBurn}</div>`);
+      eBadges.innerHTML = Array.from(eMap.values()).join("");
     }
 
     const traitTag = document.getElementById("enemy-trait-tag");
@@ -4583,9 +4588,17 @@ const GAME_VERSION = "v3.2.1";
   }
   window.calculateTacticalAttackRange = calculateTacticalAttackRange;
 
-  function showCombatCritSignal(multiplier = 1.5) {
-    // v1.8.3: Suprimido el cartel ovalado flotante central (x2) para evitar superposición con los badges y tarjetas de perks
-    return;
+  function showCombatCritSignal(multiplier = 2.0) {
+    // v3.3.0: Destello limpio y no invasivo sobre el sprite rival cuando se confirma un Crítico
+    try {
+      const target = document.getElementById("enemy-sprite");
+      if (target) {
+        target.classList.remove("crit-impact-flash");
+        void target.offsetWidth;
+        target.classList.add("crit-impact-flash");
+        setTimeout(() => target.classList.remove("crit-impact-flash"), 480);
+      }
+    } catch (_) {}
   }
   window.showCombatCritSignal = showCombatCritSignal;
 
@@ -10641,6 +10654,36 @@ const GAME_VERSION = "v3.2.1";
         setTimeout(() => { flash.className = ""; }, 350);
       }
 
+      // v3.3.0: Victoria contra Duende Ladrón bonus -> regala Rerolls y Pociones proporcionales al Acto y sigue el piso
+      if (e && e.isTreasureGoblin) {
+        addLog("👺 ¡ATRAPASTE AL DUENDE LADRÓN!", "kill");
+        playVictorySound();
+        await sleep(650);
+        if (sprite) sprite.classList.remove("flash-kill");
+        const actNum = (typeof getActForFloor === "function") ? getActForFloor(gameState.floor) : 1;
+        const rerollsWon = actNum >= 5 ? 4 : (actNum >= 3 ? 3 : 2);
+        const potionsWon = actNum >= 3 ? 2 : 1;
+        const goldWon = actNum >= 5 ? 70 : (actNum >= 3 ? 45 : 25);
+        p.rerollsAvailable = (p.rerollsAvailable || 0) + rerollsWon;
+        p.potions = (p.potions || 0) + potionsWon;
+        gameState.gold = (gameState.gold || 0) + goldWon;
+        if (gameState._preGoblinHp && p.hp < gameState._preGoblinHp) {
+          p.hp = Math.min(p.maxHp, gameState._preGoblinHp);
+        }
+        spawnFloatingText("player-sprite", `🎲+${rerollsWon} 🧪+${potionsWon} 🪙+${goldWon}`, "gold");
+        if (typeof showGameToast === "function") {
+          showGameToast(`👺 ¡BOTÍN DEL DUENDE LADRÓN! +${rerollsWon} Rerolls, +${potionsWon} Poción${potionsWon > 1 ? "es" : ""} y +${goldWon} 🪙`, "gold");
+        }
+        addLog(`👺 Botín del Duende Ladrón: +${rerollsWon} Rerolls, +${potionsWon} Pociones y +${goldWon} Oro.`, "gold");
+        gameState._inTreasureGoblin = false;
+        gameState._goblinHandledOnFloor = gameState.floor;
+        gameState._isHandlingVictory = false;
+        updateHud();
+        await sleep(1100);
+        initFloor();
+        return;
+      }
+
     addLog(`¡${e.name} ha sido derrotado!`, "kill");
     playVictorySound();
     await sleep(800);
@@ -16499,21 +16542,26 @@ const GAME_VERSION = "v3.2.1";
         const suit = parts[0] || "♠";
         const rank = parts[1] || "?";
         const suitClass = suit === "♥" ? "suit-red suit-hearts" : (suit === "♦" ? "suit-diamonds" : (suit === "♣" ? "suit-clubs" : "suit-spades"));
-        const sealIcon = seal.icon || "✨";
+        const sealIconHtml = (typeof renderPixelItemIcon === "function")
+          ? renderPixelItemIcon(`${seal.icon || ''} ${seal.id || ''} ${seal.element || ''}`, false)
+          : (seal.icon || "✨");
+        const suitHtml = (typeof renderPixelSuitIcon === "function") ? renderPixelSuitIcon(suit, 13) : suit;
         const sealName = seal.name || "Sello";
+        const sealLvl = (typeof getSealLevel === "function") ? getSealLevel(seal) : (Number(seal.level) || 1);
+        const stars = "★".repeat(sealLvl);
         const element = seal.element || "arcane";
         const sealPayload = JSON.stringify(seal).replace(/"/g, '&quot;');
         return `
-          <div class="fan-card ${suitClass} element-${element}"
-               style="transform:none;flex-shrink:0;"
+          <div class="fan-card fan-card-v33 ${suitClass} element-${element} seal-lvl-${sealLvl}"
                onclick="showCardDetailModal({rank:'${rank}', suit:'${suit}', value:'${rank}', seal: ${sealPayload}})"
-               title="${rank}${suit} [${sealName}]">
+               title="${rank}${suit} [${sealName} ${stars}]">
             <div class="fan-card-top">
               <span>${rank}</span>
-              <span>${suit}</span>
+              <span>${suitHtml}</span>
             </div>
-            <div class="fan-card-seal">${sealIcon}</div>
-            <div class="fan-card-bottom">${sealName.substring(0, 6)}</div>
+            <div class="fan-card-seal">${sealIconHtml}</div>
+            <div class="fan-card-lvl">${stars}</div>
+            <div class="fan-card-bottom">${sealName}</div>
           </div>
         `;
       }).join("");
@@ -16522,10 +16570,10 @@ const GAME_VERSION = "v3.2.1";
     return `
       <div class="hand-deck-fan-container">
         ${filterBarHtml}
-        <div class="hand-deck-cards-scroll" id="${containerId || 'hand-deck-fan'}">
+        <div class="hand-deck-cards-scroll hand-deck-grid-v33" id="${containerId || 'hand-deck-fan'}">
           ${cardsHtml}
         </div>
-        <div class="hand-fan-hint">👆 Desliza horizontalmente y toca cualquier carta para ver su función y efecto</div>
+        <div class="hand-fan-hint">Toca una carta para ver su efecto</div>
       </div>
     `;
   }
@@ -17316,7 +17364,7 @@ const GAME_VERSION = "v3.2.1";
       btnAscend.classList.add("chronicle-btn-locked");
     }
     if (btnMain) btnMain.innerText = "⏳ LEYENDO CRÓNICA...";
-    if (btnSub) btnSub.innerText = "Debes asimilar la historia del piso para abrir la puerta de ascenso";
+    if (btnSub) btnSub.innerText = "Toca el texto para avanzar rápido";
 
     const unlockAscent = () => {
       if (btnAscend) {
@@ -17327,11 +17375,11 @@ const GAME_VERSION = "v3.2.1";
       try { playLevelUpSound(); } catch (_) {}
       if (btnMain && btnSub) {
         if (nextFloor > maxFloors) {
-          btnMain.innerText = "🐉 ENFRENTAR AL DRAGÓN ANCESTRAL";
-          btnSub.innerText = `Entrar a la Cúspide de la Torre (Piso ${maxFloors})`;
+          btnMain.innerText = "🐉 ENFRENTAR AL JEFE FINAL";
+          btnSub.innerText = `Cúspide — Piso ${maxFloors}`;
         } else {
           btnMain.innerText = `✨ ASCENDER AL PISO ${nextFloor}`;
-          btnSub.innerText = `Subir por las escaleras hacia el Piso ${nextFloor}`;
+          btnSub.innerText = `Piso ${nextFloor} — Combate`;
         }
       }
     };
@@ -17458,22 +17506,31 @@ const GAME_VERSION = "v3.2.1";
         <div class="dossier-artifacts-section">
           <div class="dossier-artifacts-title">
             <span>🎴 ARTEFACTOS (${artifacts.length}/${maxSlots})</span>
-            <span style="color:#66fcf1;">✨ ${cardsUpgraded} Cartas Forjadas</span>
+            <span style="color:#66fcf1;">✨ ${cardsUpgraded} Cartas con Sello</span>
           </div>
           <div class="dossier-slots-row">
             ${slotsHtml}
           </div>
         </div>
-
-        <div class="dossier-enchanted-section">
-          <div class="dossier-enchanted-title">
-            <span>🃏 CARTAS FORJADAS EN BARAJA (${enchantedKeys.length})</span>
-            <span style="color:#ffd166;font-size: 9px;">52 cartas</span>
-          </div>
-          ${enchantedGalleryHtml}
-          ${synergiesBannerHtml}
-        </div>
       `;
+
+      // Pestaña 3 exclusiva de Crónica (v3.3.0): Cartas Mejoradas en grilla amplia + Sinergias
+      const cardsPanel = document.getElementById("chronicle-cards-panel");
+      if (cardsPanel) {
+        cardsPanel.innerHTML = `
+          <div class="dossier-enchanted-section">
+            <div class="dossier-enchanted-title">
+              <span>🃏 CARTAS MEJORADAS (${enchantedKeys.length})</span>
+              <span style="color:#ffd166;font-size:11px;">52 cartas</span>
+            </div>
+            ${enchantedGalleryHtml}
+            ${synergiesBannerHtml}
+          </div>
+        `;
+      }
+      const tabCardsBtn = document.getElementById("btn-chronicle-tab-cards");
+      if (tabCardsBtn) tabCardsBtn.innerText = `🃏 CARTAS (${enchantedKeys.length})`;
+      if (typeof switchChronicleTab === "function") switchChronicleTab("story");
     }
 
     if (screenChronicle) screenChronicle.classList.remove("hidden");
@@ -18115,12 +18172,39 @@ const GAME_VERSION = "v3.2.1";
   }
   window.getItemSpanishName = getItemSpanishName;
 
+  function switchChronicleTab(tab = "story") {
+    ["story", "hero", "cards"].forEach(k => {
+      const pane = document.getElementById(`chronicle-pane-${k}`);
+      const btn = document.getElementById(`btn-chronicle-tab-${k}`);
+      const active = (k === tab);
+      if (pane) { pane.classList.toggle("active", active); pane.classList.toggle("hidden", !active); }
+      if (btn) btn.classList.toggle("active", active);
+    });
+  }
+  window.switchChronicleTab = switchChronicleTab;
+
+  function switchInspectTab(tab = "stats") {
+    ["stats", "items", "status"].forEach(k => {
+      const pane = document.getElementById(`inspect-pane-${k}`);
+      const btn = document.getElementById(`btn-inspect-tab-${k}`);
+      const active = (k === tab);
+      if (pane) { pane.classList.toggle("active", active); pane.classList.toggle("hidden", !active); }
+      if (btn) btn.classList.toggle("active", active);
+    });
+  }
+  window.switchInspectTab = switchInspectTab;
+
   function openFighterInspect(who = "player") {
     if (window.__isSwiping) return;
     const p = gameState.player;
     const e = gameState.enemy;
     const modal = document.getElementById("screen-inspect");
     if (!modal) return;
+    switchInspectTab("stats");
+    const itemsTabBtn = document.getElementById("btn-inspect-tab-items");
+    const itemsTitleEl = document.getElementById("inspect-items-title");
+    if (itemsTabBtn) itemsTabBtn.innerText = who === "player" ? "🎒 EQUIPO" : "👹 RASGOS";
+    if (itemsTitleEl) itemsTitleEl.innerText = who === "player" ? "🎒 ARTEFACTOS Y EQUIPO:" : "👹 RASGOS DEL RIVAL:";
 
     const avatarBox = document.getElementById("inspect-avatar-container");
     const nameEl = document.getElementById("inspect-name");
@@ -18966,10 +19050,15 @@ const GAME_VERSION = "v3.2.1";
 
     const perksListEl = document.getElementById("gear-modal-perks-list");
     if (perksListEl) {
-      const activePerks = [];
-      if (typeof getPlayerActiveTacticalPerks === "function") {
-        activePerks.push(...getPlayerActiveTacticalPerks());
-      }
+      const rawPerks = (typeof getPlayerActiveTacticalPerks === "function") ? getPlayerActiveTacticalPerks() : [];
+      // v3.3.0: Deduplicar por ID/nombre y ordenar alfabéticamente para evitar repetidos
+      const perkMap = new Map();
+      rawPerks.forEach(pk => {
+        if (!pk) return;
+        const k = pk.id || pk.name;
+        if (k && !perkMap.has(k)) perkMap.set(k, pk);
+      });
+      const activePerks = Array.from(perkMap.values()).sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
       if (activePerks.length > 0) {
         perksListEl.innerHTML = activePerks.map(perk => `
           <div class="gear-perk-item">
@@ -18982,8 +19071,8 @@ const GAME_VERSION = "v3.2.1";
         `).join("");
       } else {
         const emptyText = isEn
-          ? "No active tactical perks in this hand. Complete card conditions to trigger situational synergies."
-          : "Sin perks tácticos activos en esta mano. Cumple condiciones de naipes para activar sinergias situacionales.";
+          ? "No active perks in this hand."
+          : "Sin perks activos en esta mano.";
         perksListEl.innerHTML = `<div class="gear-empty-notice">${emptyText}</div>`;
       }
     }
@@ -19009,8 +19098,8 @@ const GAME_VERSION = "v3.2.1";
         }).join("");
       } else {
         const noDemonicTxt = isEn
-          ? "👹 Defeat Act Bosses (Floors 3, 7, 11, 15, 19) to claim their supreme Demonic Relics."
-          : "👹 Derrota al Líder de cada Acto (Pisos 3, 7, 11, 15 y 19) para arrancarles sus Reliquias Demoníacas.";
+          ? "Defeat Act Bosses (Floors 3, 7, 11, 15, 19)."
+          : "Derrota Jefes de Acto (P.3, 7, 11, 15, 19).";
         demonicGridEl.innerHTML = `<div class="gear-empty-notice" style="color:#ff758f; border:1px solid rgba(255,77,109,0.3); background:rgba(255,77,109,0.08);">${noDemonicTxt}</div>`;
       }
     }
@@ -21524,8 +21613,8 @@ const GAME_VERSION = "v3.2.1";
       if (diamondHeartCrit > 0) {
         addLog("💎 Perk [Corazón de Diamante]: +" + Math.round(diamondHeartCrit * 100) + "% Crítico esta mano.", "critical");
       }
-      const effectiveCritChance = isNatural21 ? totalCritChance : (totalCritChance + (diamondHeartCrit * 100));
-      const isCrit = (effectiveCritChance > 0 && Math.random() * 100 < effectiveCritChance);
+      const effectiveCritChance = isNatural21 ? 100 : (totalCritChance + (diamondHeartCrit * 100));
+      const isCrit = isNatural21 || p.blackjack || p.playerScore === 21 || (effectiveCritChance > 0 && Math.random() * 100 < effectiveCritChance);
 
       let critMultiplier = 1.0;
       if (isCrit) {
@@ -22082,44 +22171,19 @@ const GAME_VERSION = "v3.2.1";
         spawnFloatingText("player-sprite", "🏰 ABSORBIDO (0)", "shield");
         rawDmg = 0;
       }
-      // Manto de Sombras (Artefacto 25% esquiva)
-      if (hasArtifact("shadow_cloak") && Math.random() < 0.25) {
-        addLog("🌑 Manto de Sombras: ¡Esquivaste el golpe enemigo por completo!", "heal");
-        spawnFloatingText("player-sprite", "💨 ¡ESQUIVADO!", "crit");
-        rawDmg = 0;
-      }
-      // Capa de Viento (Starter Blessing 20% esquiva)
-      if (hasStarterBlessing("wind_cloak") && Math.random() < 0.20 && rawDmg > 0) {
-        addLog("💨 Capa de Viento: ¡Esquivaste ágilmente el golpe del rival!", "heal");
-        spawnFloatingText("player-sprite", "💨 ¡ESQUIVADO!", "crit");
-        rawDmg = 0;
-      }
-      // SPRINT 4 — Perk Táctico [Acto de Desaparición]: 20% de esquivar este golpe
-      if (p._synergyExtraDodge > 0 && rawDmg > 0 && Math.random() < p._synergyExtraDodge) {
-        addLog("💨 Perk Táctico [Acto de Desaparición]: ¡Esquivaste el contraataque del rival!", "heal");
-        spawnFloatingText("player-sprite", "💨 ¡ESQUIVADO!", "crit");
-        rawDmg = 0;
-      }
-      p._synergyExtraDodge = 0;
-
-      // Stat RPG: Esquivar (dodgeChance % con cap en 45%)
+      // v3.3.0: Tirada ÚNICA y honesta de Esquivar (sin doble contabilidad en shadow_cloak / wind_cloak)
       if (typeof recalculatePlayerStats === "function") recalculatePlayerStats(p);
-      const effectiveDodge = Math.min(45, (p.dodgeChance || 0));
+      const bonusTempDodge = Math.round(((p._synergyExtraDodge || 0) + (p._skinDodgeActive ? (p._skinDodgeChance || 0.25) : 0)) * 100);
+      p._synergyExtraDodge = 0;
+      p._skinDodgeActive = false;
+      const effectiveDodge = Math.min(50, Math.max(0, (p.dodgeChance || 0) + bonusTempDodge));
       if (rawDmg > 0 && effectiveDodge > 0 && (Math.random() * 100 < effectiveDodge)) {
-        addLog(`💨 ¡ESQUIVADO (${effectiveDodge}%)! Tu agilidad eludió por completo el ataque rival.`, "heal");
-        spawnFloatingText("player-sprite", "¡ESQUIVADO!", "crit");
+        addLog(`💨 ¡ESQUIVADO (${effectiveDodge}%)! Evitaste el golpe rival por completo.`, "heal");
+        spawnFloatingText("player-sprite", `💨 ¡ESQUIVADO (${effectiveDodge}%)!`, "crit");
         try { playDodgeSound(); } catch (_) {}
         setPlayerSpriteState("dodge");
         rawDmg = 0;
       }
-
-      // FASE 3 (R-02): Evasión por Velo de Niebla (Vestidura Fantasma)
-      if (p._skinDodgeActive && rawDmg > 0 && Math.random() < (p._skinDodgeChance || 0.25)) {
-        addLog("💨 [Vestidura: Fantasma de la Niebla] ¡Esquivaste el contraataque envuelto en bruma espectral!", "heal");
-        spawnFloatingText("player-sprite", "💨 ¡ESQUIVADO!", "crit");
-        rawDmg = 0;
-      }
-      p._skinDodgeActive = false;
 
       // FASE 3 (R-02): Absorción por Flor de Protección (Vestidura Loto) en BUST
       if (p.bust && typeof applyEquippedSkinSynergy === "function") {
@@ -22522,8 +22586,22 @@ const GAME_VERSION = "v3.2.1";
     // -------------------------------------------------------------
     // FASE 4: EVALUACIÓN DE MUERTE / PROGRESIÓN
     // -------------------------------------------------------------
-    // Muerte del jugador → Rueda de Destino (1 sola vez por partida)
+    // Muerte del jugador → Si es contra Duende Ladrón NO muere ni pierde nada (v3.3.0)
     if (p.hp <= 0) {
+      if (e && e.isTreasureGoblin) {
+        p.hp = Math.max(1, Math.min(p.maxHp, gameState._preGoblinHp || p.maxHp));
+        setPlayerSpriteState("idle");
+        gameState._inTreasureGoblin = false;
+        gameState._goblinHandledOnFloor = gameState.floor;
+        addLog("👺 El Duende Ladrón huyó entre risas. Recuperas tu salud y continúas tu run sin penalización.", "info");
+        if (typeof showGameToast === "function") {
+          showGameToast("👺 El Duende Ladrón escapó — no pierdes nada y sigues tu run.", "info");
+        }
+        updateHud();
+        await sleep(1100);
+        initFloor();
+        return;
+      }
       if (p._diamondsAegisRevive && !p._diamondsAegisUsed) {
         p._diamondsAegisUsed = true;
         p.hp = 1;
@@ -22643,6 +22721,21 @@ const GAME_VERSION = "v3.2.1";
       return;
     }
 
+    // Duende Ladrón: si pasan 3 manos y sigue vivo, escapa sin penalizar tu run (v3.3.0)
+    if (e && e.isTreasureGoblin && e.hp > 0 && p.handNumber >= 2) {
+      p.hp = Math.max(p.hp, Math.min(p.maxHp, gameState._preGoblinHp || p.maxHp));
+      gameState._inTreasureGoblin = false;
+      gameState._goblinHandledOnFloor = gameState.floor;
+      addLog("👺 ¡El Duende Ladrón saltó por una grieta y escapó! Sigues tu piso intacto.", "info");
+      if (typeof showGameToast === "function") {
+        showGameToast("👺 El Duende Ladrón escapó tras 3 manos — tu run sigue intacta.", "info");
+      }
+      updateHud();
+      await sleep(1100);
+      initFloor();
+      return;
+    }
+
     // Rasgo Escarabajo de Arena: Caparazón (+4 Escudo al finalizar la mano si sigue con vida)
     if (e.trait === "carapace" && e.hp > 0) {
       const maxShield = e.maxShield || Math.max(25, Math.round(e.maxHp * 0.4));
@@ -22673,11 +22766,14 @@ const GAME_VERSION = "v3.2.1";
     }
 
     // -------------------------------------------------------------
-    // FASE 4: PAUSA TÁCTICA Y BOTÓN MANUAL DE SIGUIENTE RONDA
+    // FASE 4: PAUSA DE LECTURA COMPLETA ANTES DE SIGUIENTE RONDA (v3.3.0)
     // -------------------------------------------------------------
     resolutionDone = true;
     clearTimeout(safetyWatchdog);
-    showNextRoundButton();
+    await waitForCombatMessagesToFinish();
+    if (gameState.player && gameState.player.hp > 0 && gameState.enemy && gameState.enemy.hp > 0) {
+      showNextRoundButton();
+    }
   } catch (combatErr) {
       console.error("[Combat Engine] Error durante la resolución del asalto:", combatErr);
       resolutionDone = true;
@@ -23200,21 +23296,25 @@ const GAME_VERSION = "v3.2.1";
 
     const isFirstTime = !gameState.revivesUsed || gameState.revivesUsed === 0;
 
+    const betPicker = document.getElementById("wheel-bet-picker");
     if (mode === "milestone") {
-      if (kicker) kicker.innerText = "✦ BENDICIÓN DE LA TORRE ✦";
+      if (kicker) kicker.innerText = "✦ APUESTA DEL DESTINO ✦";
       if (titleEl) titleEl.innerText = "RUEDA DEL DESTINO";
       if (mkBanner) mkBanner.classList.add("hidden");
       if (wheelContainer) wheelContainer.classList.remove("hidden");
       if (destinyStage) destinyStage.classList.add("hidden");
-      desc.innerHTML = `Has eliminado a <b>${gameState.enemy.name}</b> (baja ${gameState.killCount}). La Rueda del Destino gira con fortuna favorable: <b style="color:#2a9d8f;">8 sectores de bendición (80%)</b> y solo <b style="color:#e63946;">2 sectores de castigo (20%)</b>. ¡Aquí no se muere!`;
+      if (betPicker) betPicker.classList.remove("hidden");
+      selectWheelBetTier("safe");
+      desc.innerHTML = `Elige tu apuesta antes de girar: <b style="color:#ffd166;">entre más apuestas, mayor multiplicador de premio</b> (sin riesgo de muerte).`;
       if (countdownBox) countdownBox.classList.add("hidden");
       if (btn) {
         btn.classList.remove("hidden");
-        btn.innerText = "🎲 GIRAR LA RUEDA (80% BENDICIÓN)";
+        btn.innerText = "🎲 GIRAR RUEDA (GRATIS • ×1.0)";
         btn.onclick = () => spinFateWheel();
       }
       initWheelCanvas();
     } else {
+      if (betPicker) betPicker.classList.add("hidden");
       // Modo Muerte v3.1.0: Altar de las 5 Cartas del Destino (3 VIVIR / 2 MUERTE) + Voz "SHOW YOUR DESTINY"
       destinyCardsDeck = buildDestinyDeck5();
       destinyCardsPicked = false;
@@ -23489,6 +23589,21 @@ const GAME_VERSION = "v3.2.1";
 
   async function spinFateWheel() {
     if (wheelAnimating) return;
+
+    // v3.3.0: Cobro de Apuesta del Destino en modo milestone (safe=0, bold=35 oro, allin=75 oro)
+    const milestoneNow = (gameState.wheelMode === "milestone");
+    const betCfg = (typeof getActiveWheelBetConfig === "function") ? getActiveWheelBetConfig() : { key: "safe", costGold: 0, mult: 1.0, winPct: 80 };
+    if (milestoneNow && betCfg.costGold > 0) {
+      if ((gameState.gold || 0) < betCfg.costGold) {
+        if (typeof showGameToast === "function") {
+          showGameToast(`Necesitas ${betCfg.costGold} 🪙 para esta apuesta (o elige Prudente Gratis).`, "warn");
+        }
+        return;
+      }
+      gameState.gold -= betCfg.costGold;
+      updateHud();
+    }
+
     wheelAnimating = true;
 
     const btn = document.getElementById("btn-spin-wheel");
@@ -23536,6 +23651,12 @@ const GAME_VERSION = "v3.2.1";
     // Wrap correcto: +4PI garantiza modulo positivo (con +2PI salían indices negativos)
     const rawSlice = (arrowAngle - normalizedRotation + 4 * Math.PI) % (2 * Math.PI);
     let sliceIndex = Math.floor(rawSlice / sliceAngle) % slices;
+
+    // Ajuste de riesgo según Apuesta del Destino en modo milestone (80% / 70% / 60%)
+    if (milestoneNow && betCfg.winPct < 80) {
+      const wonBet = (Math.random() * 100) < betCfg.winPct;
+      sliceIndex = wonBet ? Math.floor(Math.random() * 8) : (8 + Math.floor(Math.random() * 2));
+    }
 
     const p = gameState.player || {};
     // Conectar el stat de % Suerte (player.luck) para sesgo favorable
@@ -23626,55 +23747,70 @@ const GAME_VERSION = "v3.2.1";
   function applyWheelOutcome(sliceIndex) {
     const p = gameState.player;
     if (!p) return;
+    const betCfg = (typeof getActiveWheelBetConfig === "function") ? getActiveWheelBetConfig() : { mult: 1.0, key: "safe" };
+    const wMult = (gameState.wheelMode === "milestone" && betCfg && betCfg.mult) ? betCfg.mult : 1.0;
+    const tagMult = wMult > 1 ? ` (×${wMult})` : "";
     if (sliceIndex === 0) {
-      p.wheelBonusMaxHp = (p.wheelBonusMaxHp || 0) + 15;
+      const val = Math.round(15 * wMult);
+      p.wheelBonusMaxHp = (p.wheelBonusMaxHp || 0) + val;
       p.hp = p.maxHp;
-      spawnFloatingText("player-sprite", "+15 MAX HP", "heal");
-      addLog("❤️ ¡La Rueda del Destino te otorga +15 HP Máximo y curación completa!", "heal");
+      spawnFloatingText("player-sprite", `+${val} MAX HP`, "heal");
+      addLog(`❤️ Rueda del Destino${tagMult}: +${val} HP Máximo y curación completa.`, "heal");
     } else if (sliceIndex === 1) {
-      p.wheelBonusPwr = (p.wheelBonusPwr || 0) + 2;
-      spawnFloatingText("player-sprite", "+2 PWR", "crit");
-      addLog("⚔️ ¡La Rueda del Destino te otorga +2 PWR permanente de ataque!", "heal");
+      const val = Math.max(2, Math.round(2 * wMult));
+      p.wheelBonusPwr = (p.wheelBonusPwr || 0) + val;
+      spawnFloatingText("player-sprite", `+${val} PWR`, "crit");
+      addLog(`⚔️ Rueda del Destino${tagMult}: +${val} PWR para esta run.`, "heal");
     } else if (sliceIndex === 2) {
-      p.wheelBonusDef = (p.wheelBonusDef || 0) + 2;
-      spawnFloatingText("player-sprite", "+2 DEF", "shield");
-      addLog("🛡️ ¡La Rueda del Destino te otorga +2 DEF permanente de armadura!", "heal");
+      const val = Math.max(2, Math.round(2 * wMult));
+      p.wheelBonusDef = (p.wheelBonusDef || 0) + val;
+      spawnFloatingText("player-sprite", `+${val} DEF`, "shield");
+      addLog(`🛡️ Rueda del Destino${tagMult}: +${val} DEF para esta run.`, "heal");
     } else if (sliceIndex === 3) {
-      gameState.gold += 40;
-      p.rerollsAvailable = (p.rerollsAvailable || 0) + 1;
-      spawnFloatingText("player-sprite", "+40 ORO", "gold");
-      addLog("🪙 ¡La Rueda del Destino te otorga +40 de Oro y +1 Dado de Reroll!", "gold");
+      const gVal = Math.round(40 * wMult);
+      const rVal = wMult >= 2.0 ? 2 : 1;
+      gameState.gold += gVal;
+      p.rerollsAvailable = (p.rerollsAvailable || 0) + rVal;
+      spawnFloatingText("player-sprite", `+${gVal} ORO`, "gold");
+      addLog(`🪙 Rueda del Destino${tagMult}: +${gVal} Oro y +${rVal} Reroll.`, "gold");
     } else if (sliceIndex === 4) {
+      const sVal = Math.round(12 * wMult);
       if (!gameState.status) gameState.status = {};
-      p.wheelBonusShield = (p.wheelBonusShield || 0) + 12;
-      gameState.status.playerShield = (gameState.status.playerShield || 0) + 12;
-      spawnFloatingText("player-sprite", "+12 ESCUDO", "shield");
-      addLog("🛡️ ¡La Rueda del Destino te otorga +12 de Escudo inicial cada piso!", "heal");
+      p.wheelBonusShield = (p.wheelBonusShield || 0) + sVal;
+      gameState.status.playerShield = (gameState.status.playerShield || 0) + sVal;
+      spawnFloatingText("player-sprite", `+${sVal} ESCUDO`, "shield");
+      addLog(`🛡️ Rueda del Destino${tagMult}: +${sVal} Escudo inicial cada piso.`, "heal");
     } else if (sliceIndex === 5) {
-      p.potions = (p.potions || 0) + 1;
-      p.rerollsAvailable = (p.rerollsAvailable || 0) + 1;
-      spawnFloatingText("player-sprite", "+1 POCIÓN", "heal");
-      addLog("🧪 ¡La Rueda del Destino te concede +1 Poción y +1 Reroll!", "heal");
+      const potVal = wMult >= 2.0 ? 2 : 1;
+      const rVal = wMult >= 1.8 ? 2 : 1;
+      p.potions = (p.potions || 0) + potVal;
+      p.rerollsAvailable = (p.rerollsAvailable || 0) + rVal;
+      spawnFloatingText("player-sprite", `+${potVal} 🧪 +${rVal} 🎲`, "heal");
+      addLog(`🧪 Rueda del Destino${tagMult}: +${potVal} Poción y +${rVal} Reroll.`, "heal");
     } else if (sliceIndex === 6) {
       setTimeout(() => {
         if (typeof openBoosterPackBySource === "function") {
           openBoosterPackBySource("arcane_group", { free: true, source: "postCombat" });
         }
       }, 500);
-      addLog("🔨 ¡La Rueda del Destino abre el Yunque Ancestral para forjar una carta!", "heal");
+      addLog(`🔨 Rueda del Destino${tagMult}: ¡Abre un Sobre Arcano gratis!`, "heal");
     } else if (sliceIndex === 7) {
-      addLog("✨ ¡La Rueda del Destino te concede +60 de EXP permanente!", "critical");
+      const expVal = Math.round(60 * wMult);
+      addLog(`✨ Rueda del Destino${tagMult}: +${expVal} EXP permanente.`, "critical");
       if (typeof gainExp === "function") {
-        gainExp(60).catch(() => {});
+        gainExp(expVal).catch(() => {});
       }
     } else if (sliceIndex === 8) {
-      p.wheelBonusMaxHp = (p.wheelBonusMaxHp || 0) - 6;
-      spawnFloatingText("player-sprite", "-6 MAX HP", "damage");
-      addLog("💀 Castigo del Destino: -6 de HP Máximo para esta run.", "damage");
+      const penHp = Math.round(6 * Math.min(2, wMult));
+      p.wheelBonusMaxHp = (p.wheelBonusMaxHp || 0) - penHp;
+      if (p.hp > 1) p.hp = Math.max(1, Math.min(p.hp, p.maxHp - penHp));
+      spawnFloatingText("player-sprite", `-${penHp} MAX HP`, "damage");
+      addLog(`💀 Castigo del Destino: -${penHp} HP Máximo para esta run.`, "damage");
     } else if (sliceIndex === 9) {
-      p.wheelBonusPwr = (p.wheelBonusPwr || 0) - 1;
-      spawnFloatingText("player-sprite", "-1 PWR", "damage");
-      addLog("💀 Castigo del Destino: -1 PWR permanente de ataque.", "damage");
+      const penPwr = wMult >= 2.0 ? 2 : 1;
+      p.wheelBonusPwr = (p.wheelBonusPwr || 0) - penPwr;
+      spawnFloatingText("player-sprite", `-${penPwr} PWR`, "damage");
+      addLog(`💀 Castigo del Destino: -${penPwr} PWR para esta run.`, "damage");
     }
     if (typeof recalculatePlayerStats === "function") recalculatePlayerStats(p);
     updateHud();
@@ -24069,9 +24205,14 @@ const GAME_VERSION = "v3.2.1";
       spawnFloatingText("player-sprite", `${curMut.icon} ${curMut.name}`, "crit");
     }
 
-    // FASE 2.4 — Pacto del Abismo (15% de probabilidad pisos 5-10)
-    if (typeof checkAbyssPactEvent === "function" && checkAbyssPactEvent(gameState)) {
-      setTimeout(() => { if (typeof showAbyssPactModal === "function") showAbyssPactModal(); }, 800);
+    // v3.3.0: Reemplaza Pacto del Abismo en la run por Mercader Fantasma aleatorio (ofertas Épicas/Legendarias por 💀)
+    if (typeof checkPhantomMerchantEvent === "function" && checkPhantomMerchantEvent(gameState)) {
+      registerSceneTimer(() => { if (typeof openPhantomMerchantModal === "function") openPhantomMerchantModal(); }, 650);
+    }
+
+    // v3.3.0: Duende Ladrón bonus aleatorio (14% entre Pisos 3 y 19, pisos no-Jefe, sin riesgo de muerte)
+    if (typeof maybeInjectTreasureGoblin === "function") {
+      maybeInjectTreasureGoblin();
     }
     e.enemyHand = [];
     e.enemyScore = 0;
@@ -29878,3 +30019,215 @@ document.addEventListener("DOMContentLoaded", () => {
   try { applyEquippedTitleBadge(); } catch (_) { }
   try { updateFastFloorStartUI(); } catch (_) { }
 });
+
+/* ============================================================
+   v3.3.0 — APUESTA DEL DESTINO (RUEDA DE HITO), MERCADER FANTASMA
+   Y DUENDE LADRÓN ALEATORIO SIN RIESGO DE MUERTE
+   ============================================================ */
+const WHEEL_BET_TIERS = {
+  safe:  { key: "safe",  label: "PRUDENTE",   costGold: 0,  winPct: 80, mult: 1.0 },
+  bold:  { key: "bold",  label: "OSADA",      costGold: 35, winPct: 70, mult: 1.8 },
+  allin: { key: "allin", label: "TODO AL 21", costGold: 75, winPct: 60, mult: 2.5 }
+};
+window.WHEEL_BET_TIERS = WHEEL_BET_TIERS;
+let _activeWheelBetTier = "safe";
+
+function getActiveWheelBetConfig() {
+  return WHEEL_BET_TIERS[_activeWheelBetTier] || WHEEL_BET_TIERS.safe;
+}
+window.getActiveWheelBetConfig = getActiveWheelBetConfig;
+
+function selectWheelBetTier(tierKey) {
+  if (!WHEEL_BET_TIERS[tierKey]) tierKey = "safe";
+  _activeWheelBetTier = tierKey;
+  const cfg = WHEEL_BET_TIERS[tierKey];
+  try {
+    document.querySelectorAll("#wheel-bet-picker .wbp-btn").forEach(b => {
+      b.classList.toggle("active", b.getAttribute("data-tier") === tierKey);
+    });
+    const btn = document.getElementById("btn-spin-wheel");
+    if (btn && gameState && gameState.wheelMode === "milestone") {
+      btn.innerText = cfg.costGold > 0
+        ? `🎲 GIRAR (${cfg.costGold} 🪙 • ×${cfg.mult})`
+        : "🎲 GIRAR RUEDA (GRATIS • ×1.0)";
+    }
+    if (typeof playButtonClickSound === "function") playButtonClickSound();
+  } catch (_) {}
+}
+window.selectWheelBetTier = selectWheelBetTier;
+
+/* ---- MERCADER FANTASMA (REEMPLAZA PACTO DEL ABISMO EN LA RUN) ---- */
+const PHANTOM_MERCHANT_OFFERS = [
+  {
+    id: "pm_void_relic",
+    rarity: "LEGENDARIO",
+    icon: "crown",
+    name: "Corona Espectral del 21",
+    costCrypt: 24,
+    desc: "+4 PWR, +2 DEF y +25 HP Máximo para toda esta run.",
+    apply: (p) => {
+      p._runBuffs = p._runBuffs || {};
+      p._runBuffs.pwr = (p._runBuffs.pwr || 0) + 4;
+      p._runBuffs.def = (p._runBuffs.def || 0) + 2;
+      p._runBuffs.hp = (p._runBuffs.hp || 0) + 25;
+      p.hp = Math.min((p.maxHp || 80) + 25, (p.hp || 50) + 25);
+    }
+  },
+  {
+    id: "pm_seal_max",
+    rarity: "ÉPICO",
+    icon: "star",
+    name: "Sello Ancestral ★★★ (Nv.3)",
+    costCrypt: 20,
+    desc: "Graba Sello de Furia Nv.3 (+12 daño directo) en tu As de Picas (A♠).",
+    apply: (p) => {
+      p.cardEnchantments = p.cardEnchantments || {};
+      const sealObj = { id: "fury", type: "fury", name: "Furia", icon: "⚔️", element: "blade", level: 3, desc: "[★★★] +12 de daño directo al impacto esta mano." };
+      p.cardEnchantments["♠_A"] = sealObj;
+      if (typeof savePersistentDeckSeal === "function") savePersistentDeckSeal("♠_A", sealObj);
+    }
+  },
+  {
+    id: "pm_crimson_core",
+    rarity: "ÉPICO",
+    icon: "gem",
+    name: "Corazón de Ébano",
+    costCrypt: 18,
+    desc: "+12% Vampirismo, +10% Crítico y +20 Escudo inicial.",
+    apply: (p) => {
+      p._runBuffs = p._runBuffs || {};
+      p._runBuffs.lifesteal = (p._runBuffs.lifesteal || 0) + 12;
+      p._runBuffs.crit = (p._runBuffs.crit || 0) + 10;
+      p.wheelBonusShield = (p.wheelBonusShield || 0) + 20;
+    }
+  },
+  {
+    id: "pm_artifact_pack",
+    rarity: "LEGENDARIO",
+    icon: "amulet",
+    name: "Anillo del Infinito + 2 Rerolls",
+    costCrypt: 22,
+    desc: "Equipa el Artefacto Legendario Anillo del Infinito (+2 PWR/DEF, +30 HP) y +2 Rerolls.",
+    apply: (p) => {
+      p.artifacts = Array.isArray(p.artifacts) ? p.artifacts : [];
+      if (!p.artifacts.some(a => (a && a.id === "infinity_ring") || a === "infinity_ring")) {
+        p.artifacts.push({ id: "infinity_ring", name: "Anillo del Infinito", icon: "💍", desc: "+2 PWR, +2 DEF, +30 HP y +2 Rerolls por piso." });
+      }
+      p.rerollsAvailable = (p.rerollsAvailable || 0) + 2;
+    }
+  }
+];
+window.PHANTOM_MERCHANT_OFFERS = PHANTOM_MERCHANT_OFFERS;
+let _currentPhantomOffer = null;
+
+function checkPhantomMerchantEvent(gs) {
+  const st = gs || (typeof gameState !== "undefined" ? gameState : null);
+  if (!st || !st.player) return false;
+  if (st.floor < 4 || st.floor > 19) return false;
+  if (st.floor % 3 === 0) return false; // no interrumpir Jefes de Acto
+  if (st._phantomMerchantShownCount >= 2) return false;
+  if (st._phantomMerchantFloors && st._phantomMerchantFloors[st.floor]) return false;
+  if (Math.random() < 0.15) {
+    st._phantomMerchantFloors = st._phantomMerchantFloors || {};
+    st._phantomMerchantFloors[st.floor] = true;
+    st._phantomMerchantShownCount = (st._phantomMerchantShownCount || 0) + 1;
+    return true;
+  }
+  return false;
+}
+window.checkPhantomMerchantEvent = checkPhantomMerchantEvent;
+
+function openPhantomMerchantModal() {
+  const modal = document.getElementById("screen-phantom-merchant");
+  if (!modal) return;
+  _currentPhantomOffer = PHANTOM_MERCHANT_OFFERS[Math.floor(Math.random() * PHANTOM_MERCHANT_OFFERS.length)];
+  const crypts = (typeof getPlayerCryptCoins === "function") ? getPlayerCryptCoins() : 0;
+  const balEl = document.getElementById("pm-crypt-balance");
+  const boxEl = document.getElementById("pm-offer-box");
+  const buyBtn = document.getElementById("btn-pm-buy");
+  if (balEl) balEl.innerText = `${crypts.toLocaleString()} 💀`;
+  if (boxEl && _currentPhantomOffer) {
+    const icoHtml = (typeof renderPixelItemIcon === "function") ? renderPixelItemIcon(_currentPhantomOffer.icon, true) : "👻";
+    boxEl.innerHTML = `
+      <div class="pm-rarity">${_currentPhantomOffer.rarity}</div>
+      <div class="pm-ico">${icoHtml}</div>
+      <div class="pm-name">${_currentPhantomOffer.name}</div>
+      <div class="pm-desc">${_currentPhantomOffer.desc}</div>
+    `;
+  }
+  if (buyBtn && _currentPhantomOffer) {
+    buyBtn.innerText = `💀 COMPRAR POR ${_currentPhantomOffer.costCrypt} 💀`;
+    buyBtn.disabled = crypts < _currentPhantomOffer.costCrypt;
+  }
+  modal.classList.remove("hidden");
+  modal.style.display = "flex";
+}
+window.openPhantomMerchantModal = openPhantomMerchantModal;
+
+function buyPhantomMerchantOffer() {
+  if (!_currentPhantomOffer || !gameState || !gameState.player) return false;
+  const cost = _currentPhantomOffer.costCrypt;
+  const crypts = (typeof getPlayerCryptCoins === "function") ? getPlayerCryptCoins() : 0;
+  if (crypts < cost) {
+    if (typeof showGameToast === "function") showGameToast(`Necesitas ${cost} 💀 Monedas de Cripta.`, "warn");
+    return false;
+  }
+  if (typeof spendPlayerCryptCoins === "function" && !spendPlayerCryptCoins(cost)) return false;
+  _currentPhantomOffer.apply(gameState.player);
+  if (typeof recalculatePlayerStats === "function") recalculatePlayerStats(gameState.player);
+  if (typeof updateHud === "function") updateHud();
+  if (typeof saveMidRunState === "function") saveMidRunState();
+  if (typeof showGameToast === "function") showGameToast(`👻 ¡Adquiriste ${_currentPhantomOffer.name}!`, "gold");
+  dismissPhantomMerchant();
+  return true;
+}
+window.buyPhantomMerchantOffer = buyPhantomMerchantOffer;
+
+function dismissPhantomMerchant() {
+  const modal = document.getElementById("screen-phantom-merchant");
+  if (modal) {
+    modal.classList.add("hidden");
+    modal.style.display = "none";
+  }
+  _currentPhantomOffer = null;
+}
+window.dismissPhantomMerchant = dismissPhantomMerchant;
+
+/* ---- DUENDE LADRÓN ALEATORIO EN RUN (BONUS SIN RIESGO DE MUERTE) ---- */
+function maybeInjectTreasureGoblin() {
+  if (!gameState || !gameState.player || !gameState.enemy) return false;
+  const f = gameState.floor || 1;
+  if (f < 3 || f > 19 || f % 3 === 0) return false; // nunca en Jefes de Acto
+  if (gameState._goblinHandledOnFloor === f) return false;
+  if ((gameState._goblinCountThisRun || 0) >= 2) return false;
+  if (gameState._inTreasureGoblin) return false;
+  if (Math.random() >= 0.14) return false;
+
+  gameState._inTreasureGoblin = true;
+  gameState._goblinCountThisRun = (gameState._goblinCountThisRun || 0) + 1;
+  gameState._preGoblinHp = gameState.player.hp;
+
+  const e = gameState.enemy;
+  const goblinHp = Math.max(22, Math.round((e.maxHp || 45) * 0.65));
+  const goblinPwr = Math.max(4, Math.round((e.pwr || 8) * 0.75));
+  e.name = "👺 Duende Ladrón";
+  e.img = "assets/svg/enemy_goblin.svg";
+  e.sprite = "👺";
+  e.maxHp = goblinHp;
+  e.hp = goblinHp;
+  e.pwr = goblinPwr;
+  e.def = Math.max(0, Math.floor((e.def || 1) * 0.5));
+  e.shield = 0;
+  e.isTreasureGoblin = true;
+  e.trait = "treasure_goblin";
+  e.traitName = "Botín Fugaz (3 manos)";
+  e.traitShort = "👺 BOTÍN (3M)";
+  if (gameState.status) gameState.status.enemyShield = 0;
+
+  if (typeof showGameToast === "function") {
+    showGameToast("👺 ¡APARECIÓ UN DUENDE LADRÓN! Mátalo en 3 manos para ganar Rerolls y Pociones (sin riesgo de morir).", "gold");
+  }
+  addLog("👺 ¡Encuentro Bonus: DUENDE LADRÓN! Si lo derrotas en 3 manos ganas Rerolls y Pociones; si escapa o te vence, no pierdes nada.", "critical");
+  return true;
+}
+window.maybeInjectTreasureGoblin = maybeInjectTreasureGoblin;

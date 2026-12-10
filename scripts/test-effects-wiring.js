@@ -36,9 +36,9 @@ check('Cinturón con Púas devuelve daño al enemigo al ser golpeado', /p\.acces
 
 console.log('\n== 3. Integridad de Sectores de la Rueda del Destino ==');
 check('Sector YUNQUE (slice 6) abre Forja Arquetípica de Lote (arcane_group)', /openBoosterPackBySource\("arcane_group",\s*\{\s*free:\s*true/.test(gameSrc));
-check('Sector +12 Escudo (slice 4) persiste en p.wheelBonusShield', /p\.wheelBonusShield = \(p\.wheelBonusShield \|\| 0\) \+ 12/.test(gameSrc));
+check('Sector +12 Escudo (slice 4) persiste en p.wheelBonusShield', /Math\.round\(12 \* wMult\)/.test(gameSrc) && /p\.wheelBonusShield = \(p\.wheelBonusShield \|\| 0\) \+ sVal/.test(gameSrc));
 check('initFloor suma p.wheelBonusShield al escudo del héroe', /p\.wheelBonusShield \|\| 0/.test(gameSrc));
-check('Sector +60 EXP otorga EXP permanente', /gainExp\(60\)/.test(gameSrc));
+check('Sector +60 EXP otorga EXP permanente', /Math\.round\(60 \* wMult\)/.test(gameSrc) && /gainExp\(expVal\)/.test(gameSrc));
 
 console.log('\n== 4. Cableado del Sello Afilado (sharpArmorPierce) en Combate ==');
 check('p.sharpArmorPierce reduce la armadura rival efectiva en el cálculo de daño', /effectiveEnemyDef = Math\.max\(0, effectiveEnemyDef - p\.sharpArmorPierce\)/.test(gameSrc));

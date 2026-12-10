@@ -65,13 +65,17 @@ jobs:
         continue-on-error: true
         with:
           tag_name: build-${{ github.run_number }}
-          name: Black Jack Torre 21 — v3.2.1 (Build #${{ github.run_number }})
+          name: Black Jack Torre 21 — v3.3.0 (Build #${{ github.run_number }})
           body: |
-            ### ♠ Black Jack: La Torre del 21 — v3.2.1 (BUILD 73 • Firma Fija Android + Todo v3.2.0)
-            Compilación continua generada automáticamente en GitHub Actions para Android.
+            ### ♠ Black Jack: La Torre del 21 — v3.3.0 (BUILD 74 • Arena PvP Reparada, Pestañas, Duende Ladrón, Mercader Fantasma & Apuesta del Destino)
+            Compilación continua generada automáticamente en GitHub Actions para Android (firma fija — actualiza encima en 1 toque desde `v3.2.1+`).
             
-            * Toca `BlackjackTorre21.apk` para instalar o actualizar el juego en tu dispositivo móvil (`versionCode 65`).
-            * **Firma fija de desarrollo (`debug.keystore`)**: a partir de esta versión, todas las compilaciones futuras de GitHub Actions comparten exactamente la misma firma criptográfica, eliminando para siempre el error *"conflicto con el paquete"* al actualizar encima sin desinstalar.
-            * Incluye todas las mejoras de `v3.2.0` (Sellos Nv.1→3 reales, mano blindada 5–9+ cartas, Pantalla de Muerte simple con 1 consejo, encuadres móvil, mute real y fallback de voz *"SHOW YOUR DESTINY"*).
+            * Toca `BlackjackTorre21.apk` para instalar o actualizar (`versionCode 66`).
+            * Novedades v3.3.0:
+              - **Arena PvP desbloqueada:** corregido el overlay `#arena-coin-box` que quedaba congelado por `!important` y reparado el anidado del modal de Victoria/Derrota (`#modal-arena-match-outcome`).
+              - **Frontend limpio y sin bandas negras:** pantalla completa móvil `100vw × 100dvh`, alineación milimétrica de nombres/barras/cofre/pergamino en batalla, **3 pestañas** en Crónica (cartas mejoradas en grilla Pixel Art con `★1/★2/★3`) e Inspección, y Perks/Estados de tamaño único sin duplicados.
+              - **Combate y timing:** pausa sincronizada `waitForCombatMessagesToFinish()` antes de Siguiente Mano, escalonamiento de popups, badge `⚡ ATURDIDO`, **100% Crítico en 21/Blackjack** con destello en rival y **Esquivar en 1 tirada honesta** sin doble contabilidad.
+              - **Nuevas mecánicas de run:** **👻 Mercader Fantasma** (reemplaza el Pacto del Abismo con ofertas Épicas/Legendarias por 💀), **👺 Duende Ladrón** aleatorio de 3 manos (regala Rerolls y Pociones proporcionales sin riesgo de muerte) y **🎰 Apuesta del Destino** en la Rueda (Prudente ×1.0, Osada ×1.8, Todo al 21 ×2.5).
+              - **Glosario unificado y poda de textos IA/redundantes** en menús y modales.
             * APK `BlackjackTorre21.apk` listo para descargar.
           files: BlackjackTorre21.apk

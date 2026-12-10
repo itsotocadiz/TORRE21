@@ -231,5 +231,20 @@ const dMidas3 = sCtx.window.getScaledSealDescription({ id: "high_midas", level: 
 assert(dFury1.includes("+5") && dFury2.includes("+8") && dFury3.includes("+12"), `Furia escala Nv.1->2->3 (${dFury1} | ${dFury2} | ${dFury3})`);
 assert(dMidas1.includes("+20 Oro") && dMidas3.includes("+46 Oro"), `Midas escala Nv.1->3 (${dMidas1} | ${dMidas3})`);
 
+// 10. v3.3.0: Arena PvP desbloqueada, pestañas Crónica/Inspect, timing Siguiente Mano, Crítico/Esquiva, Mercader Fantasma, Duende Ladrón y Apuesta del Destino
+assert(tokensCss.includes(".arena-coin-box.hidden") && tokensCss.includes("display: none !important;"), "CSS corrige .arena-coin-box.hidden para desbloquear Arena PvP");
+const ovIdx = indexHtml.indexOf('id="modal-overdrive-picker"');
+const outIdx = indexHtml.indexOf('id="modal-arena-match-outcome"');
+assert(ovIdx > 0 && outIdx > ovIdx && indexHtml.slice(ovIdx, outIdx).includes("</div>\n        </div>"), "#modal-arena-match-outcome ya no está atrapado dentro de #modal-overdrive-picker");
+assert(indexHtml.includes('id="inspect-tabs-nav"') && indexHtml.includes('id="chronicle-tabs-nav"') && indexHtml.includes('id="chronicle-cards-panel"'), "Pestañas limpias presentes en Inspección y Crónica");
+assert(gameJs.includes("window.switchInspectTab = switchInspectTab") && gameJs.includes("window.switchChronicleTab = switchChronicleTab"), "Funciones switchInspectTab y switchChronicleTab exportadas");
+assert(gameJs.includes("window.waitForCombatMessagesToFinish = waitForCombatMessagesToFinish") && gameJs.includes("await waitForCombatMessagesToFinish();"), "Timing sincronizado espera a terminar todos los mensajes de ataque");
+assert(gameJs.includes("const isCrit = isNatural21 || p.blackjack || p.playerScore === 21"), "Crítico 100% garantizado en 21 exacto y Blackjack");
+assert(gameJs.includes("const effectiveDodge = Math.min(50, Math.max(0, (p.dodgeChance || 0) + bonusTempDodge));"), "Esquivar unificado en 1 sola tirada honesta (cap 50%)");
+assert(gameJs.includes("window.PHANTOM_MERCHANT_OFFERS = PHANTOM_MERCHANT_OFFERS") && indexHtml.includes('id="screen-phantom-merchant"'), "Mercader Fantasma integrado reemplazando Pacto del Abismo en la run");
+assert(gameJs.includes("window.maybeInjectTreasureGoblin = maybeInjectTreasureGoblin") && gameJs.includes("if (e && e.isTreasureGoblin)"), "Duende Ladrón bonus sin riesgo de muerte integrado");
+assert(gameJs.includes("window.WHEEL_BET_TIERS = WHEEL_BET_TIERS") && indexHtml.includes('id="wheel-bet-picker"'), "Apuesta del Destino (Prudente/Osada/Todo al 21) integrada en Rueda");
+assert(gameJs.includes('eMap.set("stun"'), "Badge visual ⚡ ATURDIDO conectado para rivales stunneados");
+
 console.log(`Resultado: ${passed} passed, ${failed} failed.`);
 if (failed > 0) process.exit(1);

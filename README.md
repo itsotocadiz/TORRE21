@@ -6,14 +6,14 @@ Roguelike táctico de cartas para Android y Web basado en la mística del 21, co
 
 ## 📱 Descarga del APK para Móviles
 
-👉 **[📥 DESCARGAR APK TORRE21 v3.2.1 (Click aquí para bajar en Android)](https://github.com/itsotocadiz/TORRE21/releases/latest/download/BlackjackTorre21.apk)**
+👉 **[📥 DESCARGAR APK TORRE21 v3.3.0 (Click aquí para bajar en Android)](https://github.com/itsotocadiz/TORRE21/releases/latest/download/BlackjackTorre21.apk)**
 
 El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante GitHub Actions. Cada actualización genera automáticamente un instalador APK listo para Android:
 
-👉 **[Descargar última versión v3.2.1 (APK) en GitHub Releases](https://github.com/itsotocadiz/TORRE21/releases)**  \
+👉 **[Descargar última versión v3.3.0 (APK) en GitHub Releases](https://github.com/itsotocadiz/TORRE21/releases)**  \
 📥 **[Enlace directo a GitHub Releases (Último APK compilado)](https://github.com/itsotocadiz/TORRE21/releases/latest)**
 
-1. Descarga el archivo `BlackjackTorre21.apk` (`v3.2.1`) desde tu celular Android.
+1. Descarga el archivo `BlackjackTorre21.apk` (`v3.3.0`) desde tu celular Android.
 2. Ábrelo para instalar o actualizar (permite la instalación de aplicaciones de fuentes confiables si tu dispositivo lo solicita). Preserva intactos todos tus progresos, talentos y partidas guardadas.
 3. ¡Asciende por la Torre!
 
@@ -67,7 +67,23 @@ El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante G
 
 ## 📜 Historial de Versiones (Changelog)
 
-### [v3.2.1] — Diciembre 2026 (Actual • BUILD 73 / versionCode 65)
+### [v3.3.0] — Diciembre 2026 (Actual • BUILD 74 / versionCode 66)
+* **Arena PvP desbloqueada (Fix crítico):**
+  * Corregido `.arena-coin-box.hidden { display: none !important; }` (antes el telón de la moneda se quedaba congelado bloqueando toda la Arena) y reparado el cierre HTML de `#modal-overdrive-picker` para liberar el modal de fin de duelo `#modal-arena-match-outcome`.
+* **Frontend Móvil, Pantalla Completa, Alineación y Pestañas:**
+  * Pantalla completa `100vw × 100dvh` sin bandas negras arriba/abajo, alineación milimétrica de nombres, barras de vida/escudo y botones táctiles (`🎒 Cofre` / `📜 Turno` 44×52px) en `.fighters-row`.
+  * **3 pestañas limpias** en Crónica del Ascenso (`📜 Historia`, `🧙 Héroe`, `🃏 Cartas` en grilla Pixel Art 3 columnas con `★1/★2/★3`) e Inspección de Personaje/Rival (`📊 Stats`, `🎒 Equipo / 👹 Rasgos`, `⚡ Estados`).
+  * Perks y Estados en pantalla unificados en tamaño (`22px`), orden canónico y deduplicados por ID.
+* **Combate: Timing de Siguiente Mano, Veneno/Aturdido, Crítico y Esquiva:**
+  * Nueva espera sincronizada `waitForCombatMessagesToFinish()` + escalonamiento vertical de popups para leer todos los mensajes de ataque antes de pasar a la siguiente mano.
+  * Badge visible `⚡ ATURDIDO`, **100% Crítico garantizado en 21/Blackjack** con destello en rival, y **Esquivar consolidado en una única tirada honesta** (cap 50%, sin doble contabilidad en `shadow_cloak`/`wind_cloak`).
+* **Nuevas Mecánicas de Run y Poda de Textos:**
+  * **👻 Mercader Fantasma:** reemplaza el Pacto del Abismo en la run con ofertas Épicas/Legendarias por Monedas de Cripta 💀 (sin penalización si se rechaza).
+  * **👺 Duende Ladrón aleatorio:** encuentro bonus de 3 manos (14%, P.3–19) que otorga Rerolls y Pociones proporcionales al Acto; si escapa o te vence, restauras tu HP previo y sigues la run intacto.
+  * **🎰 Apuesta del Destino (Rueda de Hito):** 3 niveles de apuesta (**🪙 Prudente gratis ×1.0**, **🔥 Osada 35🪙 ×1.8**, **👑 Todo al 21 75🪙 ×2.5**).
+  * Glosario unificado de objetos y recorte de los 14 textos redundantes / tono IA en menús y modales.
+
+### [v3.2.1] — Diciembre 2026 (BUILD 73 / versionCode 65)
 * **Firma fija de desarrollo (`android/app/debug.keystore`) en Gradle y CI:**
   * Configurado `signingConfigs.debug` en `android/app/build.gradle` con un almacén de firma de desarrollo compartido y constante (validez 10.000 días), eliminando el error *"No se instaló la app debido a un conflicto con el paquete"* al actualizar futuros APKs compilados en GitHub Actions.
 
