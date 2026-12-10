@@ -7,7 +7,7 @@
  */
 (function () {
   "use strict";
-  window.IMPROVEMENTS_VERSION = "v3.3.0";
+  window.IMPROVEMENTS_VERSION = "v4.0.0";
 
   // FIX CRÍTICO BLOQUEANTE (v1.9.0): Forzar cierre de modales de combate en el arranque
   try {
@@ -737,20 +737,31 @@
   window.getEnemyLore = getEnemyLore;
 
   /* ============================================================
-     FASE 5.1 - ANUNCIOS RECOMPENSADOS (UI PLACEHOLDER)
+     FASE 5.1 (v4.0.0) - ANUNCIOS RECOMPENSADOS (GOOGLE ADMOB REAL)
+     ------------------------------------------------------------
+     Regla unificada 2 Gratis -> 3ra con Video:
+     - ad_revive: SOLO tras agotar las 2 opciones gratuitas del Altar
+       del Destino (gameState.revivesUsed >= 2), 1 vez por run.
+     - ad_frenzy: SOLO desde la 3ra pulsación del botón x2 (5s) en el
+       minijuego de la tirachinas.
+     Eliminados en v4.0.0: ad_gold, ad_potion, ad_exp (innecesarios
+     en app de pago). Jamás concede recompensa sin evento Rewarded real.
      ============================================================ */
   const REWARDED_AD_REWARDS = [
-    { id: "ad_frenzy",  label: "FRENESÍ x3",   desc: "15 segundos de Frenesí con oro x3 al cazar cartas", icon: "⚡" },
-    { id: "ad_revive",  label: "REVIVIR",     desc: "Revive con 30 HP",           icon: "❤️" },
-    { id: "ad_gold",    label: "+25 ORO",      desc: "25 monedas de oro",           icon: "🪙" },
-    { id: "ad_potion",  label: "+2 POCIONES",  desc: "2 pociones curativas",         icon: "🧪" },
-    { id: "ad_exp",     label: "+50 EXP",      desc: "EXP permanente de Maestria",  icon: "⭐" }
+    { id: "ad_revive", label: "REVIVIR (+40% HP)", desc: "Mira un video opcional para volver a la batalla con 40% de HP", icon: "❤️" },
+    { id: "ad_frenzy", label: "FRENESÍ x2 (5s)",   desc: "Mira un video opcional para activar Oro x2 durante 5 segundos", icon: "⚡" }
   ];
+  window.REWARDED_AD_REWARDS = REWARDED_AD_REWARDS;
   let _adUsedThisRun = {};
 
-  function canWatchAd(id) { 
+  function canWatchAd(id) {
     if (id === "ad_frenzy") return true;
-    return !_adUsedThisRun[id]; 
+    if (id === "ad_revive") {
+      const freeRevives = (window.gameState && typeof window.gameState.revivesUsed === "number")
+        ? window.gameState.revivesUsed : 0;
+      return freeRevives >= 2 && !_adUsedThisRun[id];
+    }
+    return false;
   }
   window.canWatchAd = canWatchAd;
 
@@ -783,48 +794,80 @@
     if (labelEl) labelEl.textContent = reward.label;
     if (descEl)  descEl.textContent  = reward.desc;
     if (watchBtn) {
-      watchBtn.textContent = "VER ANUNCIO (GRATIS)";
+      watchBtn.textContent = "🎬 VER VIDEO OPCIONAL";
       watchBtn.disabled = false;
-      watchBtn.onclick = () => _simulateAd(rewardId, reward, modal, watchBtn);
+      watchBtn.onclick = () => _launchRealRewardedAd(rewardId, reward, modal, watchBtn);
     }
-    if (skipBtn)  skipBtn.onclick  = () => modal.classList.add("hidden");
+    if (skipBtn) skipBtn.onclick = () => modal.classList.add("hidden");
     modal.classList.remove("hidden");
   }
   window.showRewardedAdModal = showRewardedAdModal;
 
-  function _simulateAd(rewardId, reward, modal, btn) {
-    if (btn) btn.disabled = false;
-    if (modal) modal.classList.add("hidden");
-    if (typeof showGameToast === "function") {
-      showGameToast("El anuncio recompensado estará disponible próximamente.", "warn");
+  async function _launchRealRewardedAd(rewardId, reward, modal, btn) {
+    const cloud = window.TorreCloudService;
+    if (!cloud || typeof cloud.showRealRewardedAd !== "function" || !cloud.isAdMobNativeAvailable()) {
+      if (btn) btn.disabled = false;
+      if (modal) modal.classList.add("hidden");
+      if (typeof showGameToast === "function") {
+        showGameToast("Video disponible solo en la app Android con conexión. Puedes usar una Ficha de Continuar.", "warn");
+      }
+      return;
+    }
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "Cargando video...";
+    }
+    const res = await cloud.showRealRewardedAd(
+      () => {
+        if (modal) modal.classList.add("hidden");
+        if (btn) { btn.disabled = false; btn.textContent = "🎬 VER VIDEO OPCIONAL"; }
+        _grantAdReward(rewardId, reward);
+      },
+      () => {
+        if (modal) modal.classList.add("hidden");
+        if (btn) { btn.disabled = false; btn.textContent = "🎬 VER VIDEO OPCIONAL"; }
+        if (typeof showGameToast === "function") {
+          showGameToast("Debes completar el video para recibir la recompensa.", "warn");
+        }
+      }
+    );
+    if (!res || !res.ok) {
+      if (btn) { btn.disabled = false; btn.textContent = "🎬 VER VIDEO OPCIONAL"; }
+      if (modal) modal.classList.add("hidden");
+      if (typeof showGameToast === "function") {
+        showGameToast("No se pudo cargar el video ahora. Verifica tu conexión o usa una Ficha de Continuar.", "warn");
+      }
     }
   }
 
   function _grantAdReward(rewardId, reward) {
-    if (rewardId !== "ad_frenzy") _adUsedThisRun[rewardId] = true;
     if (rewardId === "ad_frenzy") {
       if (typeof window._onFrenzyAdReward === "function") {
-        window._onFrenzyAdReward();
+        const cb = window._onFrenzyAdReward;
         window._onFrenzyAdReward = null;
+        cb();
       }
       return;
     }
-    const gs = window.gameState;
-    const p = gs && gs.player;
-    if (!p) return;
     if (rewardId === "ad_revive") {
-      p.hp = Math.min(p.maxHp, Math.max(30, Math.floor(p.maxHp * 0.35)));
+      _adUsedThisRun[rewardId] = true;
+      const gs = window.gameState;
+      const p = gs && gs.player;
+      if (!p) return;
+      p.hp = Math.min(p.maxHp, Math.max(35, Math.floor(p.maxHp * 0.40)));
       const ev = document.getElementById("screen-event");
-      if (ev) ev.classList.add("hidden");
+      if (ev) {
+        ev.classList.remove("gameover-cinema-mode");
+        ev.classList.add("hidden");
+      }
+      try { if (typeof stopDeathMusic === "function") stopDeathMusic(); } catch (_) {}
+      try { if (typeof startCombatMusic === "function") startCombatMusic(); } catch (_) {}
       if (typeof setPlayerSpriteState === "function") setPlayerSpriteState("idle");
-      if (typeof addLog === "function") addLog("🎬 ¡Has revivido con " + p.hp + " HP gracias al anuncio recompensado!", "heal");
+      if (typeof addLog === "function") addLog("🎬 ¡Has revivido con " + p.hp + " HP gracias al video recompensado!", "heal");
+      if (typeof updateHud === "function") updateHud();
+      if (typeof spawnFloatingText === "function") spawnFloatingText("player-sprite", "🎬 +" + p.hp + " HP", "heal");
+      if (typeof showBetScreen === "function") showBetScreen();
     }
-    else if (rewardId === "ad_gold")   { gs.gold += 25; }
-    else if (rewardId === "ad_potion") { p.potions += 2; }
-    else if (rewardId === "ad_exp")    { if (typeof addHeroPermanentExp === "function") addHeroPermanentExp(p.class, 50); }
-    if (typeof updateHud === "function") updateHud();
-    if (typeof addLog === "function") addLog("Recompensa obtenida: " + reward.label, "heal");
-    if (typeof spawnFloatingText === "function") spawnFloatingText("player-sprite", reward.label, "heal");
   }
 
   /* ============================================================
@@ -1196,36 +1239,35 @@
   window.renderWeeklyEventBanner = renderWeeklyEventBanner;
 
   /* ============================================================
-     FASE 6 - FIREBASE (SDK Loader con graceful degradation)
+     FASE 6 (v4.0.0) - FIREBASE AUTH REAL + FIRESTORE + APODO
      ============================================================ */
-  const FIREBASE_CONFIG_DEMO = true; // Cambiar a false cuando se configuren credenciales reales
-
   function initFirebase() {
-    if (FIREBASE_CONFIG_DEMO) {
-      console.info("[Firebase] Modo demo - operando en localStorage.");
-      return;
+    if (window.TorreCloudService && typeof window.TorreCloudService.loadCloudConfig === "function") {
+      window.TorreCloudService.loadCloudConfig().catch(() => {});
     }
-    const script = document.createElement("script");
-    script.type = "module";
-    script.textContent = "console.info('[Firebase] SDK listo para configurar.');";
-    document.head.appendChild(script);
   }
   window.initFirebase = initFirebase;
 
   /* ============================================================
-     CUENTA GOOGLE Y SINCRONIZACIÓN EN LA NUBE (FASES 4 Y 6)
+     CUENTA GOOGLE, APODO EDITABLE Y SINCRONIZACIÓN REAL (v4.0.0)
      ============================================================ */
   const ACCOUNT_PROFILE_KEY = "bj_account_profile_v1";
   const CLOUD_BACKUP_KEY = "bj_cloud_progress_backup";
+  const CONTINUE_TOKENS_KEY = "bj_continue_tokens_v1";
 
   function getAccountProfile() {
     try {
       const raw = localStorage.getItem(ACCOUNT_PROFILE_KEY);
-      if (raw) return JSON.parse(raw);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") return parsed;
+      }
     } catch (_) {}
     return {
       uid: "guest",
       displayName: "Heraldo Invitado",
+      googleName: null,
+      customNickname: false,
       email: null,
       photoUrl: null,
       linked: false,
@@ -1234,28 +1276,30 @@
   }
   window.getAccountProfile = getAccountProfile;
 
-  function sanitizeProfileText(str, maxLen = 40) {
+  function sanitizeProfileText(str, maxLen = 24) {
     if (typeof str !== "string") return "";
     return str
-      .replace(/[<>'"&]/g, (c) => {
-        switch (c) {
-          case "<": return "&lt;";
-          case ">": return "&gt;";
-          case "'": return "&#39;";
-          case '"': return "&quot;";
-          case "&": return "&amp;";
-          default: return c;
-        }
-      })
+      .replace(/[<>'"&]/g, "")
+      .replace(/\s+/g, " ")
       .trim()
       .slice(0, maxLen);
   }
 
+  function getPlayerDisplayName() {
+    const prof = getAccountProfile();
+    const clean = sanitizeProfileText(prof.displayName || "", 24);
+    return clean.length >= 3 ? clean : "Heraldo Invitado";
+  }
+  window.getPlayerDisplayName = getPlayerDisplayName;
+
   function saveAccountProfile(profile) {
     if (!profile || typeof profile !== "object") return;
+    const cleanName = sanitizeProfileText(profile.displayName || "Heraldo Invitado", 24) || "Heraldo Invitado";
     const cleanProf = {
       uid: String(profile.uid || "guest").slice(0, 128),
-      displayName: sanitizeProfileText(profile.displayName || "Heraldo Invitado", 40),
+      displayName: cleanName,
+      googleName: profile.googleName ? sanitizeProfileText(profile.googleName, 40) : null,
+      customNickname: Boolean(profile.customNickname),
       email: profile.email ? String(profile.email).slice(0, 100) : null,
       photoUrl: profile.photoUrl ? String(profile.photoUrl).slice(0, 255) : null,
       linked: Boolean(profile.linked),
@@ -1279,29 +1323,29 @@
     const pauseStatus = document.getElementById("pause-cloud-status");
 
     if (upcName) upcName.innerText = prof.displayName;
-    if (upcStatus) upcStatus.innerText = prof.linked ? "● Nube Activa" : "● Local";
+    if (upcStatus) upcStatus.innerText = prof.linked ? "● Google Activo" : "● Invitado";
     if (pauseName) pauseName.innerText = prof.displayName;
-    if (pauseStatus) pauseStatus.innerText = prof.linked ? "● Sincronizado" : "● Respaldo Local";
+    if (pauseStatus) pauseStatus.innerText = prof.linked ? "● Nube Activa" : "● Respaldo Local";
 
     if (cfgBadge) {
-      cfgBadge.innerText = prof.linked ? "● NUBE VINCULADA" : "● MODO SEGURO OFFLINE";
-      cfgBadge.style.color = prof.linked ? "#66fcf1" : "#2a9d8f";
+      cfgBadge.innerText = prof.linked ? "● GOOGLE VINCULADO" : "● MODO INVITADO";
+      cfgBadge.style.color = prof.linked ? "#66fcf1" : "#ffd166";
     }
 
     if (cfgEmail) {
       cfgEmail.innerText = prof.linked
-        ? `Vinculado como ${prof.email || prof.displayName}. Respaldo automático activo.`
-        : "Vincula tu cuenta de Google para respaldar tus héroes, cartas y logros.";
+        ? `Apodo: ${prof.displayName} (${prof.email || "Google"}). Tu nombre aparece en el Ranking Global.`
+        : `Apodo actual: ${prof.displayName}. Inicia sesión con Google para grabar tu nombre y progreso en la nube.`;
     }
 
     if (btnAuth) {
       if (prof.linked) {
-        btnAuth.innerText = "✕ DESVINCULAR CUENTA";
+        btnAuth.innerText = "✕ CERRAR SESIÓN GOOGLE";
         btnAuth.style.background = "rgba(230,57,70,0.2)";
         btnAuth.style.color = "#ff758f";
         btnAuth.style.border = "1px solid #e63946";
       } else {
-        btnAuth.innerText = "🔗 VINCULAR CUENTA GOOGLE";
+        btnAuth.innerText = "🔗 INICIAR CON GOOGLE";
         btnAuth.style.background = "linear-gradient(135deg, #2a9d8f, #48cae4)";
         btnAuth.style.color = "#0b0c10";
         btnAuth.style.border = "none";
@@ -1310,95 +1354,270 @@
   }
   window.updateAccountUI = updateAccountUI;
 
+  function openNicknameModal() {
+    const modal = document.getElementById("screen-nickname-modal");
+    const inp = document.getElementById("nickname-input");
+    const hint = document.getElementById("nickname-status-hint");
+    if (!modal || !inp) return;
+    const prof = getAccountProfile();
+    inp.value = (prof.displayName && prof.displayName !== "Heraldo Invitado") ? prof.displayName : (prof.googleName || "");
+    if (hint) {
+      hint.innerText = prof.linked
+        ? "Conectado con Google: este apodo se guardará en el Ranking Global."
+        : "Modo local: al iniciar sesión con Google, este apodo se subirá al Ranking Global.";
+    }
+    modal.classList.remove("hidden");
+    try { setTimeout(() => inp.focus(), 60); } catch (_) {}
+  }
+  window.openNicknameModal = openNicknameModal;
+
+  function closeNicknameModal() {
+    const modal = document.getElementById("screen-nickname-modal");
+    if (modal) modal.classList.add("hidden");
+  }
+  window.closeNicknameModal = closeNicknameModal;
+
+  function savePlayerNicknameFromModal() {
+    const inp = document.getElementById("nickname-input");
+    if (!inp) return;
+    const clean = sanitizeProfileText(inp.value, 18);
+    if (clean.length < 3) {
+      showGameToast("El apodo debe tener al menos 3 caracteres.", "warn");
+      return;
+    }
+    const prof = getAccountProfile();
+    prof.displayName = clean;
+    prof.customNickname = true;
+    saveAccountProfile(prof);
+    closeNicknameModal();
+    syncProgressToCloud();
+    syncGlobalRankingsNow();
+    if (typeof window.renderArenaRanking === "function") {
+      try { window.renderArenaRanking(); } catch (_) {}
+    }
+    showGameToast(`✔ Apodo actualizado: ${clean}`, "heal");
+  }
+  window.savePlayerNicknameFromModal = savePlayerNicknameFromModal;
+
+  function _mergeCloudProgressIntoLocal(remote) {
+    if (!remote || typeof remote !== "object") return;
+    try {
+      const localCrypt = parseInt(localStorage.getItem("bj_crypt_coins") || "0", 10) || 0;
+      if (typeof remote.cryptCoins === "number" && remote.cryptCoins > localCrypt) {
+        localStorage.setItem("bj_crypt_coins", String(remote.cryptCoins));
+      }
+      const localTrophies = parseInt(localStorage.getItem("blackjack_arena_trophies") || "1250", 10) || 1250;
+      if (typeof remote.trophies === "number" && remote.trophies > localTrophies) {
+        localStorage.setItem("blackjack_arena_trophies", String(remote.trophies));
+      }
+      const localTokens = getContinueTokens();
+      if (typeof remote.continueTokens === "number" && remote.continueTokens > localTokens) {
+        localStorage.setItem(CONTINUE_TOKENS_KEY, String(remote.continueTokens));
+      }
+      if (remote.royalPerks && typeof remote.royalPerks === "object") {
+        const curPerks = JSON.parse(localStorage.getItem("blackjack_royal_perks") || "{}");
+        let changed = false;
+        Object.keys(remote.royalPerks).forEach(k => {
+          if (remote.royalPerks[k] && !curPerks[k]) { curPerks[k] = true; changed = true; }
+        });
+        if (changed) localStorage.setItem("blackjack_royal_perks", JSON.stringify(curPerks));
+      }
+      if (remote.unlocks && typeof remote.unlocks === "object") {
+        const curU = JSON.parse(localStorage.getItem("blackjack_hero_unlocks_v1") || "{}");
+        Object.keys(remote.unlocks).forEach(k => {
+          if (remote.unlocks[k] && remote.unlocks[k].unlocked) {
+            curU[k] = Object.assign({}, curU[k] || {}, remote.unlocks[k], { unlocked: true });
+          }
+        });
+        localStorage.setItem("blackjack_hero_unlocks_v1", JSON.stringify(curU));
+      }
+    } catch (_) {}
+  }
+
   async function handleGoogleAuthToggle() {
     const prof = getAccountProfile();
     if (prof.linked) {
       showGameConfirm({
-        title: "DESVINCULAR CUENTA",
-        message: "¿Deseas desvincular tu cuenta de Google?\nTus datos y progreso seguirán guardados en este dispositivo.",
-        onConfirm: () => {
+        title: "CERRAR SESIÓN DE GOOGLE",
+        message: "¿Deseas cerrar sesión de tu cuenta de Google?\nTu progreso seguirá guardado en este dispositivo y en la nube.",
+        onConfirm: async () => {
+          if (window.TorreCloudService && typeof window.TorreCloudService.signOutGoogleNative === "function") {
+            await window.TorreCloudService.signOutGoogleNative();
+          }
           saveAccountProfile({
             uid: "guest",
-            displayName: "Heraldo Invitado",
+            displayName: prof.customNickname ? prof.displayName : "Heraldo Invitado",
+            googleName: null,
+            customNickname: prof.customNickname,
             email: null,
             photoUrl: null,
             linked: false,
             lastSync: prof.lastSync
           });
-          showGameToast("Cuenta desvinculada. Modo local activo.", "info");
+          showGameToast("Sesión cerrada. Modo local activo.", "info");
         },
-        okLabel: "SÍ, DESVINCULAR",
+        okLabel: "CERRAR SESIÓN",
         cancelLabel: "CANCELAR"
       });
       return;
     }
 
-    // Proceso de Vinculación
-    showGameToast("Iniciando conexión con Google...", "info");
-
-    const nativeAuth = window.Capacitor?.Plugins?.FirebaseAuthentication;
-    if (nativeAuth && typeof nativeAuth.signInWithGoogle === "function") {
-      try {
-        const result = await nativeAuth.signInWithGoogle();
-        const user = result.user || {};
+    showGameToast("Conectando con Google...", "info");
+    const cloud = window.TorreCloudService;
+    if (cloud && typeof cloud.signInWithGoogleNative === "function") {
+      const res = await cloud.signInWithGoogleNative();
+      if (res && res.ok && res.user) {
+        const gUser = res.user;
+        const chosenName = prof.customNickname && prof.displayName !== "Heraldo Invitado"
+          ? prof.displayName
+          : (sanitizeProfileText(gUser.displayName, 18) || "Heraldo del 21");
         const newProf = {
-          uid: user.uid || "google_" + Date.now(),
-          displayName: user.displayName || "Heraldo de la Torre",
-          email: user.email || "usuario@gmail.com",
-          photoUrl: user.photoUrl || null,
+          uid: gUser.uid,
+          displayName: chosenName,
+          googleName: gUser.displayName || chosenName,
+          customNickname: prof.customNickname,
+          email: gUser.email || null,
+          photoUrl: gUser.photoUrl || null,
           linked: true,
           lastSync: Date.now()
         };
         saveAccountProfile(newProf);
+        const remote = await cloud.fetchUserProgressCloud(newProf.uid);
+        if (remote) _mergeCloudProgressIntoLocal(remote);
         syncProgressToCloud();
-        showGameToast(`¡Bienvenido, ${newProf.displayName}! Cuenta vinculada.`, "heal");
+        syncGlobalRankingsNow();
+        showGameToast(`¡Bienvenido, ${newProf.displayName}! Sesión de Google activa.`, "heal");
+        if (!newProf.customNickname) {
+          setTimeout(() => openNicknameModal(), 450);
+        }
         return;
-      } catch (err) {
-        console.warn("[Firebase Auth Native Error]:", err);
+      }
+      if (res && res.reason === "cancelled") {
+        showGameToast("Inicio de sesión cancelado.", "info");
+        return;
+      }
+      if (res && res.reason === "auth_error") {
+        showGameToast("No se pudo iniciar sesión con Google. Verifica Firebase (google-services.json) y tu conexión.", "warn");
+        return;
       }
     }
 
-    // Modo Web / Emulador / Degradación Elegante
-    setTimeout(() => {
-      const demoProf = {
-        uid: "demo_google_usr_" + Date.now().toString().slice(-6),
-        displayName: "Heraldo Supremo",
-        email: "heraldo.blackjack@gmail.com",
-        photoUrl: null,
-        linked: true,
-        lastSync: Date.now()
-      };
-      saveAccountProfile(demoProf);
-      syncProgressToCloud();
-      showGameToast("¡Cuenta vinculada con éxito a la nube de Google!", "heal");
-    }, 600);
+    // Sin plugin nativo (ej. navegador web o build sin google-services.json):
+    // NUNCA inventar una cuenta falsa; ofrecer editar el apodo local honestamente.
+    showGameToast("Google Sign-In requiere la app Android con Firebase configurado. Puedes elegir tu apodo local.", "warn");
+    openNicknameModal();
   }
   window.handleGoogleAuthToggle = handleGoogleAuthToggle;
+
+  function confirmDeleteCloudAccount() {
+    const prof = getAccountProfile();
+    showGameConfirm({
+      title: "ELIMINAR CUENTA Y DATOS",
+      message: prof.linked
+        ? `Esto borrará permanentemente tu cuenta vinculada (${prof.email || prof.displayName}), tu respaldo en la nube y tus puestos del Ranking Global. Esta acción no se puede deshacer.`
+        : "No tienes una cuenta de Google vinculada, pero se eliminarán tu apodo y caché del Ranking en este dispositivo.",
+      onConfirm: async () => {
+        if (window.TorreCloudService && typeof window.TorreCloudService.deleteCloudAccountAndData === "function") {
+          await window.TorreCloudService.deleteCloudAccountAndData(prof.uid);
+        }
+        try { localStorage.removeItem(CLOUD_BACKUP_KEY); } catch (_) {}
+        saveAccountProfile({
+          uid: "guest",
+          displayName: "Heraldo Invitado",
+          googleName: null,
+          customNickname: false,
+          email: null,
+          photoUrl: null,
+          linked: false,
+          lastSync: null
+        });
+        showGameToast("Cuenta y datos en la nube eliminados correctamente.", "heal");
+      },
+      okLabel: "SÍ, ELIMINAR TODO",
+      cancelLabel: "CANCELAR"
+    });
+  }
+  window.confirmDeleteCloudAccount = confirmDeleteCloudAccount;
+
+  function syncGlobalRankingsNow(extraTower) {
+    const cloud = window.TorreCloudService;
+    if (!cloud) return Promise.resolve(false);
+    const prof = getAccountProfile();
+    if (!prof.uid || prof.uid === "guest") return Promise.resolve(false);
+    const trophies = parseInt(localStorage.getItem("blackjack_arena_trophies") || "1250", 10) || 1250;
+    const wins = parseInt(localStorage.getItem("bj_arena_total_wins") || "0", 10) || 0;
+    const leagueInfo = (typeof window.getArenaLeagueInfo === "function") ? window.getArenaLeagueInfo(trophies) : null;
+    const seasons = (typeof window.getArenaSeasonsHistory === "function") ? window.getArenaSeasonsHistory().length : 0;
+    const heroClass = (window.gameState && window.gameState.player && window.gameState.player.class) || localStorage.getItem("bj_last_hero_class") || "knight";
+
+    const promises = [
+      cloud.submitArenaRankingScore({
+        uid: prof.uid,
+        displayName: getPlayerDisplayName(),
+        heroClass,
+        icon: "shield",
+        trophies,
+        leagueTag: (leagueInfo && leagueInfo.current && leagueInfo.current.name) || "LIGA BRONCE",
+        wins,
+        seasonsCompleted: seasons
+      })
+    ];
+
+    const bestFloor = Math.max(
+      parseInt(localStorage.getItem("bj_best_tower_floor") || "1", 10) || 1,
+      (extraTower && extraTower.maxFloor) ? extraTower.maxFloor : 1
+    );
+    const bestScore = Math.max(
+      parseInt(localStorage.getItem("bj_best_tower_score") || "0", 10) || 0,
+      (extraTower && extraTower.bestScore) ? extraTower.bestScore : 0
+    );
+    if (bestScore > 0 || (extraTower && extraTower.maxFloor >= 1)) {
+      try {
+        localStorage.setItem("bj_best_tower_floor", String(bestFloor));
+        localStorage.setItem("bj_best_tower_score", String(bestScore));
+      } catch (_) {}
+      promises.push(
+        cloud.submitTowerRankingScore({
+          uid: prof.uid,
+          displayName: getPlayerDisplayName(),
+          heroClass: (extraTower && extraTower.heroClass) || heroClass,
+          difficulty: (extraTower && extraTower.difficulty) || "normal",
+          maxFloor: bestFloor,
+          bestScore,
+          kills: (extraTower && extraTower.kills) || 0
+        })
+      );
+    }
+    return Promise.all(promises).then(() => true).catch(() => false);
+  }
+  window.syncGlobalRankingsNow = syncGlobalRankingsNow;
 
   function syncProgressToCloud() {
     try {
       const prof = getAccountProfile();
       const progressPayload = {
         uid: prof.uid,
-        displayName: prof.displayName,
+        displayName: getPlayerDisplayName(),
         email: prof.email,
         timestamp: Date.now(),
         unlocks: JSON.parse(localStorage.getItem("blackjack_hero_unlocks_v1") || "{}"),
         extraCards: JSON.parse(localStorage.getItem("blackjack_persistent_extra_cards") || "[]"),
-        cryptCoins: parseInt(localStorage.getItem("bj_crypt_coins") || "0", 10),
-        trophies: parseInt(localStorage.getItem("blackjack_arena_trophies") || "1250", 10),
+        cryptCoins: parseInt(localStorage.getItem("bj_crypt_coins") || "0", 10) || 0,
+        trophies: parseInt(localStorage.getItem("blackjack_arena_trophies") || "1250", 10) || 1250,
+        continueTokens: getContinueTokens(),
+        royalPerks: JSON.parse(localStorage.getItem("blackjack_royal_perks") || "{}"),
         arenaCards: JSON.parse(localStorage.getItem("blackjack_arena_cards_owned") || "[]"),
         achievements: JSON.parse(localStorage.getItem("bj_achievements_v1") || "{}")
       };
 
-      // Guardar respaldo local de nube (permite restaurar ante reinstalaciones)
       localStorage.setItem(CLOUD_BACKUP_KEY, JSON.stringify(progressPayload));
       prof.lastSync = Date.now();
       saveAccountProfile(prof);
-      console.info("[Cloud Sync] Progreso respaldado correctamente:", progressPayload);
+      if (prof.linked && prof.uid !== "guest" && window.TorreCloudService && typeof window.TorreCloudService.syncUserProgressCloud === "function") {
+        window.TorreCloudService.syncUserProgressCloud(prof.uid, progressPayload).catch(() => {});
+      }
       return progressPayload;
     } catch (e) {
-      console.warn("[Cloud Sync Error]:", e);
       return null;
     }
   }
@@ -1407,8 +1626,9 @@
   function manualCloudSync() {
     const prof = getAccountProfile();
     const payload = syncProgressToCloud();
+    syncGlobalRankingsNow();
     if (payload) {
-      showGameToast("☁️ ¡Progreso y logros respaldados en la nube!", "heal");
+      showGameToast(prof.linked ? "☁️ Progreso y Ranking sincronizados en la nube." : "💾 Respaldo local guardado. Inicia con Google para subirlo a la nube.", "heal");
       try { playWinFanfareSound(); } catch (_) {}
     } else {
       showGameToast("No se pudo completar el respaldo.", "warn");
@@ -1916,6 +2136,187 @@
         return false;
       });
   }
+  const CONTINUE_TOKEN_SKUS = {
+    tokens_5: { sku: "pack_fichas_revivir_5", amount: 5, name: "5 Fichas de Continuar", fallbackPrice: "$0.99 USD", desc: "Revive al instante con 40% HP sin ver video tras agotar tus 2 opciones del Altar." },
+    tokens_15: { sku: "pack_fichas_revivir_15", amount: 15, name: "15 Fichas de Continuar", fallbackPrice: "$2.49 USD", desc: "Pack ahorro de 15 fichas para continuar runs sin anuncios." }
+  };
+  window.CONTINUE_TOKEN_SKUS = CONTINUE_TOKEN_SKUS;
+
+  function getContinueTokens() {
+    try {
+      return Math.max(0, parseInt(localStorage.getItem(CONTINUE_TOKENS_KEY) || "0", 10) || 0);
+    } catch (_) { return 0; }
+  }
+  window.getContinueTokens = getContinueTokens;
+
+  function addContinueTokens(amount) {
+    const next = getContinueTokens() + Math.max(0, parseInt(amount, 10) || 0);
+    try { localStorage.setItem(CONTINUE_TOKENS_KEY, String(next)); } catch (_) {}
+    syncProgressToCloud();
+    return next;
+  }
+  window.addContinueTokens = addContinueTokens;
+
+  function spendContinueTokenToRevive() {
+    const count = getContinueTokens();
+    if (count <= 0) {
+      openSupportStoreModal();
+      return false;
+    }
+    const gs = window.gameState;
+    const p = gs && gs.player;
+    if (!p) return false;
+    try { localStorage.setItem(CONTINUE_TOKENS_KEY, String(count - 1)); } catch (_) {}
+    p.hp = Math.min(p.maxHp, Math.max(35, Math.floor(p.maxHp * 0.40)));
+    const ev = document.getElementById("screen-event");
+    if (ev) {
+      ev.classList.remove("gameover-cinema-mode");
+      ev.classList.add("hidden");
+    }
+    try { if (typeof stopDeathMusic === "function") stopDeathMusic(); } catch (_) {}
+    try { if (typeof startCombatMusic === "function") startCombatMusic(); } catch (_) {}
+    if (typeof setPlayerSpriteState === "function") setPlayerSpriteState("idle");
+    if (typeof addLog === "function") addLog(`💎 Ficha de Continuar usada: revives con ${p.hp} HP (te quedan ${count - 1}).`, "heal");
+    if (typeof updateHud === "function") updateHud();
+    if (typeof spawnFloatingText === "function") spawnFloatingText("player-sprite", `💎 +${p.hp} HP`, "heal");
+    if (typeof showBetScreen === "function") showBetScreen();
+    syncProgressToCloud();
+    return true;
+  }
+  window.spendContinueTokenToRevive = spendContinueTokenToRevive;
+
+  function purchaseContinueTokens(packId) {
+    const pack = CONTINUE_TOKEN_SKUS[packId];
+    const notify = (msg) => { if (typeof showGameToast === "function") showGameToast(msg, "warn"); };
+    if (!pack || !_billingAvailable || !_billingPlugin) {
+      notify("Disponible al publicar en Google Play. Nunca se entregan fichas sin pago real.");
+      return Promise.resolve(false);
+    }
+    notify("Abriendo Google Play…");
+    return Promise.resolve()
+      .then(() => _billingPlugin.launchBillingFlow({ product: pack.sku, type: "INAPP" }))
+      .then(purchase => {
+        if (!purchase || purchase.value === "web") return false;
+        const token = purchase.purchaseToken;
+        const ackStep = token && typeof _billingPlugin.consumePurchase === "function"
+          ? _billingPlugin.consumePurchase({ purchaseToken: token }).catch(() => null)
+          : (token && typeof _billingPlugin.sendAck === "function"
+              ? _billingPlugin.sendAck({ purchaseToken: token }).catch(() => null)
+              : Promise.resolve(null));
+        return ackStep.then(() => {
+          const total = addContinueTokens(pack.amount);
+          if (typeof showGameToast === "function") showGameToast(`💎 +${pack.amount} Fichas añadidas (Total: ${total}).`, "heal");
+          renderSupportStoreModal();
+          return true;
+        });
+      })
+      .catch(() => {
+        notify("Compra cancelada.");
+        return false;
+      });
+  }
+  window.purchaseContinueTokens = purchaseContinueTokens;
+
+  async function restoreAllPurchases() {
+    let restored = 0;
+    const prof = getAccountProfile();
+    if (prof.linked && prof.uid !== "guest" && window.TorreCloudService && typeof window.TorreCloudService.fetchUserProgressCloud === "function") {
+      const remote = await window.TorreCloudService.fetchUserProgressCloud(prof.uid);
+      if (remote && remote.royalPerks) {
+        Object.keys(remote.royalPerks).forEach(id => {
+          if (remote.royalPerks[id] && typeof window.isRoyalPerkOwned === "function" && !window.isRoyalPerkOwned(id)) {
+            if (typeof window.grantRoyalPerk === "function") window.grantRoyalPerk(id);
+            restored++;
+          }
+        });
+      }
+    }
+    if (_billingPlugin && typeof _billingPlugin.queryPurchases === "function") {
+      try {
+        const res = await _billingPlugin.queryPurchases({ type: "INAPP" });
+        const list = (res && Array.isArray(res.purchases)) ? res.purchases : [];
+        const skuToPerk = {};
+        Object.keys(ROYAL_PERK_SKUS).forEach(k => { skuToPerk[ROYAL_PERK_SKUS[k]] = k; });
+        list.forEach(item => {
+          const pid = skuToPerk[item.productId || item.sku];
+          if (pid && typeof window.isRoyalPerkOwned === "function" && !window.isRoyalPerkOwned(pid)) {
+            if (typeof window.grantRoyalPerk === "function") window.grantRoyalPerk(pid);
+            restored++;
+          }
+        });
+      } catch (_) {}
+    }
+    renderSupportStoreModal();
+    showGameToast(
+      restored > 0
+        ? `✔ ${restored} compra(s) restaurada(s) en tu cuenta.`
+        : "No se encontraron compras pendientes por restaurar.",
+      restored > 0 ? "heal" : "info"
+    );
+    return restored;
+  }
+  window.restoreAllPurchases = restoreAllPurchases;
+
+  function renderSupportStoreModal() {
+    const body = document.getElementById("support-store-body");
+    const bal = document.getElementById("support-continue-tokens");
+    if (bal) bal.innerText = `${getContinueTokens()} 💎`;
+    if (!body) return;
+    const billingOn = isBillingAvailable();
+    const tokenRows = Object.keys(CONTINUE_TOKEN_SKUS).map(id => {
+      const pk = CONTINUE_TOKEN_SKUS[id];
+      return `
+        <div class="support-store-item">
+          <div class="ssi-info">
+            <div class="ssi-title">💎 ${pk.name}</div>
+            <div class="ssi-desc">${pk.desc}</div>
+          </div>
+          <button type="button" class="ssi-btn ${billingOn ? 'ready' : 'soon'}" onclick="purchaseContinueTokens('${id}')">
+            ${billingOn ? pk.fallbackPrice : 'PRÓXIMAMENTE'}
+          </button>
+        </div>`;
+    }).join("");
+
+    const perksMap = window.ROYAL_PERKS || {};
+    const perkRows = Object.keys(perksMap).map(id => {
+      const pk = perksMap[id];
+      const owned = typeof window.isRoyalPerkOwned === "function" && window.isRoyalPerkOwned(id);
+      const livePrice = getBillingPrice(id) || pk.price;
+      return `
+        <div class="support-store-item ${owned ? 'owned' : ''}">
+          <div class="ssi-info">
+            <div class="ssi-title">${pk.icon} ${pk.name}</div>
+            <div class="ssi-desc">${pk.desc}</div>
+          </div>
+          <button type="button" class="ssi-btn ${owned ? 'owned' : (billingOn ? 'ready' : 'soon')}" onclick="${owned ? '' : `purchaseRoyalPerk('${id}')`}" ${owned ? 'disabled' : ''}>
+            ${owned ? '✔ ACTIVO' : (billingOn ? livePrice : 'PRÓXIMAMENTE')}
+          </button>
+        </div>`;
+    }).join("");
+
+    body.innerHTML = `
+      <div class="support-store-section-lbl">💎 FICHAS DE CONTINUAR (SIN ANUNCIOS)</div>
+      ${tokenRows}
+      <div class="support-store-section-lbl" style="margin-top:10px;">👑 TESORO REAL (PAGO ÚNICO • PERMANENTE)</div>
+      ${perkRows}
+      <div style="font-size:10px;color:#94a3b8;text-align:center;margin-top:8px;">Pagos procesados 100% por Google Play Billing. Los 4 héroes también se desbloquean gratis jugando.</div>
+    `;
+  }
+
+  function openSupportStoreModal() {
+    const modal = document.getElementById("screen-support-store");
+    if (!modal) return;
+    renderSupportStoreModal();
+    modal.classList.remove("hidden");
+  }
+  window.openSupportStoreModal = openSupportStoreModal;
+
+  function closeSupportStoreModal() {
+    const modal = document.getElementById("screen-support-store");
+    if (modal) modal.classList.add("hidden");
+  }
+  window.closeSupportStoreModal = closeSupportStoreModal;
+
   window.purchaseRoyalPerk = purchaseRoyalPerk;
   /* ============================================================
      CICLO DE VIDA MÓVIL: BOTÓN ATRÁS (ANDROID) Y TECLA ESCAPE
@@ -1936,6 +2337,10 @@
 
       // 2. Modales emergentes de prioridad
       const modalCloseMap = [
+        { id: "screen-nickname-modal", close: () => { if (typeof window.closeNicknameModal === "function") window.closeNicknameModal(); } },
+        { id: "screen-support-store", close: () => { if (typeof window.closeSupportStoreModal === "function") window.closeSupportStoreModal(); } },
+        { id: "screen-phantom-merchant", close: () => { if (typeof window.dismissPhantomMerchant === "function") window.dismissPhantomMerchant(); } },
+        { id: "screen-rewarded-ad", close: () => { const el = document.getElementById("screen-rewarded-ad"); if (el) el.classList.add("hidden"); } },
         { id: "screen-act-cinematic", close: () => { if (typeof window.skipActCinematic === "function") window.skipActCinematic(); } },
         { id: "game-confirm", close: () => { const el = document.getElementById("game-confirm"); if (el) { const cancelBtn = el.querySelector("#game-confirm-cancel"); if (cancelBtn) cancelBtn.click(); else el.remove(); } } },
         { id: "screen-starter-blessing", close: () => { if (typeof window.cancelRunBeforeStart === "function") window.cancelRunBeforeStart(); } },

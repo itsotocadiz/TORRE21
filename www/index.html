@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: gap: https://ssl.gstatic.com 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; media-src 'self' data: blob:; img-src 'self' data: blob:;">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: gap: https://ssl.gstatic.com 'unsafe-inline' 'unsafe-eval'; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; style-src 'self' 'unsafe-inline'; media-src 'self' data: blob:; img-src 'self' data: blob: https://lh3.googleusercontent.com https://*.googleusercontent.com;">
   <meta name="theme-color" content="#07090e">
-  <meta name="version" content="v3.3.0 (BUILD 74)">
+  <meta name="version" content="v4.0.0 (BUILD 75)">
   <title>TORRE 21: EL PACTO DE BLACK JACK — Roguelike</title>
   <!-- Tipografías locales offline (Fredoka y Nunito) embebidas en css/style.css -->
   <link rel="stylesheet" href="css/style.css">
@@ -177,7 +177,7 @@
           <span class="throws-icon">🎯</span>
           <span class="throws-val" id="intro-throws-val">5/5</span>
         </div>
-        <button class="intro-frenzy-btn" id="intro-frenzy-btn" onclick="triggerIntroFrenzy(event)" title="Activa lluvia de cartas y oro x3">⚡ x3</button>
+        <button class="intro-frenzy-btn" id="intro-frenzy-btn" onclick="triggerIntroFrenzy(event)" title="Oro x2 durante 5s (2 usos gratis, desde el 3º con video)">⚡ x2 (2/2)</button>
       </div>
 
       <!-- Canvas del tirachinas y trayectoria de vuelo -->
@@ -216,7 +216,7 @@
     <div class="title-top-header">
       <div class="title-brand-row">
         <h2>♠ TORRE 21 ♥</h2>
-        <span class="title-version-pill">v3.3.0</span>
+        <span class="title-version-pill">v4.0.0</span>
       </div>
       <!-- CHIP DE PERFIL / CUENTA -->
       <div id="user-profile-chip" class="user-profile-chip" onclick="switchTitleTab('config')">
@@ -423,8 +423,7 @@
         <div class="menu-clean-stack">
           <button onclick="openHeroMarketModal()" class="menu-clean-btn accent-cyan"><img src="assets/svg/items/item_skull.svg" class="btn-icon pixel-item-icon" alt=""> Mercado de Cripta (Cartas 12 💀 • Sellos 10 💀)</button>
           <button onclick="openPrestigeModal()" class="menu-clean-btn accent-gold"><img src="assets/svg/items/item_star.svg" class="btn-icon pixel-item-icon" alt=""> Altar de Prestigio Infinito y Títulos (💀)</button>
-          <button onclick="showIAPModal('starter')" class="menu-clean-btn accent-crimson"><img src="assets/svg/items/item_bolt.svg" class="btn-icon pixel-item-icon" alt=""> Tesoro Real • Ofertas de Cuenta</button>
-          <button onclick="showIAPModal('hero_bundle')" class="menu-clean-btn accent-gold"><img src="assets/svg/items/item_crown.svg" class="btn-icon pixel-item-icon" alt=""> Bundle de los 4 Héroes</button>
+          <button onclick="openSupportStoreModal()" class="menu-clean-btn accent-crimson"><img src="assets/svg/items/item_crown.svg" class="btn-icon pixel-item-icon" alt=""> Tienda de Apoyo • Fichas de Continuar y Packs</button>
         </div>
       </div>
     </div>
@@ -441,7 +440,8 @@
           </div>
           <div class="cac-desc" id="cfg-account-email">Respalda tu progreso en la nube.</div>
           <div class="cac-actions">
-            <button id="btn-google-auth" class="btn-google-auth" onclick="handleGoogleAuthToggle()">🔗 VINCULAR GOOGLE</button>
+            <button id="btn-google-auth" class="btn-google-auth" onclick="handleGoogleAuthToggle()">🔗 INICIAR CON GOOGLE</button>
+            <button id="btn-edit-nickname" class="btn-cloud-sync" onclick="openNicknameModal()" title="Editar apodo de Ranking">✏️</button>
             <button id="btn-cloud-sync" class="btn-cloud-sync" onclick="manualCloudSync()" title="Sincronizar progreso ahora">☁️</button>
           </div>
         </div>
@@ -464,8 +464,10 @@
             <button onclick="showConfig()" class="menu-clean-btn accent-cyan">⚙️ Audio, Música (8 Pistas) y Velocidad</button>
             <button id="btn-fast-floor-toggle" onclick="toggleFastFloorStart()" class="menu-clean-btn accent-gold">⚡ Inicio Rápido de Piso: DESACTIVADO</button>
             <button onclick="openSaveBackupModal()" class="menu-clean-btn accent-cyan">💾 Respaldo Local (Exportar / Importar JSON)</button>
+            <button onclick="restoreAllPurchases()" class="menu-clean-btn accent-gold">🔄 Restaurar Compras de Google Play</button>
             <button onclick="openPrivacyPolicy()" class="menu-clean-btn accent-gold">🔒 Política de Privacidad</button>
-            <button onclick="resetCharacterProgress()" class="menu-clean-btn accent-danger">🗑️ Reiniciar Progreso (0 EXP)</button>
+            <button onclick="resetCharacterProgress()" class="menu-clean-btn accent-danger">🗑️ Reiniciar Progreso Local (0 EXP)</button>
+            <button onclick="confirmDeleteCloudAccount()" class="menu-clean-btn accent-danger">🚫 Eliminar Cuenta y Datos en la Nube</button>
           </div>
         </div>
 
@@ -481,7 +483,7 @@
         </details>
 
         <div class="menu-version-footer">
-          <span id="settings-version">📱 VERSIÓN v3.3.0 (BUILD 74)</span>
+          <span id="settings-version">📱 VERSIÓN v4.0.0 (BUILD 75)</span>
           <span style="color:#2a9d8f;">● OFFLINE READY</span>
         </div>
       </div>
@@ -2043,11 +2045,16 @@
       <div class="arena-market-list" id="arena-market-list"></div>
     </div>
 
-    <!-- VISTA 3: RANKING DE LIGAS -->
+    <!-- VISTA 3: RANKING GLOBAL (ARENA PVP + TORRE DEL 21) -->
     <div id="arena-view-ranking" class="arena-view-pane hidden">
-      <div class="arena-sub-banner" style="background:rgba(255,209,102,0.12);border:1px solid rgba(255,209,102,0.3);border-radius:8px;padding:10px 12px;margin-bottom:10px;text-align:center;">
-        <div style="font-family:var(--font-pixel);font-size: 11.5px;font-weight:700;color:#ffd166;">🏆 ESCALAFÓN DE LIGAS (TEMPORADA 1)</div>
-        <div style="font-size: 11px;color:#cbd5e1;margin-top:3px;line-height:1.4;">Gana duelos para ascender desde Bronce hasta la Cúspide de la Torre.</div>
+      <div class="arena-sub-banner" style="background:rgba(255,209,102,0.12);border:1px solid rgba(255,209,102,0.3);border-radius:8px;padding:10px 12px;margin-bottom:8px;text-align:center;">
+        <div style="font-family:var(--font-pixel);font-size: 11.5px;font-weight:700;color:#ffd166;">🏆 RANKING GLOBAL — TOP 50</div>
+        <div style="font-size: 11px;color:#cbd5e1;margin-top:3px;line-height:1.4;">Tu nombre de Google o apodo queda grabado en la clasificación global.</div>
+        <div class="ranking-mode-tabs" id="ranking-mode-tabs" style="display:flex;gap:6px;justify-content:center;margin-top:8px;">
+          <button type="button" id="btn-rank-mode-arena" class="modal-subtab-btn active" onclick="switchGlobalRankingMode('arena')">⚔️ ARENA PVP</button>
+          <button type="button" id="btn-rank-mode-tower" class="modal-subtab-btn" onclick="switchGlobalRankingMode('tower')">🏰 LA TORRE</button>
+          <button type="button" class="modal-subtab-btn" onclick="openNicknameModal()" title="Cambiar tu apodo del Ranking">✏️ APODO</button>
+        </div>
       </div>
       <div class="arena-ranking-list" id="arena-ranking-list"></div>
     </div>
@@ -2119,32 +2126,34 @@
         guarda en el almacenamiento local de tu dispositivo.
       </p>
       <p style="font-size: 11.5px;color:#e2e8f0;line-height:1.55;margin-bottom:10px;">
-        <b>4. Servicios de terceros.</b><br>
-        No se usan herramientas de analíticas, seguimiento, perfiles publicitarios ni
-        SDK de Firebase activos. El único SDK de terceros integrado es
-        <b>Google Play Billing</b>, necesario para procesar los pagos descritos en el
-        punto 3. No se comparte ninguna información con anunciantes ni redes sociales.
+        <b>4. Servicios de terceros (Firebase, AdMob y Play Billing).</b><br>
+        Si decides iniciar sesión voluntariamente con tu cuenta de Google, utilizamos
+        <b>Firebase Authentication</b> y <b>Cloud Firestore</b> para guardar tu progreso,
+        tu apodo y tu posición en el Ranking Global. Las compras dentro de la app se
+        procesan mediante <b>Google Play Billing</b>. Los videos recompensados 100%
+        opcionales (solo tras agotar tus 2 opciones gratuitas de revivir o del botón x2)
+        utilizan <b>Google AdMob</b> con consentimiento de privacidad UMP.
       </p>
       <p style="font-size: 11.5px;color:#e2e8f0;line-height:1.55;margin-bottom:10px;">
-        <b>5. Cómo borrar tus datos.</b><br>
-        Puedes eliminar todo el progreso desde <b>Ajustes → Reiniciar progreso permanente</b>, o desinstalando
-        la aplicación desde los ajustes de tu dispositivo.
+        <b>5. Cómo borrar tus datos y tu cuenta.</b><br>
+        Puedes eliminar tu progreso local desde <b>Ajustes → Reiniciar Progreso Local</b>,
+        o borrar permanentemente tu cuenta de Google vinculada, tu respaldo en la nube y
+        tu registro del Ranking Global desde <b>Ajustes → Eliminar Cuenta y Datos en la Nube</b>.
       </p>
       <p style="font-size: 11.5px;color:#e2e8f0;line-height:1.55;margin-bottom:10px;">
-        <b>6. Menores de edad.</b><br>
-        El juego no recopila información de menores. Las compras dentro de la app
-        están sujetas a los controles parentales configurados en la cuenta de Google
-        y en Google Play.
+        <b>6. Menores de edad y juegos de azar simulados.</b><br>
+        El juego utiliza cartas de Blackjack únicamente como mecánica de rol táctico sin
+        apuestas ni premios de dinero real. No recopila intencionalmente datos de menores
+        de 13 años y las compras dentro de la app dependen de los controles parentales de Google Play.
       </p>
       <p style="font-size: 11.5px;color:#e2e8f0;line-height:1.55;margin-bottom:10px;">
         <b>7. Contacto y derechos.</b><br>
-        Para cualquier pregunta, solicitud o ejercicio de derechos sobre tus datos,
-        escríbenos a: <b>itsotocadiz@gmail.com</b>. Respondemos a todas las
-        solicitudes.<br>
+        Para cualquier pregunta, solicitud o eliminación manual de cuenta,
+        escríbenos a: <b>itsotocadiz@gmail.com</b>.<br>
         <a href="https://itsotocadiz.github.io/TORRE21/privacy-policy.html" target="_blank" style="color:#ffd166;text-decoration:underline;">Ver Política de Privacidad Web Completa ↗</a>
       </p>
       <p style="font-size: 11px;color:#94a3b8;line-height:1.5;margin-top:14px;">
-        Última actualización: 7 de octubre de 2026. Cualquier cambio se publicará en esta misma pantalla.
+        Última actualización: 10 de diciembre de 2026 (v4.0.0). Cualquier cambio se publicará en esta pantalla.
       </p>
     </div>
     <button class="fork-action-btn" style="width:100%;min-height:44px;margin-top:10px;font-size:12px;font-weight:700;" onclick="closePrivacyPolicy()">ENTENDIDO</button>
@@ -2156,6 +2165,7 @@
 <script src="js/core/input-manager.js"></script>
 <script src="js/core/fx-engine.js"></script>
 <script src="js/core/midwest-emo-synth.js"></script>
+<script src="js/core/cloud-service.js"></script>
 <!-- ===== ANUNCIO RECOMPENSADO MODAL ===== -->
 <div id="screen-rewarded-ad" class="overlay hidden" style="z-index:10000;align-items:center;justify-content:center;display:flex;background:rgba(0,0,0,0.92);">
   <div style="background:linear-gradient(160deg,#1a1f2e,#0d1117);border:1.5px solid rgba(255,209,102,0.45);border-radius:16px;padding:24px 20px 20px;max-width:320px;width:90vw;text-align:center;">
@@ -2457,6 +2467,35 @@
     <div class="pm-actions">
       <button type="button" id="btn-pm-buy" class="go-btn go-btn-primary" onclick="buyPhantomMerchantOffer()">💀 COMPRAR OFERTA</button>
       <button type="button" class="go-btn go-btn-secondary" onclick="dismissPhantomMerchant()">🚪 DEJARLO PASAR</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL v4.0.0: APODO DE GLADIADOR PARA RANKING GLOBAL ===== -->
+<div id="screen-nickname-modal" class="overlay hidden phantom-merchant-overlay" onclick="closeNicknameModal()">
+  <div class="phantom-merchant-card" onclick="event.stopPropagation()">
+    <div class="pm-kicker">👤 IDENTIDAD DEL RANKING GLOBAL</div>
+    <h2 class="pm-title">TU APODO EN LA TORRE</h2>
+    <p style="font-size:11.5px;color:#cbd5e1;margin:4px 0 10px;line-height:1.45;">Este nombre aparecerá en el Ranking Global de Arena PvP y de la Torre. Usa tu nombre de Google o elige un apodo propio (3 a 18 caracteres).</p>
+    <input id="nickname-input" type="text" maxlength="18" autocomplete="off" placeholder="Ej: HeraldoDel21" class="nickname-input-field" />
+    <div id="nickname-status-hint" style="font-size:10.5px;color:#94a3b8;margin:6px 0 12px;"></div>
+    <div class="pm-actions">
+      <button type="button" class="go-btn go-btn-primary" onclick="savePlayerNicknameFromModal()">✔ GUARDAR APODO</button>
+      <button type="button" class="go-btn go-btn-secondary" onclick="closeNicknameModal()">CANCELAR</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL v4.0.0: TIENDA DE APOYO UNIFICADA (GOOGLE PLAY BILLING) ===== -->
+<div id="screen-support-store" class="overlay hidden phantom-merchant-overlay" onclick="closeSupportStoreModal()">
+  <div class="phantom-merchant-card support-store-card" onclick="event.stopPropagation()">
+    <div class="pm-kicker">👑 GOOGLE PLAY • COMPRAS OPCIONALES</div>
+    <h2 class="pm-title">TIENDA DE APOYO</h2>
+    <div class="pm-balance">Tus Fichas de Continuar: <b id="support-continue-tokens">0 💎</b></div>
+    <div id="support-store-body" class="support-store-body"></div>
+    <div class="pm-actions" style="margin-top:10px;">
+      <button type="button" class="go-btn go-btn-secondary" onclick="restoreAllPurchases()">🔄 RESTAURAR COMPRAS</button>
+      <button type="button" class="go-btn go-btn-secondary" onclick="closeSupportStoreModal()">CERRAR</button>
     </div>
   </div>
 </div>

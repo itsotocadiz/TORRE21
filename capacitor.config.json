@@ -22,6 +22,10 @@
     "StatusBar": {
       "style": "DARK",
       "backgroundColor": "#07090e"
+    },
+    "FirebaseAuthentication": {
+      "skipNativeAuth": false,
+      "providers": ["google.com"]
     }
   }
 }

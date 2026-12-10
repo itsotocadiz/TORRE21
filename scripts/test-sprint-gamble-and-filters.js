@@ -58,16 +58,16 @@ test("css/style.css: estilos de barra de filtros por palo y scroll fluido", () =
   assert(styleCss.includes(".hand-deck-cards-scroll"), "Debe existir .hand-deck-cards-scroll");
 });
 
-console.log("\n== 3. Bazar del Destino (solo 4 pestañas: Provisiones, Artefactos, Sobres, Tesoro Real) ==");
-test("showShopModal: no contiene botón de pestaña Yunque en la navegación", () => {
+console.log("\n== 3. Bazar del Destino (v4.0.0: 3 pestañas puras de Oro, sin Yunque ni Tesoro Real) ==");
+test("showShopModal: contiene solo 3 pestañas de Oro (sin Yunque ni Tesoro Real IAP)", () => {
   const shopTabsMatch = gameJs.match(/<div class="shop-tabs-nav">([\s\S]*?)<\/div>/);
   assert(shopTabsMatch, "Debe existir shop-tabs-nav");
   const navContent = shopTabsMatch[1];
   assert(!navContent.includes("🔨 YUNQUE"), "No debe tener la pestaña 🔨 YUNQUE en el bazar");
+  assert(!navContent.includes("TESORO REAL"), "v4.0.0: No debe tener la pestaña TESORO REAL en el bazar de combate");
   assert(navContent.includes("PROVISIONES"), "Debe tener Provisiones");
   assert(navContent.includes("ARTEFACTOS"), "Debe tener Artefactos");
   assert(navContent.includes("SOBRES"), "Debe tener Sobres");
-  assert(navContent.includes("TESORO REAL"), "Debe tener Tesoro Real");
 });
 
 test("cardsBoosterHtml en tienda describe imbuir 1 carta individual", () => {

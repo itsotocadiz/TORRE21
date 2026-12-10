@@ -94,7 +94,7 @@ check('Todos los 8 HIGH_LEVEL_SEALS se ejecutan en applyDrawnCardUpgrades',
 console.log('== 3. Tienda Táctica 4 Pilares, Vitrina, Reciclaje, Fusión e Interés ==');
 const navBlock = gameJs.match(/<div class="shop-tabs-nav">([\s\S]*?)<\/div>/);
 const navButtons = navBlock ? (navBlock[1].match(/class="shop-tab-btn/g) || []).length : 0;
-check('Tienda unificada en 4 pestañas visuales en .shop-tabs-nav', navButtons === 4);
+check('Tienda unificada en 3 pestañas puras de Oro en .shop-tabs-nav (v4.0.0)', navButtons === 3);
 check('Vitrina del Piso + Re-roll + Oferta Relámpago implementados',
   /function getFloorShopShowcase/.test(gameJs) &&
   /function rerollShopShowcase/.test(gameJs) &&

@@ -1,0 +1,89 @@
+/**
+ * SUITE #53 — v4.0.0: Login Google Real, Ranking Global (Arena + Torre),
+ * Regla Unificada 2 Gratis -> 3ra Video (Revivir & Tirachinas x2 5s),
+ * Poda de Tiendas/Anuncios, AdMob + Play Billing + Privacidad Play Store.
+ */
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert');
+
+const root = path.resolve(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
+
+const pkgJson = JSON.parse(read('package.json'));
+const cloudCfg = JSON.parse(read('data/cloud-config.json'));
+const capCfg = JSON.parse(read('capacitor.config.json'));
+const indexHtml = read('index.html');
+const gameJs = read('js/game.js');
+const impJs = read('js/improvements.js');
+const cloudJs = read('js/core/cloud-service.js');
+const rulesTxt = read('firestore.rules');
+const manifestXml = read('android/app/src/main/AndroidManifest.xml');
+const gradleTxt = read('android/app/build.gradle');
+const privacyHtml = read('privacy-policy.html');
+
+let pass = 0;
+const ok = (msg) => { pass++; console.log('  PASS  ' + msg); };
+
+console.log('=== SUITE #53 — v4.0.0 CLOUD, RANKING GLOBAL & MONETIZACIÓN ÉTICA ===');
+
+// 1. Versionado y plugins Capacitor 8
+assert.strictEqual(pkgJson.version, '4.0.0', 'package.json debe ser 4.0.0');
+assert(pkgJson.dependencies['@capacitor-firebase/authentication'], 'Debe tener @capacitor-firebase/authentication');
+assert(pkgJson.dependencies['@capacitor-community/admob'], 'Debe tener @capacitor-community/admob');
+assert(gameJs.includes('const GAME_VERSION = "v4.0.0"'), 'GAME_VERSION debe ser v4.0.0');
+assert(impJs.includes('IMPROVEMENTS_VERSION = "v4.0.0"'), 'IMPROVEMENTS_VERSION debe ser v4.0.0');
+const vcM = gradleTxt.match(/versionCode\s+(\d+)/);
+assert(vcM && Number(vcM[1]) >= 67, 'versionCode debe ser >= 67');
+assert(gradleTxt.includes('versionName "4.0.0"'), 'versionName debe ser 4.0.0');
+ok('Versionado 4.0.0 (versionCode >= 67) y plugins Firebase Auth + AdMob instalados');
+
+// 2. Configuración Android, CSP y AdMob Test ID seguro
+assert(manifestXml.includes('com.google.android.gms.ads.APPLICATION_ID'), 'AndroidManifest debe declarar AdMob APPLICATION_ID');
+assert(manifestXml.includes('com.google.android.gms.permission.AD_ID'), 'AndroidManifest debe declarar permiso AD_ID');
+assert(gradleTxt.includes('ca-app-pub-3940256099942544~3347511713'), 'build.gradle debe tener Test App ID oficial de Google por defecto');
+assert(gradleTxt.includes('RELEASE_KEYSTORE_PATH'), 'build.gradle debe soportar firma release por env vars');
+assert(capCfg.plugins && capCfg.plugins.FirebaseAuthentication, 'capacitor.config.json debe configurar FirebaseAuthentication');
+assert(indexHtml.includes('https://firestore.googleapis.com'), 'CSP de index.html debe permitir firestore.googleapis.com');
+assert(cloudCfg.admob && cloudCfg.admob.rewardedUnitIdTest.includes('ca-app-pub-3940256099942544'), 'cloud-config.json debe usar Test Ad Unit ID oficial por defecto');
+ok('AndroidManifest, build.gradle (release + AdMob), Capacitor y CSP validados');
+
+// 3. Poda de anuncios innecesarios y login demo falso
+assert(!impJs.includes('id: "ad_gold"'), 'ad_gold debe haberse eliminado de REWARDED_AD_REWARDS');
+assert(!impJs.includes('id: "ad_potion"'), 'ad_potion debe haberse eliminado de REWARDED_AD_REWARDS');
+assert(!impJs.includes('id: "ad_exp"'), 'ad_exp debe haberse eliminado de REWARDED_AD_REWARDS');
+assert(impJs.includes('id: "ad_revive"') && impJs.includes('id: "ad_frenzy"'), 'Solo ad_revive y ad_frenzy deben existir');
+assert(!impJs.includes('heraldo.blackjack@gmail.com'), 'Login demo falso eliminado');
+assert(!impJs.includes('Heraldo Supremo'), 'Perfil demo inventado eliminado');
+ok('Poda verificada: solo ad_revive y ad_frenzy, y 0 login demo falso');
+
+// 4. Regla 2 gratis -> 3ra video en Revivir y Tirachinas (x2 5s)
+assert(gameJs.includes('const MAX_FREE_DESTINY_REVIVES = 2'), 'Altar del Destino debe otorgar 2 opciones gratis por run');
+assert(impJs.includes('freeRevives >= 2'), 'canWatchAd(ad_revive) solo se habilita tras agotar las 2 opciones gratis');
+assert(gameJs.includes('const MAX_FREE_SLINGSHOT_FRENZY = 2'), 'Tirachinas debe dar 2 usos gratis del x2');
+assert(gameJs.includes('const SLINGSHOT_FRENZY_SECONDS = 5'), 'Duración del Frenesí x2 en Tirachinas debe ser 5 segundos exactos');
+assert(gameJs.includes('window.introFrenzyMultiplier = 2'), 'Multiplicador del Frenesí en Tirachinas debe ser x2');
+assert(gameJs.includes('showRewardedAdModal("ad_frenzy")'), '3ra pulsación en Tirachinas debe solicitar video recompensado');
+ok('Regla unificada 2 Gratis -> 3ra Video verificada en Revivir y Tirachinas (x2, 5s)');
+
+// 5. Poda del Bazar y Tienda de Apoyo Unificada + Fichas de Continuar
+const shopNavMatch = gameJs.match(/<div class="shop-tabs-nav">([\s\S]*?)<\/div>/);
+assert(shopNavMatch && !shopNavMatch[1].includes('TESORO REAL'), 'Bazar de combate no debe mostrar pestaña TESORO REAL');
+assert(indexHtml.includes('id="screen-support-store"'), 'index.html debe incluir #screen-support-store unificado');
+assert(indexHtml.includes('openSupportStoreModal()'), 'Tienda Permanente debe abrir el modal unificado de apoyo');
+assert(impJs.includes('CONTINUE_TOKEN_SKUS') && impJs.includes('pack_fichas_revivir_5'), 'Fichas de Continuar SKUs definidos');
+assert(impJs.includes('function restoreAllPurchases'), 'Debe existir restoreAllPurchases');
+ok('Bazar podado a 3 pestañas puras de Oro y Tienda de Apoyo unificada con Restaurar Compras');
+
+// 6. Ranking Global Real (Arena + Torre), Apodo Editable, Firestore Rules y Eliminación de Cuenta
+assert(indexHtml.includes('id="screen-nickname-modal"'), 'index.html debe incluir modal de Apodo editable');
+assert(indexHtml.includes('switchGlobalRankingMode(\'tower\')'), 'Ranking debe soportar pestaña Arena PvP y Torre');
+assert(indexHtml.includes('confirmDeleteCloudAccount()'), 'Ajustes debe ofrecer eliminación real de cuenta y datos');
+assert(gameJs.includes('getPlayerDisplayName'), 'Ranking debe usar el nombre/apodo del usuario');
+assert(!gameJs.includes('HERALDO DEL 21 (TÚ)'), 'Nombre hardcoded antiguo eliminado del Ranking');
+assert(rulesTxt.includes('match /leaderboards_arena/{uid}') && rulesTxt.includes('match /leaderboards_tower/{uid}'), 'firestore.rules debe proteger leaderboards_arena y leaderboards_tower');
+assert(cloudJs.includes('showRealRewardedAd') && cloudJs.includes('deleteCloudAccountAndData'), 'cloud-service.js completo');
+assert(privacyHtml.includes('Firebase Authentication') && privacyHtml.includes('Google AdMob') && privacyHtml.includes('Eliminar Cuenta'), 'privacy-policy.html actualizada para Play Store');
+ok('Ranking Global (Arena + Torre), Apodo editable, firestore.rules, eliminación de cuenta y Privacidad verificados');
+
+console.log(`\nRESULTADO SUITE #53: ${pass} pass / 0 fail`);

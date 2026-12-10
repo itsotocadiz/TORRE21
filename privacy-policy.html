@@ -84,40 +84,45 @@
     <h1>Política de Privacidad</h1>
     <div class="badge">Black Jack: La Torre del 21 (com.blacktower.roguelike)</div>
 
-    <p>Última actualización: <strong>21 de octubre de 2026</strong>.</p>
+    <p>Última actualización: <strong>10 de diciembre de 2026 (v4.0.0)</strong>.</p>
     <p>Esta Política de Privacidad describe el tratamiento de datos de la aplicación móvil <strong>Black Jack: La Torre del 21</strong> (en adelante, "la Aplicación"), desarrollada por <strong>Barita Estudio Arcano</strong>.</p>
 
-    <h2>1. Principio Fundamental: Privacidad por Diseño</h2>
-    <p>La Aplicación ha sido diseñada como un videojuego <em>offline-first</em>. No exigimos la creación obligatoria de una cuenta, no solicitamos nombre real, número telefónico ni libreta de direcciones, y <strong>no vendemos ni compartimos datos con intermediarios publicitarios ni redes sociales</strong>.</p>
+    <h2>1. Principio Fundamental: Privacidad y Control del Usuario</h2>
+    <p>Puedes jugar en modo <em>Invitado offline</em> sin crear cuenta. Si decides iniciar sesión voluntariamente con <strong>Google (Firebase Authentication)</strong>, únicamente almacenamos tu identificador único (UID), tu correo electrónico, tu nombre/apodo de jugador y tu progreso de partida en <strong>Cloud Firestore</strong> para ofrecer respaldo en la nube y <strong>Ranking Global</strong>.</p>
 
-    <h2>2. Datos Almacenados en tu Dispositivo</h2>
-    <p>Todo el progreso de juego se guarda exclusivamente de forma local en la memoria de tu dispositivo:</p>
+    <h2>2. Datos Almacenados Localmente y en la Nube</h2>
+    <p>El progreso del juego se guarda en tu dispositivo y, si vinculas tu cuenta de Google, se sincroniza con Cloud Firestore:</p>
     <ul>
-      <li>Pisos alcanzados, oro, puntos de salud y estadísticas de combate.</li>
-      <li>Monedas de Cripta acumuladas y niveles de maestría de los 4 héroes.</li>
-      <li>Árbol de talentos desbloqueados y reliquias obtenidas.</li>
+      <li>Nombre de perfil o apodo elegido por el usuario para el Ranking Global (Arena PvP y Torre del 21).</li>
+      <li>Pisos alcanzados, trofeos, Monedas de Cripta, Fichas de Continuar y niveles de maestría de los 4 héroes.</li>
+      <li>Árbol de talentos desbloqueados, cartas mejoradas y compras verificadas.</li>
       <li>Preferencias de configuración (volumen de música, efectos de sonido y vibración háptica).</li>
     </ul>
 
-    <h2>3. Compras Dentro de la Aplicación (Google Play Billing)</h2>
-    <p>La Aplicación ofrece mejoras opcionales de conveniencia (perks cosméticos o de progresión). Todos los pagos y transacciones se procesan de forma segura a través de los servidores oficiales de <strong>Google Play Billing</strong>.</p>
-    <p>Nosotros <strong>nunca tenemos acceso a los datos de tu tarjeta de crédito, cuenta bancaria ni credenciales de pago</strong>; toda la información financiera es gestionada íntegramente por Google de acuerdo con la <a href="https://policies.google.com/privacy" target="_blank" style="color:var(--accent);">Política de Privacidad de Google</a>.</p>
+    <h2>3. Compras Dentro de la Aplicación (Google Play Billing) y Videos Opcionales (AdMob)</h2>
+    <p>La Aplicación ofrece mejoras opcionales de conveniencia (packs permanentes de apoyo y Fichas de Continuar consumibles). Todos los pagos se procesan de forma segura a través de <strong>Google Play Billing</strong>; nunca accedemos a tu tarjeta ni cuenta bancaria.</p>
+    <p>Los <strong>videos recompensados son 100% opcionales</strong> (disponibles únicamente tras agotar las 2 opciones gratuitas de revivir en el Altar del Destino o las 2 activaciones gratuitas del botón x2 en el minijuego) y se gestionan mediante <strong>Google AdMob</strong> con formulario de consentimiento de privacidad UMP cuando aplica por región. No se muestran anuncios invasivos forzados.</p>
 
     <h2>4. Permisos del Dispositivo</h2>
-    <p>La Aplicación solo solicita los siguientes permisos mínimos en el sistema Android:</p>
+    <p>La Aplicación solicita únicamente los permisos mínimos necesarios en Android:</p>
     <ul>
-      <li><strong>INTERNET:</strong> Exclusivamente para la comunicación con la API de Google Play Billing al consultar el catálogo de compras o restaurar compras legítimas.</li>
-      <li><strong>VIBRATE:</strong> Utilizado para el feedback háptico táctil en jugadas críticas (Blackjack natural, impactos y victoria). Puedes desactivar la vibración en cualquier momento desde el menú de Ajustes del juego.</li>
+      <li><strong>INTERNET:</strong> Para iniciar sesión con Google, sincronizar progreso/Ranking Global en Cloud Firestore, procesar compras con Google Play Billing y cargar videos recompensados opcionales de AdMob.</li>
+      <li><strong>AD_ID:</strong> Identificador publicitario de Android utilizado exclusivamente por Google AdMob para anuncios recompensados opcionales (respetando tus ajustes de privacidad del sistema).</li>
+      <li><strong>VIBRATE:</strong> Para feedback háptico en jugadas críticas (desactivable en Ajustes).</li>
     </ul>
 
     <h2>5. Juegos de Azar Simulados (Simulated Gambling)</h2>
-    <p>El juego utiliza la temática y reglas de cartas de Blackjack en un entorno lúdico de rol táctico (D&D / Roguelike). <strong>En ningún caso se apuesta ni se puede ganar dinero real ni premios canjeables</strong>. El oro y las gemas del juego carecen de valor monetario en el mundo real.</p>
+    <p>El juego utiliza la temática y reglas de cartas de Blackjack en un entorno lúdico de rol táctico (D&amp;D / Roguelike). <strong>En ningún caso se apuesta ni se puede ganar dinero real ni premios canjeables</strong>. El oro y las Criptas del juego carecen de valor monetario real.</p>
 
     <h2>6. Protección de Menores</h2>
-    <p>La Aplicación no recopila intencionalmente datos de identificación de menores de 13 años. Cualquier compra dentro de la aplicación está sujeta a los controles parentales y protecciones de contraseña configurados en la cuenta de Google Play del tutor legal.</p>
+    <p>La Aplicación no recopila intencionalmente datos de identificación de menores de 13 años. Cualquier compra dentro de la aplicación está sujeta a los controles parentales configurados en la cuenta de Google Play del tutor legal.</p>
 
-    <h2>7. Cómo Eliminar tus Datos</h2>
-    <p>Al ser un juego de almacenamiento local, tú tienes el control absoluto de tus datos:</p>
+    <h2>7. Cómo Eliminar tus Datos y tu Cuenta</h2>
+    <p>Tienes control total sobre tus datos locales y en la nube:</p>
+    <ul>
+      <li><strong>Desde dentro de la Aplicación:</strong> Ve a <em>Ajustes → Eliminar Cuenta y Datos en la Nube</em> para borrar permanentemente tu cuenta de Firebase Authentication, tu respaldo en Cloud Firestore y tu posición en los Rankings Globales.</li>
+      <li><strong>Por solicitud web/correo:</strong> También puedes solicitar la eliminación manual completa escribiendo a <strong>itsotocadiz@gmail.com</strong> con el asunto <em>"Eliminación de cuenta Torre 21"</em> (procesamos todas las solicitudes en un plazo máximo de 7 días).</li>
+    </ul>
     <ul>
       <li>Puedes reiniciar tu partida desde la app: <strong>Menú Ajustes &rarr; Reiniciar progreso permanente</strong>.</li>
       <li>O desinstalar la Aplicación desde los Ajustes de Android, lo que borrará automáticamente todos los datos y partidas guardadas.</li>

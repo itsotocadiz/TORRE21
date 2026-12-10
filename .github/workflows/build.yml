@@ -25,6 +25,30 @@ jobs:
       - name: Instalar dependencias
         run: npm install
 
+      - name: Inyectar configuracion opcional Firebase / AdMob desde Secrets
+        env:
+          GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
+          ADMOB_REWARDED_UNIT_ID: ${{ secrets.ADMOB_REWARDED_UNIT_ID }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON_B64" ]; then
+            echo "$GOOGLE_SERVICES_JSON_B64" | base64 -d > android/app/google-services.json
+            node -e '
+              const fs = require("fs");
+              const gs = JSON.parse(fs.readFileSync("android/app/google-services.json", "utf8"));
+              const cfg = JSON.parse(fs.readFileSync("data/cloud-config.json", "utf8"));
+              const pid = gs.project_info && gs.project_info.project_id;
+              if (pid) {
+                cfg.firebase.enabled = true;
+                cfg.firebase.projectId = pid;
+              }
+              if (process.env.ADMOB_REWARDED_UNIT_ID) {
+                cfg.admob.rewardedUnitIdProd = process.env.ADMOB_REWARDED_UNIT_ID;
+                cfg.admob.testMode = false;
+              }
+              fs.writeFileSync("data/cloud-config.json", JSON.stringify(cfg, null, 2));
+            '
+          fi
+
       - name: Sincronizar fuentes y plugins de Capacitor
         run: |
           node scripts/sync-all.js
@@ -45,9 +69,27 @@ jobs:
         run: chmod +x android/gradlew
 
       - name: Compilar APK Debug con Gradle
+        env:
+          ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
         run: |
           cd android
           ./gradlew assembleDebug --no-daemon
+
+      - name: Compilar AAB Release firmado para Play Store (si hay Keystore Secret)
+        env:
+          RELEASE_KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
+        run: |
+          if [ -n "$RELEASE_KEYSTORE_B64" ]; then
+            echo "$RELEASE_KEYSTORE_B64" | base64 -d > android/app/upload-keystore.jks
+            export RELEASE_KEYSTORE_PATH="$(pwd)/android/app/upload-keystore.jks"
+            cd android
+            ./gradlew bundleRelease --no-daemon
+            cp app/build/outputs/bundle/release/app-release.aab ../BlackjackTorre21-release.aab
+          fi
 
       - name: Copiar APK generado a la raiz
         run: |
@@ -57,7 +99,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: BlackjackTorre21-APK
-          path: BlackjackTorre21.apk
+          path: |
+            BlackjackTorre21.apk
+            BlackjackTorre21-release.aab
+          if-no-files-found: ignore
           retention-days: 14
 
       - name: Publicar Release (Lanzamiento)
@@ -65,17 +110,21 @@ jobs:
         continue-on-error: true
         with:
           tag_name: build-${{ github.run_number }}
-          name: Black Jack Torre 21 — v3.3.0 (Build #${{ github.run_number }})
+          name: Black Jack Torre 21 — v4.0.0 (Build #${{ github.run_number }})
           body: |
-            ### ♠ Black Jack: La Torre del 21 — v3.3.0 (BUILD 74 • Arena PvP Reparada, Pestañas, Duende Ladrón, Mercader Fantasma & Apuesta del Destino)
+            ### ♠ Black Jack: La Torre del 21 — v4.0.0 (BUILD 75 • Login Google, Ranking Global, AdMob Rewarded 2+1 & Play Store Ready)
             Compilación continua generada automáticamente en GitHub Actions para Android (firma fija — actualiza encima en 1 toque desde `v3.2.1+`).
             
-            * Toca `BlackjackTorre21.apk` para instalar o actualizar (`versionCode 66`).
-            * Novedades v3.3.0:
-              - **Arena PvP desbloqueada:** corregido el overlay `#arena-coin-box` que quedaba congelado por `!important` y reparado el anidado del modal de Victoria/Derrota (`#modal-arena-match-outcome`).
-              - **Frontend limpio y sin bandas negras:** pantalla completa móvil `100vw × 100dvh`, alineación milimétrica de nombres/barras/cofre/pergamino en batalla, **3 pestañas** en Crónica (cartas mejoradas en grilla Pixel Art con `★1/★2/★3`) e Inspección, y Perks/Estados de tamaño único sin duplicados.
-              - **Combate y timing:** pausa sincronizada `waitForCombatMessagesToFinish()` antes de Siguiente Mano, escalonamiento de popups, badge `⚡ ATURDIDO`, **100% Crítico en 21/Blackjack** con destello en rival y **Esquivar en 1 tirada honesta** sin doble contabilidad.
-              - **Nuevas mecánicas de run:** **👻 Mercader Fantasma** (reemplaza el Pacto del Abismo con ofertas Épicas/Legendarias por 💀), **👺 Duende Ladrón** aleatorio de 3 manos (regala Rerolls y Pociones proporcionales sin riesgo de muerte) y **🎰 Apuesta del Destino** en la Rueda (Prudente ×1.0, Osada ×1.8, Todo al 21 ×2.5).
-              - **Glosario unificado y poda de textos IA/redundantes** en menús y modales.
+            * Toca `BlackjackTorre21.apk` para instalar o actualizar (`versionCode 67`).
+            * Novedades v4.0.0:
+              - **Login Google real + Apodo editable:** integración nativa con `@capacitor-firebase/authentication`, Cloud Firestore (`users/{uid}`), modal de Apodo de Gladiador, eliminación del login demo falso y botón real de **Eliminar Cuenta y Datos**.
+              - **Ranking Global Real (Arena PvP + Torre del 21):** graba automáticamente tu nombre de Google / apodo y muestra el Top 50 mundial (con pestañas Arena y Torre + `firestore.rules` anti-trampa).
+              - **Regla unificada 2 Gratis → 3.ª con Video (AdMob Rewarded):**
+                1. **Revivir en la Torre:** 2 oportunidades gratuitas en el Altar de las 5 Cartas (`1/2` y `2/2`); solo tras agotarlas aparece `🎬 VER VIDEO Y REVIVIR (+40% HP)` o `💎 FICHA DE CONTINUAR`.
+                2. **Tirachinas (`⚡ x2` 5 s):** 2 activaciones gratis de 5 segundos; desde la 3.ª pide video recompensado (`🎬 x2`).
+              - **Poda limpia para app de pago:** eliminados `ad_gold/potion/exp`, retirada la pestaña `TESORO REAL` del Bazar en combate (3 pestañas puras de Oro) y unificada la **Tienda de Apoyo (Google Play)** con *Fichas de Continuar* y *Restaurar Compras*.
+              - **Preparado para Play Store:** soporte `bundleRelease` (`.aab` firmado vía Secrets), `privacy-policy.html` actualizada y Test App/Ad Unit IDs oficiales de Google AdMob activos por defecto.
             * APK `BlackjackTorre21.apk` listo para descargar.
-          files: BlackjackTorre21.apk
+          files: |
+            BlackjackTorre21.apk
+            BlackjackTorre21-release.aab

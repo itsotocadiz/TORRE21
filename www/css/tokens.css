@@ -3921,3 +3921,122 @@ input, select, textarea, p, .cac-desc, .hero-book-passive-desc {
   flex-direction: column;
   gap: 8px;
 }
+
+/* ============================================================
+   v4.0.0 — APODO GLOBAL, TIENDA DE APOYO UNIFICADA Y CONTINUAR
+   ============================================================ */
+.nickname-input-field {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1.5px solid rgba(102, 252, 241, 0.55);
+  background: rgba(7, 10, 18, 0.95);
+  color: #f8fafc;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  outline: none;
+}
+.nickname-input-field:focus {
+  border-color: #ffd166;
+  box-shadow: 0 0 0 2px rgba(255, 209, 102, 0.25);
+}
+.support-store-card {
+  max-width: 390px !important;
+  max-height: 86dvh;
+  overflow-y: auto;
+}
+.support-store-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+  margin-top: 6px;
+}
+.support-store-section-lbl {
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #ffd166;
+  letter-spacing: 0.5px;
+}
+.support-store-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+}
+.support-store-item.owned {
+  border-color: rgba(42, 157, 143, 0.65);
+  background: rgba(19, 78, 74, 0.28);
+}
+.ssi-info {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ssi-title {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+.ssi-desc {
+  font-size: 10.5px;
+  color: #94a3b8;
+  line-height: 1.3;
+  margin-top: 2px;
+}
+.ssi-btn {
+  flex: 0 0 auto;
+  min-width: 96px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1.5px solid #ffd166;
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #0b0c10;
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.ssi-btn.soon {
+  border-color: rgba(148, 163, 184, 0.4);
+  background: rgba(30, 41, 59, 0.85);
+  color: #cbd5e1;
+}
+.ssi-btn.owned {
+  border-color: #2a9d8f;
+  background: rgba(42, 157, 143, 0.3);
+  color: #5eead4;
+  cursor: default;
+}
+.go-btn-token {
+  background: linear-gradient(135deg, #0ea5e9, #2563eb) !important;
+  border-color: #7dd3fc !important;
+  color: #ffffff !important;
+}
+.ranking-inline-google-btn {
+  display: inline-block;
+  margin-top: 4px;
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid #66fcf1;
+  background: rgba(102, 252, 241, 0.16);
+  color: #66fcf1;
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+/* v4.0.0: Bazar de combate podado a 3 pestañas simétricas de Oro */
+.shop-tabs-nav {
+  grid-template-columns: repeat(3, 1fr) !important;
+}

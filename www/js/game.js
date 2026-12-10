@@ -1,6 +1,8 @@
 "use strict";
-const GAME_VERSION = "v3.3.0";
+const GAME_VERSION = "v4.0.0";
   window.GAME_VERSION = GAME_VERSION;
+  const MAX_FREE_DESTINY_REVIVES = 2;
+  window.MAX_FREE_DESTINY_REVIVES = MAX_FREE_DESTINY_REVIVES;
   /* ============================================================
    TORRE DEL BLACKJACK 21 — ROGUELIKE (v3.3.0)
      ============================================================ */
@@ -9293,6 +9295,7 @@ const GAME_VERSION = "v3.3.0";
     // RESETEAR FRENESÍ: Solo aplica a la run actual y nunca queda permanente en pantalla
     window._frenzyTowerBenefit = false;
     window.introFrenzyMultiplier = 1;
+    window.introFrenzyUses = 0;
     if (typeof frenzyTimer !== "undefined" && frenzyTimer) {
       clearInterval(frenzyTimer);
       frenzyTimer = null;
@@ -9300,7 +9303,7 @@ const GAME_VERSION = "v3.3.0";
     const frenzyBtn = document.getElementById("intro-frenzy-btn");
     if (frenzyBtn) {
       frenzyBtn.classList.remove("active");
-      frenzyBtn.innerText = "⚡ FRENESÍ x3";
+      frenzyBtn.innerText = "⚡ x2 (2/2)";
     }
 
     // TUTORIAL DE PRIMERA PARTIDA: Solo en la primera run histórica del jugador
@@ -11056,7 +11059,7 @@ const GAME_VERSION = "v3.3.0";
       return true;
     }
     if (p.hp <= 0) {
-      if (gameState.revivesUsed < 1) {
+      if ((gameState.revivesUsed || 0) < MAX_FREE_DESTINY_REVIVES) {
         showFateWheel("death");
       } else {
         showGameOver();
@@ -15709,39 +15712,15 @@ const GAME_VERSION = "v3.3.0";
       </div>
     `;
 
-    // TAB 4 (v2.8.0 PODADA): TESORO REAL limpio (Metamonedas 💀 viven en la Tienda Permanente del Campamento)
-    const royalPerksSectionHtml = `
-      <div class="shop-camp-note" style="margin-bottom:10px;">
-        💀 <b>¿Buscas Cartas Transmutadas (12 💀) o Sellos Permanentes (10 💀)?</b> Ahora viven únicamente en la pestaña <b>🏪 TIENDA del Campamento</b> para no mezclar monedas durante tu ascensión.
-      </div>
-      <div class="shop-section-divider">👑 TESORO REAL (MEJORAS PERMANENTES DE CUENTA)</div>
-      ${Object.keys(ROYAL_PERKS).map(id => {
-        const pk = ROYAL_PERKS[id];
-        const owned = isRoyalPerkOwned(id);
-        return `
-        <div class="shop-card ${owned ? 'purchased' : 'affordable'}" style="border:1.5px solid ${pk.color};background:radial-gradient(circle at 10% 10%, ${pk.color}26, rgba(13,18,28,0.95));">
-          <div class="shop-card-left">
-            <div class="shop-item-icon-box" style="border-color:${pk.color};font-size:24px;">${pk.icon}</div>
-            <div class="shop-item-details">
-              <div class="shop-item-badge" style="background:${pk.color}33;color:${pk.color};border-color:${pk.color};">${owned ? 'ADQUIRIDO' : 'TESORO REAL'}</div>
-              <div class="shop-item-name" style="color:${pk.color};">${pk.name}</div>
-              <div class="shop-item-desc">${pk.desc}</div>
-            </div>
-          </div>
-          <div class="shop-card-right">
-            <button class="shop-action-btn buy" style="background:${owned ? 'rgba(42,157,143,0.35)' : `linear-gradient(135deg,${pk.color},#e63946)`};border-color:${owned ? '#2a9d8f' : pk.color};" onclick="showIAPModal('${id}')">
-              <span class="shop-btn-price">${owned ? '✔' : ((typeof getBillingPrice === 'function' && getBillingPrice(id)) || pk.price)}</span>
-              <span class="shop-btn-action">${owned ? 'ACTIVO' : 'ADQUIRIR'}</span>
-            </button>
-          </div>
-        </div>`;
-      }).join("")}
-    `;
+    // v4.0.0: Bazar de combate 100% puro de Oro (3 pestañas: Provisiones, Artefactos, Sobres).
+    // La Tienda de Apoyo (Google Play Billing) vive unificada en la pestaña Tienda del Campamento.
+    if (currentShopTab === "hero_market" || currentShopTab === "iap") {
+      currentShopTab = "consumables";
+    }
 
     let activeTabContent = consumablesHtml;
     if (currentShopTab === "artifacts") activeTabContent = artifactsHtml;
     else if (currentShopTab === "cards" || currentShopTab === "forge") activeTabContent = cardsBoosterHtml;
-    else if (currentShopTab === "hero_market" || currentShopTab === "iap") activeTabContent = royalPerksSectionHtml;
 
     document.getElementById("event-options").innerHTML = `
       <div class="shop-panel">
@@ -15775,10 +15754,6 @@ const GAME_VERSION = "v3.3.0";
           <button class="shop-tab-btn ${(currentShopTab === 'cards' || currentShopTab === 'forge') ? 'active' : ''}" onclick="switchShopTab('cards')" title="Sobres, Fusión de Sellos y Habilidad">
             <span class="shop-tab-ico">${typeof renderPixelItemIcon === 'function' ? renderPixelItemIcon('chest', false) : '📦'}</span>
             <span class="shop-tab-lbl">SOBRES (${enchantedList.length})</span>
-          </button>
-          <button class="shop-tab-btn ${(currentShopTab === 'hero_market' || currentShopTab === 'iap') ? 'active' : ''}" onclick="switchShopTab('hero_market')" title="Metamonedas de Cripta y Tesoro Real">
-            <span class="shop-tab-ico">${typeof renderPixelItemIcon === 'function' ? renderPixelItemIcon('crown', false) : '👑'}</span>
-            <span class="shop-tab-lbl">TESORO REAL</span>
           </button>
         </div>
 
@@ -19684,11 +19659,30 @@ const GAME_VERSION = "v3.3.0";
       </div>
     `;
 
+    // v4.0.0: Registrar récord de la Torre en el Ranking Global al terminar la run
+    try {
+      const diffKeyGo = gameState.diff || (typeof getGameDifficulty === "function" ? getGameDifficulty() : "normal");
+      const diffFactor = { normal: 1, hard: 1.5, mythic: 2.2, nightmare: 3.2 }[diffKeyGo] || 1;
+      const runScore = Math.round(((gameState.floor || 1) * 120 + (gameState.killCount || 0) * 85 + (gameState.gold || 0)) * diffFactor);
+      if (typeof syncGlobalRankingsNow === "function") {
+        syncGlobalRankingsNow({ maxFloor: gameState.floor || 1, bestScore: runScore, heroClass: p.class, difficulty: diffKeyGo, kills: gameState.killCount || 0 });
+      }
+    } catch (_) {}
+
+    const exhaustedFreeRevives = (gameState.revivesUsed || 0) >= MAX_FREE_DESTINY_REVIVES;
+    const canReviveByAd = exhaustedFreeRevives && (typeof canWatchAd === "function" && canWatchAd("ad_revive"));
+    const continueTokens = (typeof getContinueTokens === "function") ? getContinueTokens() : 0;
+
     document.getElementById("event-options").innerHTML = `
       <div class="go-actions-stack">
-        ${(typeof canWatchAd === "function" && canWatchAd("ad_revive")) ? `
+        ${canReviveByAd ? `
           <button type="button" class="go-btn go-btn-revive" onclick="if(typeof showRewardedAdModal === 'function') showRewardedAdModal('ad_revive');">
-            🎬 VER ANUNCIO Y REVIVIR (+35% HP)
+            🎬 VER VIDEO Y REVIVIR (+40% HP)
+          </button>
+        ` : ""}
+        ${exhaustedFreeRevives ? `
+          <button type="button" class="go-btn go-btn-token" onclick="if(typeof spendContinueTokenToRevive === 'function') spendContinueTokenToRevive();">
+            ${continueTokens > 0 ? `💎 USAR FICHA DE CONTINUAR (${continueTokens} disp.)` : `💎 OBTENER FICHAS DE CONTINUAR (SIN VIDEO)`}
           </button>
         ` : ""}
         <button type="button" class="go-btn go-btn-primary" onclick="confirmRestart()">
@@ -19755,6 +19749,14 @@ const GAME_VERSION = "v3.3.0";
     // Guardar victorias totales globales de la Torre para desbloqueo de dificultades (Heroico, Mítico, Pesadilla)
     const totalWins = (typeof getTotalTowerWins === "function") ? getTotalTowerWins() : parseInt(localStorage.getItem("bj_tower_total_wins") || "0", 10);
     localStorage.setItem("bj_tower_total_wins", (totalWins + 1).toString());
+
+    // v4.0.0: Subir récord de victoria al Ranking Global de la Torre
+    try {
+      const victoryScore = Math.round(((gameState.floor || 21) * 180 + (gameState.killCount || 0) * 100 + (gameState.gold || 0) + 1500) * diffMult);
+      if (typeof syncGlobalRankingsNow === "function") {
+        syncGlobalRankingsNow({ maxFloor: gameState.floor || 21, bestScore: victoryScore, heroClass: p.class, difficulty: diffKey, kills: gameState.killCount || 0 });
+      }
+    } catch (_) {}
 
     // Completar campaña y desbloquear todos los 6 Actos (waypoint 7)
     if (typeof unlockCampaignWaypoint === "function") {
@@ -22641,13 +22643,14 @@ const GAME_VERSION = "v3.3.0";
         return;
       }
       setPlayerSpriteState("dead");
-      if (gameState.revivesUsed < 1) {
-        addLog("¡HP agotado! Rueda del Destino: Último Aliento...", "damage");
+      if ((gameState.revivesUsed || 0) < MAX_FREE_DESTINY_REVIVES) {
+        const nextChance = (gameState.revivesUsed || 0) + 1;
+        addLog(`¡HP agotado! Altar del Destino: Oportunidad ${nextChance}/${MAX_FREE_DESTINY_REVIVES}...`, "damage");
         await sleep(700);
         showFateWheel("death");
         return;
       } else {
-        addLog("💀 Has caído definitivamente en la torre.", "damage");
+        addLog("💀 Has agotado tus 2 oportunidades del Destino en esta run.", "damage");
         await sleep(800);
         showGameOver();
         return;
@@ -23231,6 +23234,8 @@ const GAME_VERSION = "v3.3.0";
       wheelAnimating = false;
       showBetScreen();
     } else {
+      gameState.revivesUsed = (gameState.revivesUsed || 0) + 1;
+      const hasSecondFreeChance = gameState.revivesUsed < MAX_FREE_DESTINY_REVIVES;
       if (beam) beam.className = "wheel-light-beam beam-annihilation";
       if (kneeling) kneeling.classList.add("hidden");
       if (tomb) {
@@ -23238,18 +23243,29 @@ const GAME_VERSION = "v3.3.0";
         tomb.classList.add("tomb-drop");
       }
       try { playAnnihilationSound(); } catch (_) { try { playHitSound(); } catch (_) {} }
-      playDestinyVoiceAnnouncer("FATALITY");
+      playDestinyVoiceAnnouncer(hasSecondFreeChance ? "SHOW YOUR DESTINY" : "FATALITY");
       triggerHaptic("heavy");
       if (result) {
-        result.innerHTML = `💀 <b>¡JUICIO FINAL — MUERTE!</b><br><span style="font-size:11px;color:#fca5a5;">La carta selló tu caída en la Torre del 21.</span>`;
+        result.innerHTML = hasSecondFreeChance
+          ? `💀 <b>¡1.ª OPORTUNIDAD FALLIDA!</b><br><span style="font-size:11px;color:#ffd166;">La Torre aún te concede tu 2.ª oportunidad gratuita (2/2)...</span>`
+          : `💀 <b>¡JUICIO FINAL — MUERTE!</b><br><span style="font-size:11px;color:#fca5a5;">Agotaste tus 2 opciones del Destino en esta run.</span>`;
         result.style.color = "#ff4d6d";
       }
-      addLog("💀 Altar de las 5 Cartas: elegiste una carta de MUERTE. Game Over.", "damage");
-      await sleep(1700);
-      try { stopFateWheelMusic(); } catch (_) {}
-      document.getElementById("screen-fate-wheel").classList.add("hidden");
+      addLog(
+        hasSecondFreeChance
+          ? "💀 Altar 1/2: carta de MUERTE. Preparando tu 2.ª oportunidad gratuita del Destino..."
+          : "💀 Altar 2/2: carta de MUERTE. Fin de tus oportunidades gratuitas.",
+        "damage"
+      );
+      await sleep(1650);
       wheelAnimating = false;
-      showGameOver();
+      if (hasSecondFreeChance) {
+        showFateWheel("death");
+      } else {
+        try { stopFateWheelMusic(); } catch (_) {}
+        document.getElementById("screen-fate-wheel").classList.add("hidden");
+        showGameOver();
+      }
     }
   }
   window.pickDestinyCard = pickDestinyCard;
@@ -23294,7 +23310,9 @@ const GAME_VERSION = "v3.3.0";
       tomb.classList.remove("tomb-drop");
     }
 
-    const isFirstTime = !gameState.revivesUsed || gameState.revivesUsed === 0;
+    const usedFreeRevives = gameState.revivesUsed || 0;
+    const isFreeDestinyAttempt = usedFreeRevives < MAX_FREE_DESTINY_REVIVES;
+    const currentChanceNumber = Math.min(MAX_FREE_DESTINY_REVIVES, usedFreeRevives + 1);
 
     const betPicker = document.getElementById("wheel-bet-picker");
     if (mode === "milestone") {
@@ -23332,8 +23350,9 @@ const GAME_VERSION = "v3.3.0";
 
       playDestinyVoiceAnnouncer("SHOW YOUR DESTINY");
 
-      if (isFirstTime) {
-        desc.innerHTML = `Tu HP llegó a 0. Elige <b style="color:#ffd166;">1 de las 5 cartas</b>: <b style="color:#7ae582;">3 esconden VIVIR (+40% HP)</b> y <b style="color:#ff4d6d;">2 son MUERTE</b>.`;
+      if (isFreeDestinyAttempt) {
+        if (kicker) kicker.innerText = `✦ OPORTUNIDAD DEL DESTINO ${currentChanceNumber}/${MAX_FREE_DESTINY_REVIVES} ✦`;
+        desc.innerHTML = `Opción gratuita <b>${currentChanceNumber} de ${MAX_FREE_DESTINY_REVIVES}</b>. Elige <b style="color:#ffd166;">1 de las 5 cartas</b>: <b style="color:#7ae582;">3 esconden VIVIR (+40% HP)</b> y <b style="color:#ff4d6d;">2 son MUERTE</b>.`;
         if (countdownBox) countdownBox.classList.add("hidden");
         renderDestinyCardsStage(false);
         if (btn) {
@@ -26700,46 +26719,82 @@ const GAME_VERSION = "v3.3.0";
   window.startNewAscensionRun = startNewAscensionRun;
 
   /* ============================================================
-     FRENESÍ DE ORO x3 (REWARDED AD / VENTAJA DE CUENTA)
+     FRENESÍ x2 DE LA TIRACHINAS (v4.0.0)
+     ------------------------------------------------------------
+     - Duración: 5 segundos exactos, multiplicador x2.
+     - 1.ª y 2.ª vez: GRATIS al instante.
+     - Desde la 3.ª vez: exige ver 1 video recompensado (ad_frenzy).
      ============================================================ */
+  const MAX_FREE_SLINGSHOT_FRENZY = 2;
+  const SLINGSHOT_FRENZY_SECONDS = 5;
+  window.introFrenzyUses = window.introFrenzyUses || 0;
   let frenzyTimer = null;
+
+  function updateIntroFrenzyButtonLabel() {
+    const btn = document.getElementById("intro-frenzy-btn");
+    if (!btn || btn.classList.contains("active")) return;
+    const uses = window.introFrenzyUses || 0;
+    const freeLeft = Math.max(0, MAX_FREE_SLINGSHOT_FRENZY - uses);
+    if (freeLeft > 0) {
+      btn.innerText = `⚡ x2 (${freeLeft}/${MAX_FREE_SLINGSHOT_FRENZY})`;
+      btn.title = `Oro x2 durante ${SLINGSHOT_FRENZY_SECONDS}s (${freeLeft} uso(s) gratis restantes)`;
+    } else {
+      btn.innerText = "🎬 x2 (VIDEO)";
+      btn.title = `Mira 1 video opcional para activar Oro x2 durante ${SLINGSHOT_FRENZY_SECONDS}s`;
+    }
+  }
+  window.updateIntroFrenzyButtonLabel = updateIntroFrenzyButtonLabel;
+
   function triggerIntroFrenzy(event) {
     if (event && event.stopPropagation) event.stopPropagation();
     const btn = document.getElementById("intro-frenzy-btn");
+    if (window.introFrenzyMultiplier > 1) return;
 
     function startFrenzyCountdown() {
-      window.introFrenzyMultiplier = 3;
+      window.introFrenzyUses = (window.introFrenzyUses || 0) + 1;
+      window.introFrenzyMultiplier = 2;
       window._frenzyTowerBenefit = true;
       try { playWinFanfareSound(); } catch (_) {}
       try { triggerHaptic("blackjack"); } catch (_) {}
 
       if (typeof showGameToast === "function") {
-        showGameToast("⚡ ¡FRENESÍ x3 ACTIVADO! (x3 Monedas)", "gold");
+        showGameToast(`⚡ ¡FRENESÍ x2 ACTIVADO! (${SLINGSHOT_FRENZY_SECONDS}s)`, "gold");
       }
 
-      let secsLeft = 15;
+      let secsLeft = SLINGSHOT_FRENZY_SECONDS;
       if (btn) {
         btn.classList.add("active");
-        btn.innerText = `⚡ ¡FRENESÍ x3 (${secsLeft}s)!`;
+        btn.innerText = `⚡ x2 (${secsLeft}s)`;
       }
 
       if (frenzyTimer) clearInterval(frenzyTimer);
       frenzyTimer = setInterval(() => {
         secsLeft--;
         if (secsLeft > 0) {
-          if (btn) btn.innerText = `⚡ ¡FRENESÍ x3 (${secsLeft}s)!`;
+          if (btn) btn.innerText = `⚡ x2 (${secsLeft}s)`;
         } else {
           clearInterval(frenzyTimer);
+          frenzyTimer = null;
           window.introFrenzyMultiplier = 1;
-          if (btn) {
-            btn.classList.remove("active");
-            btn.innerText = "⚡ FRENESÍ x3";
-          }
+          if (btn) btn.classList.remove("active");
+          updateIntroFrenzyButtonLabel();
         }
       }, 1000);
     }
 
-    startFrenzyCountdown();
+    const uses = window.introFrenzyUses || 0;
+    if (uses < MAX_FREE_SLINGSHOT_FRENZY) {
+      startFrenzyCountdown();
+      return;
+    }
+
+    // 3.ª vez en adelante: exige completar video recompensado real (AdMob)
+    window._onFrenzyAdReward = () => startFrenzyCountdown();
+    if (typeof showRewardedAdModal === "function") {
+      showRewardedAdModal("ad_frenzy");
+    } else if (typeof showGameToast === "function") {
+      showGameToast("Mira un video recompensado en la app Android para activar x2 nuevamente.", "warn");
+    }
   }
   window.triggerIntroFrenzy = triggerIntroFrenzy;
 
@@ -28800,6 +28855,11 @@ window.closeArenaSeason = closeArenaSeason;
       const totalTrophiesWon = baseTrophies + streakBonusTrophies + bjBonusTrophies + cleanKoBonus;
       const trophies = parseInt(localStorage.getItem("blackjack_arena_trophies") || "1250", 10) + totalTrophiesWon;
       localStorage.setItem("blackjack_arena_trophies", trophies.toString());
+      try {
+        const totalArenaWins = (parseInt(localStorage.getItem("bj_arena_total_wins") || "0", 10) || 0) + 1;
+        localStorage.setItem("bj_arena_total_wins", String(totalArenaWins));
+      } catch (_) {}
+      if (typeof syncGlobalRankingsNow === "function") syncGlobalRankingsNow();
       claimArenaLeagueMilestones(trophies);
       updateArenaLeagueHeaderUI(trophies);
 
@@ -28842,6 +28902,7 @@ window.closeArenaSeason = closeArenaSeason;
       localStorage.setItem("blackjack_arena_streak", "0");
       const trophies = Math.max(1000, parseInt(localStorage.getItem("blackjack_arena_trophies") || "1250", 10) - 15);
       localStorage.setItem("blackjack_arena_trophies", trophies.toString());
+      if (typeof syncGlobalRankingsNow === "function") syncGlobalRankingsNow();
 
       saveArenaMatchHistory({
         rival: arenaMatch.rival.name,
@@ -29093,7 +29154,23 @@ window.closeArenaSeason = closeArenaSeason;
   }
   window.buyArenaMarketCard = buyArenaMarketCard;
 
-  function renderArenaRanking() {
+  let activeGlobalRankingMode = "arena";
+
+  function switchGlobalRankingMode(mode) {
+    activeGlobalRankingMode = (mode === "tower") ? "tower" : "arena";
+    const btnA = document.getElementById("btn-rank-mode-arena");
+    const btnT = document.getElementById("btn-rank-mode-tower");
+    if (btnA) btnA.classList.toggle("active", activeGlobalRankingMode === "arena");
+    if (btnT) btnT.classList.toggle("active", activeGlobalRankingMode === "tower");
+    renderArenaRanking();
+  }
+  window.switchGlobalRankingMode = switchGlobalRankingMode;
+
+  function _escapeRankingHtml(str) {
+    return String(str || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] || c));
+  }
+
+  function renderArenaRanking(remoteOverride) {
     const listEl = document.getElementById("arena-ranking-list");
     if (!listEl) return;
     const trophies = parseInt(localStorage.getItem("blackjack_arena_trophies") || "1250", 10);
@@ -29101,7 +29178,78 @@ window.closeArenaSeason = closeArenaSeason;
     const leagueInfo = getArenaLeagueInfo(trophies);
     updateArenaLeagueHeaderUI(trophies);
 
-    const topRankings = [
+    const prof = (typeof getAccountProfile === "function") ? getAccountProfile() : { uid: "guest", displayName: "Heraldo Invitado", linked: false };
+    const playerName = (typeof getPlayerDisplayName === "function") ? getPlayerDisplayName() : (prof.displayName || "Heraldo Invitado");
+    const playerUid = prof.uid || "guest";
+
+    // Refresco asíncrono desde Cloud Firestore si no venimos de un callback remoto
+    if (!remoteOverride && window.TorreCloudService) {
+      const fetcher = activeGlobalRankingMode === "tower"
+        ? window.TorreCloudService.fetchGlobalTowerLeaderboard(50)
+        : window.TorreCloudService.fetchGlobalArenaLeaderboard(50);
+      Promise.resolve(fetcher).then(res => {
+        if (res && Array.isArray(res.entries) && res.entries.length > 0) {
+          renderArenaRanking(res);
+        }
+      }).catch(() => {});
+    }
+
+    const authBanner = prof.linked
+      ? `<div class="arena-chase-banner" style="border-color:rgba(102,252,241,0.45);margin-bottom:6px;">👤 Grabado como <b>${_escapeRankingHtml(playerName)}</b> • <span style="color:#66fcf1;">Google Activo</span></div>`
+      : `<div class="arena-chase-banner" style="border-color:rgba(255,209,102,0.45);margin-bottom:6px;">👤 Jugando como <b>${_escapeRankingHtml(playerName)}</b> • <button type="button" class="ranking-inline-google-btn" onclick="handleGoogleAuthToggle()">🔗 Inicia con Google para subir al Top Mundial</button></div>`;
+
+    if (activeGlobalRankingMode === "tower") {
+      const localFloor = parseInt(localStorage.getItem("bj_best_tower_floor") || "1", 10) || 1;
+      const localScore = parseInt(localStorage.getItem("bj_best_tower_score") || "0", 10) || 0;
+      const remoteEntries = (remoteOverride && Array.isArray(remoteOverride.entries)) ? remoteOverride.entries : [];
+      const merged = remoteEntries.map(r => ({
+        uid: r.uid || "",
+        name: _escapeRankingHtml(r.displayName || "Heraldo"),
+        maxFloor: parseInt(r.maxFloor, 10) || 1,
+        bestScore: parseInt(r.bestScore, 10) || 0,
+        tag: `${String(r.difficulty || "normal").toUpperCase()} • Piso ${parseInt(r.maxFloor, 10) || 1}`,
+        icon: "crown",
+        isPlayer: Boolean(r.uid && r.uid === playerUid)
+      }));
+      if (!merged.some(m => m.isPlayer)) {
+        merged.push({
+          uid: playerUid,
+          name: `${_escapeRankingHtml(playerName)} (TÚ)`,
+          maxFloor: localFloor,
+          bestScore: localScore,
+          tag: `TU RÉCORD • Piso ${localFloor}`,
+          icon: "shield",
+          isPlayer: true
+        });
+      }
+      merged.sort((a, b) => (b.bestScore - a.bestScore) || (b.maxFloor - a.maxFloor));
+      const myPos = merged.findIndex(r => r.isPlayer) + 1;
+      const sourceLabel = (remoteOverride && remoteOverride.source === "cloud") ? "☁️ Nube en vivo" : "📱 Local / Caché";
+      let html = authBanner;
+      html += `<div class="arena-chase-banner">🏰 Tu posición en la Torre: <b>#${myPos}</b> • Récord: <b>${localScore.toLocaleString()} PTS</b> (Piso ${localFloor})</div>`;
+      html += `<div style="font-family:var(--font-display);font-size:10.5px;font-weight:900;color:#66fcf1;margin:10px 0 6px;">🏰 TOP GLOBAL — LA TORRE DEL 21 (${sourceLabel})</div>`;
+      html += `<div class="arena-ranking-table">`;
+      html += merged.slice(0, 50).map((p, idx) => `
+        <div class="ranking-row ${p.isPlayer ? 'player-row' : ''}">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <b style="color:${idx === 0 ? '#ffd166' : (idx < 3 ? '#66fcf1' : '#94a3b8')};width:24px;font-family:var(--font-display);">#${idx + 1}</b>
+            ${renderPixelItemIcon(p.icon, false)}
+            <div>
+              <div style="font-size:10.5px;font-weight:800;color:${p.isPlayer ? '#66fcf1' : '#f1f5f9'};">${p.name}</div>
+              <div style="font-size:8.5px;color:#94a3b8;">${p.tag}</div>
+            </div>
+          </div>
+          <div style="text-align:right;">
+            <b style="color:#ffd166;font-size:11px;font-family:var(--font-display);">${p.bestScore.toLocaleString()} PTS</b>
+          </div>
+        </div>
+      `).join("");
+      html += `</div>`;
+      listEl.innerHTML = html;
+      return;
+    }
+
+    const npcFillers = [
       { name: "EL MANDINGA",      icon: "crown",  trophies: 2580, tag: "CÚSPIDE SUPREMA" },
       { name: "LORD CORONA",      icon: "crown",  trophies: 2420, tag: "CÚSPIDE SUPREMA" },
       { name: "VÍBORA NEGRA",     icon: "dagger", trophies: 2210, tag: "LIGA MAESTRO" },
@@ -29111,10 +29259,38 @@ window.closeArenaSeason = closeArenaSeason;
       { name: "VALQUIRIA AURA",   icon: "gem",    trophies: 1580, tag: "LIGA ORO" },
       { name: "REINA DE PICAS",   icon: "sword",  trophies: 1410, tag: "LIGA PLATA" },
       { name: "DANTE DE PICAS",   icon: "dagger", trophies: 1290, tag: "LIGA PLATA" },
-      { name: "HERALDO DEL 21 (TÚ)", icon: "shield", trophies: trophies, tag: leagueInfo.current.name, isPlayer: true },
       { name: "CABALLERO GRIS",   icon: "shield", trophies: 1140, tag: "LIGA BRONCE" },
       { name: "TAHÚR ERRANTE",    icon: "dice",   trophies: 1030, tag: "LIGA BRONCE" }
-    ].sort((a, b) => b.trophies - a.trophies);
+    ];
+
+    const remoteArena = (remoteOverride && Array.isArray(remoteOverride.entries)) ? remoteOverride.entries : [];
+    const topRankings = remoteArena.map(r => ({
+      uid: r.uid || "",
+      name: _escapeRankingHtml(r.displayName || "Heraldo") + (r.uid === playerUid ? " (TÚ)" : ""),
+      icon: r.icon || "shield",
+      trophies: parseInt(r.trophies, 10) || 1250,
+      tag: _escapeRankingHtml(r.leagueTag || "LIGA BRONCE"),
+      isPlayer: Boolean(r.uid && r.uid === playerUid)
+    }));
+
+    if (!topRankings.some(r => r.isPlayer)) {
+      topRankings.push({
+        uid: playerUid,
+        name: `${_escapeRankingHtml(playerName)} (TÚ)`,
+        icon: "shield",
+        trophies: trophies,
+        tag: leagueInfo.current.name,
+        isPlayer: true
+      });
+    }
+
+    // Rellenar con NPCs legendarios solo si hay menos de 12 jugadores reales en la nube
+    if (topRankings.length < 12) {
+      npcFillers.forEach(npc => {
+        if (topRankings.length < 12) topRankings.push(npc);
+      });
+    }
+    topRankings.sort((a, b) => b.trophies - a.trophies);
 
     const myIdx = topRankings.findIndex(r => r.isPlayer);
     const nextRival = myIdx > 0 ? topRankings[myIdx - 1] : null;
@@ -29122,7 +29298,7 @@ window.closeArenaSeason = closeArenaSeason;
       ? `<div class="arena-chase-banner">🎯 Posición <b>#${myIdx + 1}</b> • ¡Te faltan <b>${Math.max(1, nextRival.trophies - trophies)} pts</b> para superar a <b>${nextRival.name}</b>!</div>`
       : `<div class="arena-chase-banner apex">👑 ¡ERES EL #1 SUPREMO DEL COLISEO DE LA TORRE!</div>`;
 
-    let html = chaseHtml;
+    let html = authBanner + chaseHtml;
   const seasonsHist = (typeof getArenaSeasonsHistory === "function") ? getArenaSeasonsHistory() : [];
   if (seasonsHist.length > 0) {
     const bestPeak = Math.max(...seasonsHist.map(s => Number(s.peakTrophies) || 0));
@@ -29149,9 +29325,10 @@ window.closeArenaSeason = closeArenaSeason;
     }).join("");
     html += `</div>`;
 
-    html += `<div style="font-family:var(--font-display);font-size:10.5px;font-weight:900;color:#66fcf1;margin:10px 0 6px;">🏆 TOP 12 GLADIADORES DEL 21</div>`;
+    const sourceTag = (remoteOverride && remoteOverride.source === "cloud") ? "☁️ Nube en vivo" : "🏆 Top Gladiadores";
+    html += `<div style="font-family:var(--font-display);font-size:10.5px;font-weight:900;color:#66fcf1;margin:10px 0 6px;">${sourceTag} (${topRankings.length})</div>`;
     html += `<div class="arena-ranking-table">`;
-    html += topRankings.map((p, idx) => `
+    html += topRankings.slice(0, 50).map((p, idx) => `
       <div class="ranking-row ${p.isPlayer ? 'player-row' : ''}">
         <div style="display:flex;align-items:center;gap:8px;">
           <b style="color:${idx === 0 ? '#ffd166' : (idx < 3 ? '#66fcf1' : '#94a3b8')};width:24px;font-family:var(--font-display);">#${idx + 1}</b>

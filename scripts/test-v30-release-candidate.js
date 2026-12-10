@@ -51,7 +51,7 @@ console.log("=== TEST SUITE #52: v3.0.0 RELEASE CANDIDATE ===");
 // 1. Versionado sincronizado >= v3.0.0 / versionCode >= 62
 const vTag = "v" + pkgJson.version;
 const vcM = gradleTxt.match(/versionCode\s+(\d+)/);
-assert(/^3\.\d+\.\d+$/.test(pkgJson.version), `package.json debe estar en 3.x.x (actual: ${pkgJson.version})`);
+assert(/^[3-9]\.\d+\.\d+$/.test(pkgJson.version), `package.json debe estar en >=3.x.x (actual: ${pkgJson.version})`);
 assert(gameJs.includes(`GAME_VERSION = "${vTag}"`), `js/game.js GAME_VERSION debe ser ${vTag}`);
 assert(impJs.includes(`IMPROVEMENTS_VERSION = "${vTag}"`), `js/improvements.js IMPROVEMENTS_VERSION debe ser ${vTag}`);
 assert(indexHtml.includes(`content="${vTag} (BUILD `), `index.html meta version debe reflejar ${vTag}`);
@@ -186,7 +186,7 @@ assert(indexHtml.includes('id="screen-prestige-modal" class="overlay hidden'), "
 assert(indexHtml.includes('id="screen-backup-modal" class="overlay hidden'), "Modal Respaldo JSON inicia oculto");
 assert(indexHtml.includes('id="btn-arena-close-season"') && indexHtml.includes('id="btn-fast-floor-toggle"'), "Botones de Temporada y Inicio Rápido presentes en HTML");
 assert(tokensCss.includes("font-size: max(11px, 0.72rem) !important;"), "Piso tipográfico móvil >=11px definido en css/tokens.css");
-assert(gameJs.includes("renderPixelItemIcon('potion'") && gameJs.includes("renderPixelItemIcon('crown'"), "Pestañas del Bazar usan iconos Pixel Art");
+assert(gameJs.includes("renderPixelItemIcon('potion'") && gameJs.includes("renderPixelItemIcon('chest'"), "Pestañas del Bazar usan iconos Pixel Art");
 
 // 8. v3.1.0: Ataque simétrico, Derrota cinematográfica y 5 Cartas del Destino ("SHOW YOUR DESTINY")
 assert(indexHtml.includes('id="player-intent-badge" class="player-intent-badge"'), "HTML incluye badge gemelo #player-intent-badge en columna del jugador");

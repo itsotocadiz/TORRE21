@@ -1,0 +1,23 @@
+{
+  "version": "4.0.0",
+  "firebase": {
+    "enabled": false,
+    "projectId": "",
+    "apiKey": "",
+    "appId": "",
+    "webClientId": ""
+  },
+  "admob": {
+    "testMode": true,
+    "androidAppIdTest": "ca-app-pub-3940256099942544~3347511713",
+    "rewardedUnitIdTest": "ca-app-pub-3940256099942544/5224354917",
+    "rewardedUnitIdProd": ""
+  },
+  "monetizationModel": "paid_hybrid_ethical_v4",
+  "rules": {
+    "maxFreeDestinyRevives": 2,
+    "maxFreeSlingshotFrenzy": 2,
+    "slingshotFrenzyDurationSec": 5,
+    "slingshotFrenzyMultiplier": 2
+  }
+}
