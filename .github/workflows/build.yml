@@ -65,6 +65,9 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" || true
 
+      - name: Configurar Gradle con cache (evita rate-limit 429 de Maven Central)
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Dar permisos de ejecucion a Gradle Wrapper
         run: chmod +x android/gradlew
 
@@ -73,7 +76,7 @@ jobs:
           ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
         run: |
           cd android
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug --no-daemon || (echo "Reintentando Gradle tras error transitorio..." && sleep 15 && ./gradlew assembleDebug --no-daemon)
 
       - name: Compilar AAB Release firmado para Play Store (si hay Keystore Secret)
         env:

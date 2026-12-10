@@ -20,6 +20,7 @@ const cloudJs = read('js/core/cloud-service.js');
 const rulesTxt = read('firestore.rules');
 const manifestXml = read('android/app/src/main/AndroidManifest.xml');
 const gradleTxt = read('android/app/build.gradle');
+const varsGradleTxt = read('android/variables.gradle');
 const privacyHtml = read('privacy-policy.html');
 
 let pass = 0;
@@ -44,6 +45,7 @@ assert(manifestXml.includes('com.google.android.gms.permission.AD_ID'), 'Android
 assert(gradleTxt.includes('ca-app-pub-3940256099942544~3347511713'), 'build.gradle debe tener Test App ID oficial de Google por defecto');
 assert(gradleTxt.includes('RELEASE_KEYSTORE_PATH'), 'build.gradle debe soportar firma release por env vars');
 assert(capCfg.plugins && capCfg.plugins.FirebaseAuthentication, 'capacitor.config.json debe configurar FirebaseAuthentication');
+assert(varsGradleTxt.includes('rgcfaIncludeGoogle = true'), 'android/variables.gradle debe activar rgcfaIncludeGoogle = true');
 assert(indexHtml.includes('https://firestore.googleapis.com'), 'CSP de index.html debe permitir firestore.googleapis.com');
 assert(cloudCfg.admob && cloudCfg.admob.rewardedUnitIdTest.includes('ca-app-pub-3940256099942544'), 'cloud-config.json debe usar Test Ad Unit ID oficial por defecto');
 ok('AndroidManifest, build.gradle (release + AdMob), Capacitor y CSP validados');
