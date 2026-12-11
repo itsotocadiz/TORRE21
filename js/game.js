@@ -1,7 +1,7 @@
 "use strict";
-const GAME_VERSION = "v4.1.0";
+const GAME_VERSION = "v4.2.0";
   window.GAME_VERSION = GAME_VERSION;
-  const MAX_FREE_DESTINY_REVIVES = 2;
+  const MAX_FREE_DESTINY_REVIVES = 1;
   window.MAX_FREE_DESTINY_REVIVES = MAX_FREE_DESTINY_REVIVES;
   /* ============================================================
    TORRE DEL BLACKJACK 21 — ROGUELIKE (v3.3.0)
@@ -4918,7 +4918,11 @@ const GAME_VERSION = "v4.1.0";
       pwrBonusFloorDiv: 4,
       levelPwrBonus: 0,
       legacyMult: 1.0,
-      trophies: 1
+      trophies: 1,
+      lootTier: 1,
+      lootLabel: "T1 NORMAL",
+      lootMult: 1.0,
+      minSealLevel: 1
     },
     hard: {
       id: "hard",
@@ -4936,7 +4940,11 @@ const GAME_VERSION = "v4.1.0";
       pwrBonusFloorDiv: 3,
       levelPwrBonus: 1,
       legacyMult: 1.0,
-      trophies: 2
+      trophies: 2,
+      lootTier: 2,
+      lootLabel: "T2 HEROICO (+15%)",
+      lootMult: 1.15,
+      minSealLevel: 1
     },
     mythic: {
       id: "mythic",
@@ -4954,7 +4962,11 @@ const GAME_VERSION = "v4.1.0";
       pwrBonusFloorDiv: 3,
       levelPwrBonus: 1,
       legacyMult: 1.01,
-      trophies: 3
+      trophies: 3,
+      lootTier: 3,
+      lootLabel: "T3 MÍTICO (+30%)",
+      lootMult: 1.30,
+      minSealLevel: 2
     },
     nightmare: {
       id: "nightmare",
@@ -4973,7 +4985,11 @@ const GAME_VERSION = "v4.1.0";
       pwrBonusFloorDiv: 2,
       levelPwrBonus: 2,
       legacyMult: 1.02,
-      trophies: 5
+      trophies: 5,
+      lootTier: 4,
+      lootLabel: "T4 PESADILLA (+50%)",
+      lootMult: 1.50,
+      minSealLevel: 2
     },
     hell: {
       id: "hell",
@@ -4983,6 +4999,10 @@ const GAME_VERSION = "v4.1.0";
       maxFloors: 999,
       reqWins: 4,
       shieldPenaltyPct: 0.40,
+      lootTier: 5,
+      lootLabel: "T5 ABISAL (+65%)",
+      lootMult: 1.65,
+      minSealLevel: 3,
       desc: "♾️ <b>Torre Infinita (Modo Sin Fin):</b> Ascensión sin fin. Rivales con escalado infinito, afijos implacables y penalización -40% escudo base. ¡Llega lo más lejos posible! (🏆 +8 Trofeos)",
       loreTitle: "La Aguja Eterna del Sin Fin",
       lore: "Una torre interminable donde el tiempo y el espacio colapsan. No existe cima: cada piso desafía tus límites con rivales cada vez más temibles.",
@@ -6134,6 +6154,9 @@ const GAME_VERSION = "v4.1.0";
     p.def = Math.max(0, runDef);
     p.maxHp = Math.max(20, runMaxHp);
     p.hp = Math.min(p.hp || p.maxHp, p.maxHp);
+    if (typeof syncRunItemsToPermanentArmory === "function") {
+      try { syncRunItemsToPermanentArmory(p); } catch (_) {}
+    }
   }
   window.recalculatePlayerStats = recalculatePlayerStats;
 
@@ -9303,7 +9326,7 @@ const GAME_VERSION = "v4.1.0";
     const frenzyBtn = document.getElementById("intro-frenzy-btn");
     if (frenzyBtn) {
       frenzyBtn.classList.remove("active");
-      frenzyBtn.innerText = "⚡ x2 (2/2)";
+      frenzyBtn.innerText = "🎬 x2 (10s)";
     }
 
     // TUTORIAL DE PRIMERA PARTIDA: Solo en la primera run histórica del jugador
@@ -14604,13 +14627,13 @@ const GAME_VERSION = "v4.1.0";
 
   function getSealLevel(seal) {
     const lvl = (seal && Number(seal.level)) || 1;
-    return Math.max(1, Math.min(3, Math.floor(lvl)));
+    return Math.max(1, Math.min(4, Math.floor(lvl)));
   }
   window.getSealLevel = getSealLevel;
 
   function getSealPowerMultiplier(seal, player) {
     const lvl = getSealLevel(seal);
-    const lvlMult = (lvl === 3) ? 2.3 : (lvl === 2 ? 1.6 : 1.0);
+    const lvlMult = (lvl >= 4) ? 3.0 : (lvl === 3 ? 2.3 : (lvl === 2 ? 1.6 : 1.0));
     const sets = (typeof getActiveArtifactSets === "function") ? getActiveArtifactSets(player) : {};
     const arcaneBonus = ((sets.arcano || 0) >= 2) ? 1.35 : 1.0;
     return lvlMult * arcaneBonus;
@@ -15273,6 +15296,76 @@ const GAME_VERSION = "v4.1.0";
     updateHud();
     showShopModal("cards");
   }
+  function requestAscendSealTier4(cid) {
+    const p = gameState && gameState.player;
+    const seal = (p && p.cardEnchantments && p.cardEnchantments[cid])
+      || ((typeof getPersistentDeckSeals === "function") ? (getPersistentDeckSeals() || {})[cid] : null);
+    if (!seal) return;
+    const curLvl = getSealLevel(seal);
+    if (curLvl >= 4) {
+      if (typeof showGameToast === "function") showGameToast("¡Esta carta ya alcanzó Tier 4 (★★★★ ASCENDIDO)!", "gold");
+      return;
+    }
+    if (curLvl < 3) {
+      if (typeof showGameToast === "function") showGameToast("Primero sube este sello a Nivel 3 (★★★) para ascenderlo a Tier 4.", "warn");
+      return;
+    }
+    const applyTier4 = () => {
+      seal.level = 4;
+      seal.tier4Ascended = true;
+      const updatedDesc = (typeof getScaledSealDescription === "function") ? getScaledSealDescription(seal, p) : (seal.desc || "");
+      seal.desc = updatedDesc;
+      if (p && p.cardEnchantments && p.cardEnchantments[cid]) {
+        p.cardEnchantments[cid] = Object.assign({}, seal);
+      }
+      const syncList = [...(gameState.deck || []), ...((p && p.playerHand) || [])];
+      syncList.forEach(c => {
+        if (!c) return;
+        const cKey1 = `${c.suit}_${c.rank}`;
+        const cKey2 = `${c.rank}${c.suit}`;
+        if (cKey1 === cid || cKey2 === cid || c.id === cid) c.enchantment = Object.assign({}, seal);
+      });
+      try {
+        if (typeof savePersistentDeckSeal === "function") savePersistentDeckSeal(cid, seal);
+        if (typeof unlockArmoryItem === "function") unlockArmoryItem("card", cid, gameState.diff || "normal", { level: 4, name: seal.name });
+      } catch (_) {}
+      try { playEnchantChimeSound(); playWinFanfareSound(); } catch (_) {}
+      addLog(`✨ ¡ASCENSIÓN TIER 4! [${cid}] (${seal.name}) alcanzó ★★★★ (×3.0 poder) viendo video.`, "critical");
+      if (typeof showGameToast === "function") showGameToast(`✨ ¡${cid} ascendió a TIER 4 (★★★★)!`, "gold");
+      if (typeof saveMidRunState === "function") saveMidRunState();
+      if (typeof updateHud === "function") updateHud();
+      if (typeof showShopModal === "function") {
+        const ev = document.getElementById("screen-event");
+        if (ev && !ev.classList.contains("hidden")) showShopModal("cards");
+      }
+    };
+    if (typeof showRewardedAdModal === "function") {
+      showRewardedAdModal("ad_card_tier4", applyTier4);
+    } else if (typeof showGameToast === "function") {
+      showGameToast("Tier 4 (★★★★) se desbloquea viendo 1 video en la app Android.", "warn");
+    }
+  }
+  window.requestAscendSealTier4 = requestAscendSealTier4;
+
+  function requestFreeShopRerollByAd() {
+    if (!gameState) return;
+    if (gameState._shopAdRerollUsedFloor === gameState.floor) {
+      if (typeof showGameToast === "function") showGameToast("Ya usaste tu Re-roll por video en este piso.", "info");
+      return;
+    }
+    const doFreeReroll = () => {
+      gameState._shopAdRerollUsedFloor = gameState.floor;
+      gameState.shopShowcaseFloor = -1;
+      try { playCardDealSound(); } catch (_) {}
+      if (typeof showGameToast === "function") showGameToast("🎬 ¡Vitrina renovada gratis por video!", "heal");
+      showShopModal("consumables");
+    };
+    if (typeof showRewardedAdModal === "function") {
+      showRewardedAdModal("ad_shop_reroll", doFreeReroll);
+    }
+  }
+  window.requestFreeShopRerollByAd = requestFreeShopRerollByAd;
+
   window.upgradeCardSeal = upgradeCardSeal;
 
   function getMerchantInterestPreview(player) {
@@ -15408,9 +15501,16 @@ const GAME_VERSION = "v4.1.0";
           <span class="shop-showcase-title">✨ VITRINA DEL PISO ${gameState.floor}</span>
           <span class="shop-interest-pill">🏦 Interés al salir: <b>+${interestPreview} 🪙</b></span>
         </div>
-        <button class="shop-reroll-showcase-btn" onclick="rerollShopShowcase()" ${gameState.gold < rerollShowcaseCost ? 'disabled' : ''}>
-          🔄 RE-ROLL (${rerollShowcaseCost} 🪙)
-        </button>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;">
+          <button class="shop-reroll-showcase-btn" onclick="rerollShopShowcase()" ${gameState.gold < rerollShowcaseCost ? 'disabled' : ''}>
+            🔄 RE-ROLL (${rerollShowcaseCost} 🪙)
+          </button>
+          ${gameState._shopAdRerollUsedFloor !== gameState.floor ? `
+            <button class="shop-reroll-showcase-btn shop-reroll-ad-btn" onclick="requestFreeShopRerollByAd()" title="Mira 1 video opcional para renovar la vitrina sin gastar oro">
+              🎬 GRATIS
+            </button>
+          ` : ""}
+        </div>
       </div>
 
       ${showcaseCardsHtml}
@@ -15627,7 +15727,9 @@ const GAME_VERSION = "v4.1.0";
                 </div>
                 ${sLvl < 3
                   ? `<button class="shop-seal-up-btn" onclick="upgradeCardSeal('${cid}')" ${canUp ? '' : 'disabled'}>⬆️ Nv.${sLvl+1} (${upCost} 🪙)</button>`
-                  : `<span style="font-size:11px;color:#ffd166;font-weight:700;padding:4px 8px;">★★★ MÁX</span>`
+                  : (sLvl === 3
+                      ? `<button class="shop-seal-up-btn shop-seal-tier4-btn" onclick="requestAscendSealTier4('${cid}')" title="Exclusivo viendo 1 video recompensado">🎬 TIER 4 (★★★★)</button>`
+                      : `<span style="font-size:11px;color:#e879f9;font-weight:900;padding:4px 8px;">★★★★ TIER 4</span>`)
                 }
               </div>
             `;
@@ -19710,6 +19812,9 @@ const GAME_VERSION = "v4.1.0";
     const ev = document.getElementById("screen-event");
     if (ev) ev.classList.remove("gameover-cinema-mode");
     returnToMainMenuClean();
+    if (window.TorreCloudService && typeof window.TorreCloudService.maybeShowRespectfulInterstitial === "function") {
+      setTimeout(() => { window.TorreCloudService.maybeShowRespectfulInterstitial().catch(() => {}); }, 350);
+    }
   }
 
   /* ============================================================
@@ -23108,11 +23213,26 @@ const GAME_VERSION = "v4.1.0";
   }
   window.buildDestinyDeck5 = buildDestinyDeck5;
 
+  let destinyDeckEliminated = [];
+  let destinyAltarStage = 0; // 0 = 1ra gratis (5 cartas, 60%), 1 = 2da video (4 cartas, 75%), 2 = 3ra video (3 cartas, 100%)
+  function getDestinyAltarStage() { return destinyAltarStage; }
+  window.getDestinyAltarStage = getDestinyAltarStage;
+
   function renderDestinyCardsStage(locked = false) {
     const row = document.getElementById("destiny-cards-row");
     if (!row) return;
     destinyCardsLocked = Boolean(locked);
     row.innerHTML = destinyCardsDeck.map((outcome, idx) => {
+      if (destinyDeckEliminated.includes(idx)) {
+        return `
+          <div class="destiny-card-slot is-eliminated" id="destiny-card-${idx}" aria-label="Carta eliminada (espacio vacío)">
+            <div class="destiny-card-empty">
+              <span class="dce-x">✕</span>
+              <span class="dce-lbl">VACÍO</span>
+            </div>
+          </div>
+        `;
+      }
       const isLive = outcome === "live";
       return `
         <button type="button"
@@ -23125,7 +23245,7 @@ const GAME_VERSION = "v4.1.0";
             <div class="destiny-card-face destiny-card-back">
               <span class="dcb-num">${idx + 1}</span>
               <span class="dcb-sigil">🃏</span>
-              <span class="dcb-tag">${locked ? "20 💀" : "ELEGIR"}</span>
+              <span class="dcb-tag">${locked ? "🎬 VIDEO" : "ELEGIR"}</span>
             </div>
             <div class="destiny-card-face destiny-card-front ${isLive ? "is-live" : "is-death"}">
               <span class="dcf-icon">${isLive ? "💚" : "💀"}</span>
@@ -23137,26 +23257,94 @@ const GAME_VERSION = "v4.1.0";
     }).join("");
   }
 
+  function _renderAltarRetryControls() {
+    const extraWrap = document.getElementById("wheel-extra-actions");
+    const desc = document.getElementById("wheel-desc");
+    const kicker = document.getElementById("wheel-kicker");
+    const remaining = destinyCardsDeck.length - destinyDeckEliminated.length;
+    const liveLeft = destinyCardsDeck.filter((o, i) => o === "live" && !destinyDeckEliminated.includes(i)).length;
+    const pct = remaining > 0 ? Math.round((liveLeft / remaining) * 100) : 0;
+    const tokens = (typeof getContinueTokens === "function") ? getContinueTokens() : 0;
+
+    if (kicker) kicker.innerText = `✦ ALTAR DEL DESTINO • ${remaining} CARTAS RESTANTES (${pct}% VIVIR) ✦`;
+    if (desc) {
+      desc.innerHTML = pct >= 100
+        ? `¡Solo quedan <b style="color:#7ae582;">3 cartas de VIVIR (100% GARANTIZADO)</b>! Mira 1 video o usa una Ficha para elegir tu carta y volver al combate.`
+        : `La carta mala quedó <b style="color:#94a3b8;">VACÍA</b>. Ahora quedan <b style="color:#7ae582;">${liveLeft} de ${remaining} cartas de VIVIR (${pct}%)</b>. Mira 1 video para tu siguiente intento.`;
+    }
+    if (extraWrap) {
+      extraWrap.innerHTML = `
+        <button type="button" class="go-btn go-btn-revive" onclick="requestAltarVideoAttempt()">
+          🎬 VER VIDEO: ${pct >= 100 ? "SALVACIÓN 100% ASEGURADA" : `2.ª OPORTUNIDAD (${pct}% VIVIR)`}
+        </button>
+        ${tokens > 0 ? `
+          <button type="button" class="go-btn go-btn-token" onclick="useTokenInAltar()">
+            💎 USAR FICHA DE CONTINUAR (${tokens} disp.)
+          </button>
+        ` : ""}
+        <button type="button" class="go-btn go-btn-secondary" onclick="acceptAltarDefeat()">
+          💀 ACEPTAR DERROTA
+        </button>
+      `;
+      extraWrap.classList.remove("hidden");
+    }
+  }
+
+  function requestAltarVideoAttempt() {
+    const unlockNextPick = () => {
+      const extraWrap = document.getElementById("wheel-extra-actions");
+      const result = document.getElementById("wheel-result");
+      const kneeling = document.getElementById("wheel-actor-kneeling");
+      const tomb = document.getElementById("wheel-actor-tomb");
+      if (extraWrap) extraWrap.classList.add("hidden");
+      if (kneeling) kneeling.classList.remove("hidden");
+      if (tomb) { tomb.classList.add("hidden"); tomb.classList.remove("tomb-drop"); }
+      destinyCardsPicked = false;
+      wheelAnimating = false;
+      renderDestinyCardsStage(false);
+      if (result) {
+        result.innerText = "¡Cartas desbloqueadas! Elige 1 de las cartas restantes.";
+        result.style.color = "#7ae582";
+      }
+      playDestinyVoiceAnnouncer("SHOW YOUR DESTINY");
+    };
+    if (typeof showRewardedAdModal === "function") {
+      showRewardedAdModal("ad_revive", unlockNextPick);
+    }
+  }
+  window.requestAltarVideoAttempt = requestAltarVideoAttempt;
+
+  function useTokenInAltar() {
+    if (typeof spendContinueTokenToRevive === "function") {
+      const evWheel = document.getElementById("screen-fate-wheel");
+      try { stopFateWheelMusic(); } catch (_) {}
+      if (evWheel) evWheel.classList.add("hidden");
+      destinyCardsPicked = false;
+      wheelAnimating = false;
+      spendContinueTokenToRevive();
+    }
+  }
+  window.useTokenInAltar = useTokenInAltar;
+
+  function acceptAltarDefeat() {
+    try { stopFateWheelMusic(); } catch (_) {}
+    document.getElementById("screen-fate-wheel")?.classList.add("hidden");
+    document.getElementById("wheel-extra-actions")?.classList.add("hidden");
+    wheelAnimating = false;
+    destinyCardsPicked = false;
+    showGameOver();
+  }
+  window.acceptAltarDefeat = acceptAltarDefeat;
+
   async function pickDestinyCard(cardIdx) {
     if (destinyCardsPicked || wheelAnimating) return;
     const idx = Number(cardIdx);
     if (!Number.isInteger(idx) || idx < 0 || idx >= destinyCardsDeck.length) return;
+    if (destinyDeckEliminated.includes(idx)) return;
 
-    // Si es 2ª oportunidad de pago (20 Criptas) y aún estaba bloqueado, permitir desbloquear al tocar la carta
     if (destinyCardsLocked) {
-      const cryptCoins = (typeof getPlayerCryptCoins === "function") ? getPlayerCryptCoins() : 0;
-      if (cryptCoins < 20) {
-        showGameToast("No posees suficientes Monedas de Cripta (necesitas 20 💀).", "warn");
-        return;
-      }
-      if (typeof spendPlayerCryptCoins === "function") spendPlayerCryptCoins(20);
-      else localStorage.setItem("bj_crypt_coins", String(cryptCoins - 20));
-      destinyCardsLocked = false;
-      if (wheelCountdownTimer) clearInterval(wheelCountdownTimer);
-      const countdownBox = document.getElementById("wheel-countdown-container");
-      if (countdownBox) countdownBox.classList.add("hidden");
-      const btn = document.getElementById("btn-spin-wheel");
-      if (btn) btn.classList.add("hidden");
+      requestAltarVideoAttempt();
+      return;
     }
 
     destinyCardsPicked = true;
@@ -23200,15 +23388,16 @@ const GAME_VERSION = "v4.1.0";
 
     await sleep(420);
 
-    // Revelar también las otras 4 cartas para transparencia y máxima adrenalina
-    for (let i = 0; i < destinyCardsDeck.length; i++) {
-      if (i === idx) continue;
-      const other = document.getElementById(`destiny-card-${i}`);
-      if (other) other.classList.add("is-flipped", "is-other-revealed");
-    }
-
     if (outcome === "live") {
+      // Revelar las restantes al ganar para transparencia
+      for (let i = 0; i < destinyCardsDeck.length; i++) {
+        if (i === idx || destinyDeckEliminated.includes(i)) continue;
+        const other = document.getElementById(`destiny-card-${i}`);
+        if (other) other.classList.add("is-flipped", "is-other-revealed");
+      }
       gameState.revivesUsed = (gameState.revivesUsed || 0) + 1;
+      destinyAltarStage = 0;
+      destinyDeckEliminated = [];
       const heal = Math.max(10, Math.floor((p.maxHp || 80) * 0.4));
       p.hp = Math.min(p.maxHp || 80, heal);
       setPlayerSpriteState("idle");
@@ -23225,17 +23414,19 @@ const GAME_VERSION = "v4.1.0";
       }
       addLog(`Altar de las 5 Cartas: elegiste VIVIR (+${heal} HP).`, "heal");
       updateHud();
-      await sleep(1700);
+      await sleep(1500);
       try {
         stopFateWheelMusic();
         startCombatMusic();
       } catch (_) {}
+      document.getElementById("wheel-extra-actions")?.classList.add("hidden");
       document.getElementById("screen-fate-wheel").classList.add("hidden");
       wheelAnimating = false;
       showBetScreen();
     } else {
-      gameState.revivesUsed = (gameState.revivesUsed || 0) + 1;
-      const hasSecondFreeChance = gameState.revivesUsed < MAX_FREE_DESTINY_REVIVES;
+      // v4.2.0: Eliminar esta carta de MUERTE dejando su espacio VACÍO (mejoran las probabilidades a 75% y 100%)
+      if (!destinyDeckEliminated.includes(idx)) destinyDeckEliminated.push(idx);
+      destinyAltarStage = Math.min(2, destinyDeckEliminated.length);
       if (beam) beam.className = "wheel-light-beam beam-annihilation";
       if (kneeling) kneeling.classList.add("hidden");
       if (tomb) {
@@ -23243,29 +23434,21 @@ const GAME_VERSION = "v4.1.0";
         tomb.classList.add("tomb-drop");
       }
       try { playAnnihilationSound(); } catch (_) { try { playHitSound(); } catch (_) {} }
-      playDestinyVoiceAnnouncer(hasSecondFreeChance ? "SHOW YOUR DESTINY" : "FATALITY");
+      playDestinyVoiceAnnouncer("FATALITY");
       triggerHaptic("heavy");
+      const remainingLive = destinyCardsDeck.filter((o, i) => o === "live" && !destinyDeckEliminated.includes(i)).length;
+      const remainingTotal = destinyCardsDeck.length - destinyDeckEliminated.length;
+      const nextPct = remainingTotal > 0 ? Math.round((remainingLive / remainingTotal) * 100) : 0;
       if (result) {
-        result.innerHTML = hasSecondFreeChance
-          ? `💀 <b>¡1.ª OPORTUNIDAD FALLIDA!</b><br><span style="font-size:11px;color:#ffd166;">La Torre aún te concede tu 2.ª oportunidad gratuita (2/2)...</span>`
-          : `💀 <b>¡JUICIO FINAL — MUERTE!</b><br><span style="font-size:11px;color:#fca5a5;">Agotaste tus 2 opciones del Destino en esta run.</span>`;
-        result.style.color = "#ff4d6d";
+        result.innerHTML = `💀 <b>CARTA DE MUERTE ELIMINADA</b><br><span style="font-size:11px;color:#ffd166;">Su hueco queda VACÍO → ahora tienes <b>${nextPct}%</b> de revivir con video.</span>`;
+        result.style.color = "#ff758f";
       }
-      addLog(
-        hasSecondFreeChance
-          ? "💀 Altar 1/2: carta de MUERTE. Preparando tu 2.ª oportunidad gratuita del Destino..."
-          : "💀 Altar 2/2: carta de MUERTE. Fin de tus oportunidades gratuitas.",
-        "damage"
-      );
-      await sleep(1650);
+      addLog(`💀 Altar: carta de MUERTE descartada (hueco vacío). Quedan ${remainingLive}/${remainingTotal} cartas de VIVIR (${nextPct}%).`, "damage");
+      await sleep(1100);
       wheelAnimating = false;
-      if (hasSecondFreeChance) {
-        showFateWheel("death");
-      } else {
-        try { stopFateWheelMusic(); } catch (_) {}
-        document.getElementById("screen-fate-wheel").classList.add("hidden");
-        showGameOver();
-      }
+      destinyCardsPicked = false;
+      renderDestinyCardsStage(true);
+      _renderAltarRetryControls();
     }
   }
   window.pickDestinyCard = pickDestinyCard;
@@ -23314,6 +23497,9 @@ const GAME_VERSION = "v4.1.0";
     const isFreeDestinyAttempt = usedFreeRevives < MAX_FREE_DESTINY_REVIVES;
     const currentChanceNumber = Math.min(MAX_FREE_DESTINY_REVIVES, usedFreeRevives + 1);
 
+    const extraWrapInit = document.getElementById("wheel-extra-actions");
+    if (extraWrapInit) { extraWrapInit.classList.add("hidden"); extraWrapInit.innerHTML = ""; }
+    if (gameState) gameState._wheelRespun = false;
     const betPicker = document.getElementById("wheel-bet-picker");
     if (mode === "milestone") {
       if (kicker) kicker.innerText = "✦ APUESTA DEL DESTINO ✦";
@@ -23333,8 +23519,10 @@ const GAME_VERSION = "v4.1.0";
       initWheelCanvas();
     } else {
       if (betPicker) betPicker.classList.add("hidden");
-      // Modo Muerte v3.1.0: Altar de las 5 Cartas del Destino (3 VIVIR / 2 MUERTE) + Voz "SHOW YOUR DESTINY"
+      // Modo Muerte v4.2.0: Altar de 5 Cartas con huecos vacíos (1ª gratis 60% -> 2ª video 75% -> 3ª video 100%)
       destinyCardsDeck = buildDestinyDeck5();
+      destinyDeckEliminated = [];
+      destinyAltarStage = 0;
       destinyCardsPicked = false;
       if (kicker) kicker.innerText = "✦ UMBRAL DE LA MUERTE ✦";
       if (titleEl) titleEl.innerText = "ELIGE TU DESTINO";
@@ -23351,8 +23539,8 @@ const GAME_VERSION = "v4.1.0";
       playDestinyVoiceAnnouncer("SHOW YOUR DESTINY");
 
       if (isFreeDestinyAttempt) {
-        if (kicker) kicker.innerText = `✦ OPORTUNIDAD DEL DESTINO ${currentChanceNumber}/${MAX_FREE_DESTINY_REVIVES} ✦`;
-        desc.innerHTML = `Opción gratuita <b>${currentChanceNumber} de ${MAX_FREE_DESTINY_REVIVES}</b>. Elige <b style="color:#ffd166;">1 de las 5 cartas</b>: <b style="color:#7ae582;">3 esconden VIVIR (+40% HP)</b> y <b style="color:#ff4d6d;">2 son MUERTE</b>.`;
+        if (kicker) kicker.innerText = "✦ 1.ª OPORTUNIDAD GRATIS (60% VIVIR) ✦";
+        desc.innerHTML = `Elige <b style="color:#ffd166;">1 de las 5 cartas</b>: <b style="color:#7ae582;">3 son VIVIR (+40% HP)</b> y <b style="color:#ff4d6d;">2 son MUERTE</b>. Si fallas, esa carta queda <b>VACÍA</b> y subes a 75% / 100% con video.`;
         if (countdownBox) countdownBox.classList.add("hidden");
         renderDestinyCardsStage(false);
         if (btn) {
@@ -23698,7 +23886,7 @@ const GAME_VERSION = "v4.1.0";
     }
 
     if (gameState.wheelMode === "milestone") {
-      // ---- HITO 80/20: modificador permanente (no hay muerte) ----
+      // ---- HITO 80/20 + S1 v4.2.0: Re-Giro opcional por video ----
       const outcome = WHEEL_OUTCOMES[sliceIndex];
       const isBuff = outcome.type === "buff";
       if (beam) beam.className = isBuff ? "wheel-light-beam beam-salvation" : "wheel-light-beam beam-annihilation";
@@ -23708,10 +23896,21 @@ const GAME_VERSION = "v4.1.0";
       addLog(`Rueda del Destino (80/20): ${isBuff ? "BENDICIÓN" : "CASTIGO"} — ${outcome.desc}.`, isBuff ? "heal" : "damage");
       applyWheelOutcome(sliceIndex);
       updateHud();
-      await sleep(2000);
-      try { stopFateWheelMusic(); } catch (_) {}
-      document.getElementById("screen-fate-wheel").classList.add("hidden");
-      finishFloor(true);
+      const extraWrap = document.getElementById("wheel-extra-actions");
+      if (extraWrap && !gameState._wheelRespun) {
+        extraWrap.innerHTML = `
+          <button type="button" class="go-btn go-btn-revive" onclick="requestWheelMilestoneRespin()">
+            🎬 VER VIDEO: RE-GIRAR RUEDA GRATIS
+          </button>
+          <button type="button" class="go-btn go-btn-primary" onclick="confirmWheelMilestoneContinue()">
+            ✔ CONTINUAR ASCENSO
+          </button>
+        `;
+        extraWrap.classList.remove("hidden");
+      } else {
+        await sleep(1600);
+        confirmWheelMilestoneContinue();
+      }
     } else {
       // ---- MUERTE: 4/8 de salvación (1 sola vez por partida) ----
       const survived = sliceIndex < 4;
@@ -25747,7 +25946,9 @@ const GAME_VERSION = "v4.1.0";
     exp_boost: { icon: "📖", name: "Tomo del Maestro", price: "$1.99 USD", color: "#ffd166",
       desc: "EXP de Maestría x1.5 permanente para todos los Jacks en todas las runs." },
     hero_bundle: { icon: "👑", name: "Bundle de los 4 Jacks", price: "$2.99 USD", color: "#c77dff",
-      desc: "Desbloquea para siempre a los 4 héroes jugables de la Torre." }
+      desc: "Desbloquea para siempre a los 4 héroes jugables de la Torre." },
+    no_interstitials: { icon: "🛡️", name: "Pase Sin Intersticiales", price: "$1.99 USD", color: "#38bdf8",
+      desc: "Elimina para siempre los anuncios entre partidas. Los videos voluntarios para premios extra siguen activos." }
   };
   window.ROYAL_PERKS = ROYAL_PERKS;
 
@@ -26719,29 +26920,21 @@ const GAME_VERSION = "v4.1.0";
   window.startNewAscensionRun = startNewAscensionRun;
 
   /* ============================================================
-     FRENESÍ x2 DE LA TIRACHINAS (v4.0.0)
+     FRENESÍ x2 DE LA TIRACHINAS (v4.2.0)
      ------------------------------------------------------------
-     - Duración: 5 segundos exactos, multiplicador x2.
-     - 1.ª y 2.ª vez: GRATIS al instante.
-     - Desde la 3.ª vez: exige ver 1 video recompensado (ad_frenzy).
+     - Duración: 10 segundos exactos, multiplicador x2.
+     - Exige ver 1 video recompensado (ad_frenzy) desde la 1.ª vez.
      ============================================================ */
-  const MAX_FREE_SLINGSHOT_FRENZY = 2;
-  const SLINGSHOT_FRENZY_SECONDS = 5;
+  const MAX_FREE_SLINGSHOT_FRENZY = 0;
+  const SLINGSHOT_FRENZY_SECONDS = 10;
   window.introFrenzyUses = window.introFrenzyUses || 0;
   let frenzyTimer = null;
 
   function updateIntroFrenzyButtonLabel() {
     const btn = document.getElementById("intro-frenzy-btn");
     if (!btn || btn.classList.contains("active")) return;
-    const uses = window.introFrenzyUses || 0;
-    const freeLeft = Math.max(0, MAX_FREE_SLINGSHOT_FRENZY - uses);
-    if (freeLeft > 0) {
-      btn.innerText = `⚡ x2 (${freeLeft}/${MAX_FREE_SLINGSHOT_FRENZY})`;
-      btn.title = `Oro x2 durante ${SLINGSHOT_FRENZY_SECONDS}s (${freeLeft} uso(s) gratis restantes)`;
-    } else {
-      btn.innerText = "🎬 x2 (VIDEO)";
-      btn.title = `Mira 1 video opcional para activar Oro x2 durante ${SLINGSHOT_FRENZY_SECONDS}s`;
-    }
+    btn.innerText = `🎬 x2 (${SLINGSHOT_FRENZY_SECONDS}s)`;
+    btn.title = `Mira 1 video para activar Oro x2 durante ${SLINGSHOT_FRENZY_SECONDS} segundos`;
   }
   window.updateIntroFrenzyButtonLabel = updateIntroFrenzyButtonLabel;
 
@@ -26782,18 +26975,12 @@ const GAME_VERSION = "v4.1.0";
       }, 1000);
     }
 
-    const uses = window.introFrenzyUses || 0;
-    if (uses < MAX_FREE_SLINGSHOT_FRENZY) {
-      startFrenzyCountdown();
-      return;
-    }
-
-    // 3.ª vez en adelante: exige completar video recompensado real (AdMob)
+    // v4.2.0: Exige completar 1 video recompensado real desde la 1.ª pulsación
     window._onFrenzyAdReward = () => startFrenzyCountdown();
     if (typeof showRewardedAdModal === "function") {
-      showRewardedAdModal("ad_frenzy");
+      showRewardedAdModal("ad_frenzy", () => startFrenzyCountdown());
     } else if (typeof showGameToast === "function") {
-      showGameToast("Mira un video recompensado en la app Android para activar x2 nuevamente.", "warn");
+      showGameToast("Mira 1 video recompensado en la app Android para activar Oro x2 (10s).", "warn");
     }
   }
   window.triggerIntroFrenzy = triggerIntroFrenzy;
@@ -27662,7 +27849,9 @@ window.closeArenaSeason = closeArenaSeason;
       pAvatarEl.innerHTML = `<img src="${heroSkinSvg}" class="sprite-img arena-avatar-img" alt="${heroInfo.name}" onerror="this.outerHTML='${heroInfo.sprite || "🛡️"}'">`;
     }
 
-    // Inicializar selector de apuesta en el lobby
+    // Inicializar selector de apuesta, Loadout PvP y Cofre del Coliseo (v4.2.0)
+    if (typeof renderArenaLobbyLoadoutSummary === "function") renderArenaLobbyLoadoutSummary();
+    if (typeof renderArenaColosseumChestUI === "function") renderArenaColosseumChestUI();
     selectArenaWager(_selectedArenaWager);
 
     switchArenaTab('battles');
@@ -27715,20 +27904,46 @@ window.closeArenaSeason = closeArenaSeason;
     // Seleccionar rival
     const rival = ARENA_RIVALS[Math.floor(Math.random() * ARENA_RIVALS.length)];
 
-    // Obtener stats del héroe actual
-    const rawHKey = localStorage.getItem("bj_equipped_hero") || (typeof gameState !== "undefined" && gameState.player && gameState.player.class) || "knight";
+    // Obtener stats del héroe según Loadout PvP configurado (v4.2.0: Héroe + Maestría + Equipo de Bóveda)
+    const pvpLoadout = (typeof getArenaLoadout === "function") ? getArenaLoadout() : {};
+    const rawHKey = pvpLoadout.heroId || localStorage.getItem("bj_equipped_hero") || (typeof gameState !== "undefined" && gameState.player && gameState.player.class) || "knight";
     const hKey = (rawHKey === "necro") ? "necromancer" : rawHKey;
     const heroInfo = HERO_DATA[hKey] || HERO_DATA.knight;
+    const loadoutBonuses = (typeof computeArenaLoadoutBonuses === "function")
+      ? computeArenaLoadoutBonuses(pvpLoadout, hKey)
+      : { hp: 0, pwr: 0, def: 0, shield: 0 };
     const playerStats = {
-      maxHp: heroInfo.maxHp || 90,
-      hp: heroInfo.maxHp || 90,
-      pwr: heroInfo.pwr || 12,
-      def: heroInfo.def || 6
+      maxHp: (heroInfo.maxHp || 90) + loadoutBonuses.hp,
+      hp: (heroInfo.maxHp || 90) + loadoutBonuses.hp,
+      pwr: heroInfo.pwr ? heroInfo.pwr + loadoutBonuses.pwr : 12 + loadoutBonuses.pwr,
+      def: heroInfo.def ? heroInfo.def + loadoutBonuses.def : 6 + loadoutBonuses.def
     };
 
-    // Construir mazo combinado: baraja estándar con overrides persistentes ya aplicados
+    // Construir mazo combinado priorizando las hasta 6 cartas equipadas en tu Loadout PvP
     const fullArenaDeck = buildStandardDeck();
+    if (Array.isArray(pvpLoadout.cardKeys) && pvpLoadout.cardKeys.length > 0) {
+      const selectedSet = new Set(pvpLoadout.cardKeys);
+      const pSeals = (typeof getPersistentDeckSeals === "function") ? (getPersistentDeckSeals() || {}) : {};
+      fullArenaDeck.forEach(c => {
+        if (!c) return;
+        const k1 = `${c.suit}_${c.rank}`;
+        if (selectedSet.has(k1) && pSeals[k1]) {
+          c.enchantment = Object.assign({}, pSeals[k1]);
+          c.isArenaLoadoutCard = true;
+        }
+      });
+    }
     shuffleArray(fullArenaDeck);
+    // Garantizar que las cartas del Loadout PvP salgan con mayor frecuencia en la mitad superior del mazo
+    if (Array.isArray(pvpLoadout.cardKeys) && pvpLoadout.cardKeys.length > 0) {
+      const topCards = fullArenaDeck.filter(c => c && c.isArenaLoadoutCard);
+      const restCards = fullArenaDeck.filter(c => !c || !c.isArenaLoadoutCard);
+      if (topCards.length > 0) {
+        const splicePos = Math.max(0, restCards.length - 12);
+        fullArenaDeck.length = 0;
+        fullArenaDeck.push(...restCards.slice(0, splicePos), ...topCards, ...restCards.slice(splicePos));
+      }
+    }
     
     // Inyectar avatares vectoriales reales y nombres en la Arena
     const playerAvatarEl = document.getElementById("arena-combat-player-avatar");
@@ -27790,6 +28005,7 @@ window.closeArenaSeason = closeArenaSeason;
       firstTurn: "player",
       wagerTier: tier,
       overdrive: 0,
+      playerShield: loadoutBonuses.shield || 0,
       isDoubled: false,
       quickReflexBonus: false,
       bluffSuccess: false,
@@ -29016,6 +29232,14 @@ window.closeArenaSeason = closeArenaSeason;
       try { playGothicBell(); } catch (_) {}
     }
 
+    if (typeof recordArenaColosseumDuel === "function") recordArenaColosseumDuel();
+    window._lastArenaOutcomeReward = data && data.win ? data : null;
+    const dblBtn = document.getElementById("btn-arena-double-reward");
+    if (dblBtn) {
+      dblBtn.classList.toggle("hidden", !(data && data.win));
+      dblBtn.disabled = false;
+      dblBtn.innerText = "🎬 DUPLICAR RECOMPENSA (×2)";
+    }
     modal.classList.remove("hidden");
   }
   window.showArenaMatchOutcomeModal = showArenaMatchOutcomeModal;
@@ -29025,6 +29249,9 @@ window.closeArenaSeason = closeArenaSeason;
     if (modal) modal.classList.add("hidden");
     if (typeof openArenaPvpModal === "function") {
       openArenaPvpModal();
+    }
+    if (window.TorreCloudService && typeof window.TorreCloudService.maybeShowRespectfulInterstitial === "function") {
+      setTimeout(() => { window.TorreCloudService.maybeShowRespectfulInterstitial().catch(() => {}); }, 350);
     }
   }
   window.closeArenaOutcomeModal = closeArenaOutcomeModal;
@@ -30527,29 +30754,55 @@ window.checkPhantomMerchantEvent = checkPhantomMerchantEvent;
 function openPhantomMerchantModal() {
   const modal = document.getElementById("screen-phantom-merchant");
   if (!modal) return;
-  _currentPhantomOffer = PHANTOM_MERCHANT_OFFERS[Math.floor(Math.random() * PHANTOM_MERCHANT_OFFERS.length)];
+  const baseOffer = PHANTOM_MERCHANT_OFFERS[Math.floor(Math.random() * PHANTOM_MERCHANT_OFFERS.length)];
+  _currentPhantomOffer = Object.assign({}, baseOffer, { discounted: false });
+  _renderPhantomMerchantOffer();
+  modal.classList.remove("hidden");
+  modal.style.display = "flex";
+}
+window.openPhantomMerchantModal = openPhantomMerchantModal;
+
+function _renderPhantomMerchantOffer() {
+  if (!_currentPhantomOffer) return;
   const crypts = (typeof getPlayerCryptCoins === "function") ? getPlayerCryptCoins() : 0;
   const balEl = document.getElementById("pm-crypt-balance");
   const boxEl = document.getElementById("pm-offer-box");
   const buyBtn = document.getElementById("btn-pm-buy");
+  const discBtn = document.getElementById("btn-pm-discount");
   if (balEl) balEl.innerText = `${crypts.toLocaleString()} 💀`;
-  if (boxEl && _currentPhantomOffer) {
+  if (boxEl) {
     const icoHtml = (typeof renderPixelItemIcon === "function") ? renderPixelItemIcon(_currentPhantomOffer.icon, true) : "👻";
     boxEl.innerHTML = `
-      <div class="pm-rarity">${_currentPhantomOffer.rarity}</div>
+      <div class="pm-rarity">${_currentPhantomOffer.rarity}${_currentPhantomOffer.discounted ? " • -40% APLICADO" : ""}</div>
       <div class="pm-ico">${icoHtml}</div>
       <div class="pm-name">${_currentPhantomOffer.name}</div>
       <div class="pm-desc">${_currentPhantomOffer.desc}</div>
     `;
   }
-  if (buyBtn && _currentPhantomOffer) {
+  if (buyBtn) {
     buyBtn.innerText = `💀 COMPRAR POR ${_currentPhantomOffer.costCrypt} 💀`;
     buyBtn.disabled = crypts < _currentPhantomOffer.costCrypt;
   }
-  modal.classList.remove("hidden");
-  modal.style.display = "flex";
+  if (discBtn) {
+    discBtn.classList.toggle("hidden", Boolean(_currentPhantomOffer.discounted));
+  }
 }
-window.openPhantomMerchantModal = openPhantomMerchantModal;
+
+function requestPhantomMerchantDiscount() {
+  if (!_currentPhantomOffer || _currentPhantomOffer.discounted) return;
+  const applyDiscount = () => {
+    if (!_currentPhantomOffer) return;
+    _currentPhantomOffer.costCrypt = Math.max(5, Math.round(_currentPhantomOffer.costCrypt * 0.6));
+    _currentPhantomOffer.discounted = true;
+    try { playCoinSound(); } catch (_) {}
+    if (typeof showGameToast === "function") showGameToast(`👻 ¡Descuento -40% aplicado! Nuevo precio: ${_currentPhantomOffer.costCrypt} 💀`, "gold");
+    _renderPhantomMerchantOffer();
+  };
+  if (typeof showRewardedAdModal === "function") {
+    showRewardedAdModal("ad_phantom_discount", applyDiscount);
+  }
+}
+window.requestPhantomMerchantDiscount = requestPhantomMerchantDiscount;
 
 function buyPhantomMerchantOffer() {
   if (!_currentPhantomOffer || !gameState || !gameState.player) return false;
@@ -30618,3 +30871,467 @@ function maybeInjectTreasureGoblin() {
   return true;
 }
 window.maybeInjectTreasureGoblin = maybeInjectTreasureGoblin;
+
+/* ============================================================
+   v4.2.0 — S1 RE-GIRO RUEDA, BÓVEDA PERMANENTE POR DIFICULTAD,
+   ARMERÍA DEL GLADIADOR PVP (LOADOUT) Y S3 COFRE DEL COLISEO
+   ============================================================ */
+function confirmWheelMilestoneContinue() {
+  const extraWrap = document.getElementById("wheel-extra-actions");
+  if (extraWrap) extraWrap.classList.add("hidden");
+  try { stopFateWheelMusic(); } catch (_) {}
+  document.getElementById("screen-fate-wheel")?.classList.add("hidden");
+  finishFloor(true);
+}
+window.confirmWheelMilestoneContinue = confirmWheelMilestoneContinue;
+
+function requestWheelMilestoneRespin() {
+  if (!gameState || gameState._wheelRespun) return;
+  const doRespin = () => {
+    gameState._wheelRespun = true;
+    const extraWrap = document.getElementById("wheel-extra-actions");
+    if (extraWrap) extraWrap.classList.add("hidden");
+    const btn = document.getElementById("btn-spin-wheel");
+    if (btn) {
+      btn.disabled = false;
+      btn.classList.remove("hidden");
+      btn.innerText = "🎡 RE-GIRAR RUEDA (GRATIS)";
+    }
+    if (typeof showGameToast === "function") showGameToast("🎬 ¡Re-Giro desbloqueado! Gira la Rueda nuevamente.", "gold");
+  };
+  if (typeof showRewardedAdModal === "function") {
+    showRewardedAdModal("ad_wheel_respin", doRespin);
+  }
+}
+window.requestWheelMilestoneRespin = requestWheelMilestoneRespin;
+
+const PERMANENT_ARMORY_KEY = "bj_permanent_armory_v1";
+const ARENA_LOADOUT_KEY = "bj_arena_loadout_v1";
+const ARENA_CHEST_STATE_KEY = "bj_arena_colosseum_chest_v1";
+const MAX_PVP_LOADOUT_CARDS = 6;
+
+function getDifficultyLootProfile(diffKey) {
+  const key = diffKey || (typeof gameState !== "undefined" && gameState && gameState.diff) || "normal";
+  const cfg = (typeof DIFFICULTY_CONFIGS !== "undefined" && DIFFICULTY_CONFIGS[key]) || { lootTier: 1, lootLabel: "T1 NORMAL", lootMult: 1.0, minSealLevel: 1 };
+  return {
+    diffKey: key,
+    lootTier: cfg.lootTier || 1,
+    lootLabel: cfg.lootLabel || "T1 NORMAL",
+    lootMult: cfg.lootMult || 1.0,
+    minSealLevel: cfg.minSealLevel || 1
+  };
+}
+window.getDifficultyLootProfile = getDifficultyLootProfile;
+
+function getPermanentArmory() {
+  try {
+    const raw = localStorage.getItem(PERMANENT_ARMORY_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") {
+        return {
+          artifacts: parsed.artifacts && typeof parsed.artifacts === "object" ? parsed.artifacts : {},
+          demonicRelics: parsed.demonicRelics && typeof parsed.demonicRelics === "object" ? parsed.demonicRelics : {},
+          cards: parsed.cards && typeof parsed.cards === "object" ? parsed.cards : {}
+        };
+      }
+    }
+  } catch (_) {}
+  return { artifacts: {}, demonicRelics: {}, cards: {} };
+}
+window.getPermanentArmory = getPermanentArmory;
+
+function savePermanentArmory(armory) {
+  try {
+    localStorage.setItem(PERMANENT_ARMORY_KEY, JSON.stringify(armory));
+  } catch (_) {}
+}
+
+function unlockArmoryItem(kind, id, diffKey, extraMeta) {
+  if (!id) return false;
+  const bucket = (kind === "demonic") ? "demonicRelics" : (kind === "card" ? "cards" : "artifacts");
+  const armory = getPermanentArmory();
+  const prof = getDifficultyLootProfile(diffKey);
+  const prev = armory[bucket][id];
+  const prevTier = (prev && prev.tier) ? prev.tier : 0;
+  const nextTier = Math.max(prevTier, prof.lootTier);
+  const upgraded = prev && nextTier > prevTier;
+  armory[bucket][id] = Object.assign({}, prev || {}, extraMeta || {}, {
+    id,
+    tier: nextTier,
+    tierLabel: nextTier >= prof.lootTier && prev && prev.tierLabel && prevTier >= prof.lootTier ? prev.tierLabel : prof.lootLabel,
+    mult: Math.max((prev && prev.mult) || 1.0, prof.lootMult),
+    updatedAt: Date.now()
+  });
+  savePermanentArmory(armory);
+  if (upgraded && typeof showGameToast === "function") {
+    showGameToast(`⬆️ Bóveda PvP: ¡${(extraMeta && extraMeta.name) || id} mejoró a ${prof.lootLabel}!`, "gold");
+  }
+  return true;
+}
+window.unlockArmoryItem = unlockArmoryItem;
+
+function syncRunItemsToPermanentArmory(p) {
+  if (!p) return;
+  const diffKey = (typeof gameState !== "undefined" && gameState && gameState.diff) ? gameState.diff : "normal";
+  if (Array.isArray(p.artifacts)) {
+    p.artifacts.forEach(a => {
+      const aid = (typeof a === "string") ? a : (a && a.id);
+      if (!aid) return;
+      const meta = (typeof SHOP_ARTIFACTS !== "undefined") ? SHOP_ARTIFACTS.find(x => x.id === aid) : null;
+      unlockArmoryItem("artifact", aid, diffKey, { name: (meta && meta.name) || (a && a.name) || aid, icon: (meta && meta.icon) || "🏺" });
+    });
+  }
+  if (Array.isArray(p.demonicRelics)) {
+    p.demonicRelics.forEach(r => {
+      const rid = (typeof r === "string") ? r : (r && r.id);
+      if (!rid) return;
+      unlockArmoryItem("demonic", rid, diffKey, { name: (r && r.name) || rid, icon: (r && r.icon) || "👹" });
+    });
+  }
+}
+window.syncRunItemsToPermanentArmory = syncRunItemsToPermanentArmory;
+
+function getArenaLoadout() {
+  try {
+    const raw = localStorage.getItem(ARENA_LOADOUT_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") {
+        return {
+          heroId: parsed.heroId || localStorage.getItem("bj_equipped_hero") || "knight",
+          cardKeys: Array.isArray(parsed.cardKeys) ? parsed.cardKeys.slice(0, MAX_PVP_LOADOUT_CARDS) : [],
+          artifactId: parsed.artifactId || null,
+          demonicRelicId: parsed.demonicRelicId || null
+        };
+      }
+    }
+  } catch (_) {}
+  return {
+    heroId: localStorage.getItem("bj_equipped_hero") || "knight",
+    cardKeys: [],
+    artifactId: null,
+    demonicRelicId: null
+  };
+}
+window.getArenaLoadout = getArenaLoadout;
+
+function saveArenaLoadout(loadout) {
+  try {
+    localStorage.setItem(ARENA_LOADOUT_KEY, JSON.stringify(loadout));
+  } catch (_) {}
+  if (typeof syncProgressToCloud === "function") syncProgressToCloud();
+}
+window.saveArenaLoadout = saveArenaLoadout;
+
+function computeArenaLoadoutBonuses(loadout, heroKey) {
+  const out = { hp: 0, pwr: 0, def: 0, shield: 0 };
+  const armory = getPermanentArmory();
+  try {
+    const meta = (typeof getHeroMeta === "function") ? getHeroMeta() : {};
+    const hMeta = meta[heroKey] || {};
+    const mLvl = Math.max(1, Number(hMeta.masteryLevel || hMeta.level) || 1);
+    out.hp += Math.min(36, (mLvl - 1) * 4);
+    out.pwr += Math.min(8, Math.floor((mLvl - 1) / 2));
+    out.def += Math.min(5, Math.floor((mLvl - 1) / 3));
+  } catch (_) {}
+  if (loadout && loadout.artifactId && armory.artifacts[loadout.artifactId]) {
+    const a = armory.artifacts[loadout.artifactId];
+    const mult = a.mult || 1.0;
+    out.pwr += Math.round(2 * mult);
+    out.def += Math.round(1 * mult);
+    out.hp += Math.round(8 * mult);
+  }
+  if (loadout && loadout.demonicRelicId && armory.demonicRelics[loadout.demonicRelicId]) {
+    const d = armory.demonicRelics[loadout.demonicRelicId];
+    const mult = d.mult || 1.0;
+    out.pwr += Math.round(3 * mult);
+    out.shield += Math.round(10 * mult);
+  }
+  return out;
+}
+window.computeArenaLoadoutBonuses = computeArenaLoadoutBonuses;
+
+let _activeArenaLoadoutTab = "hero";
+
+function renderArenaLobbyLoadoutSummary() {
+  const el = document.getElementById("arena-lobby-loadout-summary");
+  if (!el) return;
+  const lo = getArenaLoadout();
+  const hKey = lo.heroId === "necro" ? "necromancer" : (lo.heroId || "knight");
+  const hInfo = (typeof HERO_DATA !== "undefined" && HERO_DATA[hKey]) ? HERO_DATA[hKey] : { name: "Caballero" };
+  const armory = getPermanentArmory();
+  const artMeta = lo.artifactId && armory.artifacts[lo.artifactId];
+  const demMeta = lo.demonicRelicId && armory.demonicRelics[lo.demonicRelicId];
+  const b = computeArenaLoadoutBonuses(lo, hKey);
+  el.innerHTML = `
+    <div>🧙 <b>${hInfo.name}</b> (+${b.hp} HP · +${b.pwr} PWR · +${b.def} DEF${b.shield > 0 ? ` · +${b.shield} 🛡️` : ""})</div>
+    <div style="font-size:10.5px;color:#cbd5e1;margin-top:3px;">
+      🃏 <b>${lo.cardKeys.length}/${MAX_PVP_LOADOUT_CARDS}</b> Cartas •
+      🏺 ${artMeta ? `${artMeta.name} (${artMeta.tierLabel})` : "Sin artefacto"} •
+      👹 ${demMeta ? `${demMeta.name} (${demMeta.tierLabel})` : "Sin reliquia"}
+    </div>
+  `;
+}
+window.renderArenaLobbyLoadoutSummary = renderArenaLobbyLoadoutSummary;
+
+function openArenaLoadoutModal(tab) {
+  _activeArenaLoadoutTab = tab || "hero";
+  const modal = document.getElementById("screen-arena-loadout");
+  if (!modal) return;
+  switchArenaLoadoutTab(_activeArenaLoadoutTab);
+  modal.classList.remove("hidden");
+  modal.style.display = "flex";
+}
+window.openArenaLoadoutModal = openArenaLoadoutModal;
+
+function closeArenaLoadoutModal() {
+  const modal = document.getElementById("screen-arena-loadout");
+  if (modal) {
+    modal.classList.add("hidden");
+    modal.style.display = "none";
+  }
+  renderArenaLobbyLoadoutSummary();
+  if (typeof openArenaPvpModal === "function") {
+    const lo = getArenaLoadout();
+    const hKey = lo.heroId === "necro" ? "necromancer" : (lo.heroId || "knight");
+    const heroInfo = (typeof HERO_DATA !== "undefined" && HERO_DATA[hKey]) ? HERO_DATA[hKey] : null;
+    const pNameEl = document.getElementById("arena-player-name");
+    if (pNameEl && heroInfo) pNameEl.innerText = `TÚ (${heroInfo.name.toUpperCase()})`;
+  }
+}
+window.closeArenaLoadoutModal = closeArenaLoadoutModal;
+
+function switchArenaLoadoutTab(tab) {
+  _activeArenaLoadoutTab = tab || "hero";
+  const lo = getArenaLoadout();
+  ["hero", "cards", "gear"].forEach(k => {
+    const b = document.getElementById(`btn-al-tab-${k}`);
+    if (b) b.classList.toggle("active", k === _activeArenaLoadoutTab);
+  });
+  const cBtn = document.getElementById("btn-al-tab-cards");
+  if (cBtn) cBtn.innerText = `🃏 CARTAS (${lo.cardKeys.length}/${MAX_PVP_LOADOUT_CARDS})`;
+  renderArenaLoadoutModal();
+}
+window.switchArenaLoadoutTab = switchArenaLoadoutTab;
+
+function selectArenaLoadoutHero(heroId) {
+  const lo = getArenaLoadout();
+  lo.heroId = heroId;
+  saveArenaLoadout(lo);
+  try { localStorage.setItem("bj_equipped_hero", heroId); } catch (_) {}
+  renderArenaLoadoutModal();
+}
+window.selectArenaLoadoutHero = selectArenaLoadoutHero;
+
+function toggleArenaLoadoutCard(cardKey) {
+  const lo = getArenaLoadout();
+  const idx = lo.cardKeys.indexOf(cardKey);
+  if (idx >= 0) {
+    lo.cardKeys.splice(idx, 1);
+  } else {
+    if (lo.cardKeys.length >= MAX_PVP_LOADOUT_CARDS) {
+      if (typeof showGameToast === "function") showGameToast(`Máximo ${MAX_PVP_LOADOUT_CARDS} cartas especiales en tu Loadout PvP.`, "warn");
+      return;
+    }
+    lo.cardKeys.push(cardKey);
+  }
+  saveArenaLoadout(lo);
+  switchArenaLoadoutTab("cards");
+}
+window.toggleArenaLoadoutCard = toggleArenaLoadoutCard;
+
+function selectArenaLoadoutGear(kind, itemId) {
+  const lo = getArenaLoadout();
+  if (kind === "demonic") {
+    lo.demonicRelicId = (lo.demonicRelicId === itemId) ? null : itemId;
+  } else {
+    lo.artifactId = (lo.artifactId === itemId) ? null : itemId;
+  }
+  saveArenaLoadout(lo);
+  renderArenaLoadoutModal();
+}
+window.selectArenaLoadoutGear = selectArenaLoadoutGear;
+
+function renderArenaLoadoutModal() {
+  const body = document.getElementById("arena-loadout-body");
+  if (!body) return;
+  const lo = getArenaLoadout();
+  const armory = getPermanentArmory();
+
+  if (_activeArenaLoadoutTab === "hero") {
+    const unlocks = (typeof getHeroUnlocks === "function") ? getHeroUnlocks() : { knight: { unlocked: true } };
+    const heroKeys = ["knight", "rogue", "monk", "necromancer"];
+    body.innerHTML = heroKeys.map(k => {
+      const info = (typeof HERO_DATA !== "undefined" && HERO_DATA[k]) || { name: k, maxHp: 90, pwr: 12, def: 6 };
+      const unlocked = k === "knight" || Boolean(unlocks[k] && unlocks[k].unlocked);
+      const selected = lo.heroId === k;
+      const b = computeArenaLoadoutBonuses(lo, k);
+      return `
+        <div class="support-store-item ${selected ? "owned" : ""}">
+          <div class="ssi-info">
+            <div class="ssi-title">${selected ? "★ " : ""}${info.name} ${unlocked ? "" : "🔒"}</div>
+            <div class="ssi-desc">❤️ ${(info.maxHp || 90) + b.hp} HP · ⚔️ ${(info.pwr || 12) + b.pwr} PWR · 🛡️ ${(info.def || 6) + b.def} DEF</div>
+          </div>
+          <button type="button" class="ssi-btn ${selected ? "owned" : (unlocked ? "ready" : "soon")}" ${unlocked ? `onclick="selectArenaLoadoutHero('${k}')"` : "disabled"}>
+            ${selected ? "✔ ELEGIDO" : (unlocked ? "ELEGIR" : "BLOQUEADO")}
+          </button>
+        </div>`;
+    }).join("");
+    return;
+  }
+
+  if (_activeArenaLoadoutTab === "cards") {
+    const pSeals = (typeof getPersistentDeckSeals === "function") ? (getPersistentDeckSeals() || {}) : {};
+    const keys = Object.keys(pSeals);
+    if (keys.length === 0) {
+      body.innerHTML = `<div style="font-size:11.5px;color:#94a3b8;padding:12px;text-align:center;">Aún no tienes cartas con Sellos permanentes. Juega el Modo Historia o visita el Mercado de Cripta (💀) para forjar cartas y subirlas hasta Tier 4 (★★★★).</div>`;
+      return;
+    }
+    body.innerHTML = keys.map(cid => {
+      const s = pSeals[cid];
+      const lvl = (typeof getSealLevel === "function") ? getSealLevel(s) : 1;
+      const stars = "★".repeat(lvl);
+      const active = lo.cardKeys.includes(cid);
+      return `
+        <div class="support-store-item ${active ? "owned" : ""}">
+          <div class="ssi-info">
+            <div class="ssi-title">🃏 ${cid.replace("_", " ")} • ${s.name || "Sello"} <span style="color:${lvl >= 4 ? "#e879f9" : "#ffd166"};">${stars}</span></div>
+            <div class="ssi-desc">${(typeof getScaledSealDescription === "function") ? getScaledSealDescription(s, null) : (s.desc || "")}</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:4px;">
+            <button type="button" class="ssi-btn ${active ? "owned" : "ready"}" onclick="toggleArenaLoadoutCard('${cid}')">
+              ${active ? "✔ EQUIPADA" : "+ EQUIPAR"}
+            </button>
+            ${lvl === 3 ? `<button type="button" class="ssi-btn shop-seal-tier4-btn" onclick="requestAscendSealTier4('${cid}')">🎬 TIER 4</button>` : ""}
+          </div>
+        </div>`;
+    }).join("");
+    return;
+  }
+
+  // Pestaña EQUIPO (Artefactos + Reliquias Demoníacas de Bóveda Permanente)
+  const artIds = Object.keys(armory.artifacts || {});
+  const demIds = Object.keys(armory.demonicRelics || {});
+  const artHtml = artIds.length === 0
+    ? `<div style="font-size:11px;color:#94a3b8;margin-bottom:8px;">Juega Modo Historia y compra Artefactos para desbloquearlos aquí (mayor dificultad = mayor potencia).</div>`
+    : artIds.map(id => {
+        const a = armory.artifacts[id];
+        const eq = lo.artifactId === id;
+        return `
+          <div class="support-store-item ${eq ? "owned" : ""}">
+            <div class="ssi-info">
+              <div class="ssi-title">${a.icon || "🏺"} ${a.name || id} <span style="color:#ffd166;">[${a.tierLabel || "T1"}]</span></div>
+              <div class="ssi-desc">Bono PvP: +${Math.round(8 * (a.mult || 1))} HP · +${Math.round(2 * (a.mult || 1))} PWR · +${Math.round(1 * (a.mult || 1))} DEF</div>
+            </div>
+            <button type="button" class="ssi-btn ${eq ? "owned" : "ready"}" onclick="selectArenaLoadoutGear('artifact','${id}')">${eq ? "✔ ACTIVO" : "EQUIPAR"}</button>
+          </div>`;
+      }).join("");
+  const demHtml = demIds.length === 0
+    ? `<div style="font-size:11px;color:#94a3b8;">Derrota Jefes de Acto en Modo Historia para desbloquear Reliquias Demoníacas para PvP.</div>`
+    : demIds.map(id => {
+        const d = armory.demonicRelics[id];
+        const eq = lo.demonicRelicId === id;
+        return `
+          <div class="support-store-item ${eq ? "owned" : ""}">
+            <div class="ssi-info">
+              <div class="ssi-title">${d.icon || "👹"} ${d.name || id} <span style="color:#ff758f;">[${d.tierLabel || "T1"}]</span></div>
+              <div class="ssi-desc">Bono PvP: +${Math.round(3 * (d.mult || 1))} PWR · +${Math.round(10 * (d.mult || 1))} Escudo inicial</div>
+            </div>
+            <button type="button" class="ssi-btn ${eq ? "owned" : "ready"}" onclick="selectArenaLoadoutGear('demonic','${id}')">${eq ? "✔ ACTIVA" : "EQUIPAR"}</button>
+          </div>`;
+      }).join("");
+
+  body.innerHTML = `
+    <div class="support-store-section-lbl">🏺 ARTEFACTO DE BÓVEDA (1 RANURA)</div>
+    ${artHtml}
+    <div class="support-store-section-lbl" style="margin-top:8px;">👹 RELIQUIA DEMONÍACA DE JEFE (1 RANURA)</div>
+    ${demHtml}
+  `;
+}
+
+/* ---- S3: COFRE DIARIO DEL COLISEO PVP (CADA 3 DUELOS, MÁX 2/DÍA) ---- */
+function _getArenaChestState() {
+  const today = new Date().toISOString().slice(0, 10);
+  try {
+    const raw = localStorage.getItem(ARENA_CHEST_STATE_KEY);
+    if (raw) {
+      const st = JSON.parse(raw);
+      if (st && st.date === today) return st;
+    }
+  } catch (_) {}
+  return { date: today, duels: 0, claimedToday: 0 };
+}
+function _saveArenaChestState(st) {
+  try { localStorage.setItem(ARENA_CHEST_STATE_KEY, JSON.stringify(st)); } catch (_) {}
+}
+function recordArenaColosseumDuel() {
+  const st = _getArenaChestState();
+  if (st.claimedToday < 2) st.duels = Math.min(3, (st.duels || 0) + 1);
+  _saveArenaChestState(st);
+  renderArenaColosseumChestUI();
+}
+function renderArenaColosseumChestUI() {
+  const txt = document.getElementById("arena-chest-progress-text");
+  const btn = document.getElementById("btn-arena-chest-claim");
+  if (!txt || !btn) return;
+  const st = _getArenaChestState();
+  if (st.claimedToday >= 2) {
+    txt.innerText = "Completado hoy (2/2 cofres reclamados)";
+    btn.innerText = "✔ HOY LISTO";
+    btn.disabled = true;
+    return;
+  }
+  txt.innerText = `${st.duels} / 3 duelos • Cofres hoy: ${st.claimedToday}/2`;
+  if (st.duels >= 3) {
+    btn.innerText = "🎬 ABRIR (+15 💀)";
+    btn.disabled = false;
+  } else {
+    btn.innerText = `🔒 ${st.duels}/3`;
+    btn.disabled = true;
+  }
+}
+window.renderArenaColosseumChestUI = renderArenaColosseumChestUI;
+
+function claimArenaColosseumChest() {
+  const st = _getArenaChestState();
+  if (st.claimedToday >= 2 || st.duels < 3) return;
+  const grantChest = () => {
+    const cur = _getArenaChestState();
+    cur.duels = 0;
+    cur.claimedToday = (cur.claimedToday || 0) + 1;
+    _saveArenaChestState(cur);
+    const curC = (typeof getPlayerCryptCoins === "function") ? getPlayerCryptCoins() : 0;
+    try { localStorage.setItem("bj_crypt_coins", String(curC + 15)); } catch (_) {}
+    try { playWinFanfareSound(); } catch (_) {}
+    if (typeof showGameToast === "function") showGameToast("🎁 ¡Cofre del Coliseo abierto! +15 Monedas de Cripta 💀", "gold");
+    renderArenaColosseumChestUI();
+    if (typeof openArenaPvpModal === "function") openArenaPvpModal();
+  };
+  if (typeof showRewardedAdModal === "function") {
+    showRewardedAdModal("ad_arena_chest", grantChest);
+  }
+}
+window.claimArenaColosseumChest = claimArenaColosseumChest;
+
+function requestDoubleArenaReward() {
+  const last = window._lastArenaOutcomeReward;
+  if (!last || !last.win) return;
+  const applyDouble = () => {
+    const bonusCrypt = 10;
+    const curC = (typeof getPlayerCryptCoins === "function") ? getPlayerCryptCoins() : 0;
+    try { localStorage.setItem("bj_crypt_coins", String(curC + bonusCrypt)); } catch (_) {}
+    const btn = document.getElementById("btn-arena-double-reward");
+    if (btn) {
+      btn.disabled = true;
+      btn.innerText = `✔ +${bonusCrypt} 💀 DUPLICADO`;
+    }
+    window._lastArenaOutcomeReward = null;
+    try { playCoinSound(); } catch (_) {}
+    if (typeof showGameToast === "function") showGameToast(`🎬 ¡Recompensa duplicada! +${bonusCrypt} Monedas de Cripta 💀`, "gold");
+  };
+  if (typeof showRewardedAdModal === "function") {
+    showRewardedAdModal("ad_double_reward", applyDouble);
+  }
+}
+window.requestDoubleArenaReward = requestDoubleArenaReward;

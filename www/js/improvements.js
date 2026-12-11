@@ -7,7 +7,7 @@
  */
 (function () {
   "use strict";
-  window.IMPROVEMENTS_VERSION = "v4.1.0";
+  window.IMPROVEMENTS_VERSION = "v4.2.0";
 
   // FIX CRÍTICO BLOQUEANTE (v1.9.0): Forzar cierre de modales de combate en el arranque
   try {
@@ -737,29 +737,42 @@
   window.getEnemyLore = getEnemyLore;
 
   /* ============================================================
-     FASE 5.1 (v4.0.0) - ANUNCIOS RECOMPENSADOS (GOOGLE ADMOB REAL)
+     FASE 5.1 (v4.2.0) - ANUNCIOS RECOMPENSADOS (MODELO GRATIS ADMOB)
      ------------------------------------------------------------
-     Regla unificada 2 Gratis -> 3ra con Video:
-     - ad_revive: SOLO tras agotar las 2 opciones gratuitas del Altar
-       del Destino (gameState.revivesUsed >= 2), 1 vez por run.
-     - ad_frenzy: SOLO desde la 3ra pulsación del botón x2 (5s) en el
-       minijuego de la tirachinas.
-     Eliminados en v4.0.0: ad_gold, ad_potion, ad_exp (innecesarios
-     en app de pago). Jamás concede recompensa sin evento Rewarded real.
+     8 espacios 100% voluntarios de alto valor (cero banners fijos):
+     1) ad_revive: 2ª (75%) y 3ª (100%) opción del Altar con huecos vacíos
+     2) ad_frenzy: Tirachinas x2 (10s) inmediato con video
+     3) ad_card_tier4: Ascensión exclusiva de carta Nv.3 -> Tier 4 (★★★★)
+     4) ad_double_reward: Duplicar Criptas x2 (Diario / Torre / Arena)
+     5) ad_shop_reroll: Re-roll gratis de Vitrina en Bazar (1 por piso)
+     6) ad_wheel_respin: Re-girar Rueda de Hito (S1, 1 por rueda)
+     7) ad_phantom_discount: -40% en Criptas con Mercader Fantasma (S2)
+     8) ad_arena_chest: Cofre del Coliseo cada 3 duelos PvP (S3, máx 2/día)
+     Regla dura: jamás concede nada sin evento nativo Rewarded real.
      ============================================================ */
   const REWARDED_AD_REWARDS = [
-    { id: "ad_revive", label: "REVIVIR (+40% HP)", desc: "Mira un video opcional para volver a la batalla con 40% de HP", icon: "❤️" },
-    { id: "ad_frenzy", label: "FRENESÍ x2 (5s)",   desc: "Mira un video opcional para activar Oro x2 durante 5 segundos", icon: "⚡" }
+    { id: "ad_revive",           label: "REVIVIR EN EL ALTAR",       desc: "Desbloquea tu siguiente oportunidad sobre las cartas restantes del Altar", icon: "❤️" },
+    { id: "ad_frenzy",           label: "TIRACHINAS x2 (10s)",       desc: "Mira 1 video para activar Oro x2 durante 10 segundos", icon: "⚡" },
+    { id: "ad_card_tier4",       label: "ASCENDER A TIER 4 (★★★★)",  desc: "Lleva tu carta Nv.3 al poder máximo Tier 4 (×3.0) viendo 1 video", icon: "✨" },
+    { id: "ad_double_reward",    label: "DUPLICAR BOTÍN (×2 💀)",    desc: "Duplica las Monedas de Cripta obtenidas viendo 1 video", icon: "💰" },
+    { id: "ad_shop_reroll",      label: "NUEVA VITRINA GRATIS",      desc: "Renueva toda la vitrina del Bazar sin gastar oro (1 vez por piso)", icon: "🔄" },
+    { id: "ad_wheel_respin",     label: "RE-GIRAR RUEDA",            desc: "Vuelve a girar la Rueda del Destino gratis para mejorar tu premio", icon: "🎡" },
+    { id: "ad_phantom_discount", label: "-40% MERCADER FANTASMA",    desc: "Aplica 40% de descuento en Criptas a la oferta actual", icon: "👻" },
+    { id: "ad_arena_chest",      label: "COFRE DEL COLISEO (+15 💀)", desc: "Abre tu Cofre PvP con +15 Criptas y una carta sellada", icon: "🎁" }
   ];
   window.REWARDED_AD_REWARDS = REWARDED_AD_REWARDS;
   let _adUsedThisRun = {};
 
   function canWatchAd(id) {
-    if (id === "ad_frenzy") return true;
+    if (!id) return false;
+    if (["ad_frenzy", "ad_card_tier4", "ad_double_reward", "ad_shop_reroll", "ad_wheel_respin", "ad_phantom_discount", "ad_arena_chest"].includes(id)) {
+      return true;
+    }
     if (id === "ad_revive") {
+      const altarStage = (typeof window.getDestinyAltarStage === "function") ? window.getDestinyAltarStage() : 0;
       const freeRevives = (window.gameState && typeof window.gameState.revivesUsed === "number")
         ? window.gameState.revivesUsed : 0;
-      return freeRevives >= 2 && !_adUsedThisRun[id];
+      return altarStage >= 1 || (freeRevives >= 1 && !_adUsedThisRun[id]);
     }
     return false;
   }
@@ -780,9 +793,12 @@
     window.startGame = wrapped;
   }
 
-  function showRewardedAdModal(rewardId) {
+  function showRewardedAdModal(rewardId, customCallback) {
     const reward = REWARDED_AD_REWARDS.find(r => r.id === rewardId);
     if (!reward || !canWatchAd(rewardId)) return;
+    if (typeof customCallback === "function") {
+      window._onRewardedAdSuccess = customCallback;
+    }
     const modal = document.getElementById("screen-rewarded-ad");
     if (!modal) return;
     const iconEl  = modal.querySelector(".rad-icon");
@@ -798,7 +814,10 @@
       watchBtn.disabled = false;
       watchBtn.onclick = () => _launchRealRewardedAd(rewardId, reward, modal, watchBtn);
     }
-    if (skipBtn) skipBtn.onclick = () => modal.classList.add("hidden");
+    if (skipBtn) skipBtn.onclick = () => {
+      window._onRewardedAdSuccess = null;
+      modal.classList.add("hidden");
+    };
     modal.classList.remove("hidden");
   }
   window.showRewardedAdModal = showRewardedAdModal;
@@ -808,8 +827,9 @@
     if (!cloud || typeof cloud.showRealRewardedAd !== "function" || !cloud.isAdMobNativeAvailable()) {
       if (btn) btn.disabled = false;
       if (modal) modal.classList.add("hidden");
+      window._onRewardedAdSuccess = null;
       if (typeof showGameToast === "function") {
-        showGameToast("Video disponible solo en la app Android con conexión. Puedes usar una Ficha de Continuar.", "warn");
+        showGameToast("Video disponible solo en la app Android con conexión.", "warn");
       }
       return;
     }
@@ -826,6 +846,7 @@
       () => {
         if (modal) modal.classList.add("hidden");
         if (btn) { btn.disabled = false; btn.textContent = "🎬 VER VIDEO OPCIONAL"; }
+        window._onRewardedAdSuccess = null;
         if (typeof showGameToast === "function") {
           showGameToast("Debes completar el video para recibir la recompensa.", "warn");
         }
@@ -834,13 +855,20 @@
     if (!res || !res.ok) {
       if (btn) { btn.disabled = false; btn.textContent = "🎬 VER VIDEO OPCIONAL"; }
       if (modal) modal.classList.add("hidden");
+      window._onRewardedAdSuccess = null;
       if (typeof showGameToast === "function") {
-        showGameToast("No se pudo cargar el video ahora. Verifica tu conexión o usa una Ficha de Continuar.", "warn");
+        showGameToast("No se pudo cargar el video ahora. Verifica tu conexión.", "warn");
       }
     }
   }
 
   function _grantAdReward(rewardId, reward) {
+    if (typeof window._onRewardedAdSuccess === "function") {
+      const cb = window._onRewardedAdSuccess;
+      window._onRewardedAdSuccess = null;
+      cb();
+      return;
+    }
     if (rewardId === "ad_frenzy") {
       if (typeof window._onFrenzyAdReward === "function") {
         const cb = window._onFrenzyAdReward;
@@ -1606,6 +1634,8 @@
         trophies: parseInt(localStorage.getItem("blackjack_arena_trophies") || "1250", 10) || 1250,
         continueTokens: getContinueTokens(),
         royalPerks: JSON.parse(localStorage.getItem("blackjack_royal_perks") || "{}"),
+        permanentArmory: JSON.parse(localStorage.getItem("bj_permanent_armory_v1") || "{}"),
+        arenaLoadout: JSON.parse(localStorage.getItem("bj_arena_loadout_v1") || "{}"),
         arenaCards: JSON.parse(localStorage.getItem("blackjack_arena_cards_owned") || "[]"),
         achievements: JSON.parse(localStorage.getItem("bj_achievements_v1") || "{}")
       };
@@ -2033,7 +2063,8 @@
   const ROYAL_PERK_SKUS = {
     starter: "royal_pack_starter",
     exp_boost: "royal_tomo_maestro",
-    hero_bundle: "royal_bundle_los_jacks"
+    hero_bundle: "royal_bundle_los_jacks",
+    no_interstitials: "pack_sin_intersticiales"
   };
   let _billingPlugin = null;
   let _billingAvailable = false;
@@ -2337,6 +2368,7 @@
 
       // 2. Modales emergentes de prioridad
       const modalCloseMap = [
+        { id: "screen-arena-loadout", close: () => { if (typeof window.closeArenaLoadoutModal === "function") window.closeArenaLoadoutModal(); } },
         { id: "screen-nickname-modal", close: () => { if (typeof window.closeNicknameModal === "function") window.closeNicknameModal(); } },
         { id: "screen-support-store", close: () => { if (typeof window.closeSupportStoreModal === "function") window.closeSupportStoreModal(); } },
         { id: "screen-phantom-merchant", close: () => { if (typeof window.dismissPhantomMerchant === "function") window.dismissPhantomMerchant(); } },

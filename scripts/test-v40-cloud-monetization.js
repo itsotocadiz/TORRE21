@@ -60,14 +60,14 @@ assert(!impJs.includes('heraldo.blackjack@gmail.com'), 'Login demo falso elimina
 assert(!impJs.includes('Heraldo Supremo'), 'Perfil demo inventado eliminado');
 ok('Poda verificada: solo ad_revive y ad_frenzy, y 0 login demo falso');
 
-// 4. Regla 2 gratis -> 3ra video en Revivir y Tirachinas (x2 5s)
-assert(gameJs.includes('const MAX_FREE_DESTINY_REVIVES = 2'), 'Altar del Destino debe otorgar 2 opciones gratis por run');
-assert(impJs.includes('freeRevives >= 2'), 'canWatchAd(ad_revive) solo se habilita tras agotar las 2 opciones gratis');
-assert(gameJs.includes('const MAX_FREE_SLINGSHOT_FRENZY = 2'), 'Tirachinas debe dar 2 usos gratis del x2');
-assert(gameJs.includes('const SLINGSHOT_FRENZY_SECONDS = 5'), 'Duración del Frenesí x2 en Tirachinas debe ser 5 segundos exactos');
+// 4. Reglas v4.2.0: Altar con huecos vacíos (1 gratis -> 2da 75% video -> 3ra 100% video), Tirachinas 10s video inmediato y Tier 4
+assert(gameJs.includes('const MAX_FREE_DESTINY_REVIVES = 1'), 'Altar debe dar 1ra opción gratis');
+assert(gameJs.includes('destinyDeckEliminated') && gameJs.includes('requestAltarVideoAttempt'), 'Altar debe vaciar cartas de muerte y habilitar 2da (75%) y 3ra (100%) con video');
+assert(gameJs.includes('const MAX_FREE_SLINGSHOT_FRENZY = 0') && gameJs.includes('const SLINGSHOT_FRENZY_SECONDS = 10'), 'Tirachinas debe pedir video inmediato para x2 de 10s');
 assert(gameJs.includes('window.introFrenzyMultiplier = 2'), 'Multiplicador del Frenesí en Tirachinas debe ser x2');
-assert(gameJs.includes('showRewardedAdModal("ad_frenzy")'), '3ra pulsación en Tirachinas debe solicitar video recompensado');
-ok('Regla unificada 2 Gratis -> 3ra Video verificada en Revivir y Tirachinas (x2, 5s)');
+assert(gameJs.includes('showRewardedAdModal("ad_frenzy"'), 'Tirachinas debe solicitar video recompensado ad_frenzy');
+assert(gameJs.includes('function requestAscendSealTier4') && gameJs.includes('lvl >= 4'), 'Cartas Tier 4 (★★★★) exclusivo por video implementado');
+ok('v4.2.0: Altar huecos vacíos (60%->75%->100%), Tirachinas x2 10s y Tier 4 por video verificados');
 
 // 5. Poda del Bazar y Tienda de Apoyo Unificada + Fichas de Continuar
 const shopNavMatch = gameJs.match(/<div class="shop-tabs-nav">([\s\S]*?)<\/div>/);
@@ -97,5 +97,12 @@ assert(indexHtml.includes('id="arena-pkmn-dialog"') && indexHtml.includes('id="p
 assert(gameJs.includes('function confirmArenaConditionStart') && gameJs.includes('function toggleArenaConditionPause'), 'game.js debe exponer controles de lectura de Ruleta Pre-Batalla');
 assert(gameJs.includes('function switchArenaPkmnSubmenu') && gameJs.includes('function resolveArenaMoveSignature') && gameJs.includes('function playArenaPokemonAttackFX'), 'game.js debe implementar Menú 2x2 y Ataques Elementales Pokémon');
 ok('v4.1.0: Modo Historia edge-to-edge, Ruleta Pre-Batalla y Arena PvP estilo Pokémon verificados');
+
+// 8. v4.2.0: Bóveda Permanente por Dificultad, Armería Pre-Batalla PvP, Intersticial respetuoso y S1/S2/S3
+assert(gameJs.includes('lootTier: 5') && gameJs.includes('function unlockArmoryItem'), 'Escala de botín por dificultad (T1-T5) y Bóveda Permanente implementadas');
+assert(indexHtml.includes('id="screen-arena-loadout"') && gameJs.includes('function openArenaLoadoutModal') && gameJs.includes('computeArenaLoadoutBonuses'), 'Armería del Gladiador (Loadout Pre-Batalla PvP) implementada');
+assert(cloudJs.includes('maybeShowRespectfulInterstitial') && cloudCfg.admob.interstitialUnitIdTest.includes('1033173712'), 'Intersticial respetuoso con Test ID oficial y cooldown implementado');
+assert(impJs.includes('no_interstitials: "pack_sin_intersticiales"') && gameJs.includes('requestWheelMilestoneRespin') && gameJs.includes('requestPhantomMerchantDiscount') && gameJs.includes('claimArenaColosseumChest'), 'Pase Sin Intersticiales + S1 Rueda + S2 Fantasma + S3 Cofre Coliseo verificados');
+ok('v4.2.0: Bóveda por Dificultad, Armería PvP, Intersticial respetuoso y S1/S2/S3 verificados');
 
 console.log(`\nRESULTADO SUITE #53: ${pass} pass / 0 fail`);

@@ -13,31 +13,43 @@
   "use strict";
 
   const CLOUD_CFG_DEFAULT = {
-    version: "4.0.0",
+    version: "4.2.0",
     firebase: { enabled: false, projectId: "", apiKey: "", appId: "", webClientId: "" },
     admob: {
       testMode: true,
       androidAppIdTest: "ca-app-pub-3940256099942544~3347511713",
       rewardedUnitIdTest: "ca-app-pub-3940256099942544/5224354917",
-      rewardedUnitIdProd: ""
+      rewardedUnitIdProd: "",
+      interstitialUnitIdTest: "ca-app-pub-3940256099942544/1033173712",
+      interstitialUnitIdProd: "",
+      interstitialCooldownMs: 360000,
+      interstitialEveryRuns: 3,
+      interstitialGraceRuns: 2
     },
     rules: {
-      maxFreeDestinyRevives: 2,
-      maxFreeSlingshotFrenzy: 2,
-      slingshotFrenzyDurationSec: 5,
-      slingshotFrenzyMultiplier: 2
+      maxFreeDestinyRevives: 1,
+      maxVideoDestinyRevives: 2,
+      maxFreeSlingshotFrenzy: 0,
+      slingshotFrenzyDurationSec: 10,
+      slingshotFrenzyMultiplier: 2,
+      maxCardSealTier: 4,
+      maxPvpLoadoutCards: 6
     }
   };
 
   const ARENA_CACHE_KEY = "bj_global_arena_cache_v1";
   const TOWER_CACHE_KEY = "bj_global_tower_cache_v1";
   const TOKEN_SESSION_KEY = "bj_firebase_id_token_v1";
+  const INTERSTITIAL_RUNS_KEY = "bj_completed_runs_count_v1";
+  const INTERSTITIAL_LAST_TS_KEY = "bj_last_interstitial_ts_v1";
 
   let _cfg = Object.assign({}, CLOUD_CFG_DEFAULT);
   let _cfgLoaded = false;
   let _admobInitialized = false;
   let _admobReady = false;
   let _admobLoading = false;
+  let _interstitialReady = false;
+  let _interstitialLoading = false;
   let _admobListenersBound = false;
   let _pendingRewardCb = null;
   let _pendingDismissCb = null;
@@ -598,6 +610,82 @@
     }
   }
 
+  function getActiveInterstitialAdUnitId() {
+    const adCfg = (_cfg && _cfg.admob) ? _cfg.admob : CLOUD_CFG_DEFAULT.admob;
+    if (!adCfg.testMode && adCfg.interstitialUnitIdProd) {
+      return String(adCfg.interstitialUnitIdProd).trim();
+    }
+    return String(adCfg.interstitialUnitIdTest || CLOUD_CFG_DEFAULT.admob.interstitialUnitIdTest);
+  }
+
+  async function prepareInterstitialAd() {
+    if (_interstitialLoading || _interstitialReady) return _interstitialReady;
+    const admob = getCapacitorPlugin("AdMob");
+    if (!admob || !isNativeAndroid() || typeof admob.prepareInterstitial !== "function") return false;
+    _interstitialLoading = true;
+    try {
+      await loadCloudConfig();
+      const adCfg = (_cfg && _cfg.admob) ? _cfg.admob : CLOUD_CFG_DEFAULT.admob;
+      await admob.prepareInterstitial({
+        adId: getActiveInterstitialAdUnitId(),
+        isTesting: Boolean(adCfg.testMode)
+      });
+      _interstitialReady = true;
+    } catch (_) {
+      _interstitialReady = false;
+    } finally {
+      _interstitialLoading = false;
+    }
+    return _interstitialReady;
+  }
+
+  function canShowRespectfulInterstitial(incrementCounter) {
+    try {
+      if (typeof window.isRoyalPerkOwned === "function" && window.isRoyalPerkOwned("no_interstitials")) {
+        return false;
+      }
+      const adCfg = (_cfg && _cfg.admob) ? _cfg.admob : CLOUD_CFG_DEFAULT.admob;
+      const grace = Number(adCfg.interstitialGraceRuns) || 2;
+      const every = Number(adCfg.interstitialEveryRuns) || 3;
+      const cooldownMs = Number(adCfg.interstitialCooldownMs) || 360000;
+      let runs = parseInt(localStorage.getItem(INTERSTITIAL_RUNS_KEY) || "0", 10) || 0;
+      if (incrementCounter) {
+        runs += 1;
+        localStorage.setItem(INTERSTITIAL_RUNS_KEY, String(runs));
+      }
+      if (runs <= grace) return false;
+      if ((runs - grace) % every !== 0) return false;
+      const lastTs = parseInt(localStorage.getItem(INTERSTITIAL_LAST_TS_KEY) || "0", 10) || 0;
+      if (lastTs > 0 && (Date.now() - lastTs) < cooldownMs) return false;
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function maybeShowRespectfulInterstitial() {
+    if (!canShowRespectfulInterstitial(true)) return { ok: false, skipped: true };
+    if (!isAdMobNativeAvailable()) return { ok: false, reason: "unavailable" };
+    const admob = getCapacitorPlugin("AdMob");
+    if (!admob || typeof admob.showInterstitial !== "function") return { ok: false, reason: "no_method" };
+    const initOk = await initAdMob();
+    if (!initOk) return { ok: false, reason: "init_failed" };
+    if (!_interstitialReady) {
+      const prepOk = await prepareInterstitialAd();
+      if (!prepOk) return { ok: false, reason: "not_loaded" };
+    }
+    try {
+      await admob.showInterstitial();
+      _interstitialReady = false;
+      try { localStorage.setItem(INTERSTITIAL_LAST_TS_KEY, String(Date.now())); } catch (_) {}
+      setTimeout(() => { prepareInterstitialAd(); }, 3000);
+      return { ok: true };
+    } catch (_) {
+      _interstitialReady = false;
+      return { ok: false, reason: "show_failed" };
+    }
+  }
+
   window.TorreCloudService = {
     loadCloudConfig,
     getCloudConfig,
@@ -614,8 +702,12 @@
     deleteCloudAccountAndData,
     initAdMob,
     prepareRewardedVideo,
+    prepareInterstitialAd,
+    canShowRespectfulInterstitial,
+    maybeShowRespectfulInterstitial,
     isAdMobNativeAvailable,
     getActiveRewardedAdUnitId,
+    getActiveInterstitialAdUnitId,
     showRealRewardedAd
   };
 

@@ -1,5 +1,5 @@
 {
-  "version": "4.0.0",
+  "version": "4.2.0",
   "firebase": {
     "enabled": false,
     "projectId": "",
@@ -11,13 +11,21 @@
     "testMode": true,
     "androidAppIdTest": "ca-app-pub-3940256099942544~3347511713",
     "rewardedUnitIdTest": "ca-app-pub-3940256099942544/5224354917",
-    "rewardedUnitIdProd": ""
+    "rewardedUnitIdProd": "",
+    "interstitialUnitIdTest": "ca-app-pub-3940256099942544/1033173712",
+    "interstitialUnitIdProd": "",
+    "interstitialCooldownMs": 360000,
+    "interstitialEveryRuns": 3,
+    "interstitialGraceRuns": 2
   },
-  "monetizationModel": "paid_hybrid_ethical_v4",
+  "monetizationModel": "free_admob_ethical_v42",
   "rules": {
-    "maxFreeDestinyRevives": 2,
-    "maxFreeSlingshotFrenzy": 2,
-    "slingshotFrenzyDurationSec": 5,
-    "slingshotFrenzyMultiplier": 2
+    "maxFreeDestinyRevives": 1,
+    "maxVideoDestinyRevives": 2,
+    "maxFreeSlingshotFrenzy": 0,
+    "slingshotFrenzyDurationSec": 10,
+    "slingshotFrenzyMultiplier": 2,
+    "maxCardSealTier": 4,
+    "maxPvpLoadoutCards": 6
   }
 }

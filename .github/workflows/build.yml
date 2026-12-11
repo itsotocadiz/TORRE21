@@ -29,6 +29,7 @@ jobs:
         env:
           GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
           ADMOB_REWARDED_UNIT_ID: ${{ secrets.ADMOB_REWARDED_UNIT_ID }}
+          ADMOB_INTERSTITIAL_UNIT_ID: ${{ secrets.ADMOB_INTERSTITIAL_UNIT_ID }}
         run: |
           if [ -n "$GOOGLE_SERVICES_JSON_B64" ]; then
             echo "$GOOGLE_SERVICES_JSON_B64" | base64 -d > android/app/google-services.json
@@ -44,6 +45,9 @@ jobs:
               if (process.env.ADMOB_REWARDED_UNIT_ID) {
                 cfg.admob.rewardedUnitIdProd = process.env.ADMOB_REWARDED_UNIT_ID;
                 cfg.admob.testMode = false;
+              }
+              if (process.env.ADMOB_INTERSTITIAL_UNIT_ID) {
+                cfg.admob.interstitialUnitIdProd = process.env.ADMOB_INTERSTITIAL_UNIT_ID;
               }
               fs.writeFileSync("data/cloud-config.json", JSON.stringify(cfg, null, 2));
             '
@@ -113,16 +117,18 @@ jobs:
         continue-on-error: true
         with:
           tag_name: build-${{ github.run_number }}
-          name: Black Jack Torre 21 — v4.1.0 (Build #${{ github.run_number }})
+          name: Black Jack Torre 21 — v4.2.0 (Build #${{ github.run_number }})
           body: |
-            ### ♠ Black Jack: La Torre del 21 — v4.1.0 (BUILD 76 • Modo Historia Edge-to-Edge + Ruleta Pre-Batalla + Arena PvP Estilo Pokémon)
+            ### ♠ Black Jack: La Torre del 21 — v4.2.0 (BUILD 77 • Modelo Gratis + AdMob Ético + Progresión Historia → Armería PvP)
             Compilación continua generada automáticamente en GitHub Actions para Android (firma fija + Firebase `torre-del-21` activo).
             
-            * Toca `BlackjackTorre21.apk` para instalar o actualizar (`versionCode 68`).
-            * Novedades v4.1.0:
-              - **Modo Historia optimizado verticalmente:** redistribución `edge-to-edge` (`space-between`) que sube las cartas y barra superior al ras y baja los luchadores y controles al borde inferior sin aire muerto.
-              - **Ruleta Pre-Batalla de la Condición en Arena PvP:** antes de iniciar cada ronda gira una ruleta visual con las 7 condiciones del Coliseo, explica la regla + tip táctico + iniciativa con **4,5 s de lectura** (pausable con *Leer con calma* o inicio inmediato con *⚔️ ¡Iniciar Batalla!*).
-              - **Combate PvP estilo Batalla Pokémon:** escenario diagonal sobre plataformas, placas de HP animadas (verde → amarillo → rojo), ataques con nombre y animación elemental (*Estocada Sombría ♠, Impacto Bastión ♦, Golpe Carmesí ♥, Descarga Arcana ♣, ¡Golpe Supremo 21!*), parpadeo de impacto, caja de narración en vivo y **Menú Táctico 2×2** con submenús (*Pedir / Atacar / Poderes / Táctica*) sin scroll.
+            * Toca `BlackjackTorre21.apk` para instalar o actualizar (`versionCode 69`).
+            * Novedades v4.2.0:
+              - **Altar de las 5 Cartas con huecos vacíos:** 1.ª oportunidad **GRATIS** (60% vivir); si fallas esa carta queda **VACÍA** → 2.ª con video (**75% vivir**) → 3.ª con video (**100% vivir garantizado**).
+              - **Tirachinas `🎬 x2` (10 s) y Cartas Tier 4 (`★★★★`, ×3.0):** botón `x2` de 10 segundos con video inmediato; sellos Nv.3 (`★★★`) ascienden a **Tier 4 (`★★★★`)** exclusivamente viendo 1 video recompensado.
+              - **Progresión por Dificultad → Bóveda Permanente (`T1–T5`):** Normal, Heroico (+15%), Mítico (+30%), Pesadilla (+50%) y Endless (+65%) mejoran la potencia de Artefactos y Reliquias Demoníacas guardadas para el PvP.
+              - **Armería del Gladiador (Loadout Pre-Batalla PvP):** configura antes de entrar tu **Héroe desbloqueado**, hasta **6 Cartas Especiales/Sellos** y **1 Artefacto + 1 Reliquia Demoníaca** de tu Bóveda.
+              - **AdMob "Dinero lento pero seguro" (Gratis \$0):** 8 espacios Rewarded voluntarios (incluye **S1 Re-Giro Rueda**, **S2 -40% Mercader Fantasma**, **S3 Cofre Diario del Coliseo**, **Duplicar Botín ×2** y **Reroll Bazar**) + **Intersticial respetuoso** con cooldown estricto (6 min / cada 3 partidas / gracia de 2 primeras) + **Pase Sin Intersticiales** (\$1.99).
             * APK `BlackjackTorre21.apk` listo para descargar.
           files: |
             BlackjackTorre21.apk

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: gap: https://ssl.gstatic.com 'unsafe-inline' 'unsafe-eval'; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; style-src 'self' 'unsafe-inline'; media-src 'self' data: blob:; img-src 'self' data: blob: https://lh3.googleusercontent.com https://*.googleusercontent.com;">
   <meta name="theme-color" content="#07090e">
-  <meta name="version" content="v4.1.0 (BUILD 76)">
+  <meta name="version" content="v4.2.0 (BUILD 77)">
   <title>TORRE 21: EL PACTO DE BLACK JACK — Roguelike</title>
   <!-- Tipografías locales offline (Fredoka y Nunito) embebidas en css/style.css -->
   <link rel="stylesheet" href="css/style.css">
@@ -177,7 +177,7 @@
           <span class="throws-icon">🎯</span>
           <span class="throws-val" id="intro-throws-val">5/5</span>
         </div>
-        <button class="intro-frenzy-btn" id="intro-frenzy-btn" onclick="triggerIntroFrenzy(event)" title="Oro x2 durante 5s (2 usos gratis, desde el 3º con video)">⚡ x2 (2/2)</button>
+        <button class="intro-frenzy-btn" id="intro-frenzy-btn" onclick="triggerIntroFrenzy(event)" title="Mira 1 video para activar Oro x2 durante 10 segundos">🎬 x2 (10s)</button>
       </div>
 
       <!-- Canvas del tirachinas y trayectoria de vuelo -->
@@ -216,7 +216,7 @@
     <div class="title-top-header">
       <div class="title-brand-row">
         <h2>♠ TORRE 21 ♥</h2>
-        <span class="title-version-pill">v4.1.0</span>
+        <span class="title-version-pill">v4.2.0</span>
       </div>
       <!-- CHIP DE PERFIL / CUENTA -->
       <div id="user-profile-chip" class="user-profile-chip" onclick="switchTitleTab('config')">
@@ -483,7 +483,7 @@
         </details>
 
         <div class="menu-version-footer">
-          <span id="settings-version">📱 VERSIÓN v4.1.0 (BUILD 76)</span>
+          <span id="settings-version">📱 VERSIÓN v4.2.0 (BUILD 77)</span>
           <span style="color:#2a9d8f;">● OFFLINE READY</span>
         </div>
       </div>
@@ -1653,6 +1653,7 @@
       <div id="wheel-action-wrapper" style="margin-top:8px;">
         <button onclick="spinFateWheel()" id="btn-spin-wheel" style="border-color:#ffd166;color:#ffd166;padding:12px 20px;min-height:44px;font-size: 12px;margin-bottom:6px;font-weight:bold;width:100%;box-shadow:0 0 12px rgba(255,209,102,0.3);border-radius:8px;cursor:pointer;">🎲 GIRAR LA RUEDA</button>
       </div>
+      <div id="wheel-extra-actions" class="wheel-extra-actions hidden"></div>
       <p id="wheel-result" style="font-size:12px;color:#66fcf1;font-weight:bold;min-height:16px;margin-top:4px;"></p>
     </div>
   </div>
@@ -1858,7 +1859,25 @@
           </div>
         </div>
 
-        <div class="arena-forged-deck-pill" id="arena-forged-deck-summary" onclick="switchArenaTab('market')" title="Cartas potenciadas y sellos de la Torre que entran a tu baraja PvP">🃏 MAZO FORJADO: 0 Sellos • 0 Cartas de Jefe</div>
+        <!-- TARJETA v4.2.0: ARMERÍA DEL GLADIADOR (LOADOUT PRE-BATALLA PVP) -->
+        <div class="arena-loadout-card" id="arena-lobby-loadout-card">
+          <div class="alc-head">
+            <span class="alc-title">🛡️ MI LOADOUT PVP</span>
+            <button type="button" class="alc-edit-btn" onclick="openArenaLoadoutModal('hero')">⚙️ CONFIGURAR</button>
+          </div>
+          <div class="alc-summary" id="arena-lobby-loadout-summary">Cargando héroe, cartas y equipo desbloqueados...</div>
+        </div>
+
+        <!-- TARJETA S3 v4.2.0: COFRE DIARIO DEL COLISEO (3 DUELOS -> +15 💀 CON VIDEO) -->
+        <div class="arena-chest-bar" id="arena-colosseum-chest-bar">
+          <div class="acb-info">
+            <span class="acb-title">🎁 COFRE DEL COLISEO</span>
+            <span class="acb-sub" id="arena-chest-progress-text">0 / 3 duelos hoy</span>
+          </div>
+          <button type="button" id="btn-arena-chest-claim" class="acb-claim-btn" onclick="claimArenaColosseumChest()" disabled>🔒 0/3</button>
+        </div>
+
+        <div class="arena-forged-deck-pill" id="arena-forged-deck-summary" onclick="openArenaLoadoutModal('cards')" title="Configura las cartas potenciadas y sellos de la Torre que entran a tu baraja PvP">🃏 MAZO FORJADO: 0 Sellos • 0 Cartas de Jefe</div>
         <div class="arena-rules-card">
           <div>⚡ Decide en &lt;1.8s (<b>+20% daño</b>) • Tus <b>Sellos de la Torre</b> aplican en PvP.</div>
         </div>
@@ -2099,6 +2118,7 @@
               </div>
             </div>
             <div class="aoc-actions-row">
+              <button type="button" class="go-btn go-btn-revive hidden" id="btn-arena-double-reward" onclick="requestDoubleArenaReward()" style="width:100%;margin-bottom:6px;">🎬 DUPLICAR RECOMPENSA (×2)</button>
               <button type="button" class="aoc-rematch-btn" id="btn-arena-quick-rematch" onclick="arenaQuickRematch()">⚔️ SIGUIENTE DUELO</button>
               <button type="button" class="aoc-confirm-btn" onclick="closeArenaOutcomeModal()">COLISEO</button>
             </div>
@@ -2535,8 +2555,9 @@
     <div class="pm-balance">Tu saldo: <b id="pm-crypt-balance">0 💀</b></div>
     <div id="pm-offer-box" class="pm-offer-box"></div>
     <div class="pm-actions">
+      <button type="button" id="btn-pm-discount" class="go-btn go-btn-revive" onclick="requestPhantomMerchantDiscount()">🎬 VER VIDEO: -40% EN CRIPTAS 💀</button>
       <button type="button" id="btn-pm-buy" class="go-btn go-btn-primary" onclick="buyPhantomMerchantOffer()">💀 COMPRAR OFERTA</button>
-      <button type="button" class="go-btn go-btn-secondary" onclick="dismissPhantomMerchant()">🚪 DEJARLO PASAR</button>
+      <button type="button" id="btn-pm-dismiss" class="go-btn go-btn-secondary" onclick="dismissPhantomMerchant()">🚪 DEJARLO PASAR</button>
     </div>
   </div>
 </div>
@@ -2566,6 +2587,23 @@
     <div class="pm-actions" style="margin-top:10px;">
       <button type="button" class="go-btn go-btn-secondary" onclick="restoreAllPurchases()">🔄 RESTAURAR COMPRAS</button>
       <button type="button" class="go-btn go-btn-secondary" onclick="closeSupportStoreModal()">CERRAR</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL v4.2.0: ARMERÍA DEL GLADIADOR (LOADOUT PRE-BATALLA PVP) ===== -->
+<div id="screen-arena-loadout" class="overlay hidden phantom-merchant-overlay" onclick="closeArenaLoadoutModal()">
+  <div class="phantom-merchant-card support-store-card arena-loadout-modal-card" onclick="event.stopPropagation()">
+    <div class="pm-kicker">🛡️ ARMERÍA DEL GLADIADOR • DESBLOQUEADO EN HISTORIA</div>
+    <h2 class="pm-title">LOADOUT DE ARENA PVP</h2>
+    <div class="modal-subtabs-nav" id="arena-loadout-tabs">
+      <button type="button" id="btn-al-tab-hero" class="modal-subtab-btn active" onclick="switchArenaLoadoutTab('hero')">🧙 HÉROE</button>
+      <button type="button" id="btn-al-tab-cards" class="modal-subtab-btn" onclick="switchArenaLoadoutTab('cards')">🃏 CARTAS (0/6)</button>
+      <button type="button" id="btn-al-tab-gear" class="modal-subtab-btn" onclick="switchArenaLoadoutTab('gear')">🏺 EQUIPO</button>
+    </div>
+    <div id="arena-loadout-body" class="arena-loadout-body"></div>
+    <div class="pm-actions" style="margin-top:10px;">
+      <button type="button" class="go-btn go-btn-primary" onclick="closeArenaLoadoutModal()">✔ LISTO PARA LA ARENA</button>
     </div>
   </div>
 </div>

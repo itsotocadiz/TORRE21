@@ -4589,3 +4589,144 @@ input, select, textarea, p, .cac-desc, .hero-book-passive-desc {
   margin: 0 !important;
   padding: 8px !important;
 }
+
+/* ============================================================
+   v4.2.0 — ALTAR HUECOS VACÍOS, TIER 4 PRISMÁTICO, ARMERÍA PVP
+   Y COFRE DEL COLISEO
+   ============================================================ */
+.destiny-card-slot.is-eliminated {
+  pointer-events: none;
+  opacity: 0.42;
+}
+.destiny-card-empty {
+  width: 100%;
+  height: 100%;
+  min-height: 82px;
+  border-radius: 8px;
+  border: 2px dashed rgba(148, 163, 184, 0.45);
+  background: rgba(7, 10, 18, 0.55);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: #64748b;
+  font-family: var(--font-display);
+}
+.dce-x { font-size: 18px; font-weight: 900; color: #ef4444; }
+.dce-lbl { font-size: 8.5px; font-weight: 800; letter-spacing: 0.5px; }
+
+.wheel-extra-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 8px;
+  width: 100%;
+}
+.wheel-extra-actions.hidden {
+  display: none !important;
+}
+.shop-seal-tier4-btn {
+  background: linear-gradient(135deg, #a855f7, #ec4899, #f59e0b) !important;
+  border: 1.5px solid #fde047 !important;
+  color: #ffffff !important;
+  font-weight: 900 !important;
+  box-shadow: 0 0 10px rgba(232, 121, 249, 0.45);
+}
+.shop-reroll-ad-btn {
+  background: linear-gradient(135deg, #0d9488, #0284c7) !important;
+  border-color: #66fcf1 !important;
+  color: #ffffff !important;
+}
+.arena-loadout-card {
+  width: 100%;
+  background: linear-gradient(155deg, rgba(15, 23, 42, 0.94), rgba(9, 13, 24, 0.96));
+  border: 1.5px solid rgba(102, 252, 241, 0.45);
+  border-radius: 10px;
+  padding: 9px 10px;
+  margin: 6px 0;
+  text-align: left;
+}
+.alc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+.alc-title {
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 900;
+  color: #66fcf1;
+}
+.alc-edit-btn {
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: 1.5px solid #ffd166;
+  background: rgba(255, 209, 102, 0.16);
+  color: #ffd166;
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.alc-summary {
+  font-size: 11px;
+  color: #f1f5f9;
+  line-height: 1.35;
+}
+.arena-chest-bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  margin: 4px 0 6px;
+  border-radius: 9px;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1.5px solid rgba(255, 209, 102, 0.42);
+}
+.acb-info {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+.acb-title {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 900;
+  color: #ffd166;
+}
+.acb-sub {
+  font-size: 10px;
+  color: #cbd5e1;
+}
+.acb-claim-btn {
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1.5px solid #ffd166;
+  background: linear-gradient(135deg, #f59e0b, #ea580c);
+  color: #0b0c10;
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.acb-claim-btn:disabled {
+  background: rgba(30, 41, 59, 0.85);
+  border-color: rgba(148, 163, 184, 0.35);
+  color: #94a3b8;
+  cursor: default;
+}
+.arena-loadout-body {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 48dvh;
+  overflow-y: auto;
+  text-align: left;
+}
