@@ -90,4 +90,10 @@ assert(gameJs.includes('function _isArenaTimerPaused()') && gameJs.includes('_ar
 assert(gameJs.includes('rid !== "thorn_totem"') && gameJs.includes('const rival = Object.assign({}, rawRival)') && gameJs.includes('_armoryCloudSyncTimer'), 'M1/M2/M4: thorn_totem exacto (+3), escalado rival PvP y debounce cloud sync de Bóveda');
 ok('v4.4.1: Parche de estabilización C1-C3 y M1-M4 verificado');
 
+// 9. v4.5.0: Arena PvP Clash Royale (pestaña MI MAZO, Ligas Automáticas, 8 Beast Skins, Poder equipable y fix x2 Doblar)
+const indexHtml = read('index.html');
+assert(indexHtml.includes('id="btn-arena-loadout"') && indexHtml.includes('id="arena-view-loadout"') && indexHtml.includes('id="btn-al-tab-power"'), 'v4.5.0: Pestaña nativa MI MAZO y sub-pestaña PODER presentes en index.html');
+assert(gameJs.includes('function getArenaAutoLeagueTier(') && gameJs.includes('const ARENA_BEAST_SKINS = [') && gameJs.includes('function buyOrEquipBeastSkin(') && gameJs.includes('function triggerEquippedArenaPower(') && gameJs.includes('arenaMatch._resolvedThisRound = true'), 'v4.5.0: Ligas Automáticas, 8 Skins de Bestias, Poder equipable y bloqueo anti-doble-ataque implementados');
+ok('v4.5.0: Rediseño Arena PvP Clash Royale, Skins de Bestias y Consola 2x2 directa verificados');
+
 console.log(`\nRESULTADO SUITE #54: ${pass} pass / 0 fail`);

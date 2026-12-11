@@ -1,5 +1,5 @@
 "use strict";
-const GAME_VERSION = "v4.4.1";
+const GAME_VERSION = "v4.5.0";
   window.GAME_VERSION = GAME_VERSION;
   const MAX_FREE_DESTINY_REVIVES = 1;
   window.MAX_FREE_DESTINY_REVIVES = MAX_FREE_DESTINY_REVIVES;
@@ -27828,6 +27828,26 @@ const GAME_VERSION = "v4.4.1";
 
   function awardArenaPot(tier) {
     if (!tier) return;
+    // v4.5.0: Liga automática Clash Royale otorga Oro + Monedas de Cripta según rango
+    if (tier.goldReward || tier.cryptReward) {
+      if (tier.goldReward > 0) {
+        let curGold = parseInt(localStorage.getItem("bj_player_gold") || "100", 10);
+        if (typeof gameState !== "undefined" && typeof gameState.gold === "number") curGold = Math.max(curGold, gameState.gold);
+        curGold += tier.goldReward;
+        if (typeof gameState !== "undefined") gameState.gold = curGold;
+        localStorage.setItem("bj_player_gold", String(curGold));
+      }
+      if (tier.cryptReward > 0) {
+        if (typeof addPlayerCryptCoins === "function") {
+          addPlayerCryptCoins(tier.cryptReward);
+        } else {
+          const curC = (typeof getPlayerCryptCoins === "function") ? getPlayerCryptCoins() : 0;
+          localStorage.setItem("bj_crypt_coins", String(curC + tier.cryptReward));
+        }
+      }
+      if (typeof updateUI === "function") { try { updateUI(); } catch (_) {} }
+      return;
+    }
     if (tier.feeType === "crypt") {
       if (typeof addPlayerCryptCoins === "function") {
         addPlayerCryptCoins(tier.pot);
@@ -28119,6 +28139,111 @@ const GAME_VERSION = "v4.4.1";
   }
   window.triggerArenaPotCoinsAnim = triggerArenaPotCoinsAnim;
 
+  const ARENA_ULTIMATE_POWERS = {
+    execute: { id: "execute", icon: "💥", name: "DEMOLICIÓN", short: "DEMOLICIÓN", desc: "+12 daño puro e ignora 100% de defensa y escudo rival en tu próximo ataque." },
+    surge:   { id: "surge",   icon: "👁️", name: "EXTRACCIÓN", short: "EXTRACCIÓN", desc: "Roba eligiendo la carta exacta que necesitas entre 3 opciones." },
+    drain:   { id: "drain",   icon: "🩸", name: "DRENAJE VITAL", short: "DRENAJE", desc: "Tu próximo ataque efectivo te cura un 65% del daño infligido." },
+    bastion: { id: "bastion", icon: "🛡️", name: "BASTIÓN ABSOLUTO", short: "BASTIÓN", desc: "Genera +22 de Escudo protector inmediato y +4 daño en esta mano." }
+  };
+  window.ARENA_ULTIMATE_POWERS = ARENA_ULTIMATE_POWERS;
+
+  const ARENA_BEAST_SKINS_KEY = "bj_arena_beast_skins_v1";
+  const ARENA_BEAST_SKINS = [
+    { id: "beast_goblin",   name: "Duende Bandido",        cost: 15,  img: "assets/svg/enemy_goblin.svg" },
+    { id: "beast_gargoyle", name: "Gárgola de Piedra",     cost: 25,  img: "assets/svg/enemy_gargoyle.svg" },
+    { id: "beast_dante",    name: "Dante de Picas",        cost: 40,  img: "assets/svg/enemy_dante_spades.svg" },
+    { id: "beast_valkyrie", name: "Valquiria de Diamantes",cost: 50,  img: "assets/svg/enemy_valkyrie_diamonds.svg" },
+    { id: "beast_archmage", name: "Archimago del Trébol",  cost: 60,  img: "assets/svg/enemy_archmage_clubs.svg" },
+    { id: "beast_malfas",   name: "Malfas del Vacío",      cost: 75,  img: "assets/svg/enemy_necro_void.svg" },
+    { id: "beast_dragon",   name: "Dragón de Ébano",       cost: 95,  img: "assets/svg/enemy_dragon.svg" },
+    { id: "beast_mandinga", name: "El Mandinga",           cost: 120, img: "assets/svg/enemy_mandinga.svg" }
+  ];
+  window.ARENA_BEAST_SKINS = ARENA_BEAST_SKINS;
+
+  function getOwnedBeastSkins() {
+    try {
+      const raw = localStorage.getItem(ARENA_BEAST_SKINS_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (_) { return []; }
+  }
+  window.getOwnedBeastSkins = getOwnedBeastSkins;
+
+  function buyOrEquipBeastSkin(skinId) {
+    const lo = (typeof getArenaLoadout === "function") ? getArenaLoadout() : {};
+    if (!skinId) {
+      lo.beastSkinId = null;
+      if (typeof saveArenaLoadout === "function") saveArenaLoadout(lo);
+      if (typeof renderArenaLoadoutModal === "function") renderArenaLoadoutModal();
+      if (typeof renderArenaLobbyLoadoutSummary === "function") renderArenaLobbyLoadoutSummary();
+      if (typeof showGameToast === "function") showGameToast("Aspecto clásico de tu Héroe restaurado.", "info");
+      return;
+    }
+    const skin = ARENA_BEAST_SKINS.find(s => s.id === skinId);
+    if (!skin) return;
+    const owned = getOwnedBeastSkins();
+    if (owned.includes(skinId)) {
+      lo.beastSkinId = (lo.beastSkinId === skinId) ? null : skinId;
+      if (typeof saveArenaLoadout === "function") saveArenaLoadout(lo);
+      if (typeof renderArenaLoadoutModal === "function") renderArenaLoadoutModal();
+      if (typeof renderArenaLobbyLoadoutSummary === "function") renderArenaLobbyLoadoutSummary();
+      if (typeof showGameToast === "function") {
+        showGameToast(lo.beastSkinId ? `👹 Aspecto ${skin.name} equipado (mantiene poderes de tu Héroe).` : "Aspecto clásico de tu Héroe restaurado.", "gold");
+      }
+      return;
+    }
+    const curCrypt = (typeof getPlayerCryptCoins === "function") ? getPlayerCryptCoins() : 0;
+    if (curCrypt < skin.cost) {
+      if (typeof showGameToast === "function") showGameToast(`Necesitas ${skin.cost} 💀 Monedas de Cripta (tienes ${curCrypt} 💀).`, "warn");
+      return;
+    }
+    if (typeof spendPlayerCryptCoins === "function") spendPlayerCryptCoins(skin.cost);
+    owned.push(skinId);
+    try { localStorage.setItem(ARENA_BEAST_SKINS_KEY, JSON.stringify(owned)); } catch (_) {}
+    lo.beastSkinId = skinId;
+    if (typeof saveArenaLoadout === "function") saveArenaLoadout(lo);
+    const skullEl = document.getElementById("arena-skulls-val");
+    if (skullEl && typeof getPlayerCryptCoins === "function") skullEl.innerText = getPlayerCryptCoins().toLocaleString();
+    try { if (typeof playWinFanfareSound === "function") playWinFanfareSound(); } catch (_) {}
+    if (typeof showGameToast === "function") showGameToast(`👹 ¡Aspecto ${skin.name} desbloqueado y equipado!`, "gold");
+    if (typeof renderArenaLoadoutModal === "function") renderArenaLoadoutModal();
+    if (typeof renderArenaLobbyLoadoutSummary === "function") renderArenaLobbyLoadoutSummary();
+  }
+  window.buyOrEquipBeastSkin = buyOrEquipBeastSkin;
+
+  function getArenaAutoLeagueTier(trophies) {
+    const pts = Math.max(0, Number(trophies) || 1000);
+    if (pts >= 2400) return { key: "apex",    name: "CÚSPIDE SUPREMA", icon: "🔥", fee: 0, feeType: "gold", goldReward: 320, cryptReward: 22, trophyWin: 40, rivalMult: 2.10, pot: 320, potLabel: "+320 🪙 · +22 💀" };
+    if (pts >= 2100) return { key: "master",  name: "LIGA MAESTRO",    icon: "👑", fee: 0, feeType: "gold", goldReward: 240, cryptReward: 16, trophyWin: 35, rivalMult: 1.85, pot: 240, potLabel: "+240 🪙 · +16 💀" };
+    if (pts >= 1800) return { key: "diamond", name: "LIGA DIAMANTE",   icon: "💎", fee: 0, feeType: "gold", goldReward: 180, cryptReward: 12, trophyWin: 32, rivalMult: 1.65, pot: 180, potLabel: "+180 🪙 · +12 💀" };
+    if (pts >= 1500) return { key: "gold",    name: "LIGA ORO",        icon: "🥇", fee: 0, feeType: "gold", goldReward: 120, cryptReward: 8,  trophyWin: 30, rivalMult: 1.40, pot: 120, potLabel: "+120 🪙 · +8 💀" };
+    if (pts >= 1200) return { key: "silver",  name: "LIGA PLATA",      icon: "🥈", fee: 0, feeType: "gold", goldReward: 75,  cryptReward: 5,  trophyWin: 28, rivalMult: 1.20, pot: 75,  potLabel: "+75 🪙 · +5 💀" };
+    return                  { key: "bronze",  name: "LIGA BRONCE",     icon: "🥉", fee: 0, feeType: "gold", goldReward: 45,  cryptReward: 3,  trophyWin: 25, rivalMult: 1.00, pot: 45,  potLabel: "+45 🪙 · +3 💀" };
+  }
+  window.getArenaAutoLeagueTier = getArenaAutoLeagueTier;
+
+  function triggerEquippedArenaPower() {
+    if (!arenaMatch) return;
+    if (_arenaPkmnTutorial && _arenaPkmnTutorial.active) {
+      if (_arenaPkmnTutorial.step === 3) {
+        arenaMatch.overdrive = 0;
+        addArenaOverdrive(0);
+        if (typeof spawnFloatingText === "function") spawnFloatingText("arena-combat-player-avatar", "💥 ¡PODER ACTIVADO!", "magic");
+        try { if (typeof playTacticalAbilitySound === "function") playTacticalAbilitySound(); } catch (_) {}
+        _renderPkmnTutorialStep(4);
+      }
+      return;
+    }
+    if ((arenaMatch.overdrive || 0) < 100) {
+      if (typeof showGameToast === "function") showGameToast(`⚡ Barra de Poder al ${Math.round(arenaMatch.overdrive || 0)}%. Gana ataques efectivos para llegar al 100%.`, "info");
+      return;
+    }
+    const lo = (typeof getArenaLoadout === "function") ? getArenaLoadout() : {};
+    const pId = lo.powerId || "execute";
+    triggerOverdrivePower(pId);
+  }
+  window.triggerEquippedArenaPower = triggerEquippedArenaPower;
+
   function triggerOverdrivePower(powerId) {
     if (!arenaMatch || (arenaMatch.overdrive || 0) < 100) return;
 
@@ -28128,29 +28253,26 @@ const GAME_VERSION = "v4.4.1";
       arenaMatch.overdrive = 0;
       addArenaOverdrive(0);
       arenaMatch.overdriveExecute = true;
-      try {
-        if (typeof playTacticalAbilitySound === "function") playTacticalAbilitySound();
-      } catch (_) {}
-      if (typeof spawnFloatingText === "function") {
-        spawnFloatingText("arena-combat-player-avatar", "💥 DEMOLICIÓN", "damage");
-      }
-      if (typeof showGameToast === "function") {
-        showGameToast("💥 ¡Demolición activada!: +10 daño puro e ignora blindaje rival", "gold");
-      }
+      try { if (typeof playTacticalAbilitySound === "function") playTacticalAbilitySound(); } catch (_) {}
+      if (typeof spawnFloatingText === "function") spawnFloatingText("arena-combat-player-avatar", "💥 DEMOLICIÓN", "damage");
+      if (typeof showGameToast === "function") showGameToast("💥 ¡Demolición activa!: +12 daño puro e ignora defensa rival.", "gold");
     } else if (powerId === "drain") {
       arenaMatch.overdrive = 0;
       addArenaOverdrive(0);
       arenaMatch.overdriveDrain = true;
-      try {
-        if (typeof playTacticalAbilitySound === "function") playTacticalAbilitySound();
-      } catch (_) {}
-      if (typeof spawnFloatingText === "function") {
-        spawnFloatingText("arena-combat-player-avatar", "🩸 DRENAJE VITAL", "heal");
-      }
-      if (typeof showGameToast === "function") {
-        showGameToast("🩸 ¡Drenaje activado!: Te curarás un 60% del daño infligido", "crimson");
-      }
+      try { if (typeof playTacticalAbilitySound === "function") playTacticalAbilitySound(); } catch (_) {}
+      if (typeof spawnFloatingText === "function") spawnFloatingText("arena-combat-player-avatar", "🩸 DRENAJE VITAL", "heal");
+      if (typeof showGameToast === "function") showGameToast("🩸 ¡Drenaje activo!: Te curarás un 65% del daño infligido.", "crimson");
+    } else if (powerId === "bastion") {
+      arenaMatch.overdrive = 0;
+      addArenaOverdrive(0);
+      arenaMatch.playerShield = (arenaMatch.playerShield || 0) + 22;
+      arenaMatch.overdriveBastionBonus = 4;
+      try { if (typeof playTacticalAbilitySound === "function") playTacticalAbilitySound(); } catch (_) {}
+      if (typeof spawnFloatingText === "function") spawnFloatingText("arena-combat-player-avatar", "🛡️ +22 BASTIÓN", "defense");
+      if (typeof showGameToast === "function") showGameToast("🛡️ ¡Bastión Absoluto!: +22 Escudo inmediato y +4 daño en esta mano.", "gold");
     }
+    if (typeof updateArenaPokemonHUD === "function") updateArenaPokemonHUD();
   }
   window.triggerOverdrivePower = triggerOverdrivePower;
 
@@ -28226,11 +28348,20 @@ const GAME_VERSION = "v4.4.1";
      BOTÓN ¡DOBLAR! (DOUBLE DOWN - PLAN A)
      ============================================================ */
   function arenaPlayerDouble() {
-    if (!arenaMatch || arenaMatch.settling || arenaMatch._settling) return;
+    if (!arenaMatch || arenaMatch.settling || arenaMatch._settling || arenaMatch._resolvedThisRound) return;
+    if (_arenaPkmnTutorial && _arenaPkmnTutorial.active) {
+      if (_arenaPkmnTutorial.step === 4) {
+        _renderPkmnTutorialStep(4.5);
+      }
+      return;
+    }
     if (!arenaMatch.playerHand || arenaMatch.playerHand.length !== 2) {
       if (typeof showGameToast === "function") showGameToast("Solo puedes doblar con las 2 primeras cartas", "warning");
       return;
     }
+    arenaMatch._settling = true;
+    arenaMatch.settling = true;
+    document.getElementById("arena-actions")?.classList.add("hidden");
     checkReflexBonus();
 
     arenaMatch.isDoubled = true;
@@ -28246,7 +28377,7 @@ const GAME_VERSION = "v4.4.1";
     }
 
     if (typeof spawnFloatingText === "function") {
-      spawnFloatingText("arena-combat-player-avatar", "⚡ ¡DOBLAR x2!", "magic");
+      spawnFloatingText("arena-combat-player-avatar", "🔥 ¡DOBLAR x2!", "magic");
     }
 
     if (arenaMatch.rival && arenaMatch.rival.doubleReact) {
@@ -28459,14 +28590,7 @@ window.closeArenaSeason = closeArenaSeason;
     if (skullEl) skullEl.innerText = skulls.toLocaleString();
     updateArenaLeagueHeaderUI(trophies);
 
-    // Mostrar resumen real del Mazo Forjado que traes de la Torre (sellos + cartas de botín)
-    const forgedEl = document.getElementById("arena-forged-deck-summary");
-    if (forgedEl) {
-      const extraCards = (typeof getPersistentExtraCards === "function") ? (getPersistentExtraCards() || []) : [];
-      const pSeals = (typeof getPersistentDeckSeals === "function") ? (getPersistentDeckSeals() || {}) : {};
-      const sealCount = Object.keys(pSeals).length;
-      forgedEl.innerHTML = `${renderPixelItemIcon("star", false)} <span>MAZO FORJADO DE LA TORRE: <b>${sealCount} Sellos</b> • <b>${extraCards.length} Cartas Arcanas</b> activas en PvP</span>`;
-    }
+    // Resumen del Mazo Forjado se muestra integrado en #arena-lobby-loadout-summary y pestaña MI MAZO (v4.5.0)
 
     // Seleccionar rival dinámico para el lobby
     const rival = ARENA_RIVALS[Math.floor(Math.random() * ARENA_RIVALS.length)];
@@ -28481,22 +28605,32 @@ window.closeArenaSeason = closeArenaSeason;
       }
     }
 
-    // Actualizar nombre y avatar de jugador según héroe y skin
+    // Actualizar nombre y avatar de jugador según héroe + Aspecto de Bestia PvP (v4.5.0)
     const pNameEl = document.getElementById("arena-player-name");
     const pAvatarEl = document.getElementById("arena-player-avatar");
-    const rawHKey = localStorage.getItem("bj_equipped_hero") || (typeof gameState !== "undefined" && gameState.player && gameState.player.class) || "knight";
+    const loCur = (typeof getArenaLoadout === "function") ? getArenaLoadout() : {};
+    const rawHKey = loCur.heroId || localStorage.getItem("bj_equipped_hero") || (typeof gameState !== "undefined" && gameState.player && gameState.player.class) || "knight";
     const hKey = (rawHKey === "necro") ? "necromancer" : rawHKey;
     const heroInfo = HERO_DATA[hKey] || HERO_DATA.knight;
-    const heroSkinSvg = (typeof getCurrentSkinSvg === "function" ? getCurrentSkinSvg(hKey, localStorage.getItem("bj_equipped_skin_" + hKey)) : null) || heroInfo.img || "assets/svg/knight_idle.svg";
-    if (pNameEl) pNameEl.innerText = `TÚ (${heroInfo.name.toUpperCase()})`;
+    const beastObj = loCur.beastSkinId ? ARENA_BEAST_SKINS.find(b => b.id === loCur.beastSkinId) : null;
+    const heroSkinSvg = (beastObj && beastObj.img)
+      || (typeof getCurrentSkinSvg === "function" ? getCurrentSkinSvg(hKey, localStorage.getItem("bj_equipped_skin_" + hKey)) : null)
+      || heroInfo.img || "assets/svg/knight_idle.svg";
+    if (pNameEl) pNameEl.innerText = beastObj ? `${beastObj.name.toUpperCase()}` : `TÚ (${heroInfo.name.toUpperCase()})`;
     if (pAvatarEl) {
       pAvatarEl.innerHTML = `<img src="${heroSkinSvg}" class="sprite-img arena-avatar-img" alt="${heroInfo.name}" onerror="this.outerHTML='${heroInfo.sprite || "🛡️"}'">`;
     }
 
-    // Inicializar selector de apuesta, Loadout PvP y Cofre del Coliseo (v4.2.0)
+    // Banner de Liga Automática estilo Clash Royale (v4.5.0)
+    const autoTier = getArenaAutoLeagueTier(trophies);
+    const lTitle = document.getElementById("arena-league-reward-title");
+    const lSub = document.getElementById("arena-league-reward-sub");
+    if (lTitle) lTitle.innerText = `${autoTier.icon} ${autoTier.name} • ENTRADA GRATIS`;
+    if (lSub) lSub.innerText = `Victoria: ${autoTier.potLabel} · +${autoTier.trophyWin} PTS · Rival ×${autoTier.rivalMult.toFixed(2)}`;
+
+    // Inicializar Loadout PvP y Cofre del Coliseo
     if (typeof renderArenaLobbyLoadoutSummary === "function") renderArenaLobbyLoadoutSummary();
     if (typeof renderArenaColosseumChestUI === "function") renderArenaColosseumChestUI();
-    selectArenaWager(_selectedArenaWager);
 
     switchArenaTab('battles');
 
@@ -28545,16 +28679,9 @@ window.closeArenaSeason = closeArenaSeason;
   window.closeArenaPvpModal = closeArenaPvpModal;
 
   function startArenaMatch() {
-    const tier = ARENA_WAGER_TIERS[_selectedArenaWager] || ARENA_WAGER_TIERS.bronze;
-
-    // Verificar y descontar tarifa de entrada
-    if (!deductArenaEntryFee(tier)) {
-      const currencyName = tier.feeType === "crypt" ? "Monedas de Cripta 💀" : "Oro 🪙";
-      if (typeof showGameToast === "function") {
-        showGameToast(`Saldo insuficiente. Necesitas ${tier.fee} ${currencyName}`, "danger");
-      }
-      return;
-    }
+    // v4.5.0: Liga Automática estilo Clash Royale (determinada por tus Trofeos, entrada gratis, premios y dificultad crecientes)
+    const curTrophies = parseInt(localStorage.getItem("blackjack_arena_trophies") || "1250", 10);
+    const tier = getArenaAutoLeagueTier(curTrophies);
 
     document.getElementById("arena-stage-lobby")?.classList.add("hidden");
     document.getElementById("arena-stage-battle")?.classList.remove("hidden");
@@ -28562,11 +28689,12 @@ window.closeArenaSeason = closeArenaSeason;
       startCombatMusic();
     } catch (_) {}
 
-    // Seleccionar rival y escalar suavemente según Poder del jugador (v4.4.1 M2: evita duelos triviales en Nv.12-30)
+    // Seleccionar rival y escalar por Liga Clash Royale + Poder del jugador
     const rawRival = ARENA_RIVALS[Math.floor(Math.random() * ARENA_RIVALS.length)];
     const rival = Object.assign({}, rawRival);
+    const lgMult = tier.rivalMult || 1.0;
 
-    // Obtener stats del héroe según Loadout PvP configurado (v4.2.0 + v4.4.0: Héroe + Maestría + Equipo de Bóveda)
+    // Obtener stats del héroe según Loadout PvP configurado
     const pvpLoadout = (typeof getArenaLoadout === "function") ? getArenaLoadout() : {};
     const rawHKey = pvpLoadout.heroId || localStorage.getItem("bj_equipped_hero") || (typeof gameState !== "undefined" && gameState.player && gameState.player.class) || "knight";
     const hKey = (rawHKey === "necro") ? "necromancer" : rawHKey;
@@ -28580,11 +28708,9 @@ window.closeArenaSeason = closeArenaSeason;
       pwr: heroInfo.pwr ? heroInfo.pwr + loadoutBonuses.pwr : 12 + loadoutBonuses.pwr,
       def: heroInfo.def ? heroInfo.def + loadoutBonuses.def : 6 + loadoutBonuses.def
     };
-    if ((loadoutBonuses.hp || 0) > 10 || (loadoutBonuses.pwr || 0) > 4) {
-      rival.hp = Math.round((rawRival.hp || 100) + (loadoutBonuses.hp || 0) * 0.65);
-      rival.pwr = Math.round((rawRival.pwr || 14) + (loadoutBonuses.pwr || 0) * 0.60 + (loadoutBonuses.def || 0) * 0.35);
-      rival.def = Math.round((rawRival.def || 6) + (loadoutBonuses.def || 0) * 0.50);
-    }
+    rival.hp = Math.round(((rawRival.hp || 100) * lgMult) + (loadoutBonuses.hp || 0) * 0.45);
+    rival.pwr = Math.round(((rawRival.pwr || 14) * (0.85 + lgMult * 0.25)) + (loadoutBonuses.pwr || 0) * 0.45);
+    rival.def = Math.round(((rawRival.def || 6) * (0.85 + lgMult * 0.25)) + (loadoutBonuses.def || 0) * 0.35);
 
     // Construir mazo combinado priorizando las hasta 6 cartas equipadas en tu Loadout PvP
     const fullArenaDeck = buildStandardDeck();
@@ -28612,14 +28738,17 @@ window.closeArenaSeason = closeArenaSeason;
       }
     }
     
-    // Inyectar avatares vectoriales reales y nombres en la Arena
+    // Inyectar avatares vectoriales reales y nombres en la Arena (incluye Aspecto de Bestia PvP v4.5.0)
     const playerAvatarEl = document.getElementById("arena-combat-player-avatar");
     const playerNameEl = document.getElementById("arena-combat-player-name");
+    const beastSkinObj = pvpLoadout.beastSkinId ? ARENA_BEAST_SKINS.find(b => b.id === pvpLoadout.beastSkinId) : null;
     if (playerAvatarEl) {
-      const heroSvg = (typeof getCurrentSkinSvg === "function" ? getCurrentSkinSvg(hKey, localStorage.getItem("bj_equipped_skin_" + hKey)) : null) || heroInfo.img || "assets/svg/knight_idle.svg";
+      const heroSvg = (beastSkinObj && beastSkinObj.img)
+        || (typeof getCurrentSkinSvg === "function" ? getCurrentSkinSvg(hKey, localStorage.getItem("bj_equipped_skin_" + hKey)) : null)
+        || heroInfo.img || "assets/svg/knight_idle.svg";
       playerAvatarEl.innerHTML = `<img src="${heroSvg}" class="sprite-img arena-avatar-img" alt="${heroInfo.name}" onerror="this.outerHTML='${heroInfo.sprite || "🛡️"}'">`;
     }
-    if (playerNameEl) playerNameEl.innerText = heroInfo.name ? heroInfo.name.toUpperCase().replace(/^JACK\s+/i, "") : "TÚ";
+    if (playerNameEl) playerNameEl.innerText = beastSkinObj ? beastSkinObj.name.toUpperCase() : (heroInfo.name ? heroInfo.name.toUpperCase().replace(/^JACK\s+/i, "") : "TÚ");
     
     const rivalAvatarEl = document.getElementById("arena-combat-enemy-avatar");
     const rivalNameEl = document.getElementById("arena-combat-enemy-name");
@@ -28953,13 +29082,10 @@ window.closeArenaSeason = closeArenaSeason;
         discEl.classList.remove("spinning");
         discEl.classList.add("landed");
         if (centerIconEl) centerIconEl.innerText = chosen.icon;
-        if (tagEl) tagEl.innerText = `${chosen.icon} ${chosen.tag}`;
+        if (tagEl) tagEl.classList.add("hidden");
         if (titleEl) titleEl.innerText = chosen.name;
         if (oDescEl) oDescEl.innerText = chosen.desc;
-        if (tipEl) {
-          tipEl.innerText = `💡 ${chosen.tip || "Adapta tu estrategia a esta condición."}`;
-          tipEl.classList.remove("hidden");
-        }
+        if (tipEl) tipEl.classList.add("hidden");
         if (initPill && arenaMatch) {
           initPill.innerText = arenaMatch.firstTurn === "rival"
             ? `🪙 INICIA ${(arenaMatch.rival && arenaMatch.rival.name ? arenaMatch.rival.name : "RIVAL").toUpperCase()}`
@@ -28997,14 +29123,14 @@ window.closeArenaSeason = closeArenaSeason;
   let _arenaPkmnTutorial = { active: false, step: 0 };
 
   function _clearPkmnTutorialFocus() {
-    ["btn-pkmn-hit", "btn-pkmn-attack", "btn-pkmn-powers", "btn-pkmn-tactics"].forEach(id => {
+    ["btn-pkmn-hit", "btn-pkmn-attack", "btn-pkmn-powers", "btn-arena-double"].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.classList.remove("pkmn-tut-focus", "pkmn-tut-locked");
     });
   }
 
   function _setPkmnTutorialFocus(focusId) {
-    ["btn-pkmn-hit", "btn-pkmn-attack", "btn-pkmn-powers", "btn-pkmn-tactics"].forEach(id => {
+    ["btn-pkmn-hit", "btn-pkmn-attack", "btn-pkmn-powers", "btn-arena-double"].forEach(id => {
       const el = document.getElementById(id);
       if (!el) return;
       el.classList.remove("pkmn-tut-focus", "pkmn-tut-locked");
@@ -29029,36 +29155,26 @@ window.closeArenaSeason = closeArenaSeason;
 
     if (step === 1) {
       if (stepPill) stepPill.innerText = "PASO 1 / 4 · PEDIR";
-      msgEl.innerHTML = "Tu mano de <b>Blackjack (21)</b> es la fuerza de tu ataque. Ahora tienes <b>11</b> (7♠ + 4♠): es muy bajo. ¡Toca <b>🃏 PEDIR</b> para cargar tu golpe!";
-      switchArenaPkmnSubmenu("main");
+      msgEl.innerHTML = "Tu mano de <b>Blackjack (21)</b> es la fuerza de tu ataque. Ahora tienes <b>11</b> (7♠ + 4♠). ¡Toca <b>🃏 PEDIR</b> para cargar tu golpe!";
       _setPkmnTutorialFocus("btn-pkmn-hit");
     } else if (step === 2) {
       if (stepPill) stepPill.innerText = "PASO 2 / 4 · ATACAR (= PLANTAR)";
-      msgEl.innerHTML = "¡Genial, robaste <b>9♠</b> y subiste a <b>20</b>! En la Arena, <b>⚔️ ATACAR</b> significa <b>PLANTARTE</b> y desatar tu ataque elemental. ¡Toca <b>⚔️ ATACAR</b>!";
-      switchArenaPkmnSubmenu("main");
+      msgEl.innerHTML = "¡Robaste <b>9♠</b> y subiste a <b>20</b>! Toca <b>⚔️ ATACAR</b> para plantarte y desatar tu golpe elemental (y cargar tu barra de Poder).";
       _setPkmnTutorialFocus("btn-pkmn-attack");
     } else if (step === 3) {
-      if (stepPill) stepPill.innerText = "PASO 3 / 4 · PODERES";
-      msgEl.innerHTML = "¡Golpe directo! Al jugar bien llenaste tu barra de <b>⚡ TRANCE al 100%</b>. Toca <b>⚡ PODERES</b> para abrir tus habilidades definitivas.";
-      switchArenaPkmnSubmenu("main");
+      if (stepPill) stepPill.innerText = "PASO 3 / 4 · PODER DEFINITIVO";
+      msgEl.innerHTML = "¡Ataque efectivo! Tus golpes llenaron tu <b>⚡ Barra de Poder al 100%</b>. Toca el botón de <b>PODER</b> (puedes cambiarlo en <b>🛡️ MI MAZO</b>).";
       _setPkmnTutorialFocus("btn-pkmn-powers");
-    } else if (step === 3.5) {
-      if (stepPill) stepPill.innerText = "PASO 3 / 4 · PODERES";
-      msgEl.innerHTML = "Aquí usas tus <b>3 Poderes Definitivos</b> cuando el Trance llega al 100%: <b>Extracción</b> (elige 1 de 3 cartas), <b>Demolición</b> (+10 daño puro) o <b>Drenaje</b> (cura 60%).";
-      _clearPkmnTutorialFocus();
-      if (actionsEl) actionsEl.classList.remove("hidden");
-      if (nextBtn) nextBtn.innerText = "SIGUIENTE: 🔥 TÁCTICA ➔";
     } else if (step === 4) {
-      if (stepPill) stepPill.innerText = "PASO 4 / 4 · TÁCTICA";
-      msgEl.innerHTML = "Por último, toca <b>🔥 TÁCTICA</b> para conocer <b>x2 DOBLAR</b> y la regla especial de la Ruleta.";
-      switchArenaPkmnSubmenu("main");
-      _setPkmnTutorialFocus("btn-pkmn-tactics");
+      if (stepPill) stepPill.innerText = "PASO 4 / 4 · x2 DOBLAR";
+      msgEl.innerHTML = "Por último, toca <b>🔥 x2 DOBLAR</b>: un ataque riesgoso que roba <b>1 sola carta</b> y ataca al instante con <b>daño ×2</b>.";
+      _setPkmnTutorialFocus("btn-arena-double");
     } else if (step === 4.5) {
       if (stepPill) stepPill.innerText = "🏆 ¡ENTRENAMIENTO COMPLETO!";
-      msgEl.innerHTML = "Desde <b>🔥 TÁCTICA</b> puedes usar <b>x2 DOBLAR</b> (1 carta y doble daño) o releer la <b>🎲 Condición</b>. ¡Y recuerda: piensas sin reloj, pero +30s inactivo cuenta como derrota!";
+      msgEl.innerHTML = "¡Dominaste el Coliseo! Sube de Liga automáticamente al ganar Trofeos y edita tu Héroe, Bestia, Poder, Cartas y Equipo en <b>🛡️ MI MAZO</b>.";
       _clearPkmnTutorialFocus();
       if (actionsEl) actionsEl.classList.remove("hidden");
-      if (nextBtn) nextBtn.innerText = "🏆 ¡LISTO PARA EL COLISEO!";
+      if (nextBtn) nextBtn.innerText = "🏆 ¡IR AL COLISEO!";
     }
   }
 
@@ -29268,10 +29384,17 @@ window.closeArenaSeason = closeArenaSeason;
     }
 
     const powBtn = document.getElementById("btn-pkmn-powers");
+    const powMain = document.getElementById("pkmn-powers-main");
     const powSub = document.getElementById("pkmn-powers-sub");
-    const od = arenaMatch.overdrive || 0;
-    if (powBtn) powBtn.classList.toggle("trance-ready", od >= 100);
-    if (powSub) powSub.innerText = od >= 100 ? "⚡ ¡TRANCE 100% LISTO!" : `Trance ${od}% / Skills`;
+    const od = Math.round(arenaMatch.overdrive || 0);
+    const loCur = (typeof getArenaLoadout === "function") ? getArenaLoadout() : {};
+    const eqPow = ARENA_ULTIMATE_POWERS[loCur.powerId || "execute"] || ARENA_ULTIMATE_POWERS.execute;
+    if (powMain) powMain.innerText = `${eqPow.icon} ${eqPow.short}`;
+    if (powBtn) {
+      powBtn.classList.toggle("trance-ready", od >= 100);
+      powBtn.classList.toggle("power-charging", od < 100);
+    }
+    if (powSub) powSub.innerText = od >= 100 ? "⚡ ¡LISTO! (100%)" : `Carga: ${od}%`;
 
     const dlg = document.getElementById("arena-pkmn-dialog");
     const dlgSub = document.getElementById("arena-pkmn-dialog-sub");
@@ -29345,11 +29468,13 @@ window.closeArenaSeason = closeArenaSeason;
       if (arenaMatch) {
         arenaMatch.settling = false;
         arenaMatch._settling = false;
+        arenaMatch._resolvedThisRound = false;
         arenaMatch.isDoubled = false;
         arenaMatch.quickReflexBonus = false;
         arenaMatch.bluffSuccess = false;
         arenaMatch.overdriveExecute = false;
         arenaMatch.overdriveDrain = false;
+        arenaMatch.overdriveBastionBonus = 0;
         // v4.4.0: Pasivas por inicio de ronda del Loadout PvP (Escudo/ronda, Regeneración, Veneno rival)
         const lpRound = arenaMatch.loadoutPassives;
         if (lpRound && !arenaMatch.isTutorial) {
@@ -29618,8 +29743,7 @@ window.closeArenaSeason = closeArenaSeason;
     }
     const drawn = arenaMatch.deck.pop();
 
-    // Carga de Overdrive por robar
-    addArenaOverdrive(12);
+    // v4.5.0: La barra de Poder solo se carga mediante ataques efectivos (no al robar cartas)
 
     // Sobrecarga de Muerte Súbita: 35% de probabilidad de robo crítico potenciado
     if (arenaMatch.isSuddenDeath && Math.random() < 0.35 && drawn) {
@@ -29656,10 +29780,6 @@ window.closeArenaSeason = closeArenaSeason;
     renderArenaHands(false);
     const pScore = calculateHandScore(arenaMatch.playerHand);
     const maxLim = (arenaMatch.currentMutator && arenaMatch.currentMutator.id === "bust_22") ? 22 : 21;
-
-    if (pScore === 20 || pScore === 21) {
-      addArenaOverdrive(35);
-    }
 
     if (pScore > maxLim) {
       arenaPlayerStand();
@@ -29764,6 +29884,10 @@ window.closeArenaSeason = closeArenaSeason;
       }, 650);
       return;
     }
+    if (arenaMatch._resolvedThisRound) return;
+    arenaMatch._resolvedThisRound = true;
+    arenaMatch._settling = true;
+    arenaMatch.settling = true;
     checkReflexBonus();
     document.getElementById("arena-actions")?.classList.add("hidden");
 
@@ -29904,10 +30028,10 @@ window.closeArenaSeason = closeArenaSeason;
         ? `💨 ¡ESQUIVASTE el castigo de BUST (${pScore})! 0 daño recibido.`
         : `💥 BUST: Superaste los ${maxLim} puntos. El rival asesta ${dmg} daño.`;
       arenaMatch.rivalWins++;
-      addArenaOverdrive(20);
     } else if (rScore > maxLim) {
       let baseD = Math.round(Math.max(10, (arenaMatch.playerStats.pwr || 12) - _rivalEffDef) * mult);
-      if (arenaMatch.overdriveExecute) baseD += 10;
+      if (arenaMatch.overdriveExecute) baseD += 12;
+      if (arenaMatch.overdriveBastionBonus) baseD += arenaMatch.overdriveBastionBonus;
       const multCard1 = arenaMatch.playerHand && arenaMatch.playerHand.find(c => c && c.operator === "mult");
       if (multCard1) { baseD = Math.round(baseD * 2); }
       const dmg = _applyArenaPlayerAttack(baseD);
@@ -29915,41 +30039,41 @@ window.closeArenaSeason = closeArenaSeason;
       title = `🎉 ¡${arenaMatch.rival.name} superó los ${maxLim}! Asestas ${dmg} daño${roundPlayerCrit ? " ⚡CRÍTICO" : ""}.${humilBonus}`;
       arenaMatch.playerWins++;
       playerWonRound = true;
-      addArenaOverdrive(15);
+      addArenaOverdrive(pScore >= 20 ? 50 : 35);
     } else if (pNaturalBJ && !rNaturalBJ) {
       let baseD = Math.round(Math.max(12, (arenaMatch.playerStats.pwr || 12) + 5 - _rivalEffDef) * mult);
-      if (arenaMatch.overdriveExecute) baseD += 10;
+      if (arenaMatch.overdriveExecute) baseD += 12;
+      if (arenaMatch.overdriveBastionBonus) baseD += arenaMatch.overdriveBastionBonus;
       const multCard = arenaMatch.playerHand && arenaMatch.playerHand.find(c => c && c.operator === "mult");
       if (multCard) { baseD = Math.round(baseD * 2); }
       const dmg = _applyArenaPlayerAttack(baseD);
       title = `❤️‍🔥 ¡BLACKJACK NATURAL (${maxLim})! Superas a ${arenaMatch.rival.name}: -${dmg} HP${roundPlayerCrit ? " ⚡CRÍTICO" : ""}.`;
       arenaMatch.playerWins++;
       playerWonRound = true;
-      addArenaOverdrive(40);
+      addArenaOverdrive(50);
     } else if (!pNaturalBJ && rNaturalBJ) {
       const dmg = _applyArenaRivalAttack(Math.round(Math.max(12, (arenaMatch.rival.pwr || 14) + 5 - (arenaMatch.playerStats.def || 6)) * mult));
       title = roundPlayerDodged
         ? `💨 ¡ESQUIVASTE el Blackjack Natural de ${arenaMatch.rival.name}!`
         : `💀 ¡${arenaMatch.rival.name} tiene Blackjack Natural (${maxLim})!: recibes ${dmg} daño.`;
       arenaMatch.rivalWins++;
-      addArenaOverdrive(25);
     } else if (pScore > rScore) {
       let baseD = Math.round(Math.max(8, (arenaMatch.playerStats.pwr || 12) + (pScore - rScore) - _rivalEffDef) * mult);
-      if (arenaMatch.overdriveExecute) baseD += 10;
+      if (arenaMatch.overdriveExecute) baseD += 12;
+      if (arenaMatch.overdriveBastionBonus) baseD += arenaMatch.overdriveBastionBonus;
       const multCard2 = arenaMatch.playerHand && arenaMatch.playerHand.find(c => c && c.operator === "mult");
       if (multCard2) { baseD = Math.round(baseD * 2); }
       const dmg = _applyArenaPlayerAttack(baseD);
       title = `🎉 ¡${pScore} vs ${rScore}! Victoria de ronda: -${dmg} HP${roundPlayerCrit ? " ⚡CRÍTICO" : ""}.`;
       arenaMatch.playerWins++;
       playerWonRound = true;
-      addArenaOverdrive(15);
+      addArenaOverdrive(pScore >= 20 ? 50 : 35);
     } else if (rScore > pScore) {
       const dmg = _applyArenaRivalAttack(Math.round(Math.max(8, (arenaMatch.rival.pwr || 14) + (rScore - pScore) - (arenaMatch.playerStats.def || 6)) * mult));
       title = roundPlayerDodged
         ? `💨 ¡ESQUIVASTE el ataque rival (${rScore} vs ${pScore})!`
         : `❌ ${rScore} vs ${pScore}. Ronda para el rival: recibes ${dmg} daño.`;
       arenaMatch.rivalWins++;
-      addArenaOverdrive(20);
     } else {
       title = `🤝 Empate exacto (${pScore} vs ${rScore}). Se repite la ronda.`;
       isDraw = true;
@@ -30362,7 +30486,7 @@ window.closeArenaSeason = closeArenaSeason;
      ============================================================ */
   function switchArenaTab(tab) {
     try { playButtonClickSound(); } catch (_) {}
-    const tabs = ['battles', 'market', 'ranking'];
+    const tabs = ['battles', 'loadout', 'market', 'ranking'];
     tabs.forEach(t => {
       const btn = document.getElementById(`btn-arena-${t}`);
       const pane = document.getElementById(`arena-view-${t}`);
@@ -30379,6 +30503,9 @@ window.closeArenaSeason = closeArenaSeason;
     if (tab === "battles") {
       document.getElementById("arena-stage-lobby")?.classList.remove("hidden");
       document.getElementById("arena-stage-battle")?.classList.add("hidden");
+      if (typeof renderArenaLobbyLoadoutSummary === "function") renderArenaLobbyLoadoutSummary();
+    } else if (tab === "loadout") {
+      if (typeof switchArenaLoadoutTab === "function") switchArenaLoadoutTab(_activeArenaLoadoutTab || "hero");
     } else if (tab === "market") {
       renderArenaMarket();
     } else if (tab === "ranking") {
@@ -32023,6 +32150,8 @@ function getArenaLoadout() {
       if (parsed && typeof parsed === "object") {
         return {
           heroId: parsed.heroId || localStorage.getItem("bj_equipped_hero") || "knight",
+          powerId: (parsed.powerId && ARENA_ULTIMATE_POWERS[parsed.powerId]) ? parsed.powerId : "execute",
+          beastSkinId: parsed.beastSkinId || null,
           cardKeys: Array.isArray(parsed.cardKeys) ? parsed.cardKeys.slice(0, MAX_PVP_LOADOUT_CARDS) : [],
           artifactId: parsed.artifactId || null,
           artifactId2: parsed.artifactId2 || null,
@@ -32035,6 +32164,8 @@ function getArenaLoadout() {
   } catch (_) {}
   return {
     heroId: localStorage.getItem("bj_equipped_hero") || "knight",
+    powerId: "execute",
+    beastSkinId: null,
     cardKeys: [],
     artifactId: null,
     artifactId2: null,
@@ -32293,56 +32424,42 @@ function renderArenaLobbyLoadoutSummary() {
   if (b.shield > 0 || b.shieldPerRound > 0) passivesTags.push(`🛡️+${b.shield + b.shieldPerRound}`);
   if (b.activeSetName) passivesTags.push(`<b style="color:#ffd166;">${b.activeSetName}</b>`);
 
+  const powObj = ARENA_ULTIMATE_POWERS[lo.powerId || "execute"] || ARENA_ULTIMATE_POWERS.execute;
+  const beastObj = lo.beastSkinId ? ARENA_BEAST_SKINS.find(x => x.id === lo.beastSkinId) : null;
+
   el.innerHTML = `
     <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
-      <span>🧙 <b>${hInfo.name}</b> <span style="color:#66fcf1;">Nv.${b.heroLevel}</span></span>
+      <span>${beastObj ? `👹 <b>${beastObj.name}</b>` : `🧙 <b>${hInfo.name}</b>`} <span style="color:#66fcf1;">Nv.${b.heroLevel}</span></span>
       <span class="pvp-power-pill">⚡ PODER ${b.powerScore}</span>
     </div>
-    <div style="font-size:10.5px;color:#e2e8f0;margin-top:3px;">
-      ❤️+${b.hp} · ⚔️+${b.pwr} · 🛡️+${b.def}${passivesTags.length ? ` · ${passivesTags.join(" · ")}` : ""}
-    </div>
-    <div style="font-size:10px;color:#94a3b8;margin-top:3px;line-height:1.35;">
+    <div style="font-size:10px;color:#cbd5e1;margin-top:3px;line-height:1.35;">
+      ${powObj.icon} <b>${powObj.short}</b> •
       🃏 <b>${lo.cardKeys.length}/${MAX_PVP_LOADOUT_CARDS}</b> •
-      🗡️ ${slots.weaponUnlocked ? (wMeta ? wMeta.name : "Vacío") : "🔒Nv.4"} •
-      💍 ${slots.accessoryUnlocked ? (accMeta ? accMeta.name : "Vacío") : "🔒Nv.8"} •
-      🏺 ${[art1, art2].filter(Boolean).map(x => x.name).join(" + ") || "Vacío"} (${[art1, art2].filter(Boolean).length}/${slots.maxArtifacts}) •
-      👹 ${demMeta ? demMeta.name : "Vacío"}
+      🏺 ${[art1, art2].filter(Boolean).length}/${slots.maxArtifacts} •
+      👹 ${demMeta ? "1/1" : "0/1"}${b.activeSetName ? ` • <b style="color:#ffd166;">${b.activeSetName}</b>` : ""}
     </div>
   `;
 }
 window.renderArenaLobbyLoadoutSummary = renderArenaLobbyLoadoutSummary;
 
 function openArenaLoadoutModal(tab) {
+  // v4.5.0: MI MAZO vive ahora en su pestaña nativa superior (cero popups detrás de la Arena)
   _activeArenaLoadoutTab = tab || "hero";
-  const modal = document.getElementById("screen-arena-loadout");
-  if (!modal) return;
+  if (typeof switchArenaTab === "function") switchArenaTab("loadout");
   switchArenaLoadoutTab(_activeArenaLoadoutTab);
-  modal.classList.remove("hidden");
-  modal.style.display = "flex";
 }
 window.openArenaLoadoutModal = openArenaLoadoutModal;
 
 function closeArenaLoadoutModal() {
-  const modal = document.getElementById("screen-arena-loadout");
-  if (modal) {
-    modal.classList.add("hidden");
-    modal.style.display = "none";
-  }
   renderArenaLobbyLoadoutSummary();
-  if (typeof openArenaPvpModal === "function") {
-    const lo = getArenaLoadout();
-    const hKey = lo.heroId === "necro" ? "necromancer" : (lo.heroId || "knight");
-    const heroInfo = (typeof HERO_DATA !== "undefined" && HERO_DATA[hKey]) ? HERO_DATA[hKey] : null;
-    const pNameEl = document.getElementById("arena-player-name");
-    if (pNameEl && heroInfo) pNameEl.innerText = `TÚ (${heroInfo.name.toUpperCase()})`;
-  }
+  if (typeof switchArenaTab === "function") switchArenaTab("battles");
 }
 window.closeArenaLoadoutModal = closeArenaLoadoutModal;
 
 function switchArenaLoadoutTab(tab) {
   _activeArenaLoadoutTab = tab || "hero";
   const lo = getArenaLoadout();
-  ["hero", "cards", "gear"].forEach(k => {
+  ["hero", "power", "cards", "gear"].forEach(k => {
     const b = document.getElementById(`btn-al-tab-${k}`);
     if (b) b.classList.toggle("active", k === _activeArenaLoadoutTab);
   });
@@ -32351,6 +32468,20 @@ function switchArenaLoadoutTab(tab) {
   renderArenaLoadoutModal();
 }
 window.switchArenaLoadoutTab = switchArenaLoadoutTab;
+
+function selectArenaLoadoutPower(powerId) {
+  if (!ARENA_ULTIMATE_POWERS[powerId]) return;
+  const lo = getArenaLoadout();
+  lo.powerId = powerId;
+  saveArenaLoadout(lo);
+  renderArenaLoadoutModal();
+  renderArenaLobbyLoadoutSummary();
+  if (typeof showGameToast === "function") {
+    const pw = ARENA_ULTIMATE_POWERS[powerId];
+    showGameToast(`${pw.icon} Poder Definitivo equipado: ${pw.name}`, "gold");
+  }
+}
+window.selectArenaLoadoutPower = selectArenaLoadoutPower;
 
 function selectArenaLoadoutHero(heroId) {
   const lo = getArenaLoadout();
@@ -32454,7 +32585,7 @@ function renderArenaLoadoutModal() {
   if (_activeArenaLoadoutTab === "hero") {
     const unlocks = (typeof getHeroUnlocks === "function") ? getHeroUnlocks() : { knight: { unlocked: true } };
     const heroKeys = ["knight", "rogue", "monk", "necromancer"];
-    body.innerHTML = heroKeys.map(k => {
+    const heroesHtml = heroKeys.map(k => {
       const info = (typeof HERO_DATA !== "undefined" && HERO_DATA[k]) || { name: k, maxHp: 90, pwr: 12, def: 6 };
       const unlocked = k === "knight" || Boolean(unlocks[k] && unlocks[k].unlocked);
       const selected = lo.heroId === k;
@@ -32472,6 +32603,51 @@ function renderArenaLoadoutModal() {
           </button>
         </div>`;
     }).join("");
+
+    // v4.5.0: Aspectos Cosméticos de Bestias del Coliseo (solo estético, mantiene stats y habilidades del Héroe)
+    const ownedBeasts = getOwnedBeastSkins();
+    const beastsHtml = ARENA_BEAST_SKINS.map(bs => {
+      const isOwned = ownedBeasts.includes(bs.id);
+      const isEq = lo.beastSkinId === bs.id;
+      return `
+        <div class="beast-skin-card ${isEq ? "equipped" : ""}" onclick="buyOrEquipBeastSkin('${bs.id}')">
+          <img src="${bs.img}" class="beast-skin-img" alt="${bs.name}">
+          <div class="beast-skin-name">${bs.name}</div>
+          <div class="beast-skin-cta ${isEq ? "eq" : (isOwned ? "own" : "buy")}">${isEq ? "✔ EQUIPADA" : (isOwned ? "USAR SKIN" : `${bs.cost} 💀`)}</div>
+        </div>`;
+    }).join("");
+
+    body.innerHTML = `
+      <div class="support-store-section-lbl">🧙 CLASE DE HÉROE (DEFINE STATS Y HABILIDADES)</div>
+      ${heroesHtml}
+      <div class="support-store-section-lbl" style="margin-top:8px;">👹 ASPECTOS DE BESTIAS (SOLO ESTÉTICO · MANTIENE TU HÉROE)</div>
+      ${lo.beastSkinId ? `<button type="button" class="beast-reset-btn" onclick="buyOrEquipBeastSkin(null)">↩️ Volver al aspecto clásico de mi Héroe</button>` : ""}
+      <div class="beast-skins-grid">${beastsHtml}</div>
+    `;
+    return;
+  }
+
+  if (_activeArenaLoadoutTab === "power") {
+    const curPowerId = lo.powerId || "execute";
+    body.innerHTML = `
+      <div class="armory-level-banner">
+        <div>⚡ <b>PODER DEFINITIVO DE COMBATE</b></div>
+        <div style="color:#94a3b8;font-size:10px;margin-top:2px;">Se carga con tus ataques efectivos (+35% normal · +50% en 20/21). Al llegar a 100%, se activa en 1 toque.</div>
+      </div>
+      ${Object.values(ARENA_ULTIMATE_POWERS).map(pw => {
+        const eq = curPowerId === pw.id;
+        return `
+          <div class="support-store-item ${eq ? "owned" : ""}">
+            <div class="ssi-info">
+              <div class="ssi-title">${pw.icon} ${pw.name}</div>
+              <div class="ssi-desc">${pw.desc}</div>
+            </div>
+            <button type="button" class="ssi-btn ${eq ? "owned" : "ready"}" onclick="selectArenaLoadoutPower('${pw.id}')">
+              ${eq ? "✔ ACTIVO" : "EQUIPAR"}
+            </button>
+          </div>`;
+      }).join("")}
+    `;
     return;
   }
 

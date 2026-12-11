@@ -5480,3 +5480,186 @@ input, select, textarea, p, .cac-desc, .hero-book-passive-desc {
   padding: 6px 4px;
   margin-bottom: 6px;
 }
+
+/* ============================================================
+   v4.5.0 — ARENA PVP CLASH ROYALE (1 PANTALLA SIN SCROLL,
+   MI MAZO NATIVO, RULETA COMPACTA, BESTIAS Y CONSOLA 2x2 DIRECTA)
+   ============================================================ */
+.arena-tabs-nav.arena-tabs-4 {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 4px !important;
+  margin-bottom: 6px !important;
+}
+.arena-tabs-nav.arena-tabs-4 .arena-tab-btn {
+  padding: 7px 3px !important;
+  font-size: 9.5px !important;
+  min-height: 40px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+.arena-lobby-compact {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 7px !important;
+  padding: 2px 0 !important;
+}
+.arena-preview-slim {
+  padding: 8px 10px !important;
+  margin: 0 !important;
+}
+.arena-preview-slim .af-avatar {
+  width: 52px !important;
+  height: 52px !important;
+}
+.arena-auto-league-strip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(255, 209, 102, 0.14), rgba(15, 23, 42, 0.92));
+  border: 1.5px solid rgba(255, 209, 102, 0.45);
+  text-align: center;
+}
+.aals-title {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 900;
+  color: #ffd166;
+}
+.aals-sub {
+  font-size: 10px;
+  color: #cbd5e1;
+  font-weight: 700;
+}
+.arena-loadout-slim {
+  margin: 0 !important;
+  padding: 8px 10px !important;
+  cursor: pointer;
+}
+.arena-chest-slim {
+  margin: 0 !important;
+  padding: 6px 10px !important;
+}
+
+/* Ruleta Pre-Batalla compacta (1 sola pantalla sin scroll) */
+.acw-card-compact {
+  padding: 12px 14px !important;
+  gap: 8px !important;
+  max-height: 86dvh !important;
+  overflow: hidden !important;
+}
+.acw-wheel-slim {
+  margin: 2px auto !important;
+}
+.acw-wheel-slim .acw-wheel-disc {
+  width: 86px !important;
+  height: 86px !important;
+}
+.acw-reveal-slim {
+  padding: 8px 10px !important;
+  gap: 4px !important;
+}
+.acw-reveal-slim .acw-cond-title {
+  font-size: 14px !important;
+}
+.acw-reveal-slim .acw-cond-desc {
+  font-size: 11px !important;
+  line-height: 1.35 !important;
+}
+
+/* Pestaña nativa MI MAZO + Aspectos de Bestias */
+.arena-loadout-subtabs-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 4px !important;
+  margin-bottom: 8px !important;
+}
+.arena-loadout-subtabs-4 .modal-subtab-btn {
+  font-size: 9.5px !important;
+  padding: 6px 2px !important;
+  min-height: 40px !important;
+}
+.arena-loadout-inline {
+  max-height: 58dvh !important;
+  padding-right: 2px;
+}
+.beast-skins-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 6px;
+}
+.beast-skin-card {
+  background: linear-gradient(165deg, rgba(18, 24, 42, 0.94), rgba(9, 12, 22, 0.96));
+  border: 1.5px solid rgba(148, 163, 184, 0.35);
+  border-radius: 10px;
+  padding: 8px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  text-align: center;
+}
+.beast-skin-card.equipped {
+  border-color: #ffd166;
+  background: linear-gradient(165deg, rgba(255, 209, 102, 0.18), rgba(15, 23, 42, 0.96));
+  box-shadow: 0 0 12px rgba(255, 209, 102, 0.28);
+}
+.beast-skin-img {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.8));
+}
+.beast-skin-name {
+  font-size: 10px;
+  font-weight: 800;
+  color: #f1f5f9;
+  line-height: 1.15;
+}
+.beast-skin-cta {
+  width: 100%;
+  padding: 4px 6px;
+  border-radius: 6px;
+  font-size: 9.5px;
+  font-weight: 900;
+}
+.beast-skin-cta.buy {
+  background: rgba(230, 57, 70, 0.2);
+  border: 1px solid #ff4d6d;
+  color: #ff758f;
+}
+.beast-skin-cta.own {
+  background: rgba(102, 252, 241, 0.16);
+  border: 1px solid #66fcf1;
+  color: #66fcf1;
+}
+.beast-skin-cta.eq {
+  background: rgba(255, 209, 102, 0.25);
+  border: 1px solid #ffd166;
+  color: #ffd166;
+}
+.beast-reset-btn {
+  width: 100%;
+  min-height: 38px;
+  margin: 4px 0 2px;
+  border-radius: 8px;
+  border: 1px dashed rgba(148, 163, 184, 0.5);
+  background: rgba(15, 23, 42, 0.7);
+  color: #cbd5e1;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Botón Poder Definitivo bloqueado/cargando hasta 100% */
+.pkmn-btn-powers.power-charging {
+  opacity: 0.56 !important;
+  filter: saturate(0.45);
+}

@@ -226,7 +226,7 @@ console.log('\n== 9. v2.6.0: Logo BARITA Mágico, Tipografía/Paleta Unificada y
 ok(htmlSrc.includes('splash-rune-circle') && htmlSrc.includes('splash-wand-sparks') && tokensCss.includes('@keyframes wandSparkOrbit'), 'Splash BARITA implementa animación mágica con círculo rúnico, barrido y chispas de varita');
 ok(tokensCss.includes('--font-pixel:   var(--font-display)') && tokensCss.includes('--bg-obsidian:'), 'Tipografía (Fredoka + Nunito) y paleta Gótica × Pixel unificadas globalmente');
 ok(tokensCss.includes('#btn-hero-skill.skill-btn-locked') && tokensCss.includes('justify-content: center !important'), 'Botón de Habilidad bloqueada centra icono y texto');
-ok(gameSrc.includes('window.getArenaLeagueInfo = getArenaLeagueInfo') && gameSrc.includes('window.arenaQuickRematch = arenaQuickRematch') && htmlSrc.includes('id="arena-forged-deck-summary"'), 'Arena PvP integra ligas con barra de puntos, Mazo Forjado de la Torre y revancha en 1 toque');
+ok(gameSrc.includes('window.getArenaLeagueInfo = getArenaLeagueInfo') && gameSrc.includes('window.arenaQuickRematch = arenaQuickRematch') && (htmlSrc.includes('id="arena-forged-deck-summary"') || htmlSrc.includes('id="arena-view-loadout"')), 'Arena PvP integra ligas con barra de puntos, Mazo Forjado de la Torre y revancha en 1 toque');
 
 console.log(`\nRESULTADO: ${pass} pass / ${fail} fail`);
 process.exit(fail ? 1 : 0);

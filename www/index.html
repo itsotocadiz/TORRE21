@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: gap: https://ssl.gstatic.com 'unsafe-inline' 'unsafe-eval'; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; style-src 'self' 'unsafe-inline'; media-src 'self' data: blob:; img-src 'self' data: blob: https://lh3.googleusercontent.com https://*.googleusercontent.com;">
   <meta name="theme-color" content="#07090e">
-  <meta name="version" content="v4.4.1 (BUILD 80)">
+  <meta name="version" content="v4.5.0 (BUILD 81)">
   <title>TORRE 21: EL PACTO DE BLACK JACK — Roguelike</title>
   <!-- Tipografías locales offline (Fredoka y Nunito) embebidas en css/style.css -->
   <link rel="stylesheet" href="css/style.css">
@@ -482,7 +482,7 @@
         </details>
 
         <div class="menu-version-footer">
-          <span id="settings-version">📱 VERSIÓN v4.4.1 (BUILD 80)</span>
+          <span id="settings-version">📱 VERSIÓN v4.5.0 (BUILD 81)</span>
           <span style="color:#2a9d8f;">● LISTO</span>
         </div>
       </div>
@@ -1800,75 +1800,47 @@
       <button type="button" id="btn-arena-close-season" class="arena-season-btn hidden" onclick="closeArenaSeason()">🏆 CERRAR TEMPORADA (+100 💀)</button>
     </div>
 
-    <!-- PESTAÑAS DE NAVEGACIÓN DE LA ARENA -->
-    <div class="arena-tabs-nav">
+    <!-- PESTAÑAS DE NAVEGACIÓN DE LA ARENA (v4.5.0: MI MAZO NATIVO ARRIBA) -->
+    <div class="arena-tabs-nav arena-tabs-4">
       <button class="arena-tab-btn active" id="btn-arena-battles" onclick="switchArenaTab('battles')">⚔️ DUELOS</button>
-      <button class="arena-tab-btn" id="btn-arena-market" onclick="switchArenaTab('market')">🃏 MERCADO MAZO</button>
+      <button class="arena-tab-btn" id="btn-arena-loadout" onclick="switchArenaTab('loadout')">🛡️ MI MAZO</button>
+      <button class="arena-tab-btn" id="btn-arena-market" onclick="switchArenaTab('market')">🃏 MERCADO</button>
       <button class="arena-tab-btn" id="btn-arena-ranking" onclick="switchArenaTab('ranking')">🏆 RANKING</button>
     </div>
 
-    <!-- VISTA 1: DUELOS (LOBBY Y COMBATE BO3) -->
+    <!-- VISTA 1: DUELOS (LOBBY MINIMALISTA 1 PANTALLA SIN SCROLL + COMBATE) -->
     <div id="arena-view-battles" class="arena-view-pane active">
-      <!-- PANTALLA 1: LOBBY DE COMBATE -->
-      <div id="arena-stage-lobby" class="arena-stage">
-        <div class="arena-match-preview">
+      <!-- PANTALLA 1: LOBBY MINIMALISTA ESTILO CLASH ROYALE (v4.5.0) -->
+      <div id="arena-stage-lobby" class="arena-stage arena-lobby-compact">
+        <div class="arena-match-preview arena-preview-slim">
           <div class="arena-fighter player">
             <div class="af-avatar" id="arena-player-avatar">🛡️</div>
             <div class="af-name" id="arena-player-name">TÚ (HERALDO)</div>
-            <div class="af-status">Listo</div>
           </div>
           <div class="arena-vs">VS</div>
           <div class="arena-fighter rival">
             <div class="af-avatar" id="arena-rival-avatar">👺</div>
             <div class="af-name" id="arena-rival-name">DANTE DE PICAS</div>
-            <div class="af-status" style="color:#ffd166;">Nvl 8 • ELO 1280</div>
-          </div>
-        </div>
-        <!-- SELECTOR DE CATEGORÍA DE APUESTA (PLAN E) -->
-        <div class="arena-wager-picker" id="arena-wager-picker">
-          <div class="awp-header">
-            <span class="awp-title">🪙 APUESTA DEL COLISEO</span>
-            <span class="awp-subtitle">El ganador se lleva todo el bote.</span>
-          </div>
-          <div class="awp-grid">
-            <button type="button" class="awp-tier-card active" data-wager="bronze" onclick="selectArenaWager('bronze')">
-              <span class="awp-icon">🥉</span>
-              <span class="awp-tier">BRONCE</span>
-              <span class="awp-fee">Entrada: 25 🪙</span>
-              <span class="awp-pot">BOTE: 50 🪙</span>
-            </button>
-            <button type="button" class="awp-tier-card" data-wager="silver" onclick="selectArenaWager('silver')">
-              <span class="awp-icon">🥈</span>
-              <span class="awp-tier">PLATA</span>
-              <span class="awp-fee">Entrada: 75 🪙</span>
-              <span class="awp-pot">BOTE: 150 🪙</span>
-            </button>
-            <button type="button" class="awp-tier-card" data-wager="gold" onclick="selectArenaWager('gold')">
-              <span class="awp-icon">🥇</span>
-              <span class="awp-tier">ORO</span>
-              <span class="awp-fee">Entrada: 200 🪙</span>
-              <span class="awp-pot">BOTE: 400 🪙</span>
-            </button>
-            <button type="button" class="awp-tier-card crypt" data-wager="abyss" onclick="selectArenaWager('abyss')">
-              <span class="awp-icon">💀</span>
-              <span class="awp-tier">ABISMO</span>
-              <span class="awp-fee">Entrada: 15 💀</span>
-              <span class="awp-pot">BOTE: 30 💀</span>
-            </button>
           </div>
         </div>
 
-        <!-- TARJETA v4.2.0: ARMERÍA DEL GLADIADOR (LOADOUT PRE-BATALLA PVP) -->
-        <div class="arena-loadout-card" id="arena-lobby-loadout-card">
+        <!-- LIGA AUTOMÁTICA CLASH ROYALE (SIN ELEGIR APUESTA MANUAL) -->
+        <div class="arena-auto-league-strip" id="arena-auto-league-strip">
+          <span class="aals-title" id="arena-league-reward-title">🥈 LIGA PLATA • ENTRADA GRATIS</span>
+          <span class="aals-sub" id="arena-league-reward-sub">Premio: +75 🪙 · +5 💀 · Rival ×1.20</span>
+        </div>
+
+        <!-- RESUMEN COMPACTO DE TU GLADIADOR (ABRE PESTAÑA MI MAZO) -->
+        <div class="arena-loadout-card arena-loadout-slim" id="arena-lobby-loadout-card" onclick="switchArenaTab('loadout')">
           <div class="alc-head">
-            <span class="alc-title">🛡️ MI LOADOUT PVP</span>
-            <button type="button" class="alc-edit-btn" onclick="openArenaLoadoutModal('hero')">⚙️ CONFIGURAR</button>
+            <span class="alc-title">🛡️ TU GLADIADOR PVP</span>
+            <button type="button" class="alc-edit-btn" onclick="event.stopPropagation(); switchArenaTab('loadout')">✏️ EDITAR</button>
           </div>
-          <div class="alc-summary" id="arena-lobby-loadout-summary">Cargando héroe, cartas y equipo desbloqueados...</div>
+          <div class="alc-summary" id="arena-lobby-loadout-summary">Cargando héroe, poder, cartas y equipo...</div>
         </div>
 
-        <!-- TARJETA S3 v4.2.0: COFRE DIARIO DEL COLISEO (3 DUELOS -> +15 💀 CON VIDEO) -->
-        <div class="arena-chest-bar" id="arena-colosseum-chest-bar">
+        <!-- COFRE DIARIO DEL COLISEO COMPACTO -->
+        <div class="arena-chest-bar arena-chest-slim" id="arena-colosseum-chest-bar">
           <div class="acb-info">
             <span class="acb-title">🎁 COFRE DEL COLISEO</span>
             <span class="acb-sub" id="arena-chest-progress-text">0 / 3 duelos hoy</span>
@@ -1876,13 +1848,9 @@
           <button type="button" id="btn-arena-chest-claim" class="acb-claim-btn" onclick="claimArenaColosseumChest()" disabled>🔒 0/3</button>
         </div>
 
-        <div class="arena-forged-deck-pill" id="arena-forged-deck-summary" onclick="openArenaLoadoutModal('cards')" title="Configura las cartas potenciadas y sellos de la Torre que entran a tu baraja PvP">🃏 MAZO FORJADO: 0 Sellos • 0 Cartas de Jefe</div>
-        <div class="arena-rules-card">
-          <div>🎴 <b>Sin reloj estresante:</b> piensa tu jugada con calma • Si pasas <b>30s inactivo</b>, pierdes el duelo (<b>-15 PTS</b>).</div>
-        </div>
         <div class="arena-lobby-cta-row">
-          <button type="button" class="arena-tut-lobby-btn" id="btn-arena-pkmn-tutorial" onclick="startArenaPokemonTutorial()" title="Aprende cómo funciona la Batalla PvP en 4 pasos guiados">🎓 TUTORIAL</button>
-          <button type="button" class="arena-start-btn" onclick="startArenaMatch()">⚔️ ENTRAR A LA ARENA</button>
+          <button type="button" class="arena-tut-lobby-btn" id="btn-arena-pkmn-tutorial" onclick="startArenaPokemonTutorial()" title="Tutorial de 4 pasos">🎓 TUTORIAL</button>
+          <button type="button" class="arena-start-btn" onclick="startArenaMatch()">⚔️ BUSCAR DUELO</button>
         </div>
       </div>
 
@@ -1895,29 +1863,26 @@
           <div class="arena-coin-sub" id="arena-coin-result-sub" style="font-size:11.5px;color:#cbd5e1;margin-top:4px;">Sorteando iniciativa de ronda...</div>
         </div>
 
-        <!-- OVERLAY PRE-BATALLA v4.1.0: RULETA DE LA CONDICIÓN + EXPLICACIÓN LEGIBLE -->
-        <div id="arena-condition-overlay" class="arena-condition-overlay hidden">
-          <div class="acw-card">
-            <div class="acw-kicker" id="acw-kicker">🎲 RULETA DE LA CONDICIÓN • RONDA 1</div>
-            <div class="acw-wheel-stage" id="acw-wheel-stage">
+        <!-- OVERLAY PRE-BATALLA v4.5.0: RULETA COMPACTA SIN SCROLL -->
+        <div id="arena-condition-overlay" class="arena-condition-overlay acw-compact hidden">
+          <div class="acw-card acw-card-compact">
+            <div class="acw-kicker" id="acw-kicker">🎲 CONDICIÓN · RONDA 1</div>
+            <div class="acw-wheel-stage acw-wheel-slim" id="acw-wheel-stage">
               <div class="acw-pointer">▼</div>
               <div class="acw-wheel-disc" id="acw-wheel-disc">
                 <div class="acw-wheel-center" id="acw-center-icon">🎲</div>
               </div>
             </div>
-            <div class="acw-reveal-box" id="acw-reveal-box">
-              <div class="acw-cond-tag" id="acw-cond-tag">SORTEANDO REGLA DEL ASALTO...</div>
+            <div class="acw-reveal-box acw-reveal-slim" id="acw-reveal-box">
+              <div class="acw-cond-tag hidden" id="acw-cond-tag"></div>
               <div class="acw-cond-title" id="acw-cond-title">GIRANDO RULETA...</div>
-              <div class="acw-cond-desc" id="acw-cond-desc">Preparando la condición especial de esta ronda.</div>
-              <div class="acw-cond-tip hidden" id="acw-cond-tip">💡 Consejo táctico</div>
+              <div class="acw-cond-desc" id="acw-cond-desc">Regla especial de esta ronda.</div>
+              <div class="acw-cond-tip hidden" id="acw-cond-tip"></div>
               <div class="acw-initiative-pill hidden" id="acw-initiative-pill">🪙 INICIAS TÚ</div>
             </div>
-            <div class="acw-countdown-wrap hidden" id="acw-countdown-wrap">
-              <div class="acw-countdown-label">Lee la condición y continúa cuando estés listo</div>
-              <div class="acw-countdown-track"><div class="acw-countdown-fill" id="acw-countdown-fill" style="width:100%;"></div></div>
-            </div>
+            <div class="acw-countdown-wrap hidden" id="acw-countdown-wrap"><div class="acw-countdown-track"><div class="acw-countdown-fill" id="acw-countdown-fill" style="width:100%;"></div></div></div>
             <div class="acw-actions hidden" id="acw-actions">
-              <button type="button" class="go-btn go-btn-primary acw-btn-start" onclick="confirmArenaConditionStart()">⚔️ CONTINUAR · INICIAR BATALLA</button>
+              <button type="button" class="go-btn go-btn-primary acw-btn-start" onclick="confirmArenaConditionStart()">⚔️ CONTINUAR</button>
             </div>
           </div>
         </div>
@@ -2032,66 +1997,40 @@
             <div class="pkmn-dialog-sub" id="arena-pkmn-dialog-sub">Acércate a 21 y desata tu ataque elemental.</div>
           </div>
 
-          <!-- MENÚ PRINCIPAL 2x2 ESTILO POKÉMON -->
+          <!-- MENÚ PRINCIPAL 2x2 DIRECTO ESTILO POKÉMON (v4.5.0: CERO SUBMENÚS) -->
           <div class="arena-actions-grid pkmn-menu-2x2" id="arena-actions">
             <button type="button" class="arena-act-btn pkmn-btn pkmn-btn-hit hit" id="btn-pkmn-hit" onclick="arenaPlayerHit()">
               <span class="pkmn-btn-main"><img src="assets/svg/ui/icon_card_draw.svg" class="btn-icon" alt=""> PEDIR</span>
-              <span class="pkmn-btn-sub" id="pkmn-hit-sub">Robar carta (+puntos)</span>
+              <span class="pkmn-btn-sub" id="pkmn-hit-sub">Robar carta</span>
             </button>
             <button type="button" class="arena-act-btn pkmn-btn pkmn-btn-atk stand" id="btn-pkmn-attack" onclick="arenaPlayerStand()">
               <span class="pkmn-btn-main">⚔️ ATACAR</span>
               <span class="pkmn-btn-sub" id="pkmn-attack-sub">Plantar · Golpear</span>
             </button>
-            <button type="button" class="arena-act-btn pkmn-btn pkmn-btn-powers" id="btn-pkmn-powers" onclick="switchArenaPkmnSubmenu('powers')">
-              <span class="pkmn-btn-main">⚡ PODERES</span>
-              <span class="pkmn-btn-sub" id="pkmn-powers-sub">Trance y Skills</span>
+            <button type="button" class="arena-act-btn pkmn-btn pkmn-btn-powers" id="btn-pkmn-powers" onclick="triggerEquippedArenaPower()">
+              <span class="pkmn-btn-main" id="pkmn-powers-main">💥 DEMOLICIÓN</span>
+              <span class="pkmn-btn-sub" id="pkmn-powers-sub">Carga: 0%</span>
             </button>
-            <button type="button" class="arena-act-btn pkmn-btn pkmn-btn-tactics" id="btn-pkmn-tactics" onclick="switchArenaPkmnSubmenu('tactics')">
-              <span class="pkmn-btn-main">🔥 TÁCTICA</span>
-              <span class="pkmn-btn-sub">Doblar / Regla</span>
+            <button type="button" class="arena-act-btn pkmn-btn pkmn-btn-tactics double" id="btn-arena-double" onclick="arenaPlayerDouble()">
+              <span class="pkmn-btn-main">🔥 x2 DOBLAR</span>
+              <span class="pkmn-btn-sub">1 carta · Daño x2</span>
             </button>
           </div>
 
-          <!-- SUBMENÚ 2x2: PODERES (TRANCE OVERDRIVE + SKILLS) -->
-          <div class="pkmn-submenu-wrap hidden" id="pkmn-submenu-powers">
+          <!-- CONTENEDORES COMPAT OCULTOS (v4.5.0: consola directa sin submenús) -->
+          <div class="pkmn-submenu-wrap hidden" id="pkmn-submenu-powers" aria-hidden="true">
             <div class="arena-overdrive-powers-grid pkmn-sub-grid" id="arena-overdrive-powers">
-              <button type="button" class="aoh-power-btn surge" id="btn-overdrive-surge" onclick="triggerOverdrivePower('surge')" title="Elige la carta exacta entre 3 opciones">
-                <span class="opb-icon">👁️</span><span class="opb-name">EXTRACCIÓN</span><span class="opb-sub">Elige 1 de 3</span>
-              </button>
-              <button type="button" class="aoh-power-btn execute" id="btn-overdrive-execute" onclick="triggerOverdrivePower('execute')" title="Ignora defensa rival y suma +10 daño directo">
-                <span class="opb-icon">💥</span><span class="opb-name">DEMOLICIÓN</span><span class="opb-sub">+10 Dmg Puro</span>
-              </button>
-              <button type="button" class="aoh-power-btn drain" id="btn-overdrive-drain" onclick="triggerOverdrivePower('drain')" title="El daño que inflijas te cura un 60%">
-                <span class="opb-icon">🩸</span><span class="opb-name">DRENAJE</span><span class="opb-sub">Cura 60%</span>
-              </button>
+              <button type="button" class="aoh-power-btn surge" id="btn-overdrive-surge" onclick="triggerOverdrivePower('surge')">👁️</button>
+              <button type="button" class="aoh-power-btn execute" id="btn-overdrive-execute" onclick="triggerOverdrivePower('execute')">💥</button>
+              <button type="button" class="aoh-power-btn drain" id="btn-overdrive-drain" onclick="triggerOverdrivePower('drain')">🩸</button>
             </div>
             <div class="arena-skills-grid pkmn-sub-grid" id="arena-skills">
-              <button type="button" class="arena-act-btn skill hidden" id="btn-arena-spy" onclick="arenaPlayerSpy(); switchArenaPkmnSubmenu('main');">👁️ ESPIAR</button>
-              <button type="button" class="arena-act-btn skill hidden" id="btn-arena-swap" onclick="arenaPlayerSwap(); switchArenaPkmnSubmenu('main');">🔄 CAMBIAR</button>
-              <button type="button" class="arena-act-btn skill hidden" id="btn-arena-steal" onclick="arenaPlayerSteal(); switchArenaPkmnSubmenu('main');">🥷 ROBO</button>
-              <button type="button" class="arena-act-btn pkmn-btn-back" onclick="switchArenaPkmnSubmenu('main')">◀ VOLVER</button>
+              <button type="button" class="arena-act-btn skill hidden" id="btn-arena-spy" onclick="arenaPlayerSpy()">👁️</button>
+              <button type="button" class="arena-act-btn skill hidden" id="btn-arena-swap" onclick="arenaPlayerSwap()">🔄</button>
+              <button type="button" class="arena-act-btn skill hidden" id="btn-arena-steal" onclick="arenaPlayerSteal()">🥷</button>
             </div>
           </div>
-
-          <!-- SUBMENÚ 2x2: TÁCTICA (DOBLAR / CONDICIÓN / RETIRARSE / VOLVER) -->
-          <div class="pkmn-submenu-wrap pkmn-menu-2x2 hidden" id="pkmn-submenu-tactics">
-            <button type="button" class="arena-act-btn pkmn-btn pkmn-btn-double double" id="btn-arena-double" onclick="arenaPlayerDouble(); switchArenaPkmnSubmenu('main');">
-              <span class="pkmn-btn-main"><img src="assets/svg/items/item_bolt.svg" class="btn-icon pixel-item-icon" alt=""><span class="aab-mult">x2</span> DOBLAR</span>
-              <span class="pkmn-btn-sub">Daño x2 (1 carta)</span>
-            </button>
-            <button type="button" class="arena-act-btn pkmn-btn pkmn-btn-info" onclick="showCurrentArenaConditionToast()">
-              <span class="pkmn-btn-main">🎲 CONDICIÓN</span>
-              <span class="pkmn-btn-sub">Leer regla activa</span>
-            </button>
-            <button type="button" class="arena-act-btn pkmn-btn pkmn-btn-flee" onclick="confirmArenaForfeit()">
-              <span class="pkmn-btn-main">🏳️ RETIRARSE</span>
-              <span class="pkmn-btn-sub">Salir del duelo</span>
-            </button>
-            <button type="button" class="arena-act-btn pkmn-btn pkmn-btn-back" onclick="switchArenaPkmnSubmenu('main')">
-              <span class="pkmn-btn-main">◀ VOLVER</span>
-              <span class="pkmn-btn-sub">Menú principal</span>
-            </button>
-          </div>
+          <div class="pkmn-submenu-wrap hidden" id="pkmn-submenu-tactics" aria-hidden="true"></div>
 
           <!-- RESULTADO DE RONDA Y BOTÓN SIGUIENTE -->
           <div id="arena-round-result" class="arena-round-result pkmn-round-result hidden">
@@ -2139,6 +2078,17 @@
           </div>
         </div>
       </div>
+
+    <!-- VISTA 1B: PESTAÑA NATIVA MI MAZO / LOADOUT PVP (v4.5.0: SIN POPUP SUPERPUESTO) -->
+    <div id="arena-view-loadout" class="arena-view-pane hidden">
+      <div class="modal-subtabs-nav arena-loadout-subtabs-4" id="arena-loadout-tabs">
+        <button type="button" id="btn-al-tab-hero" class="modal-subtab-btn active" onclick="switchArenaLoadoutTab('hero')">🧙 HÉROE</button>
+        <button type="button" id="btn-al-tab-power" class="modal-subtab-btn" onclick="switchArenaLoadoutTab('power')">⚡ PODER</button>
+        <button type="button" id="btn-al-tab-cards" class="modal-subtab-btn" onclick="switchArenaLoadoutTab('cards')">🃏 CARTAS</button>
+        <button type="button" id="btn-al-tab-gear" class="modal-subtab-btn" onclick="switchArenaLoadoutTab('gear')">🏺 EQUIPO</button>
+      </div>
+      <div id="arena-loadout-body" class="arena-loadout-body arena-loadout-inline"></div>
+    </div>
 
     <!-- VISTA 2: MERCADO DE CRIPTA (MEJORA DE MAZO DE LA ARENA) -->
     <div id="arena-view-market" class="arena-view-pane hidden">
@@ -2605,22 +2555,8 @@
   </div>
 </div>
 
-<!-- ===== MODAL v4.2.0: ARMERÍA DEL GLADIADOR (LOADOUT PRE-BATALLA PVP) ===== -->
-<div id="screen-arena-loadout" class="overlay hidden phantom-merchant-overlay" onclick="closeArenaLoadoutModal()">
-  <div class="phantom-merchant-card support-store-card arena-loadout-modal-card" onclick="event.stopPropagation()">
-    <div class="pm-kicker">🛡️ ARMERÍA DEL GLADIADOR • DESBLOQUEADO EN HISTORIA</div>
-    <h2 class="pm-title">LOADOUT DE ARENA PVP</h2>
-    <div class="modal-subtabs-nav" id="arena-loadout-tabs">
-      <button type="button" id="btn-al-tab-hero" class="modal-subtab-btn active" onclick="switchArenaLoadoutTab('hero')">🧙 HÉROE</button>
-      <button type="button" id="btn-al-tab-cards" class="modal-subtab-btn" onclick="switchArenaLoadoutTab('cards')">🃏 CARTAS (0/6)</button>
-      <button type="button" id="btn-al-tab-gear" class="modal-subtab-btn" onclick="switchArenaLoadoutTab('gear')">🏺 EQUIPO</button>
-    </div>
-    <div id="arena-loadout-body" class="arena-loadout-body"></div>
-    <div class="pm-actions" style="margin-top:10px;">
-      <button type="button" class="go-btn go-btn-primary" onclick="closeArenaLoadoutModal()">✔ LISTO PARA LA ARENA</button>
-    </div>
-  </div>
-</div>
+<!-- ===== COMPAT WRAPPER v4.5.0 (MI MAZO ahora vive como pestaña nativa #arena-view-loadout) ===== -->
+<div id="screen-arena-loadout" class="hidden" aria-hidden="true"></div>
 
 </body>
 </html>
