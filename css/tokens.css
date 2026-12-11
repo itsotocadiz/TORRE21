@@ -4730,3 +4730,712 @@ input, select, textarea, p, .cac-desc, .hero-book-passive-desc {
   overflow-y: auto;
   text-align: left;
 }
+
+/* ============================================================
+   v4.3.0 — PULIDO MENÚ ARMÓNICO, HISTORIA SIN CUADRO NEGRO,
+   CRÓNICA ENCUADRADA, EQUIPO POR RANURAS, CÓDICE, BESTIARIO Y
+   PVP SIN ESTRÉS + TUTORIAL POKÉMON ROJO
+   ============================================================ */
+
+/* 1. Portada y pestañas del Menú Principal más armónicas y limpias */
+.title-version-pill {
+  display: none !important;
+}
+.title-top-header {
+  gap: 8px !important;
+  margin-bottom: 10px !important;
+}
+.title-brand-row h2 {
+  text-shadow: 0 3px 0 #090710, 0 0 18px rgba(255, 209, 102, 0.32) !important;
+}
+.title-nav-tabs {
+  background: rgba(12, 16, 30, 0.82) !important;
+  border: 1.5px solid rgba(255, 209, 102, 0.24) !important;
+  border-radius: 14px !important;
+  padding: 5px !important;
+  gap: 5px !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42) !important;
+}
+.title-nav-tabs .title-tab-btn {
+  border-radius: 10px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  transition: background 160ms ease, border-color 160ms ease, transform 120ms ease !important;
+}
+.title-nav-tabs .title-tab-btn.active {
+  background: linear-gradient(180deg, rgba(255, 209, 102, 0.22), rgba(255, 209, 102, 0.08)) !important;
+  border-color: rgba(255, 209, 102, 0.72) !important;
+  box-shadow: 0 0 12px rgba(255, 209, 102, 0.22) !important;
+}
+.home-hero-card {
+  border-radius: 18px !important;
+  padding: 20px 16px 16px !important;
+  border-color: rgba(255, 209, 102, 0.42) !important;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(255, 209, 102, 0.16), transparent 60%),
+    linear-gradient(170deg, rgba(19, 16, 34, 0.94), rgba(9, 12, 22, 0.96)) !important;
+}
+.home-tagline {
+  color: #ffd166 !important;
+  font-size: 11px !important;
+  letter-spacing: 1.6px !important;
+  opacity: 0.92;
+}
+.home-secondary-row {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+
+/* 2. Eliminar el cuadrado negro feo debajo de los sprites en Modo Historia */
+.fighters-row .fighter-meta {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 2px 3px !important;
+  gap: 3px !important;
+}
+.fighters-row .fighter-title-row .fighter-name {
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 8px rgba(0, 0, 0, 0.85) !important;
+}
+.fighters-row .meter-header {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95) !important;
+}
+.fighters-row .bar-container,
+.fighters-row .shield-bar-container {
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65) !important;
+}
+.status-badges:empty {
+  display: none !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* 3. Crónica del Ascenso -> pestaña Héroe estrictamente dentro de márgenes */
+#chronicle-pane-hero,
+#chronicle-hero-dossier {
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  overflow-x: hidden !important;
+}
+.chronicle-card-modal {
+  max-width: min(390px, 94vw) !important;
+  box-sizing: border-box !important;
+  overflow-x: hidden !important;
+}
+#chronicle-hero-dossier .dossier-hero-header {
+  min-width: 0;
+  max-width: 100%;
+}
+#chronicle-hero-dossier .dossier-hero-meta {
+  min-width: 0;
+  overflow: hidden;
+}
+#chronicle-hero-dossier .dossier-hero-name,
+#chronicle-hero-dossier .dossier-hero-level {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#chronicle-hero-dossier .dossier-stats-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+  width: 100% !important;
+}
+#chronicle-hero-dossier .dossier-stat-pill {
+  min-width: 0 !important;
+  padding: 6px 7px !important;
+  gap: 4px !important;
+  font-size: 9.5px !important;
+  overflow: hidden !important;
+  flex-wrap: wrap !important;
+}
+#chronicle-hero-dossier .dossier-stat-pill .lbl,
+#chronicle-hero-dossier .dossier-stat-pill .val {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dossier-equipment-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 8px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.dossier-eq-badge {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 209, 102, 0.3);
+  border-radius: 7px;
+  padding: 6px 7px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  overflow: hidden;
+}
+.dossier-eq-badge.accessory {
+  border-color: rgba(100, 180, 255, 0.35);
+}
+.dossier-eq-ico {
+  font-size: 16px;
+  flex-shrink: 0;
+}
+.dossier-eq-txt {
+  min-width: 0;
+  flex: 1;
+  text-align: left;
+  overflow: hidden;
+}
+.dossier-eq-lbl {
+  font-size: 8px;
+  color: #94a3b8;
+  letter-spacing: 0.4px;
+}
+.dossier-eq-val {
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dossier-eq-val.gold { color: #ffd166; }
+.dossier-eq-val.cyan { color: #64b4ff; }
+#chronicle-hero-dossier .dossier-artifacts-title {
+  flex-wrap: wrap !important;
+  gap: 4px !important;
+  font-size: 8.5px !important;
+}
+
+/* 4. Inspección en batalla (pestaña EQUIPO): grilla clara de ranuras llenas y vacías */
+.eq-slots-block {
+  background: rgba(10, 14, 24, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 9px;
+  padding: 8px;
+  margin-bottom: 8px;
+}
+.eq-slots-block.demon {
+  border-color: rgba(255, 77, 109, 0.38);
+  background: rgba(45, 10, 20, 0.45);
+}
+.eq-slots-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 900;
+  color: #e2e8f0;
+  margin-bottom: 6px;
+}
+.eq-slots-count {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(102, 252, 241, 0.14);
+  border: 1px solid rgba(102, 252, 241, 0.38);
+  color: #66fcf1;
+  font-size: 9.5px;
+}
+.eq-slots-count.demon {
+  background: rgba(255, 77, 109, 0.18);
+  border-color: rgba(255, 77, 109, 0.5);
+  color: #ff758f;
+}
+.eq-slots-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+.eq-slot-cell {
+  min-height: 54px;
+  padding: 4px 2px;
+  border-radius: 7px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  box-sizing: border-box;
+  overflow: hidden;
+  text-align: center;
+}
+.eq-slot-cell.filled {
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.95), rgba(15, 23, 42, 0.95));
+  border: 1.5px solid #ffd166;
+  color: #f8fafc;
+  cursor: pointer;
+}
+.eq-slot-cell.filled.demon {
+  border-color: #ff4d6d;
+  background: linear-gradient(180deg, rgba(89, 13, 34, 0.92), rgba(35, 8, 18, 0.95));
+}
+.eq-slot-cell.empty {
+  background: rgba(15, 23, 42, 0.35);
+  border: 1.5px dashed rgba(148, 163, 184, 0.35);
+  color: #64748b;
+}
+.eq-slot-cell.empty.demon {
+  border-color: rgba(255, 77, 109, 0.3);
+  color: rgba(255, 117, 143, 0.55);
+}
+.eq-slot-ico {
+  font-size: 16px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.eq-slot-ico img {
+  width: 22px;
+  height: 22px;
+  image-rendering: pixelated;
+}
+.eq-slot-plus {
+  font-size: 14px;
+  opacity: 0.65;
+  line-height: 1;
+}
+.eq-slot-name {
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 1.1;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.eq-base-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.eq-base-card {
+  min-height: 46px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.eq-base-card.filled {
+  background: rgba(15, 23, 42, 0.92);
+  border: 1.5px solid rgba(102, 252, 241, 0.5);
+  color: #f8fafc;
+}
+.eq-base-card.empty {
+  background: rgba(15, 23, 42, 0.4);
+  border: 1.5px dashed rgba(148, 163, 184, 0.32);
+  color: #64748b;
+}
+.eq-base-lbl {
+  font-size: 8.5px;
+  font-weight: 800;
+  color: #94a3b8;
+}
+.eq-base-val {
+  font-size: 10px;
+  font-weight: 800;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #ffd166;
+}
+.eq-base-card.empty .eq-base-val {
+  color: #64748b;
+  font-weight: 600;
+}
+.eq-extra-notes {
+  font-size: 10px;
+  color: #cbd5e1;
+  line-height: 1.45;
+  padding: 6px 8px;
+  background: rgba(15, 23, 42, 0.55);
+  border-radius: 7px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+/* 5. Códice Cosmético: selector libre de Palo y Rango */
+.cos-assign-card {
+  background: linear-gradient(170deg, rgba(18, 24, 42, 0.98), rgba(9, 12, 22, 0.99));
+  border: 2px solid #ffd166;
+  border-radius: 15px;
+  width: min(380px, 94vw);
+  max-height: 90dvh;
+  overflow-y: auto;
+  padding: 14px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.88);
+  color: #f1faee;
+  text-align: center;
+  position: relative;
+  box-sizing: border-box;
+}
+.cos-assign-close {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  background: none;
+  border: none;
+  color: #94a3b8;
+  font-size: 18px;
+  cursor: pointer;
+  min-width: 44px;
+  min-height: 44px;
+}
+.cos-assign-kicker {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  margin-bottom: 3px;
+}
+.cos-assign-title {
+  margin: 0 0 3px;
+  color: #ffd166;
+  font-family: var(--font-display);
+  font-size: 15px;
+}
+.cos-assign-sub {
+  font-size: 10px;
+  color: #94a3b8;
+  margin-bottom: 10px;
+}
+.cos-preview-card {
+  width: 74px;
+  height: 100px;
+  margin: 0 auto 10px;
+  border-radius: 9px;
+  border: 2.5px solid #ffd166;
+  position: relative;
+  overflow: hidden;
+  background: #0b0f19;
+}
+.cos-preview-bg {
+  position: absolute;
+  inset: 0;
+  background-position: center;
+  background-size: contain;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  opacity: 0.86;
+}
+.cos-preview-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 45%, rgba(15, 23, 42, 0.15) 0%, rgba(10, 14, 24, 0.65) 65%, rgba(0, 0, 0, 0.9) 100%);
+}
+.cos-preview-rank {
+  position: absolute;
+  top: 4px;
+  left: 6px;
+  font-weight: 900;
+  font-size: 15px;
+  color: #fff;
+  text-shadow: 0 1px 4px #000;
+  z-index: 5;
+}
+.cos-preview-suit {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  font-size: 15px;
+  color: #ffd166;
+  text-shadow: 0 1px 4px #000;
+  z-index: 5;
+}
+.cos-preview-crown {
+  position: absolute;
+  bottom: 3px;
+  right: 5px;
+  font-size: 11px;
+  z-index: 5;
+}
+.cos-assign-status {
+  font-size: 10.5px;
+  color: #cbd5e1;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 7px;
+  padding: 6px 9px;
+  margin-bottom: 10px;
+}
+.cos-picker-label {
+  font-size: 9.5px;
+  font-weight: 900;
+  color: #ffd166;
+  text-align: left;
+  margin: 6px 0 5px;
+}
+.cos-suit-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 8px;
+}
+.cos-suit-btn {
+  min-height: 44px;
+  border-radius: 7px;
+  border: 1.5px solid #334155;
+  background: rgba(15, 23, 42, 0.9);
+  color: #f1f5f9;
+  font-size: 10.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.cos-suit-btn.is-red { color: #ff758f; }
+.cos-suit-btn.active {
+  border-color: #ffd166;
+  background: rgba(255, 209, 102, 0.22);
+  box-shadow: 0 0 10px rgba(255, 209, 102, 0.28);
+}
+.cos-rank-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 12px;
+}
+.cos-rank-btn {
+  min-height: 40px;
+  border-radius: 7px;
+  border: 1.5px solid #334155;
+  background: rgba(15, 23, 42, 0.9);
+  color: #e2e8f0;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.cos-rank-btn.active {
+  border-color: #66fcf1;
+  background: rgba(102, 252, 241, 0.22);
+  color: #66fcf1;
+}
+.cos-assign-confirm-btn {
+  width: 100%;
+  min-height: 46px;
+  border-radius: 9px;
+  border: 2px solid #ffd166;
+  background: linear-gradient(135deg, #f4a261, #e63946);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+  margin-bottom: 8px;
+}
+.cos-assign-footer {
+  display: flex;
+  gap: 7px;
+}
+.cos-assign-remove-btn,
+.cos-assign-cancel-btn {
+  flex: 1;
+  min-height: 44px;
+  border-radius: 8px;
+  font-size: 10.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.cos-assign-remove-btn {
+  background: rgba(230, 57, 70, 0.18);
+  border: 1.5px solid #e63946;
+  color: #ff758f;
+}
+.cos-assign-cancel-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid #475569;
+  color: #cbd5e1;
+}
+
+/* 6. Bestiario: imagen real encuadrada a márgenes */
+#screen-codex-detail-modal .codex-detail-card {
+  width: min(340px, 92vw) !important;
+  max-width: 92vw !important;
+  max-height: 88dvh !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  box-sizing: border-box !important;
+  padding: 16px 14px !important;
+}
+.cdd-art-frame {
+  width: 136px;
+  height: 124px;
+  max-width: 100%;
+  margin: 6px auto 8px;
+  padding: 8px;
+  border-radius: 12px;
+  background: radial-gradient(circle at 50% 55%, rgba(255, 209, 102, 0.18), rgba(10, 14, 24, 0.92));
+  border: 1.5px solid rgba(255, 209, 102, 0.42);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+.cdd-enemy-art {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  display: block;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.8));
+}
+.cdd-art-fallback {
+  font-size: 52px;
+}
+
+/* 7. Arena PvP sin estrés (anti-AFK 30s) y botón Tutorial en Lobby */
+.arena-lobby-cta-row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px;
+  width: 100%;
+  margin-top: 4px;
+}
+.arena-tut-lobby-btn {
+  min-height: 48px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(102, 252, 241, 0.65);
+  background: rgba(15, 23, 42, 0.92);
+  color: #66fcf1;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.arena-timer-container.afk-calm .arena-timer-bar-wrap {
+  display: none !important;
+}
+.arena-timer-container.afk-calm .arena-timer-caption {
+  color: #94a3b8 !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+}
+.arena-timer-container.afk-danger {
+  background: rgba(220, 38, 38, 0.18) !important;
+  border: 1.5px solid #ef4444 !important;
+  border-radius: 8px !important;
+  padding: 4px 8px !important;
+  animation: pkmnTutPulse 0.85s ease-in-out infinite alternate;
+}
+.arena-timer-container.afk-danger .arena-timer-bar-wrap {
+  display: block !important;
+}
+.arena-timer-container.afk-danger .arena-timer-caption {
+  color: #fecaca !important;
+  font-weight: 900 !important;
+}
+
+/* 8. Tutorial Interactivo PvP estilo Pokémon Rojo */
+.pkmn-tut-banner {
+  background: linear-gradient(165deg, rgba(15, 23, 42, 0.97), rgba(10, 14, 28, 0.98));
+  border: 2px solid #ffd166;
+  border-radius: 12px;
+  padding: 9px 11px;
+  margin: 4px 0 6px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.72), 0 0 14px rgba(255, 209, 102, 0.25);
+  text-align: left;
+  position: relative;
+  z-index: 30;
+}
+.pkmn-tut-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 5px;
+}
+.pkmn-tut-speaker {
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 900;
+  color: #ffd166;
+}
+.pkmn-tut-step-pill {
+  font-size: 9px;
+  font-weight: 800;
+  color: #66fcf1;
+  background: rgba(102, 252, 241, 0.14);
+  border: 1px solid rgba(102, 252, 241, 0.4);
+  border-radius: 999px;
+  padding: 2px 7px;
+}
+.pkmn-tut-skip {
+  min-height: 30px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  background: rgba(255, 255, 255, 0.06);
+  color: #cbd5e1;
+  font-size: 9.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.pkmn-tut-msg {
+  font-size: 11px;
+  color: #f1f5f9;
+  line-height: 1.4;
+}
+.pkmn-tut-actions {
+  margin-top: 7px;
+  display: flex;
+  justify-content: flex-end;
+}
+.pkmn-tut-next-btn {
+  min-height: 44px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: 2px solid #ffd166;
+  background: linear-gradient(135deg, #f4a261, #e63946);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+}
+@keyframes pkmnTutPulse {
+  from { box-shadow: 0 0 0 0 rgba(255, 209, 102, 0.72); }
+  to { box-shadow: 0 0 18px 3px rgba(255, 209, 102, 0.95); }
+}
+@keyframes pkmnTutBounce {
+  0%, 100% { transform: translate(-50%, 0); }
+  50% { transform: translate(-50%, -6px); }
+}
+.pkmn-btn.pkmn-tut-focus {
+  position: relative !important;
+  z-index: 35 !important;
+  border-color: #ffd166 !important;
+  animation: pkmnTutPulse 0.85s ease-in-out infinite alternate !important;
+}
+.pkmn-btn.pkmn-tut-focus::after {
+  content: "👇";
+  position: absolute;
+  top: -24px;
+  left: 50%;
+  font-size: 18px;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 4px #000);
+  animation: pkmnTutBounce 0.75s ease-in-out infinite;
+}
+.pkmn-btn.pkmn-tut-locked {
+  opacity: 0.34 !important;
+  pointer-events: none !important;
+  filter: grayscale(0.55);
+}

@@ -6,14 +6,14 @@ Roguelike táctico de cartas para Android y Web basado en la mística del 21, co
 
 ## 📱 Descarga del APK para Móviles
 
-👉 **[📥 DESCARGAR APK TORRE21 v4.2.0 (Click aquí para bajar en Android)](https://github.com/itsotocadiz/TORRE21/releases/latest/download/BlackjackTorre21.apk)**
+👉 **[📥 DESCARGAR APK TORRE21 v4.3.0 (Click aquí para bajar en Android)](https://github.com/itsotocadiz/TORRE21/releases/latest/download/BlackjackTorre21.apk)**
 
 El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante GitHub Actions. Cada actualización genera automáticamente un instalador APK listo para Android:
 
-👉 **[Descargar última versión v4.2.0 (APK) en GitHub Releases](https://github.com/itsotocadiz/TORRE21/releases)**  \
+👉 **[Descargar última versión v4.3.0 (APK) en GitHub Releases](https://github.com/itsotocadiz/TORRE21/releases)**  \
 📥 **[Enlace directo a GitHub Releases (Último APK compilado)](https://github.com/itsotocadiz/TORRE21/releases/latest)**
 
-1. Descarga el archivo `BlackjackTorre21.apk` (`v4.2.0`) desde tu celular Android.
+1. Descarga el archivo `BlackjackTorre21.apk` (`v4.3.0`) desde tu celular Android.
 2. Ábrelo para instalar o actualizar (permite la instalación de aplicaciones de fuentes confiables si tu dispositivo lo solicita). Preserva intactos todos tus progresos, talentos y partidas guardadas.
 3. ¡Asciende por la Torre!
 
@@ -67,7 +67,15 @@ El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante G
 
 ## 📜 Historial de Versiones (Changelog)
 
-### [v4.2.0] — Diciembre 2026 (Actual • BUILD 77 / versionCode 69)
+### [v4.3.0] — Diciembre 2026 (Actual • BUILD 78 / versionCode 70)
+* **🏠 Menú Principal Armónico y Limpio:** barra de 5 pestañas (`Jugar / Arena / Códice / Tienda / Ajustes`) con estética uniforme, portada libre de textos técnicos y versión/velocidad ordenadas dentro de **Ajustes**.
+* **🎨 Combate Historia sin Cuadrado Negro:** retirada la caja negra opaca debajo del héroe y rival (`.fighters-row .fighter-meta`) y ocultados los huecos vacíos de `.status-badges:empty`.
+* **🎒 Inspección de Equipo por Ranuras + Crónica Encuadrada:** al tocar tu personaje (`🎒 EQUIPO`) se ven en grilla clara los espacios llenos y vacíos de **Artefactos (`X/5`)**, **Reliquias Demoníacas (`X/5`)** y las 4 casillas base (**Arma, Accesorio, Bendición y Habilidad**); pestaña **`🧙 HÉROE`** de la Crónica blindada contra desbordes horizontales.
+* **👑 Códice Cosmético y Bestiario Reparados:** el Códice permite ahora vestir/cambiar cualquier carta de tu baraja con selector libre de **Palo (`♠ ♥ ♦ ♣`) + Rango (`A..2`)** y vista previa en vivo; el **Bestiario** muestra la ilustración Pixel Art real encuadrada a los márgenes al abrir cada criatura.
+* **⏳ Arena PvP Sin Estrés + Regla Anti-AFK (30 s):** eliminados el reloj rápido de 5 s y el auto-avance de la Ruleta Pre-Batalla (avanza solo al tocar *Continuar*); 20 s tranquilos por turno + aviso rojo en los últimos 10 s; al pasar 30 s sin actuar se pierde el duelo y `-15 PTS` de Liga.
+* **🎓 Tutorial Interactivo PvP estilo *Pokémon Rojo*:** guía de 4 pasos con flecha dorada sobre `PEDIR` → `ATACAR (= Plantar)` → `PODERES` → `TÁCTICA`, automático la 1.ª vez (con botón *Saltar*) y repetible desde el Lobby (`+5 💀` al completarlo).
+
+### [v4.2.0] — Diciembre 2026 (BUILD 77 / versionCode 69)
 * **💀 Altar de 5 Cartas con Huecos Vacíos:** 1.ª opción gratis (60% vivir); cada carta de Muerte fallida desaparece dejando un hueco vacío visual → 2.ª oportunidad con video (**75% vivir**) y 3.ª oportunidad con video (**100% vivir garantizado**).
 * **🎯 Tirachinas `🎬 x2` (10 s) y Cartas Tier 4 (`★★★★`):** el botón `x2` pide video inmediato para 10 segundos de Oro ×2; cualquier carta sellada Nv.3 (`★★★`) puede ascender a **Tier 4 (`★★★★`, ×3.0 potencia)** exclusivamente viendo 1 video recompensado.
 * **🏺 Progresión por Dificultad → Bóveda Permanente (`T1–T5`):** jugar en Normal, Heroico (+15%), Mítico (+30%), Pesadilla (+50%) o Endless (+65%) mejora el Tier de tus Artefactos, Reliquias Demoníacas y Sellos guardados permanentemente (y sincronizados en Firebase).

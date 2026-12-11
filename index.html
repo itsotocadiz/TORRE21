@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: gap: https://ssl.gstatic.com 'unsafe-inline' 'unsafe-eval'; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; style-src 'self' 'unsafe-inline'; media-src 'self' data: blob:; img-src 'self' data: blob: https://lh3.googleusercontent.com https://*.googleusercontent.com;">
   <meta name="theme-color" content="#07090e">
-  <meta name="version" content="v4.2.0 (BUILD 77)">
+  <meta name="version" content="v4.3.0 (BUILD 78)">
   <title>TORRE 21: EL PACTO DE BLACK JACK — Roguelike</title>
   <!-- Tipografías locales offline (Fredoka y Nunito) embebidas en css/style.css -->
   <link rel="stylesheet" href="css/style.css">
@@ -216,7 +216,6 @@
     <div class="title-top-header">
       <div class="title-brand-row">
         <h2>♠ TORRE 21 ♥</h2>
-        <span class="title-version-pill">v4.2.0</span>
       </div>
       <!-- CHIP DE PERFIL / CUENTA -->
       <div id="user-profile-chip" class="user-profile-chip" onclick="switchTitleTab('config')">
@@ -228,9 +227,9 @@
 
     <!-- NAVEGACIÓN POR 5 PESTAÑAS DEL MENÚ -->
     <div class="title-nav-tabs">
-      <button class="title-tab-btn active" id="btn-tab-play" onclick="switchTitleTab('play')"><span class="tab-ico">⚔️</span><span>TORRE</span></button>
+      <button class="title-tab-btn active" id="btn-tab-play" onclick="switchTitleTab('play')"><span class="tab-ico">⚔️</span><span>JUGAR</span></button>
       <button class="title-tab-btn" id="btn-tab-pvp" onclick="switchTitleTab('pvp')"><span class="tab-ico">🏆</span><span>ARENA</span></button>
-      <button class="title-tab-btn" id="btn-tab-lore" onclick="switchTitleTab('lore')"><span class="tab-ico">📖</span><span>LORE</span></button>
+      <button class="title-tab-btn" id="btn-tab-lore" onclick="switchTitleTab('lore')"><span class="tab-ico">📖</span><span>CÓDICE</span></button>
       <button class="title-tab-btn tab-shop" id="btn-tab-shop" onclick="switchTitleTab('shop')"><span class="tab-ico">🏪</span><span>TIENDA</span></button>
       <button class="title-tab-btn" id="btn-tab-config" onclick="switchTitleTab('config')"><span class="tab-ico">⚙️</span><span>AJUSTES</span></button>
     </div>
@@ -257,13 +256,13 @@
       <div id="weekly-event-banner" class="hidden" style="margin:6px auto;max-width:390px;width:95%;"></div>
 
 
-      <!-- ===== PASO 0: PORTADA LIMPIA (MENÚ PRINCIPAL ESTILO BALATRO + DAWNCASTER) ===== -->
+      <!-- ===== PASO 0: PORTADA LIMPIA Y ARMÓNICA ===== -->
       <div id="play-step-home" class="play-step-pane active">
         <div class="home-hero-card">
           <div class="home-emblem-wrap">
             <img src="assets/svg/app_icon.svg" class="home-emblem-img" alt="Torre 21">
           </div>
-          <div class="home-tagline">ROGUELIKE PIXEL 16-BIT • 21 PISOS • 6 ACTOS</div>
+          <div class="home-tagline">✦ EL ASCENSO DEL 21 ✦</div>
 
           <!-- Reanudación automática si hay partida activa -->
           <div id="container-resume-run" style="width:100%;margin:4px 0;"></div>
@@ -273,11 +272,10 @@
             <span>⚔️</span> <span>JUGAR</span>
           </button>
 
-          <!-- Accesos secundarios compactos -->
+          <!-- Accesos secundarios equilibrados -->
           <div class="home-secondary-row">
             <button type="button" id="btn-quick-story" class="home-sec-btn" onclick="openComicPrologue()" title="Ver cómic introductorio épico"><span>📖</span> <span>HISTORIA</span></button>
-            <button type="button" id="btn-quick-minigame" class="home-sec-btn" onclick="openIntroMinigame()" title="Minijuego del Tirachinas: gana oro y Monedas de Cripta"><span>🎯</span> <span>BOTÍN</span></button>
-            <button type="button" id="btn-quick-speed" class="home-sec-btn" onclick="cycleGameSpeed()" title="Velocidad de combate (1x / 1.5x / 2x)"><span>⚡</span> <span><b id="quick-speed-val">1x</b></span></button>
+            <button type="button" id="btn-quick-minigame" class="home-sec-btn" onclick="openIntroMinigame()" title="Minijuego del Tirachinas: gana oro y Monedas de Cripta"><span>🎯</span> <span>TIRACHINAS</span></button>
           </div>
         </div>
       </div>
@@ -450,7 +448,7 @@
         <div class="menu-clean-card config-account-card">
           <div class="cac-header">
             <span class="cac-title">🌐 IDIOMA / LANGUAGE</span>
-            <span class="cac-badge">i18n</span>
+            <span class="cac-badge">ES / EN</span>
           </div>
           <div class="menu-lang-row">
             <button type="button" id="cfg-lang-es" class="lang-select-btn active menu-clean-btn accent-gold" onclick="setGameLanguage('es')">🇪🇸 ESPAÑOL</button>
@@ -461,12 +459,13 @@
         <!-- ACCIONES DE CONFIGURACIÓN -->
         <div class="menu-clean-card">
           <div class="menu-clean-stack">
-            <button onclick="showConfig()" class="menu-clean-btn accent-cyan">⚙️ Audio, Música (8 Pistas) y Velocidad</button>
-            <button id="btn-fast-floor-toggle" onclick="toggleFastFloorStart()" class="menu-clean-btn accent-gold">⚡ Inicio Rápido de Piso: DESACTIVADO</button>
-            <button onclick="openSaveBackupModal()" class="menu-clean-btn accent-cyan">💾 Respaldo Local (Exportar / Importar JSON)</button>
+            <button onclick="showConfig()" class="menu-clean-btn accent-cyan">⚙️ Audio y Música (8 Pistas)</button>
+            <button type="button" id="btn-quick-speed" class="menu-clean-btn accent-gold" onclick="cycleGameSpeed()" title="Velocidad de combate (1x / 1.5x / 2x)">⚡ Velocidad de Combate: <b id="quick-speed-val">1x</b></button>
+            <button id="btn-fast-floor-toggle" onclick="toggleFastFloorStart()" class="menu-clean-btn accent-gold">⏩ Inicio Rápido de Piso: DESACTIVADO</button>
+            <button onclick="openSaveBackupModal()" class="menu-clean-btn accent-cyan">💾 Respaldo de Partida (Guardar / Cargar)</button>
             <button onclick="restoreAllPurchases()" class="menu-clean-btn accent-gold">🔄 Restaurar Compras de Google Play</button>
             <button onclick="openPrivacyPolicy()" class="menu-clean-btn accent-gold">🔒 Política de Privacidad</button>
-            <button onclick="resetCharacterProgress()" class="menu-clean-btn accent-danger">🗑️ Reiniciar Progreso Local (0 EXP)</button>
+            <button onclick="resetCharacterProgress()" class="menu-clean-btn accent-danger">🗑️ Reiniciar Progreso Local</button>
             <button onclick="confirmDeleteCloudAccount()" class="menu-clean-btn accent-danger">🚫 Eliminar Cuenta y Datos en la Nube</button>
           </div>
         </div>
@@ -475,7 +474,7 @@
         <details class="menu-clean-details">
           <summary>🎵 CRÉDITOS MUSICALES</summary>
           <div class="menu-clean-details-body">
-            <div>🎸 Álbum Midwest Emo × Gótico (8 pistas): síntesis procedural original de Torre 21.</div>
+            <div>🎸 Álbum Midwest Emo × Gótico (8 pistas): banda sonora original de Torre 21.</div>
             <div>⚔️ Combate — "Determined Pursuit" por Emma_MA · OpenGameArt · CC0</div>
             <div>👑 Jefe final — "The Final Battle" por skrjablin · OpenGameArt · CC0</div>
             <div>🎰 Bazar — "Moil" por Ruskerdax · OpenGameArt · CC0</div>
@@ -483,8 +482,8 @@
         </details>
 
         <div class="menu-version-footer">
-          <span id="settings-version">📱 VERSIÓN v4.2.0 (BUILD 77)</span>
-          <span style="color:#2a9d8f;">● OFFLINE READY</span>
+          <span id="settings-version">📱 VERSIÓN v4.3.0 (BUILD 78)</span>
+          <span style="color:#2a9d8f;">● LISTO</span>
         </div>
       </div>
     </div>
@@ -1879,9 +1878,12 @@
 
         <div class="arena-forged-deck-pill" id="arena-forged-deck-summary" onclick="openArenaLoadoutModal('cards')" title="Configura las cartas potenciadas y sellos de la Torre que entran a tu baraja PvP">🃏 MAZO FORJADO: 0 Sellos • 0 Cartas de Jefe</div>
         <div class="arena-rules-card">
-          <div>⚡ Decide en &lt;1.8s (<b>+20% daño</b>) • Tus <b>Sellos de la Torre</b> aplican en PvP.</div>
+          <div>🎴 <b>Sin reloj estresante:</b> piensa tu jugada con calma • Si pasas <b>30s inactivo</b>, pierdes el duelo (<b>-15 PTS</b>).</div>
         </div>
-        <button class="arena-start-btn" onclick="startArenaMatch()">⚔️ ENTRAR A LA ARENA • GIRAR CONDICIÓN</button>
+        <div class="arena-lobby-cta-row">
+          <button type="button" class="arena-tut-lobby-btn" id="btn-arena-pkmn-tutorial" onclick="startArenaPokemonTutorial()" title="Aprende cómo funciona la Batalla PvP en 4 pasos guiados">🎓 TUTORIAL</button>
+          <button type="button" class="arena-start-btn" onclick="startArenaMatch()">⚔️ ENTRAR A LA ARENA</button>
+        </div>
       </div>
 
       <!-- PANTALLA 2: COMBATE ARENA PVP ESTILO BATALLA POKÉMON (v4.1.0) -->
@@ -1911,12 +1913,11 @@
               <div class="acw-initiative-pill hidden" id="acw-initiative-pill">🪙 INICIAS TÚ</div>
             </div>
             <div class="acw-countdown-wrap hidden" id="acw-countdown-wrap">
-              <div class="acw-countdown-label">Iniciando en <b id="acw-countdown-sec">4.5s</b>...</div>
+              <div class="acw-countdown-label">Lee la condición y continúa cuando estés listo</div>
               <div class="acw-countdown-track"><div class="acw-countdown-fill" id="acw-countdown-fill" style="width:100%;"></div></div>
             </div>
             <div class="acw-actions hidden" id="acw-actions">
-              <button type="button" class="go-btn go-btn-primary acw-btn-start" onclick="confirmArenaConditionStart()">⚔️ ¡INICIAR BATALLA!</button>
-              <button type="button" id="btn-acw-pause" class="go-btn go-btn-secondary acw-btn-pause" onclick="toggleArenaConditionPause()">⏸ LEER CON CALMA</button>
+              <button type="button" class="go-btn go-btn-primary acw-btn-start" onclick="confirmArenaConditionStart()">⚔️ CONTINUAR · INICIAR BATALLA</button>
             </div>
           </div>
         </div>
@@ -2004,13 +2005,26 @@
           <span class="dnd-odds-pill dmg interactive" id="arena-dnd-projected-dmg" onclick="explainTacticalOdds('dmg')">⚔️ ATAQUE: -- HP</span>
         </div>
 
-        <!-- CONSOLA INFERIOR ESTILO POKÉMON: BARRA REFLEJOS + NARRACIÓN + MENÚ 2x2 -->
+        <!-- BANNER TUTORIAL INTERACTIVO ESTILO POKÉMON ROJO (v4.3.0) -->
+        <div id="arena-pkmn-tut-banner" class="pkmn-tut-banner hidden">
+          <div class="pkmn-tut-head">
+            <span class="pkmn-tut-speaker" id="pkmn-tut-speaker">🎓 MAESTRO DEL COLISEO</span>
+            <span class="pkmn-tut-step-pill" id="pkmn-tut-step-pill">PASO 1 / 4</span>
+            <button type="button" class="pkmn-tut-skip" onclick="exitArenaPokemonTutorial(true)">SALTAR ✕</button>
+          </div>
+          <div class="pkmn-tut-msg" id="pkmn-tut-msg">¡Bienvenido al Coliseo! Aprende a combatir en 4 pasos.</div>
+          <div class="pkmn-tut-actions hidden" id="pkmn-tut-actions">
+            <button type="button" class="pkmn-tut-next-btn" id="btn-pkmn-tut-next" onclick="advanceArenaPokemonTutorial()">CONTINUAR ➔</button>
+          </div>
+        </div>
+
+        <!-- CONSOLA INFERIOR ESTILO POKÉMON: AVISO ANTI-AFK + NARRACIÓN + MENÚ 2x2 -->
         <div class="pkmn-command-dock">
-          <div class="arena-timer-container pkmn-timer-slim" id="arena-timer-container">
+          <div class="arena-timer-container pkmn-timer-slim afk-calm" id="arena-timer-container">
             <div class="arena-timer-bar-wrap">
               <div class="arena-timer-bar" id="arena-turn-timer-bar"></div>
             </div>
-            <div class="arena-timer-caption" id="arena-timer-caption">⚡ DECISIÓN RÁPIDA: 5.0s (+20% Daño)</div>
+            <div class="arena-timer-caption" id="arena-timer-caption">🎴 Tu turno — piensa tu jugada con calma</div>
           </div>
 
           <div class="pkmn-dialog-box" id="arena-pkmn-dialog-box">
@@ -2020,19 +2034,19 @@
 
           <!-- MENÚ PRINCIPAL 2x2 ESTILO POKÉMON -->
           <div class="arena-actions-grid pkmn-menu-2x2" id="arena-actions">
-            <button type="button" class="arena-act-btn pkmn-btn pkmn-btn-hit hit" onclick="arenaPlayerHit()">
+            <button type="button" class="arena-act-btn pkmn-btn pkmn-btn-hit hit" id="btn-pkmn-hit" onclick="arenaPlayerHit()">
               <span class="pkmn-btn-main"><img src="assets/svg/ui/icon_card_draw.svg" class="btn-icon" alt=""> PEDIR</span>
-              <span class="pkmn-btn-sub" id="pkmn-hit-sub">Robar carta</span>
+              <span class="pkmn-btn-sub" id="pkmn-hit-sub">Robar carta (+puntos)</span>
             </button>
-            <button type="button" class="arena-act-btn pkmn-btn pkmn-btn-atk stand" onclick="arenaPlayerStand()">
+            <button type="button" class="arena-act-btn pkmn-btn pkmn-btn-atk stand" id="btn-pkmn-attack" onclick="arenaPlayerStand()">
               <span class="pkmn-btn-main">⚔️ ATACAR</span>
-              <span class="pkmn-btn-sub" id="pkmn-attack-sub">Plantar y golpear</span>
+              <span class="pkmn-btn-sub" id="pkmn-attack-sub">Plantar · Golpear</span>
             </button>
             <button type="button" class="arena-act-btn pkmn-btn pkmn-btn-powers" id="btn-pkmn-powers" onclick="switchArenaPkmnSubmenu('powers')">
               <span class="pkmn-btn-main">⚡ PODERES</span>
               <span class="pkmn-btn-sub" id="pkmn-powers-sub">Trance y Skills</span>
             </button>
-            <button type="button" class="arena-act-btn pkmn-btn pkmn-btn-tactics" onclick="switchArenaPkmnSubmenu('tactics')">
+            <button type="button" class="arena-act-btn pkmn-btn pkmn-btn-tactics" id="btn-pkmn-tactics" onclick="switchArenaPkmnSubmenu('tactics')">
               <span class="pkmn-btn-main">🔥 TÁCTICA</span>
               <span class="pkmn-btn-sub">Doblar / Regla</span>
             </button>

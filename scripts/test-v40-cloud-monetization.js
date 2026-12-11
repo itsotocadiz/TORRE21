@@ -105,4 +105,11 @@ assert(cloudJs.includes('maybeShowRespectfulInterstitial') && cloudCfg.admob.int
 assert(impJs.includes('no_interstitials: "pack_sin_intersticiales"') && gameJs.includes('requestWheelMilestoneRespin') && gameJs.includes('requestPhantomMerchantDiscount') && gameJs.includes('claimArenaColosseumChest'), 'Pase Sin Intersticiales + S1 Rueda + S2 Fantasma + S3 Cofre Coliseo verificados');
 ok('v4.2.0: Bóveda por Dificultad, Armería PvP, Intersticial respetuoso y S1/S2/S3 verificados');
 
+// 9. v4.3.0: Pulido visual, Equipo por ranuras, Códice libre, Bestiario con arte, PvP sin estrés (30s AFK) y Tutorial Pokémon Rojo
+assert(tokensCss.includes('.status-badges:empty') && tokensCss.includes('.eq-slots-grid') && tokensCss.includes('.cdd-enemy-art'), 'CSS v4.3.0 debe incluir limpieza fighter-meta, grilla de ranuras de equipo y arte de Bestiario');
+assert(gameJs.includes('function selectCosmeticAssignSuit') && gameJs.includes('function selectCosmeticAssignRank') && gameJs.includes('cdd-enemy-art'), 'Códice Cosmético con selector Palo+Rango y Bestiario con ilustración real implementados');
+assert(gameJs.includes('ARENA_AFK_LIMIT_MS = 30000') && gameJs.includes('function handleArenaAfkForfeit'), 'Arena PvP debe incluir regla anti-AFK de 30s con derrota y -15 PTS');
+assert(indexHtml.includes('id="arena-pkmn-tut-banner"') && gameJs.includes('function startArenaPokemonTutorial'), 'Tutorial Interactivo PvP estilo Pokémon Rojo implementado');
+ok('v4.3.0: Portada limpia, Equipo por ranuras, Códice/Bestiario, PvP sin estrés 30s AFK y Tutorial Pokémon verificados');
+
 console.log(`\nRESULTADO SUITE #53: ${pass} pass / 0 fail`);

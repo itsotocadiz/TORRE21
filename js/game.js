@@ -1,5 +1,5 @@
 "use strict";
-const GAME_VERSION = "v4.2.0";
+const GAME_VERSION = "v4.3.0";
   window.GAME_VERSION = GAME_VERSION;
   const MAX_FREE_DESTINY_REVIVES = 1;
   window.MAX_FREE_DESTINY_REVIVES = MAX_FREE_DESTINY_REVIVES;
@@ -8254,13 +8254,26 @@ const GAME_VERSION = "v4.2.0";
 
   function getCosmeticById(id) {
     if (!id) return null;
+    const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+    const target = norm(id);
     const cards = (typeof getRagnarokCards === "function") ? getRagnarokCards() : [];
-    const owned = cards.find(c => c.id === id || c.enemyId === id);
+    const owned = cards.find(c => c && (
+      c.id === id || c.enemyId === id ||
+      norm(c.id) === target || norm(c.enemyId) === target || norm(c.enemyName) === target || norm(c.name) === target
+    ));
+    const catalogItem = RAGNAROK_MONSTERS_CATALOG.find(m =>
+      m.id === id || norm(m.id) === target || norm(m.name) === target
+    );
     if (owned) {
-      if (!owned.img) owned.img = getEnemySvgFallback(owned.id || owned.enemyId);
-      return owned;
+      return {
+        ...owned,
+        id: (catalogItem && catalogItem.id) || owned.enemyId || owned.id,
+        enemyId: (catalogItem && catalogItem.id) || owned.enemyId || owned.id,
+        enemyName: owned.enemyName || (catalogItem ? catalogItem.name : (owned.name || String(id))),
+        img: owned.img || (catalogItem && catalogItem.img) || getEnemySvgFallback((catalogItem && catalogItem.id) || owned.enemyId || owned.id),
+        tier: owned.tier || (catalogItem && (catalogItem.tier || (catalogItem.isBoss ? "boss" : "common"))) || "common"
+      };
     }
-    const catalogItem = RAGNAROK_MONSTERS_CATALOG.find(m => m.id === id);
     if (catalogItem) {
       return {
         id: catalogItem.id,
@@ -8368,101 +8381,181 @@ const GAME_VERSION = "v4.2.0";
   }
   window.formatCardKey = formatCardKey;
 
+  let _cosAssignState = { cosmeticId: null, suit: "♠", rank: "A" };
+
+  function updateCosmeticAssignPreview() {
+    const rankEl = document.getElementById("cos-preview-rank");
+    const suitEl = document.getElementById("cos-preview-suit");
+    const btnEl = document.getElementById("cos-assign-confirm-btn");
+    const isRed = _cosAssignState.suit === "♥" || _cosAssignState.suit === "♦";
+    if (rankEl) {
+      rankEl.innerText = _cosAssignState.rank;
+      rankEl.style.color = isRed ? "#ff758f" : "#ffffff";
+    }
+    if (suitEl) {
+      suitEl.innerText = _cosAssignState.suit;
+      suitEl.style.color = isRed ? "#ff4d6d" : "#ffd166";
+    }
+    if (btnEl) {
+      const cardKey = `${_cosAssignState.suit}_${_cosAssignState.rank}`;
+      btnEl.innerText = `✔ VESTIR ${formatCardKey(cardKey).toUpperCase()}`;
+    }
+    document.querySelectorAll(".cos-suit-btn").forEach(b => {
+      b.classList.toggle("active", b.dataset.suit === _cosAssignState.suit);
+    });
+    document.querySelectorAll(".cos-rank-btn").forEach(b => {
+      b.classList.toggle("active", b.dataset.rank === _cosAssignState.rank);
+    });
+  }
+
+  function selectCosmeticAssignSuit(suit) {
+    _cosAssignState.suit = suit;
+    updateCosmeticAssignPreview();
+    try { playButtonClickSound(); } catch (_) {}
+  }
+  window.selectCosmeticAssignSuit = selectCosmeticAssignSuit;
+
+  function selectCosmeticAssignRank(rank) {
+    _cosAssignState.rank = rank;
+    updateCosmeticAssignPreview();
+    try { playButtonClickSound(); } catch (_) {}
+  }
+  window.selectCosmeticAssignRank = selectCosmeticAssignRank;
+
+  function confirmCosmeticAssign() {
+    if (!_cosAssignState.cosmeticId) return;
+    const cardKey = `${_cosAssignState.suit}_${_cosAssignState.rank}`;
+    applyCosmeticToCard(cardKey, _cosAssignState.cosmeticId);
+  }
+  window.confirmCosmeticAssign = confirmCosmeticAssign;
+
   function openCosmeticAssignModal(cosmeticId) {
     const cosmetic = getCosmeticById(cosmeticId);
-    if (!cosmetic) return;
+    if (!cosmetic) {
+      if (typeof showGameToast === "function") showGameToast("No se pudo abrir esta carta cosmética.", "warn");
+      return;
+    }
     const hKey = (typeof getTargetHeroKey === "function") ? getTargetHeroKey() : "knight";
     const bindings = getCosmeticDeckBindings(hKey);
+    const matchIds = new Set([cosmetic.id, cosmetic.enemyId, cosmeticId].filter(Boolean));
 
     const currentlyEquippedCards = Object.entries(bindings)
-      .filter(([k, v]) => v === cosmetic.id || v === cosmetic.enemyId)
+      .filter(([k, v]) => matchIds.has(v))
       .map(([k]) => k);
 
     const isEquipped = currentlyEquippedCards.length > 0;
-    const currentStatus = isEquipped 
-      ? `Actualmente equipada en: <b>${currentlyEquippedCards.join(", ")}</b>`
-      : "No está equipada en ningún naipe actualmente.";
+    const initialKey = currentlyEquippedCards[0] || "♠_A";
+    const initParts = initialKey.split("_");
+    _cosAssignState = {
+      cosmeticId: cosmetic.id,
+      suit: ["♠", "♥", "♦", "♣"].includes(initParts[0]) ? initParts[0] : "♠",
+      rank: initParts[1] || "A"
+    };
 
-    const options = [
-      { label: "As de Picas (A♠)", key: "♠_A" },
-      { label: "Rey de Picas (K♠)", key: "♠_K" },
-      { label: "As de Corazones (A♥)", key: "♥_A" },
-      { label: "Rey de Corazones (K♥)", key: "♥_K" },
-      { label: "As de Diamantes (A♦)", key: "♦_A" },
-      { label: "As de Tréboles (A♣)", key: "♣_A" }
-    ];
+    const currentStatus = isEquipped
+      ? `Vestida actualmente en: <b style="color:#ffd166;">${currentlyEquippedCards.map(formatCardKey).join(", ")}</b>`
+      : "Aún no está asignada a ningún naipe de tu baraja.";
 
     let modal = document.getElementById("screen-cosmetic-assign-modal");
     if (!modal) {
       modal = document.createElement("div");
       modal.id = "screen-cosmetic-assign-modal";
       modal.className = "overlay";
-      modal.style.cssText = "position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(5,7,12,0.85);backdrop-filter:blur(4px);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px;";
       document.body.appendChild(modal);
     }
+    modal.onclick = (ev) => { if (ev.target === modal) closeCosmeticAssignModal(); };
+    modal.style.cssText = "position:fixed;inset:0;width:100%;height:100%;background:rgba(5,7,12,0.88);backdrop-filter:blur(4px);z-index:100050;display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;";
 
     const bgImg = cosmetic.img || getEnemySvgFallback(cosmetic.id || cosmetic.enemyId);
-    const tierName = cosmetic.tier === "boss" ? "JEFE (LEGENDARIO)" : (cosmetic.tier === "elite" ? "ÉLITE (ARCANA)" : "COMÚN");
+    const tierName = cosmetic.tier === "boss" ? "JEFE (LEGENDARIA)" : (cosmetic.tier === "elite" ? "ÉLITE (ARCANA)" : "COMÚN");
     const tierColor = cosmetic.tier === "boss" ? "#ffd166" : (cosmetic.tier === "elite" ? "#66fcf1" : "#a8dadc");
+    const suits = [
+      { sym: "♠", label: "♠ Picas", red: false },
+      { sym: "♥", label: "♥ Coraz.", red: true },
+      { sym: "♦", label: "♦ Diam.", red: true },
+      { sym: "♣", label: "♣ Tréb.", red: false }
+    ];
+    const ranks = ["A", "K", "Q", "J", "10", "9", "8", "7", "6", "5", "4", "3", "2"];
 
     modal.innerHTML = `
-      <div style="background:rgba(15,23,42,0.98); border:2px solid ${tierColor}; border-radius:14px; max-width:390px; width:100%; padding:16px; box-shadow:0 12px 35px rgba(0,0,0,0.85); color:#f1faee; text-align:center; position:relative;">
-        <button onclick="closeCosmeticAssignModal()" style="position:absolute; top:8px; right:10px; background:none; border:none; color:#94a3b8; font-size:1.3rem; cursor:pointer; min-width:44px; min-height:44px;">✕</button>
-        <div style="font-size:10px; color:${tierColor}; font-weight:bold; letter-spacing:1px; margin-bottom:4px;">👑 CARTA COSMÉTICA FULL-ART</div>
-        <h3 style="margin:0 0 4px 0; color:#ffd166; font-family:var(--font-pixel, monospace); font-size:13px;">${cosmetic.enemyName.toUpperCase()}</h3>
-        <div style="font-size:9.5px; color:#94a3b8; margin-bottom:10px;">Categoría: <span style="color:${tierColor}; font-weight:bold;">${tierName}</span></div>
+      <div class="cos-assign-card" style="border-color:${tierColor};" onclick="event.stopPropagation()">
+        <button type="button" onclick="closeCosmeticAssignModal()" class="cos-assign-close" aria-label="Cerrar">✕</button>
+        <div class="cos-assign-kicker" style="color:${tierColor};">👑 VESTIR CARTA DE TU MAZO</div>
+        <h3 class="cos-assign-title">${(cosmetic.enemyName || cosmetic.name || "CARTA").toUpperCase()}</h3>
+        <div class="cos-assign-sub">Categoría: <span style="color:${tierColor};font-weight:800;">${tierName}</span></div>
 
-        <!-- Vista previa full-art con legibilidad nítida -->
-        <div style="width:72px; height:98px; margin:0 auto 12px auto; border-radius:8px; border:2.5px solid ${tierColor}; box-shadow:0 0 12px ${tierColor}66; position:relative; overflow:hidden; background-color:#0b0f19;">
-          <div style="position:absolute; top:0; left:0; width:100%; height:100%; background:url('${bgImg}') center/cover no-repeat; opacity:0.72;"></div>
-          <div style="position:absolute; top:0; left:0; width:100%; height:100%; background:radial-gradient(circle at 50% 45%, rgba(15,23,42,0.3) 0%, rgba(10,14,24,0.65) 55%, rgba(0,0,0,0.92) 100%);"></div>
-          <span style="position:absolute; top:4px; left:6px; font-weight:900; font-size:14px; color:#fff; text-shadow:0 0 4px #000, 0 2px 4px #000; z-index:5;">A</span>
-          <span style="position:absolute; top:4px; right:6px; font-size:14px; color:#ffd166; text-shadow:0 0 4px #000; z-index:5;">♠</span>
-          <span style="position:absolute; bottom:3px; right:4px; font-size:10px; z-index:5;">👑</span>
+        <div class="cos-preview-card" style="border-color:${tierColor};box-shadow:0 0 14px ${tierColor}55;">
+          <div class="cos-preview-bg" style="background-image:url('${bgImg}');"></div>
+          <div class="cos-preview-vignette"></div>
+          <span id="cos-preview-rank" class="cos-preview-rank">${_cosAssignState.rank}</span>
+          <span id="cos-preview-suit" class="cos-preview-suit">${_cosAssignState.suit}</span>
+          <span class="cos-preview-crown">👑</span>
         </div>
 
-        <div style="font-size:10px; color:#cbd5e1; margin-bottom:12px; background:rgba(255,255,255,0.04); padding:6px 10px; border-radius:6px; border:1px solid rgba(255,255,255,0.08);">
-          ${currentStatus}
-        </div>
+        <div class="cos-assign-status">${currentStatus}</div>
 
-        <div style="font-size:9.5px; color:#ffd166; font-weight:bold; margin-bottom:8px; text-align:left;">SELECCIONA EL NAIPE A VESTIR EN TU MAZO:</div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:12px;">
-          ${options.map(opt => `
-            <button onclick="applyCosmeticToCard('${opt.key}', '${cosmetic.id}')" style="min-height:44px; padding:6px; border-radius:6px; font-size:10px; font-weight:bold; cursor:pointer; background:${bindings[opt.key] === cosmetic.id ? 'rgba(255,209,102,0.25)' : 'rgba(255,255,255,0.05)'}; border:1.5px solid ${bindings[opt.key] === cosmetic.id ? '#ffd166' : '#334155'}; color:${bindings[opt.key] === cosmetic.id ? '#ffd166' : '#f1faee'};">
-              ${bindings[opt.key] === cosmetic.id ? '✓ ' : ''}${opt.label}
-            </button>
+        <div class="cos-picker-label">1. ELIGE EL PALO:</div>
+        <div class="cos-suit-grid">
+          ${suits.map(s => `
+            <button type="button" class="cos-suit-btn ${s.red ? 'is-red' : ''} ${_cosAssignState.suit === s.sym ? 'active' : ''}" data-suit="${s.sym}" onclick="selectCosmeticAssignSuit('${s.sym}')">${s.label}</button>
           `).join("")}
         </div>
 
-        <div style="display:flex; gap:8px; justify-content:center;">
+        <div class="cos-picker-label">2. ELIGE EL VALOR DE LA CARTA:</div>
+        <div class="cos-rank-grid">
+          ${ranks.map(r => `
+            <button type="button" class="cos-rank-btn ${_cosAssignState.rank === r ? 'active' : ''}" data-rank="${r}" onclick="selectCosmeticAssignRank('${r}')">${r}</button>
+          `).join("")}
+        </div>
+
+        <button type="button" id="cos-assign-confirm-btn" class="cos-assign-confirm-btn" onclick="confirmCosmeticAssign()">
+          ✔ VESTIR ${formatCardKey(`${_cosAssignState.suit}_${_cosAssignState.rank}`).toUpperCase()}
+        </button>
+
+        <div class="cos-assign-footer">
           ${isEquipped ? `
-            <button onclick="removeCosmeticFromDeck('${cosmetic.id}')" style="flex:1; min-height:44px; background:rgba(230,57,70,0.18); border:1.5px solid #e63946; color:#ff758f; border-radius:8px; font-size:10px; font-weight:bold; cursor:pointer;">
-              DESEQUIPAR DE MAZO
+            <button type="button" onclick="removeCosmeticFromDeck('${cosmetic.id}')" class="cos-assign-remove-btn">
+              ✕ QUITAR DEL MAZO
             </button>
           ` : ''}
-          <button onclick="closeCosmeticAssignModal()" style="flex:1; min-height:44px; background:rgba(255,255,255,0.08); border:1px solid #475569; color:#cbd5e1; border-radius:8px; font-size:10px; font-weight:bold; cursor:pointer;">
+          <button type="button" onclick="closeCosmeticAssignModal()" class="cos-assign-cancel-btn">
             CERRAR
           </button>
         </div>
       </div>
     `;
     modal.classList.remove("hidden");
+    modal.style.display = "flex";
+    updateCosmeticAssignPreview();
     try { playButtonClickSound(); } catch (_) {}
   }
   window.openCosmeticAssignModal = openCosmeticAssignModal;
 
   function closeCosmeticAssignModal() {
     const modal = document.getElementById("screen-cosmetic-assign-modal");
-    if (modal) modal.classList.add("hidden");
+    if (modal) {
+      modal.classList.add("hidden");
+      modal.style.display = "none";
+    }
     try { playButtonClickSound(); } catch (_) {}
   }
   window.closeCosmeticAssignModal = closeCosmeticAssignModal;
 
   function applyCosmeticToCard(cardKey, cosmeticId) {
-    setCosmeticDeckBinding(cardKey, cosmeticId);
+    const hKey = (typeof getTargetHeroKey === "function") ? getTargetHeroKey() : "knight";
+    const cos = getCosmeticById(cosmeticId);
+    const canonicalId = cos ? cos.id : cosmeticId;
+    const matchIds = new Set([cosmeticId, canonicalId, cos && cos.enemyId].filter(Boolean));
+    const bindings = getCosmeticDeckBindings(hKey);
+    // Reubicar limpiamente si esta carta cosmética ya vestía otro naipe
+    Object.keys(bindings).forEach(k => {
+      if (matchIds.has(bindings[k]) && k !== cardKey) delete bindings[k];
+    });
+    bindings[cardKey] = canonicalId;
+    saveCosmeticDeckBindings(bindings, hKey);
+    setCosmeticDeckBinding(cardKey, canonicalId, hKey);
     if (typeof showGameToast === "function") {
-      const cos = getCosmeticById(cosmeticId);
-      showGameToast(`👑 ${cos ? cos.enemyName : 'Carta'} equipada en ${cardKey}`);
+      showGameToast(`👑 ${cos ? cos.enemyName : 'Carta'} vestida en ${formatCardKey(cardKey)}`);
     }
     closeCosmeticAssignModal();
     if (typeof switchCodexTab === "function") switchCodexTab("collection");
@@ -8471,13 +8564,15 @@ const GAME_VERSION = "v4.2.0";
 
   function removeCosmeticFromDeck(cosmeticId) {
     const hKey = (typeof getTargetHeroKey === "function") ? getTargetHeroKey() : "knight";
+    const cos = getCosmeticById(cosmeticId);
+    const matchIds = new Set([cosmeticId, cos && cos.id, cos && cos.enemyId].filter(Boolean));
     const bindings = getCosmeticDeckBindings(hKey);
     Object.keys(bindings).forEach(k => {
-      if (bindings[k] === cosmeticId) delete bindings[k];
+      if (matchIds.has(bindings[k])) delete bindings[k];
     });
     saveCosmeticDeckBindings(bindings, hKey);
     if (typeof showGameToast === "function") {
-      showGameToast("Carta Cosmética desequipada del mazo");
+      showGameToast("Carta Cosmética quitada del mazo");
     }
     closeCosmeticAssignModal();
     if (typeof switchCodexTab === "function") switchCodexTab("collection");
@@ -8569,10 +8664,14 @@ const GAME_VERSION = "v4.2.0";
 
         if (ownedCard) {
           unlockedRagnarokCount++;
-          const assignedCardKeys = Object.entries(bindings).filter(([k, v]) => v === m.id || (ownedCard && v === ownedCard.id)).map(([k]) => k);
-          const assignedBadge = assignedCardKeys.length > 0 
-            ? `<div style="font-size:8.5px; color:#ffd166; background:rgba(255,209,102,0.18); border:1px solid #ffd166; border-radius:4px; padding:2px 6px; margin-top:4px; font-weight:bold;">⚔️ En ${assignedCardKeys.join(", ")}</div>`
-            : `<div style="font-size:8.5px; color:#66fcf1; background:rgba(102,252,241,0.12); border:1px solid rgba(102,252,241,0.3); border-radius:4px; padding:2px 6px; margin-top:4px;">🎨 Toca para equipar</div>`;
+          const matchSet = new Set([m.id, ownedCard.id, ownedCard.enemyId].filter(Boolean));
+          const assignedCardKeys = Object.entries(bindings).filter(([k, v]) => matchSet.has(v)).map(([k]) => {
+            const pts = k.split("_");
+            return pts.length === 2 ? `${pts[1]}${pts[0]}` : k;
+          });
+          const assignedBadge = assignedCardKeys.length > 0
+            ? `<div style="font-size:8.5px; color:#ffd166; background:rgba(255,209,102,0.18); border:1px solid #ffd166; border-radius:4px; padding:2px 6px; margin-top:4px; font-weight:bold;">⚔️ En ${assignedCardKeys.join(", ")} · Cambiar</div>`
+            : `<div style="font-size:8.5px; color:#66fcf1; background:rgba(102,252,241,0.12); border:1px solid rgba(102,252,241,0.3); border-radius:4px; padding:2px 6px; margin-top:4px;">🎨 Toca para vestir</div>`;
 
           const bgImg = m.img || (ownedCard && ownedCard.img) || getEnemySvgFallback(m.id);
           return `
@@ -17563,19 +17662,19 @@ const GAME_VERSION = "v4.2.0";
           </div>
         </div>
 
-        <div class="dossier-equipment-row" style="display:flex;gap:8px;margin-bottom:8px;">
-          <div class="dossier-eq-badge" style="flex:1;background:rgba(0,0,0,0.45);border:1px solid rgba(255,209,102,0.3);border-radius:6px;padding:6px 8px;display:flex;align-items:center;gap:6px;cursor:pointer;" onclick="explainEquipmentPill('blessing')">
-            <span style="font-size:18px;">${blessingInfo ? blessingInfo.icon : "💎"}</span>
-            <div style="min-width:0;text-align:left;">
-              <div style="font-size:8px;color:#94a3b8;letter-spacing:0.5px;">BENDICIÓN</div>
-              <div style="font-size:10px;color:#ffd166;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${blessingInfo ? blessingInfo.name : "Ninguna"}</div>
+        <div class="dossier-equipment-row">
+          <div class="dossier-eq-badge blessing" onclick="explainEquipmentPill('blessing')">
+            <span class="dossier-eq-ico">${blessingInfo ? blessingInfo.icon : "💎"}</span>
+            <div class="dossier-eq-txt">
+              <div class="dossier-eq-lbl">BENDICIÓN</div>
+              <div class="dossier-eq-val gold">${blessingInfo ? blessingInfo.name : "Ninguna"}</div>
             </div>
           </div>
-          <div class="dossier-eq-badge" style="flex:1;background:rgba(0,0,0,0.45);border:1px solid rgba(100,180,255,0.3);border-radius:6px;padding:6px 8px;display:flex;align-items:center;gap:6px;cursor:pointer;" onclick="explainEquipmentPill('accessory')">
-            <span style="font-size:18px;">${accInfo ? accInfo.icon : "💍"}</span>
-            <div style="min-width:0;text-align:left;">
-              <div style="font-size:8px;color:#94a3b8;letter-spacing:0.5px;">ACCESORIO</div>
-              <div style="font-size:10px;color:#64b4ff;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${accInfo ? accInfo.name : "Ninguno"}</div>
+          <div class="dossier-eq-badge accessory" onclick="explainEquipmentPill('accessory')">
+            <span class="dossier-eq-ico">${accInfo ? accInfo.icon : "💍"}</span>
+            <div class="dossier-eq-txt">
+              <div class="dossier-eq-lbl">ACCESORIO</div>
+              <div class="dossier-eq-val cyan">${accInfo ? accInfo.name : "Ninguno"}</div>
             </div>
           </div>
         </div>
@@ -18437,53 +18536,121 @@ const GAME_VERSION = "v4.2.0";
         `;
       }
 
-      // Elementos Activos en la Run
+      // Elementos Activos en la Run (v4.3.0: grilla visual clara de ranuras llenas y vacías)
       if (activeItemsSec) activeItemsSec.style.display = "block";
       if (activeItemsEl) {
-        let itemsList = [];
-        if (p.skillUnlocked && p.activeSkill && typeof HERO_SKILLS !== "undefined" && HERO_SKILLS[p.activeSkill]) {
-          const sk = HERO_SKILLS[p.activeSkill];
-          itemsList.push(`<div style="background:rgba(102,252,241,0.08);border:1px solid rgba(102,252,241,0.35);padding:8px;border-radius:6px;margin-bottom:8px;">⚡ <b>Habilidad de Combate:</b> <b style="color:#66fcf1;">${sk.icon || '⚡'} ${sk.name}</b> — <span style="color:#e2e8f0;">${sk.desc}</span> (Recarga: ${sk.cooldownMax || 3} manos).</div>`);
-        } else {
-          itemsList.push(`<div style="background:rgba(255,209,102,0.08);border:1px dashed rgba(255,209,102,0.4);padding:8px;border-radius:6px;margin-bottom:8px;color:#ffd166;">🔒 <b>Habilidad de Combate:</b> Bloqueada. Visita la <b>Forja</b> en el Bazar de la Torre para despertar una Habilidad Heroica.</div>`);
+        const maxSlots = (typeof getMaxArtifactSlots === "function") ? getMaxArtifactSlots() : 5;
+        const artifacts = Array.isArray(p.artifacts) ? p.artifacts : [];
+        const demonRelics = Array.isArray(p.demonRelics) ? p.demonRelics : [];
+        const maxDemonSlots = 5;
+
+        const escJs = (str) => String(str || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/\n/g, " ");
+
+        // Bloque 1: Ranuras de Artefactos (X / maxSlots)
+        let artSlotsHtml = "";
+        for (let i = 0; i < maxSlots; i++) {
+          if (i < artifacts.length) {
+            const rawArt = artifacts[i];
+            const art = (typeof normalizeArtifact === "function" ? normalizeArtifact(rawArt) : null) || { icon: "🏺", name: getItemSpanishName(rawArt), desc: "Artefacto equipado." };
+            const artName = art.name || getItemSpanishName(rawArt);
+            const artDesc = art.desc || "Artefacto activo en esta run.";
+            const artIcoHtml = (typeof renderPixelItemIcon === "function") ? renderPixelItemIcon(artName, false) : (art.icon || "🏺");
+            artSlotsHtml += `<button type="button" class="eq-slot-cell filled" onclick="showGameAlert('${escJs(artDesc)}', '🏺 ${escJs(artName)}')"><span class="eq-slot-ico">${artIcoHtml}</span><span class="eq-slot-name">${artName}</span></button>`;
+          } else {
+            artSlotsHtml += `<div class="eq-slot-cell empty"><span class="eq-slot-plus">＋</span><span class="eq-slot-name">Vacío</span></div>`;
+          }
         }
+
+        // Bloque 2: Ranuras de Reliquias Demoníacas (X / 5)
+        let demSlotsHtml = "";
+        for (let i = 0; i < maxDemonSlots; i++) {
+          if (i < demonRelics.length) {
+            const d = demonRelics[i];
+            const dName = d.name || d.id || "Reliquia";
+            const dDesc = d.desc || "Poder supremo arrancado a un Jefe.";
+            demSlotsHtml += `<button type="button" class="eq-slot-cell filled demon" onclick="showGameAlert('${escJs(dDesc)}', '👹 ${escJs(dName)}')"><span class="eq-slot-ico">${d.icon || "👹"}</span><span class="eq-slot-name">${dName}</span></button>`;
+          } else {
+            demSlotsHtml += `<div class="eq-slot-cell empty demon"><span class="eq-slot-plus">👹</span><span class="eq-slot-name">Vacío</span></div>`;
+          }
+        }
+
+        // Bloque 3: 4 Casillas fijas base (Arma, Accesorio, Bendición, Habilidad)
         const activeB = (typeof getActiveStarterBlessing === "function") ? getActiveStarterBlessing(p) : p.starterBlessing;
-        if (activeB) {
-          const b = activeB;
-          itemsList.push(`<div>✨ <b>Bendición del Destino [${b.tierLabel || ('Tier ' + b.tier)}]:</b> ${b.icon || '✨'} ${b.name} — <span style="color:#ffd166;">${b.desc}</span></div>`);
-        }
-        if (p.gem) {
-          itemsList.push(`<div>💎 <b>Gema Engarzada:</b> ${getItemSpanishName(p.gem)}.</div>`);
-        }
-        if (p.accessory) {
-          itemsList.push(`<div>💍 <b>Accesorio:</b> ${getItemSpanishName(p.accessory)}.</div>`);
-        }
-        if (p.weapon) {
-          itemsList.push(`<div>🗡️ <b>Arma:</b> ${getItemSpanishName(p.weapon)}.</div>`);
-        }
-        if (p.relics && p.relics.length > 0) {
-          const relStr = p.relics.map(r => getItemSpanishName(r)).join(", ");
-          itemsList.push(`<div>🔮 <b>Reliquias Arcanas (${p.relics.length}):</b> ${relStr}.</div>`);
-        }
-        if (p.artifacts && p.artifacts.length > 0) {
-          const artStr = p.artifacts.map(a => getItemSpanishName(a)).join(", ");
-          itemsList.push(`<div>🏺 <b>Artefactos de Poder (${p.artifacts.length}):</b> ${artStr}.</div>`);
-        }
-        if (p.demonRelics && p.demonRelics.length > 0) {
-          const demStr = p.demonRelics.map(d => `${d.icon || '👹'} <b style="color:#ff758f;">${d.name || d.id}</b> — <span style="color:#fecdd3;">${d.desc || 'Poder supremo de Jefe'}</span>`).join("<br>");
-          itemsList.push(`<div style="margin-top:6px;padding:8px;background:rgba(255,77,109,0.12);border:1px solid rgba(255,77,109,0.35);border-radius:6px;line-height:1.5;">👹 <b>Reliquias Demoníacas de Jefes (${p.demonRelics.length}/5):</b><br>${demStr}</div>`);
-        }
+        const activeSk = (p.skillUnlocked && p.activeSkill && typeof HERO_SKILLS !== "undefined" && HERO_SKILLS[p.activeSkill]) ? HERO_SKILLS[p.activeSkill] : null;
+        const baseCards = [
+          {
+            lbl: "🗡️ ARMA",
+            filled: !!p.weapon,
+            val: p.weapon ? getItemSpanishName(p.weapon) : "Sin equipar",
+            detail: p.weapon ? `Arma equipada: ${getItemSpanishName(p.weapon)}` : "Consigue un Arma en el Bazar o en cofres."
+          },
+          {
+            lbl: "💍 ACCESORIO",
+            filled: !!p.accessory,
+            val: p.accessory ? getItemSpanishName(p.accessory) : "Sin equipar",
+            detail: p.accessory ? `Accesorio equipado: ${getItemSpanishName(p.accessory)}` : "Compra un Accesorio en el Bazar para llenar esta ranura."
+          },
+          {
+            lbl: "✨ BENDICIÓN",
+            filled: !!activeB,
+            val: activeB ? `${activeB.icon || "✨"} ${activeB.name}` : "Sin equipar",
+            detail: activeB ? `${activeB.name}: ${activeB.desc || ""}` : "Selecciona una Bendición al iniciar la Torre."
+          },
+          {
+            lbl: "⚡ HABILIDAD",
+            filled: !!activeSk,
+            val: activeSk ? `${activeSk.icon || "⚡"} ${activeSk.name}` : "Bloqueada",
+            detail: activeSk ? `${activeSk.name}: ${activeSk.desc} (Recarga: ${activeSk.cooldownMax || 3} manos)` : "Despierta tu Habilidad Heroica en la Forja del Bazar."
+          }
+        ];
+
+        const extraNotes = [];
+        if (p.gem) extraNotes.push(`💎 <b>Gema:</b> ${getItemSpanishName(p.gem)}`);
+        if (p.relics && p.relics.length > 0) extraNotes.push(`🔮 <b>Reliquias (${p.relics.length}):</b> ${p.relics.map(r => getItemSpanishName(r)).join(", ")}`);
         if (p.cardUpgrades && p.cardUpgrades.length > 0) {
           const uList = p.cardUpgrades.map(id => {
             const u = CARD_UPGRADES.find(c => c.id === id);
             return u ? `${u.icon} ${u.name}` : id;
           });
-          itemsList.push(`<div>🔨 <b>Pasivas de Forja del Yunque:</b> ${uList.join(", ")}.</div>`);
+          extraNotes.push(`🔨 <b>Forja:</b> ${uList.join(", ")}`);
         }
         if (p.curse) {
-          itemsList.push(`<div style="color:#e63946;">🩸 <b>Maldición del Abismo:</b> ${CURSE_NAMES[p.curse] || (p.curse === "cursed_deck" ? "Mazo Astillado (-5 HP por cada As)" : p.curse)}.</div>`);
+          extraNotes.push(`<span style="color:#ff758f;">🩸 <b>Maldición:</b> ${CURSE_NAMES[p.curse] || (p.curse === "cursed_deck" ? "Mazo Astillado (-5 HP por cada As)" : p.curse)}</span>`);
         }
-        activeItemsEl.innerHTML = itemsList.length ? itemsList.join("") : "<div style='color:#94a3b8;'>Ningún equipamiento ni bendición especial activa.</div>";
+
+        activeItemsEl.innerHTML = `
+          <div class="eq-slots-block">
+            <div class="eq-slots-head">
+              <span>🏺 ARTEFACTOS</span>
+              <span class="eq-slots-count">${artifacts.length} / ${maxSlots}</span>
+            </div>
+            <div class="eq-slots-grid">${artSlotsHtml}</div>
+          </div>
+
+          <div class="eq-slots-block demon">
+            <div class="eq-slots-head">
+              <span>👹 RELIQUIAS DEMONÍACAS</span>
+              <span class="eq-slots-count demon">${demonRelics.length} / ${maxDemonSlots}</span>
+            </div>
+            <div class="eq-slots-grid">${demSlotsHtml}</div>
+          </div>
+
+          <div class="eq-slots-block">
+            <div class="eq-slots-head">
+              <span>🛡️ EQUIPO BASE</span>
+              <span class="eq-slots-count">${baseCards.filter(b => b.filled).length} / 4</span>
+            </div>
+            <div class="eq-base-grid">
+              ${baseCards.map(b => `
+                <button type="button" class="eq-base-card ${b.filled ? 'filled' : 'empty'}" onclick="showGameAlert('${escJs(b.detail)}', '${escJs(b.lbl)}')">
+                  <span class="eq-base-lbl">${b.lbl}</span>
+                  <span class="eq-base-val">${b.val}</span>
+                </button>
+              `).join("")}
+            </div>
+          </div>
+          ${extraNotes.length ? `<div class="eq-extra-notes">${extraNotes.join("<br>")}</div>` : ""}
+        `;
       }
 
       // Estados Alterados y Perks de Turno en Combate
@@ -27000,11 +27167,23 @@ const GAME_VERSION = "v4.2.0";
     if (!modal) return;
 
     if (type === "enemy") {
-      const enemy = ENEMIES.find(e => e.name === id) || ENEMIES[0];
+      const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+      const target = norm(id);
+      const arenaPool = (typeof ARENA_RIVALS !== "undefined" && Array.isArray(ARENA_RIVALS)) ? ARENA_RIVALS : [];
+      const enemy = ENEMIES.find(e => e.name === id || norm(e.name) === target || norm(e.id) === target)
+        || arenaPool.find(e => e.name === id || norm(e.name) === target)
+        || ENEMIES[0];
       const lore = (typeof getEnemyLore === "function" ? getEnemyLore(enemy.name) : (window.ENEMY_LORE && window.ENEMY_LORE[enemy.name])) || "Habitante de las profundidades de la Torre 21.";
+      const enemyImg = enemy.img || (typeof getEnemySvg === "function" ? getEnemySvg(enemy) : getEnemySvgFallback(enemy.id || enemy.name));
       if (typeEl) typeEl.innerText = "CRIATURA DEL BESTIARIO";
-      if (iconEl) iconEl.innerText = enemy.sprite || "👹";
-      if (nameEl) nameEl.innerText = enemy.name.toUpperCase();
+      if (iconEl) {
+        if (enemyImg) {
+          iconEl.innerHTML = `<div class="cdd-art-frame"><img src="${enemyImg}" class="cdd-enemy-art" alt="${enemy.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='block';"><span class="cdd-art-fallback" style="display:none;">${enemy.sprite || "👹"}</span></div>`;
+        } else {
+          iconEl.innerText = enemy.sprite || "👹";
+        }
+      }
+      if (nameEl) nameEl.innerText = (enemy.name || "CRIATURA").toUpperCase();
       if (metaEl) metaEl.innerText = `${enemy.traitName || 'RASGO DE COMBATE'}`;
       if (loreEl) loreEl.innerText = lore;
       if (statsEl) {
@@ -27284,67 +27463,107 @@ const GAME_VERSION = "v4.2.0";
   window.triggerRivalSpeech = triggerRivalSpeech;
 
   /* ============================================================
-     TEMPORIZADOR DE REFLEJOS ARCANOS (PLAN A - DINÁMICO PROGRESIVO)
+     v4.3.0: ARENA PVP SIN ESTRÉS + REGLA ANTI-INACTIVIDAD (30s)
      ============================================================ */
   let _arenaTimerInterval = null;
   let _arenaTimerStartTime = 0;
-  const ARENA_TURN_TIME_MS = 5000;
-  const ARENA_REFLEX_LIMIT_MS = 1800;
+  const ARENA_TURN_TIME_MS = 30000;
+  const ARENA_REFLEX_LIMIT_MS = 1800; // Conservado por compatibilidad de suites
+  const ARENA_AFK_LIMIT_MS = 30000;   // 30s sin actuar = derrota y pérdida de puntos
+  const ARENA_AFK_WARN_MS = 20000;    // Primeros 20s tranquilos, últimos 10s aviso rojo
 
   function getArenaTurnTimeForRound(round) {
-    if (round <= 1) return 12000; // 12s para asentarse y pensar la primera mano
-    if (round === 2) return 9000;  // 9s para la segunda mano
-    if (round === 3) return 7000;  // 7s para la tercera mano
-    return 5000;                   // 5s para rondas 4+ y Muerte Súbita
+    return ARENA_AFK_LIMIT_MS;
   }
   window.getArenaTurnTimeForRound = getArenaTurnTimeForRound;
 
+  function handleArenaAfkForfeit() {
+    stopArenaTurnTimer();
+    if (typeof _clearArenaConditionTimers === "function") _clearArenaConditionTimers();
+    if (!arenaMatch || arenaMatch.isTutorial) return;
+
+    const rivalName = (arenaMatch.rival && arenaMatch.rival.name) ? arenaMatch.rival.name : "Rival";
+    const wagerName = (arenaMatch.wagerTier && arenaMatch.wagerTier.name) ? arenaMatch.wagerTier.name : "Bronce";
+
+    localStorage.setItem("blackjack_arena_streak", "0");
+    const newTrophies = Math.max(1000, parseInt(localStorage.getItem("blackjack_arena_trophies") || "1250", 10) - 15);
+    localStorage.setItem("blackjack_arena_trophies", String(newTrophies));
+    if (typeof syncGlobalRankingsNow === "function") syncGlobalRankingsNow();
+
+    if (typeof saveArenaMatchHistory === "function") {
+      saveArenaMatchHistory({
+        rival: rivalName,
+        result: "loss",
+        wager: wagerName,
+        trophiesDelta: -15,
+        timestamp: Date.now()
+      });
+    }
+
+    arenaMatch = null;
+    document.getElementById("arena-condition-overlay")?.classList.add("hidden");
+    document.getElementById("arena-stage-battle")?.classList.add("hidden");
+    document.getElementById("arena-stage-lobby")?.classList.remove("hidden");
+    if (typeof switchArenaPkmnSubmenu === "function") switchArenaPkmnSubmenu("main");
+
+    // Refrescar trofeos e historial del lobby
+    const trophEl = document.getElementById("arena-trophies-val");
+    if (trophEl) trophEl.innerText = newTrophies.toLocaleString();
+    if (typeof updateArenaLeagueHeaderUI === "function") updateArenaLeagueHeaderUI(newTrophies);
+
+    if (typeof showGameAlert === "function") {
+      showGameAlert(
+        `Pasaron más de 30 segundos sin actuar ante ${rivalName}. La ronda y el duelo se dieron por perdidos por inactividad (-15 PTS de Liga · Total: ${newTrophies} PTS).`,
+        "⏱️ DERROTA POR INACTIVIDAD"
+      );
+    } else if (typeof showGameToast === "function") {
+      showGameToast("⏱️ +30s sin actuar: duelo perdido (-15 PTS).", "danger");
+    }
+  }
+  window.handleArenaAfkForfeit = handleArenaAfkForfeit;
+
   function startArenaTurnTimer() {
     stopArenaTurnTimer();
+    if (arenaMatch && arenaMatch.isTutorial) return;
     const container = document.getElementById("arena-timer-container");
     const bar = document.getElementById("arena-turn-timer-bar");
     const caption = document.getElementById("arena-timer-caption");
     if (!container || !bar) return;
 
-    const roundNum = (arenaMatch && arenaMatch.round) ? arenaMatch.round : 1;
-    const turnDuration = getArenaTurnTimeForRound(roundNum);
-    const reflexLimit = Math.round(turnDuration * 0.35);
-
-    container.classList.remove("hidden");
+    container.classList.remove("hidden", "afk-danger");
+    container.classList.add("afk-calm");
     bar.classList.remove("warning", "danger");
-    bar.style.width = "100%";
+    bar.style.width = "0%";
+    if (caption) caption.innerHTML = "🎴 Tu turno — piensa tu jugada con calma";
     _arenaTimerStartTime = Date.now();
 
     _arenaTimerInterval = setInterval(() => {
-      const elapsed = Date.now() - _arenaTimerStartTime;
-      const remaining = Math.max(0, turnDuration - elapsed);
-      const pct = Math.max(0, (remaining / turnDuration) * 100);
-      bar.style.width = `${pct}%`;
-
-      if (remaining <= 1500) {
-        bar.classList.remove("warning");
-        bar.classList.add("danger");
-      } else if (remaining <= 3000) {
-        bar.classList.add("warning");
+      if (!arenaMatch || arenaMatch.isTutorial) {
+        stopArenaTurnTimer();
+        return;
       }
+      const elapsed = Date.now() - _arenaTimerStartTime;
+      const remaining = Math.max(0, ARENA_AFK_LIMIT_MS - elapsed);
 
-      if (caption) {
-        const sec = (remaining / 1000).toFixed(1);
-        if (elapsed <= reflexLimit) {
-          caption.innerHTML = `⚡ DECISIÓN: ${sec}s (¡Reflejos rápidos = +20% Daño!)`;
-        } else {
-          caption.innerHTML = `⏳ DECISIÓN: ${sec}s (Decide tu jugada)`;
+      if (elapsed >= ARENA_AFK_WARN_MS) {
+        container.classList.remove("afk-calm");
+        container.classList.add("afk-danger");
+        bar.classList.add("danger");
+        const warnTotal = ARENA_AFK_LIMIT_MS - ARENA_AFK_WARN_MS;
+        const pct = Math.max(0, Math.min(100, (remaining / warnTotal) * 100));
+        bar.style.width = `${pct}%`;
+        if (caption) {
+          const sec = Math.ceil(remaining / 1000);
+          caption.innerHTML = `⏳ ¡INACTIVIDAD! Quedan <b>${sec}s</b> o perderás el duelo (-15 PTS)`;
         }
+      } else {
+        bar.style.width = "0%";
       }
 
       if (remaining <= 0) {
-        stopArenaTurnTimer();
-        if (typeof showGameToast === "function") {
-          showGameToast("⏱️ ¡Tiempo agotado! Te plantas automáticamente", "warning");
-        }
-        arenaPlayerStand();
+        handleArenaAfkForfeit();
       }
-    }, 100);
+    }, 200);
   }
 
   function stopArenaTurnTimer() {
@@ -27352,23 +27571,17 @@ const GAME_VERSION = "v4.2.0";
       clearInterval(_arenaTimerInterval);
       _arenaTimerInterval = null;
     }
+    const container = document.getElementById("arena-timer-container");
+    if (container) {
+      container.classList.remove("afk-danger");
+      container.classList.add("afk-calm");
+    }
   }
   window.startArenaTurnTimer = startArenaTurnTimer;
   window.stopArenaTurnTimer = stopArenaTurnTimer;
 
   function checkReflexBonus() {
-    if (_arenaTimerStartTime > 0) {
-      const elapsed = Date.now() - _arenaTimerStartTime;
-      const roundNum = (arenaMatch && arenaMatch.round) ? arenaMatch.round : 1;
-      const reflexLimit = Math.round(getArenaTurnTimeForRound(roundNum) * 0.35);
-      if (elapsed <= reflexLimit && arenaMatch && !arenaMatch.quickReflexBonus) {
-        arenaMatch.quickReflexBonus = true;
-        addArenaOverdrive(10);
-        if (typeof spawnFloatingText === "function") {
-          spawnFloatingText("arena-combat-player-avatar", "⚡ REFLEJOS +20%", "magic");
-        }
-      }
-    }
+    // Sin presión de reloj en v4.3.0: solo detiene el temporizador anti-AFK al actuar
     stopArenaTurnTimer();
   }
 
@@ -27858,11 +28071,28 @@ window.closeArenaSeason = closeArenaSeason;
 
     if (modal) modal.classList.remove("hidden");
     try { playCardDealSound(); } catch (_) {}
+
+    // Lanzar tutorial interactivo estilo Pokémon Rojo automáticamente la 1.ª vez (con botón Saltar)
+    try {
+      if (!localStorage.getItem("bj_arena_tutorial_done_v1") && typeof window !== "undefined" && typeof document !== "undefined") {
+        setTimeout(() => {
+          try {
+            const m = document.getElementById("screen-arena-pvp-modal");
+            if (m && m.classList && typeof m.classList.contains === "function" && !m.classList.contains("hidden") && !arenaMatch) {
+              startArenaPokemonTutorial(true);
+            }
+          } catch (_) {}
+        }, 180);
+      }
+    } catch (_) {}
   }
   window.openArenaPvpModal = openArenaPvpModal;
   window.openArenaPvp = openArenaPvpModal;
 
   function closeArenaPvpModal() {
+    if (typeof exitArenaPokemonTutorial === "function" && _arenaPkmnTutorial && _arenaPkmnTutorial.active) {
+      exitArenaPokemonTutorial(true, true);
+    }
     stopArenaTurnTimer();
     clearArenaCoinTimers(true);
     if (typeof _clearArenaConditionTimers === "function") _clearArenaConditionTimers();
@@ -28184,11 +28414,8 @@ window.closeArenaSeason = closeArenaSeason;
   window.showCurrentArenaConditionToast = showCurrentArenaConditionToast;
 
   function toggleArenaConditionPause() {
-    _arenaConditionReadPaused = !_arenaConditionReadPaused;
-    const btn = document.getElementById("btn-acw-pause");
-    if (btn) {
-      btn.innerText = _arenaConditionReadPaused ? "▶ REANUDAR CUENTA" : "⏸ LEER CON CALMA";
-    }
+    // Mantenido por compatibilidad: en v4.3.0 la ruleta ya no tiene auto-avance
+    _arenaConditionReadPaused = true;
   }
   window.toggleArenaConditionPause = toggleArenaConditionPause;
 
@@ -28243,10 +28470,7 @@ window.closeArenaSeason = closeArenaSeason;
     const tipEl = document.getElementById("acw-cond-tip");
     const initPill = document.getElementById("acw-initiative-pill");
     const countWrap = document.getElementById("acw-countdown-wrap");
-    const countSec = document.getElementById("acw-countdown-sec");
-    const countFill = document.getElementById("acw-countdown-fill");
     const actionsEl = document.getElementById("acw-actions");
-    const pauseBtn = document.getElementById("btn-acw-pause");
 
     if (!overlay || !discEl) {
       const chosen = ARENA_MUTATORS[Math.floor(Math.random() * ARENA_MUTATORS.length)];
@@ -28265,7 +28489,6 @@ window.closeArenaSeason = closeArenaSeason;
     if (initPill) initPill.classList.add("hidden");
     if (countWrap) countWrap.classList.add("hidden");
     if (actionsEl) actionsEl.classList.add("hidden");
-    if (pauseBtn) pauseBtn.innerText = "⏸ LEER CON CALMA";
     discEl.classList.remove("landed");
     discEl.classList.add("spinning");
 
@@ -28320,28 +28543,197 @@ window.closeArenaSeason = closeArenaSeason;
           addLog(`🎲 Condición de Arena [${chosen.name}]: ${chosen.desc}`, "magic");
         }
 
-        // Mostrar lectura de 4.5s + botones de iniciar / leer con calma
-        if (countWrap) countWrap.classList.remove("hidden");
+        // v4.3.0: Sin cuenta regresiva que apure — el jugador lee y toca CONTINUAR cuando esté listo
+        if (countWrap) countWrap.classList.add("hidden");
         if (actionsEl) actionsEl.classList.remove("hidden");
-        _arenaConditionReadLeftMs = 4500;
-        const totalMs = 4500;
-        _arenaConditionReadTimer = setInterval(() => {
-          if (_arenaConditionReadPaused) return;
-          _arenaConditionReadLeftMs = Math.max(0, _arenaConditionReadLeftMs - 100);
-          if (countSec) countSec.innerText = `${(_arenaConditionReadLeftMs / 1000).toFixed(1)}s`;
-          if (countFill) countFill.style.width = `${Math.round((_arenaConditionReadLeftMs / totalMs) * 100)}%`;
-          if (_arenaConditionReadLeftMs <= 0) {
-            confirmArenaConditionStart();
-          }
-        }, 100);
       }
     }, 95);
   }
   window.spinArenaMutator = spinArenaMutator;
 
   /* ============================================================
-     v4.1.0: MENÚ 2x2 ESTILO POKÉMON, BARRAS HP Y ATAQUES ELEMENTALES
+     v4.1.0 + v4.3.0: MENÚ 2x2 ESTILO POKÉMON + TUTORIAL POKÉMON ROJO
      ============================================================ */
+  let _arenaPkmnTutorial = { active: false, step: 0 };
+
+  function _clearPkmnTutorialFocus() {
+    ["btn-pkmn-hit", "btn-pkmn-attack", "btn-pkmn-powers", "btn-pkmn-tactics"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove("pkmn-tut-focus", "pkmn-tut-locked");
+    });
+  }
+
+  function _setPkmnTutorialFocus(focusId) {
+    ["btn-pkmn-hit", "btn-pkmn-attack", "btn-pkmn-powers", "btn-pkmn-tactics"].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove("pkmn-tut-focus", "pkmn-tut-locked");
+      if (focusId) {
+        if (id === focusId) el.classList.add("pkmn-tut-focus");
+        else el.classList.add("pkmn-tut-locked");
+      }
+    });
+  }
+
+  function _renderPkmnTutorialStep(step) {
+    _arenaPkmnTutorial.step = step;
+    const banner = document.getElementById("arena-pkmn-tut-banner");
+    const stepPill = document.getElementById("pkmn-tut-step-pill");
+    const msgEl = document.getElementById("pkmn-tut-msg");
+    const actionsEl = document.getElementById("pkmn-tut-actions");
+    const nextBtn = document.getElementById("btn-pkmn-tut-next");
+    if (!banner || !msgEl) return;
+
+    banner.classList.remove("hidden");
+    if (actionsEl) actionsEl.classList.add("hidden");
+
+    if (step === 1) {
+      if (stepPill) stepPill.innerText = "PASO 1 / 4 · PEDIR";
+      msgEl.innerHTML = "Tu mano de <b>Blackjack (21)</b> es la fuerza de tu ataque. Ahora tienes <b>11</b> (7♠ + 4♠): es muy bajo. ¡Toca <b>🃏 PEDIR</b> para cargar tu golpe!";
+      switchArenaPkmnSubmenu("main");
+      _setPkmnTutorialFocus("btn-pkmn-hit");
+    } else if (step === 2) {
+      if (stepPill) stepPill.innerText = "PASO 2 / 4 · ATACAR (= PLANTAR)";
+      msgEl.innerHTML = "¡Genial, robaste <b>9♠</b> y subiste a <b>20</b>! En la Arena, <b>⚔️ ATACAR</b> significa <b>PLANTARTE</b> y desatar tu ataque elemental. ¡Toca <b>⚔️ ATACAR</b>!";
+      switchArenaPkmnSubmenu("main");
+      _setPkmnTutorialFocus("btn-pkmn-attack");
+    } else if (step === 3) {
+      if (stepPill) stepPill.innerText = "PASO 3 / 4 · PODERES";
+      msgEl.innerHTML = "¡Golpe directo! Al jugar bien llenaste tu barra de <b>⚡ TRANCE al 100%</b>. Toca <b>⚡ PODERES</b> para abrir tus habilidades definitivas.";
+      switchArenaPkmnSubmenu("main");
+      _setPkmnTutorialFocus("btn-pkmn-powers");
+    } else if (step === 3.5) {
+      if (stepPill) stepPill.innerText = "PASO 3 / 4 · PODERES";
+      msgEl.innerHTML = "Aquí usas tus <b>3 Poderes Definitivos</b> cuando el Trance llega al 100%: <b>Extracción</b> (elige 1 de 3 cartas), <b>Demolición</b> (+10 daño puro) o <b>Drenaje</b> (cura 60%).";
+      _clearPkmnTutorialFocus();
+      if (actionsEl) actionsEl.classList.remove("hidden");
+      if (nextBtn) nextBtn.innerText = "SIGUIENTE: 🔥 TÁCTICA ➔";
+    } else if (step === 4) {
+      if (stepPill) stepPill.innerText = "PASO 4 / 4 · TÁCTICA";
+      msgEl.innerHTML = "Por último, toca <b>🔥 TÁCTICA</b> para conocer <b>x2 DOBLAR</b> y la regla especial de la Ruleta.";
+      switchArenaPkmnSubmenu("main");
+      _setPkmnTutorialFocus("btn-pkmn-tactics");
+    } else if (step === 4.5) {
+      if (stepPill) stepPill.innerText = "🏆 ¡ENTRENAMIENTO COMPLETO!";
+      msgEl.innerHTML = "Desde <b>🔥 TÁCTICA</b> puedes usar <b>x2 DOBLAR</b> (1 carta y doble daño) o releer la <b>🎲 Condición</b>. ¡Y recuerda: piensas sin reloj, pero +30s inactivo cuenta como derrota!";
+      _clearPkmnTutorialFocus();
+      if (actionsEl) actionsEl.classList.remove("hidden");
+      if (nextBtn) nextBtn.innerText = "🏆 ¡LISTO PARA EL COLISEO!";
+    }
+  }
+
+  function startArenaPokemonTutorial(isAutoFirstTime) {
+    stopArenaTurnTimer();
+    if (typeof _clearArenaConditionTimers === "function") _clearArenaConditionTimers();
+    document.getElementById("arena-condition-overlay")?.classList.add("hidden");
+    document.getElementById("arena-round-result")?.classList.add("hidden");
+
+    const rawHKey = localStorage.getItem("bj_equipped_hero") || "knight";
+    const hKey = (rawHKey === "necro") ? "necromancer" : rawHKey;
+    const heroInfo = HERO_DATA[hKey] || HERO_DATA.knight;
+    const heroSkinSvg = (typeof getCurrentSkinSvg === "function" ? getCurrentSkinSvg(hKey, localStorage.getItem("bj_equipped_skin_" + hKey)) : null) || heroInfo.img || "assets/svg/knight_idle.svg";
+
+    _arenaPkmnTutorial = { active: true, step: 1 };
+    arenaMatch = {
+      isTutorial: true,
+      round: 1,
+      playerWins: 0,
+      rivalWins: 0,
+      overdrive: 45,
+      playerShield: 0,
+      rivalShield: 0,
+      playerStats: { hp: 100, maxHp: 100, pwr: 14, def: 6 },
+      rivalHp: 80,
+      rivalMaxHp: 80,
+      rival: { name: "Maestro del Coliseo", pwr: 10, def: 4, img: "assets/svg/enemy_archmage_clubs.svg", avatar: "🧙" },
+      currentMutator: { id: "spade_slash", icon: "♠️", name: "Picas Cortantes", tag: "ENTRENAMIENTO", desc: "Robar Picas potencia tus ataques.", theme: "cyan" },
+      playerHand: [{ suit: "♠", rank: "7", value: 7 }, { suit: "♠", rank: "4", value: 4 }],
+      rivalHand: [{ suit: "♥", rank: "10", value: 10 }, { suit: "♣", rank: "6", value: 6 }],
+      deck: [{ suit: "♠", rank: "9", value: 9 }],
+      skillsUsed: { spy: false, swap: false, steal: false },
+      wagerTier: { name: "Práctica", potLabel: "Entrenamiento" }
+    };
+
+    document.getElementById("arena-stage-lobby")?.classList.add("hidden");
+    document.getElementById("arena-stage-battle")?.classList.remove("hidden");
+    document.getElementById("arena-timer-container")?.classList.add("hidden");
+
+    const pName = document.getElementById("arena-combat-player-name");
+    const pAv = document.getElementById("arena-combat-player-avatar");
+    const pPwr = document.getElementById("arena-combat-player-power");
+    const pHp = document.getElementById("arena-score-player-hp");
+    const rName = document.getElementById("arena-combat-enemy-name");
+    const rAv = document.getElementById("arena-combat-enemy-avatar");
+    const rPwr = document.getElementById("arena-combat-enemy-power");
+    const rHp = document.getElementById("arena-score-rival-hp");
+    const roundPill = document.getElementById("arena-round-pill");
+    const badge = document.getElementById("arena-mutator-badge");
+    const iconEl = document.getElementById("amb-icon");
+    const nameEl = document.getElementById("amb-name");
+
+    if (pName) pName.innerText = heroInfo.name.toUpperCase();
+    if (pAv) pAv.innerHTML = `<img src="${heroSkinSvg}" class="sprite-img arena-avatar-img" alt="${heroInfo.name}">`;
+    if (pPwr) pPwr.innerText = `⚔️ PWR 14 | 🛡️ DEF 6`;
+    if (pHp) pHp.innerText = "100";
+    if (rName) rName.innerText = "MAESTRO COLISEO";
+    if (rAv) rAv.innerHTML = `<img src="assets/svg/enemy_archmage_clubs.svg" class="sprite-img arena-avatar-img" alt="Maestro" onerror="this.outerHTML='🧙'">`;
+    if (rPwr) rPwr.innerText = `⚔️ PWR 10 | 🛡️ DEF 4`;
+    if (rHp) rHp.innerText = "80";
+    if (roundPill) roundPill.innerText = "🎓 ENTRENAMIENTO";
+    if (badge) badge.classList.remove("hidden");
+    if (iconEl) iconEl.innerText = "♠️";
+    if (nameEl) nameEl.innerText = "PRÁCTICA PVP";
+
+    addArenaOverdrive(0);
+    renderArenaHands(false);
+    updateArenaPokemonHUD("🎓 Modo Entrenamiento: sigue la flecha dorada.", "Paso 1: Toca PEDIR para subir tu mano cerca de 21.");
+    _renderPkmnTutorialStep(1);
+  }
+  window.startArenaPokemonTutorial = startArenaPokemonTutorial;
+
+  function advanceArenaPokemonTutorial() {
+    if (!_arenaPkmnTutorial.active) return;
+    if (_arenaPkmnTutorial.step === 3.5) {
+      _renderPkmnTutorialStep(4);
+    } else if (_arenaPkmnTutorial.step === 4.5) {
+      exitArenaPokemonTutorial(false);
+    }
+  }
+  window.advanceArenaPokemonTutorial = advanceArenaPokemonTutorial;
+
+  function exitArenaPokemonTutorial(skipped, silent) {
+    _arenaPkmnTutorial = { active: false, step: 0 };
+    _clearPkmnTutorialFocus();
+    document.getElementById("arena-pkmn-tut-banner")?.classList.add("hidden");
+    document.getElementById("arena-timer-container")?.classList.remove("hidden");
+    try { localStorage.setItem("bj_arena_tutorial_done_v1", "1"); } catch (_) {}
+
+    if (!skipped && !silent) {
+      let rewarded = false;
+      try {
+        if (!localStorage.getItem("bj_arena_tutorial_rewarded_v1")) {
+          localStorage.setItem("bj_arena_tutorial_rewarded_v1", "1");
+          if (typeof addPlayerCryptCoins === "function") addPlayerCryptCoins(5);
+          rewarded = true;
+        }
+      } catch (_) {}
+      if (typeof showGameToast === "function") {
+        showGameToast(rewarded ? "🏆 ¡Tutorial PvP completado! +5 💀 Monedas de Cripta." : "🏆 ¡Listo para dominar el Coliseo!", "gold");
+      }
+    }
+
+    arenaMatch = null;
+    switchArenaPkmnSubmenu("main");
+    if (!silent) {
+      document.getElementById("arena-stage-battle")?.classList.add("hidden");
+      document.getElementById("arena-stage-lobby")?.classList.remove("hidden");
+      const skulls = (typeof getPlayerCryptCoins === "function") ? getPlayerCryptCoins() : 0;
+      const skullEl = document.getElementById("arena-skulls-val");
+      if (skullEl) skullEl.innerText = skulls.toLocaleString();
+    }
+  }
+  window.exitArenaPokemonTutorial = exitArenaPokemonTutorial;
+
   function switchArenaPkmnSubmenu(mode) {
     const mainMenu = document.getElementById("arena-actions");
     const powersMenu = document.getElementById("pkmn-submenu-powers");
@@ -28352,6 +28744,14 @@ window.closeArenaSeason = closeArenaSeason;
     }
     if (powersMenu) powersMenu.classList.toggle("hidden", mode !== "powers");
     if (tacticsMenu) tacticsMenu.classList.toggle("hidden", mode !== "tactics");
+
+    if (_arenaPkmnTutorial.active) {
+      if (mode === "powers" && _arenaPkmnTutorial.step === 3) {
+        _renderPkmnTutorialStep(3.5);
+      } else if (mode === "tactics" && _arenaPkmnTutorial.step === 4) {
+        _renderPkmnTutorialStep(4.5);
+      }
+    }
   }
   window.switchArenaPkmnSubmenu = switchArenaPkmnSubmenu;
 
@@ -28424,7 +28824,7 @@ window.closeArenaSeason = closeArenaSeason;
     const atkSub = document.getElementById("pkmn-attack-sub");
     if (atkSub) {
       const estDmg = Math.max(8, (arenaMatch.playerStats?.pwr || 12) + Math.max(0, pScore - 15) - (arenaMatch.rival?.def || 6));
-      atkSub.innerText = `${move.suit} ${move.name.replace(/^[♠♦♥♣⚡]\s*/, "")} · ~${estDmg} HP`;
+      atkSub.innerText = `Plantar (${pScore}) · ${move.suit} ~${estDmg} HP`;
     }
 
     const powBtn = document.getElementById("btn-pkmn-powers");
@@ -28728,6 +29128,15 @@ window.closeArenaSeason = closeArenaSeason;
 
   function arenaPlayerHit() {
     if (!arenaMatch) return;
+    if (_arenaPkmnTutorial.active && arenaMatch.isTutorial) {
+      if (_arenaPkmnTutorial.step !== 1) return;
+      arenaMatch.playerHand.push({ suit: "♠", rank: "9", value: 9 });
+      try { playCardDealSound(); } catch (_) {}
+      renderArenaHands(false);
+      updateArenaPokemonHUD("¡Robaste 9♠! Tu mano sube a 20 puntos.", "Ahora toca ⚔️ ATACAR (= Plantar) para lanzar tu golpe.");
+      _renderPkmnTutorialStep(2);
+      return;
+    }
     checkReflexBonus();
 
     // Si ya pide carta, deshabilitar Doblar
@@ -28869,6 +29278,27 @@ window.closeArenaSeason = closeArenaSeason;
 
   function arenaPlayerStand() {
     if (!arenaMatch) return;
+    if (_arenaPkmnTutorial.active && arenaMatch.isTutorial) {
+      if (_arenaPkmnTutorial.step !== 2) return;
+      renderArenaHands(true);
+      const move = resolveArenaMoveSignature(arenaMatch.playerHand, 20, 21, false);
+      arenaMatch.rivalHp = Math.max(0, (arenaMatch.rivalHp || 80) - 28);
+      const rHpEl = document.getElementById("arena-score-rival-hp");
+      if (rHpEl) rHpEl.innerText = arenaMatch.rivalHp;
+      if (typeof playArenaPokemonAttackFX === "function") {
+        playArenaPokemonAttackFX("player", move, "¡20 vs 16! ♠ ESTOCADA SOMBRÍA (-28 HP)", false, false);
+      }
+      if (typeof spawnFloatingText === "function") {
+        spawnFloatingText("arena-combat-enemy-avatar", "-28 HP", "damage");
+      }
+      try { if (typeof playTacticalAbilitySound === "function") playTacticalAbilitySound(); } catch (_) {}
+      addArenaOverdrive(55);
+      updateArenaPokemonHUD("¡Usaste ♠ ESTOCADA SOMBRÍA! (-28 HP al rival)", "¡Trance al 100%! Ahora explora ⚡ PODERES.");
+      setTimeout(() => {
+        if (_arenaPkmnTutorial.active) _renderPkmnTutorialStep(3);
+      }, 650);
+      return;
+    }
     checkReflexBonus();
     document.getElementById("arena-actions")?.classList.add("hidden");
 
