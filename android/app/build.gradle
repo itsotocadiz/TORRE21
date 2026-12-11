@@ -7,8 +7,8 @@ android {
         applicationId "com.blacktower.roguelike"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 70
-        versionName "4.3.0"
+        versionCode 71
+        versionName "4.4.0"
         manifestPlaceholders = [
             admobAppId: System.getenv("ADMOB_APP_ID") ?: "ca-app-pub-3940256099942544~3347511713"
         ]

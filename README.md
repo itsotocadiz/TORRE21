@@ -6,14 +6,14 @@ Roguelike táctico de cartas para Android y Web basado en la mística del 21, co
 
 ## 📱 Descarga del APK para Móviles
 
-👉 **[📥 DESCARGAR APK TORRE21 v4.3.0 (Click aquí para bajar en Android)](https://github.com/itsotocadiz/TORRE21/releases/latest/download/BlackjackTorre21.apk)**
+👉 **[📥 DESCARGAR APK TORRE21 v4.4.0 (Click aquí para bajar en Android)](https://github.com/itsotocadiz/TORRE21/releases/latest/download/BlackjackTorre21.apk)**
 
 El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante GitHub Actions. Cada actualización genera automáticamente un instalador APK listo para Android:
 
-👉 **[Descargar última versión v4.3.0 (APK) en GitHub Releases](https://github.com/itsotocadiz/TORRE21/releases)**  \
+👉 **[Descargar última versión v4.4.0 (APK) en GitHub Releases](https://github.com/itsotocadiz/TORRE21/releases)**  \
 📥 **[Enlace directo a GitHub Releases (Último APK compilado)](https://github.com/itsotocadiz/TORRE21/releases/latest)**
 
-1. Descarga el archivo `BlackjackTorre21.apk` (`v4.3.0`) desde tu celular Android.
+1. Descarga el archivo `BlackjackTorre21.apk` (`v4.4.0`) desde tu celular Android.
 2. Ábrelo para instalar o actualizar (permite la instalación de aplicaciones de fuentes confiables si tu dispositivo lo solicita). Preserva intactos todos tus progresos, talentos y partidas guardadas.
 3. ¡Asciende por la Torre!
 
@@ -67,7 +67,17 @@ El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante G
 
 ## 📜 Historial de Versiones (Changelog)
 
-### [v4.3.0] — Diciembre 2026 (Actual • BUILD 78 / versionCode 70)
+### [v4.4.0] — Diciembre 2026 (Actual • BUILD 79 / versionCode 71)
+* **🗡️ Gran Expansión del Arsenal (+33 objetos nuevos → 97 coleccionables):**
+  * **12 Armas Heroicas (`HERO_WEAPONS`, Nv. 1–20, Tiers T1–T5):** llenan por fin la ranura `🗡️ ARMA` en el Bazar del Piso, en tu ficha de equipo y en la Arena PvP (*Espada del Novicio*, *Hoja Carmesí*, *Espadón del Verdugo*, *Katana del 21*, *Filo del Mandinga*, etc.).
+  * **10 Artefactos de Alto Nivel (Nv. 12–25, T4–T5):** *Corazón de Fénix*, *Corona del As*, *Péndulo Abisal*, *Égida Solar*, *Cáliz de Sangre Real*, *Dado de Platino*, *Tótem de Espinas*, *Velo Astral*, *Sello del Relámpago* y *Llave de la Torre*, integrados a los 5 Conjuntos.
+  * **6 Nuevos Accesorios (15 totales):** *Anillo del Verdugo*, *Talismán del 21*, *Collar del Crupier*, *Sortija del Vacío*, *Relicario del Alba* y *Medallón del Mandinga*.
+  * **5 Reliquias Demoníacas del Acto VI:** nuevo pool supremo al vencer al *Dragón de Ébano* (Piso 20) y recompensa garantizada al derrotar a *El Mandinga* (Piso 21).
+* **🏛️ Bóveda PvP Instantánea + Fix Reliquias Demoníacas:** corregido el fallo que omitía `p.demonRelics` en el guardado; ahora toda Arma, Accesorio, Artefacto o Reliquia ganada en Historia se guarda al instante con el Tier de la dificultad (`T1 NORMAL` → `T5 ENDLESS`).
+* **📈 Progresión Real por Nivel en Arena PvP:** **Nv. 4** desbloquea ranura de **`🗡️ ARMA`**, **Nv. 8** desbloquea **`💍 ACCESORIO`**, **Nv. 12** abre el **2.º Artefacto** (activando **Conjuntos 2/2** en PvP) y la Maestría + Árbol de Talentos escalan hasta **Nv. 30** con **⚡ Índice de Poder PvP**.
+* **⚡ Pasivas Reales en Combate Pokémon PvP:** tu equipamiento dispara Crítico, Vampirismo (con sobrecuración a Escudo en Carmesí 2/2), Esquiva, Espinas, Veneno, Escudo/Curación por ronda, Perforación de DEF, Fénix revive y recarga acelerada de Trance directamente en los duelos PvP. Nueva **Suite #54** (`scripts/test-v44-arsenal-pvp.js`).
+
+### [v4.3.0] — Diciembre 2026 (BUILD 78 / versionCode 70)
 * **🏠 Menú Principal Armónico y Limpio:** barra de 5 pestañas (`Jugar / Arena / Códice / Tienda / Ajustes`) con estética uniforme, portada libre de textos técnicos y versión/velocidad ordenadas dentro de **Ajustes**.
 * **🎨 Combate Historia sin Cuadrado Negro:** retirada la caja negra opaca debajo del héroe y rival (`.fighters-row .fighter-meta`) y ocultados los huecos vacíos de `.status-badges:empty`.
 * **🎒 Inspección de Equipo por Ranuras + Crónica Encuadrada:** al tocar tu personaje (`🎒 EQUIPO`) se ven en grilla clara los espacios llenos y vacíos de **Artefactos (`X/5`)**, **Reliquias Demoníacas (`X/5`)** y las 4 casillas base (**Arma, Accesorio, Bendición y Habilidad**); pestaña **`🧙 HÉROE`** de la Crónica blindada contra desbordes horizontales.

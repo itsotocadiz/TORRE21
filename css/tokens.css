@@ -5439,3 +5439,44 @@ input, select, textarea, p, .cac-desc, .hero-book-passive-desc {
   pointer-events: none !important;
   filter: grayscale(0.55);
 }
+
+/* ============================================================
+   v4.4.0 — ARSENAL PROGRESIVO & ARMERÍA PVP POR NIVEL
+   ============================================================ */
+.pvp-power-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(255, 209, 102, 0.24), rgba(244, 162, 97, 0.18));
+  border: 1px solid #ffd166;
+  color: #ffd166;
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 900;
+}
+.armory-level-banner {
+  background: linear-gradient(155deg, rgba(15, 23, 42, 0.95), rgba(30, 41, 59, 0.78));
+  border: 1.5px solid rgba(102, 252, 241, 0.45);
+  border-radius: 9px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  font-size: 11px;
+  color: #f1f5f9;
+}
+.armory-locked-note {
+  background: rgba(15, 23, 42, 0.55);
+  border: 1.5px dashed rgba(255, 209, 102, 0.42);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 10.5px;
+  color: #ffd166;
+  margin-bottom: 6px;
+}
+.armory-empty-note {
+  font-size: 10.5px;
+  color: #94a3b8;
+  padding: 6px 4px;
+  margin-bottom: 6px;
+}

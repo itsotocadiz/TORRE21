@@ -1,5 +1,5 @@
 "use strict";
-const GAME_VERSION = "v4.3.0";
+const GAME_VERSION = "v4.4.0";
   window.GAME_VERSION = GAME_VERSION;
   const MAX_FREE_DESTINY_REVIVES = 1;
   window.MAX_FREE_DESTINY_REVIVES = MAX_FREE_DESTINY_REVIVES;
@@ -6004,6 +6004,39 @@ const GAME_VERSION = "v4.3.0";
       } else if (acc === "nebula_ring") {
         runLuck += 8;
         runDodge += 6;
+      } else if (acc === "executioner_ring") {
+        runCrit += 12;
+        runPwr += 2;
+      } else if (acc === "talisman_21") {
+        runCrit += 6;
+        p._talisman21Bonus = true;
+      } else if (acc === "croupier_collar") {
+        runLuck += 8;
+        p._tranceGainBonus = (p._tranceGainBonus || 0) + 18;
+      } else if (acc === "void_signet") {
+        runDodge += 10;
+        runMaxHp += 15;
+      } else if (acc === "dawn_reliquary") {
+        runMaxHp += 10;
+        p._dawnFloorHeal = 5;
+      } else if (acc === "mandinga_medallion") {
+        runPwr += 3;
+        runDef += 2;
+        runLifesteal += 10;
+      }
+    }
+
+    // 5.5. ARMAS EQUIPADAS (v4.4.0 — HERO_WEAPONS)
+    if (p.weapon && typeof getWeaponById === "function") {
+      const wpn = getWeaponById(p.weapon);
+      if (wpn) {
+        if (wpn.pwr) runPwr += wpn.pwr;
+        if (wpn.def) runDef += wpn.def;
+        if (wpn.hp) runMaxHp += wpn.hp;
+        if (wpn.crit) runCrit += wpn.crit;
+        if (wpn.dodge) runDodge += wpn.dodge;
+        if (wpn.vampirism) runLifesteal += wpn.vampirism;
+        if (wpn.thorns) runThorns += wpn.thorns;
       }
     }
 
@@ -6088,6 +6121,21 @@ const GAME_VERSION = "v4.3.0";
       // Bonos planos de artefactos de tienda y reliquias
       if (rid === "iron_pendant") runDef += 1;
       if (rid === "warriors_ring") runPwr += 1;
+      if (rid === "phoenix_heart") runMaxHp += 25;
+      if (rid === "ace_crown") runPwr += 2;
+      if (rid === "abyss_pendulum") runDodge += 8;
+      if (rid === "solar_aegis") runDef += 3;
+      if (rid === "royal_blood_chalice") { runLifesteal += 20; runMaxHp += 15; }
+      if (rid === "platinum_die") { runCrit += 10; runLuck += 8; }
+      if (rid === "thorn_totem") { runThorns += 3; runDef += 2; }
+      if (rid === "astral_veil") runDodge += 15;
+      if (rid === "lightning_seal_art") runPwr += 3;
+      if (rid === "tower_master_key") { runPwr += 3; runDef += 3; runMaxHp += 25; runLuck += 10; }
+      if (rid === "relic_ebony_scale") { runDef += 5; runThorns += 2; }
+      if (rid === "relic_mandinga_crown") { runPwr += 6; runCrit += 15; runLifesteal += 12; }
+      if (rid === "relic_eternal_21_heart") runMaxHp += 40;
+      if (rid === "relic_ash_pact") runPwr += 4;
+      if (rid === "relic_chaos_deck") { runPwr += 3; runDodge += 12; }
       if (rid === "titan_heart") runMaxHp += 30;
       if (rid === "valhalla_helm") runDef += 4;
       if (rid === "infinity_ring") { runPwr += 2; runDef += 2; runMaxHp += 30; }
@@ -6382,6 +6430,13 @@ const GAME_VERSION = "v4.3.0";
       { id: "relic_shadow_pact", name: "Pacto del Vencedor Inmortal", icon: "⚔️", desc: "Inmune a la perforación de Muerte Súbita durante los primeros 5 asaltos.", apply: (p) => { p._suddenDeathPactImmune = true; } },
       { id: "relic_shadow_throne", name: "Trono Carmesí del Balor", icon: "🩸", desc: "+18% Crítico, +18% Vampirismo y +1 Espina de daño directo puro.", apply: (p) => { p._sacrificeCrit = (p._sacrificeCrit || 0) + 18; p._sacrificeVampirism = (p._sacrificeVampirism || 0) + 18; p.thorns = (p.thorns || 0) + 1; if (p.levelUpStats) p.levelUpStats.thorns = (p.levelUpStats.thorns || 0) + 1; } },
       { id: "relic_shadow_olympus", name: "Sigilo Cósmico del Olimpo", icon: "🌟", desc: "Tus manos de 21 siempre infligen impacto multiplicado por x3.5.", apply: (p) => { p.blackjackMultiplier = 3.5; } }
+    ],
+    6: [
+      { id: "relic_ebony_scale", name: "Escama del Dragón de Ébano", icon: "🐉", desc: "+5 DEF permanente, +15 Escudo inicial y +2 Espinas puras.", apply: (p) => { p.def += 5; p.thorns = (p.thorns || 0) + 2; if (gameState.status) gameState.status.playerShield = (gameState.status.playerShield || 0) + 15; } },
+      { id: "relic_mandinga_crown", name: "Corona del Mandinga", icon: "👑", desc: "+6 PWR, +15% Crítico y +12% Vampirismo para dominar la Torre y la Arena.", apply: (p) => { p.pwr += 6; p._sacrificeCrit = (p._sacrificeCrit || 0) + 15; p._sacrificeVampirism = (p._sacrificeVampirism || 0) + 12; } },
+      { id: "relic_eternal_21_heart", name: "Corazón del 21 Eterno", icon: "❤️‍🔥", desc: "+40 HP Máximo y +10 de daño puro al ganar con 20 o 21.", apply: (p) => { p.maxHp += 40; p.hp += 40; p._eternal21Heart = true; } },
+      { id: "relic_ash_pact", name: "Pacto de Ceniza", icon: "🔥", desc: "+4 PWR y aplica 4 de Veneno/Quemadura al rival en cada mano ganada.", apply: (p) => { p.pwr += 4; p._ashPactBurn = 4; } },
+      { id: "relic_chaos_deck", name: "Baraja del Caos Supremo", icon: "🃏", desc: "+3 PWR, +12% Esquiva y +25% velocidad de Trance/Overdrive.", apply: (p) => { p.pwr += 3; p._chaosDeckTrance = 25; } }
     ]
   };
   window.DEMONIC_RELICS_BY_ACT = DEMONIC_RELICS_BY_ACT;
@@ -6437,6 +6492,9 @@ const GAME_VERSION = "v4.3.0";
       }
 
       if (typeof relic.apply === "function") relic.apply(p);
+      if (typeof unlockArmoryItem === "function") {
+        unlockArmoryItem("demonic", relic.id, (gameState && gameState.diff) || "normal", { name: relic.name, icon: relic.icon || "👹", desc: relic.desc || "" });
+      }
       if (typeof recalculatePlayerStats === "function") recalculatePlayerStats(p);
       if (typeof updateCombatGearModalUI === "function") updateCombatGearModalUI();
       updateHud();
@@ -11083,8 +11141,20 @@ const GAME_VERSION = "v4.3.0";
             }
           });
           return;
+        } else if (gameState.floor === 20) {
+          addLog("🐉 ¡DRAGÓN DE ÉBANO DERROTADO! Reclama una Reliquia Demoníaca del Acto VI antes del Mandinga.", "critical");
+          showDemonicRelicDraftModal(6, () => finishFloor(true));
+          return;
         } else if (gameState.floor >= 21) {
           localStorage.setItem("bj_campaign_completed_" + diffKey, "true");
+          // Recompensa permanente al liberar la Torre: desbloquea 1 Reliquia Demoníaca Acto VI en Bóveda PvP
+          if (typeof unlockArmoryItem === "function" && DEMONIC_RELICS_BY_ACT[6]) {
+            const act6Pool = DEMONIC_RELICS_BY_ACT[6];
+            const bonusRelic = act6Pool[Math.floor(Math.random() * act6Pool.length)];
+            if (bonusRelic) {
+              unlockArmoryItem("demonic", bonusRelic.id, diffKey, { name: bonusRelic.name, icon: bonusRelic.icon, desc: bonusRelic.desc });
+            }
+          }
           addLog("👑 ¡EL MANDINGA HA SIDO DESTRUIDO! ¡LA TORRE DEL 21 HA SIDO LIBERADA!", "critical");
           showVictory();
           return;
@@ -13425,9 +13495,136 @@ const GAME_VERSION = "v4.3.0";
       price: 35,
       desc: "+1 Dado de Reroll permanente por piso y +8% Esquiva permanente.",
       apply: (p) => { p._bonusRerollsPerFloor = (p._bonusRerollsPerFloor || 0) + 1; p._arcanumDodge = 8; }
+    },
+
+    // --- TIER 4–5: ALTO NIVEL (Nvl 12–25 · Progresión Historia → Arena PvP v4.4.0) ---
+    {
+      id: "phoenix_heart",
+      name: "Corazón de Fénix",
+      icon: "🔥",
+      tier: 4,
+      unlockLevel: 12,
+      price: 78,
+      desc: "+25 HP Máx y 1 vez por combate sobrevives a un golpe letal recuperando +20% HP.",
+      apply: (p) => { p.maxHp += 25; p.hp = Math.min(p.maxHp, p.hp + 25); p._phoenixRevive = true; }
+    },
+    {
+      id: "ace_crown",
+      name: "Corona del As",
+      icon: "👑",
+      tier: 4,
+      unlockLevel: 13,
+      price: 80,
+      desc: "+2 PWR permanente y +4 de daño extra por cada As en tu mano.",
+      apply: (p) => { p.pwr += 2; p._aceCrownBonus = 4; }
+    },
+    {
+      id: "abyss_pendulum",
+      name: "Péndulo Abisal",
+      icon: "🌀",
+      tier: 4,
+      unlockLevel: 14,
+      price: 82,
+      desc: "+8% Esquiva permanente y +25% carga de Trance/Overdrive.",
+      apply: (p) => { p._tranceGainBonus = (p._tranceGainBonus || 0) + 25; }
+    },
+    {
+      id: "solar_aegis",
+      name: "Égida Solar",
+      icon: "☀️",
+      tier: 4,
+      unlockLevel: 15,
+      price: 84,
+      desc: "+3 DEF permanente y +12 de Escudo protector al iniciar cada combate o duelo.",
+      apply: (p) => { p.def += 3; if (gameState.status) gameState.status.playerShield = (gameState.status.playerShield || 0) + 12; }
+    },
+    {
+      id: "royal_blood_chalice",
+      name: "Cáliz de Sangre Real",
+      icon: "🍷",
+      tier: 4,
+      unlockLevel: 16,
+      price: 88,
+      desc: "+20% Vampirismo permanente y +15 HP Máximo.",
+      apply: (p) => { p.maxHp += 15; p.hp = Math.min(p.maxHp, p.hp + 15); }
+    },
+    {
+      id: "platinum_die",
+      name: "Dado de Platino",
+      icon: "🎲",
+      tier: 4,
+      unlockLevel: 18,
+      price: 90,
+      desc: "+10% Crítico, +15% Oro extra y +1 Reroll gratuito por piso.",
+      apply: (p) => { p._bonusRerollsPerFloor = (p._bonusRerollsPerFloor || 0) + 1; }
+    },
+    {
+      id: "thorn_totem",
+      name: "Tótem de Espinas",
+      icon: "🌵",
+      tier: 5,
+      unlockLevel: 20,
+      price: 96,
+      desc: "+3 Espinas de daño puro directo y +2 DEF permanente.",
+      apply: (p) => { p.def += 2; p.thorns = (p.thorns || 0) + 3; }
+    },
+    {
+      id: "astral_veil",
+      name: "Velo Astral",
+      icon: "✨",
+      tier: 5,
+      unlockLevel: 22,
+      price: 102,
+      desc: "+15% Esquiva permanente y +15% carga acelerada de Trance.",
+      apply: (p) => { p._tranceGainBonus = (p._tranceGainBonus || 0) + 15; }
+    },
+    {
+      id: "lightning_seal_art",
+      name: "Sello del Relámpago",
+      icon: "⚡",
+      tier: 5,
+      unlockLevel: 24,
+      price: 108,
+      desc: "+3 PWR permanente y tus manos de 19–21 infligen +6 de daño puro.",
+      apply: (p) => { p.pwr += 3; p._lightningHighHand = 6; }
+    },
+    {
+      id: "tower_master_key",
+      name: "Llave de la Torre",
+      icon: "🗝️",
+      tier: 5,
+      unlockLevel: 25,
+      price: 120,
+      desc: "+3 PWR, +3 DEF, +25 HP Máx y +10% Suerte. Reliquia suprema del veterano.",
+      apply: (p) => { p.pwr += 3; p.def += 3; p.maxHp += 25; p.hp = Math.min(p.maxHp, p.hp + 25); }
     }
   ];
   window.SHOP_ARTIFACTS = SHOP_ARTIFACTS;
+
+  /* ============================================================
+     v4.4.0 — CATÁLOGO DE 12 ARMAS HEROICAS (HISTORIA + ARENA PVP)
+     ============================================================ */
+  const HERO_WEAPONS = [
+    { id: "novice_sword", name: "Espada del Novicio", icon: "🗡️", tier: 1, unlockLevel: 1, price: 24, pwr: 2, desc: "+2 PWR permanente en Historia y Arena PvP." },
+    { id: "venom_dagger", name: "Daga Ponzoñosa", icon: "🧪", tier: 1, unlockLevel: 2, price: 28, pwr: 1, poisonOnHigh: 3, desc: "+1 PWR y aplica 3 de Veneno al ganar con 20–21." },
+    { id: "sentinel_mace", name: "Maza del Centinela", icon: "🔨", tier: 1, unlockLevel: 3, price: 30, pwr: 1, def: 1, shieldStart: 5, desc: "+1 PWR, +1 DEF y +5 Escudo al iniciar combate." },
+    { id: "crimson_blade", name: "Hoja Carmesí", icon: "🩸", tier: 2, unlockLevel: 5, price: 42, pwr: 3, vampirism: 10, desc: "+3 PWR y +10% Vampirismo al infligir daño." },
+    { id: "spade_lance", name: "Lanza de Picas", icon: "♠️", tier: 2, unlockLevel: 6, price: 44, pwr: 3, crit: 6, spadeDmg: 4, desc: "+3 PWR, +6% Crítico y +4 daño con manos de Picas." },
+    { id: "arcane_staff", name: "Báculo Arcano", icon: "🔮", tier: 2, unlockLevel: 8, price: 48, pwr: 2, tranceBonus: 15, desc: "+2 PWR y +15% velocidad de carga de Trance." },
+    { id: "executioner_greatsword", name: "Espadón del Verdugo", icon: "⚔️", tier: 3, unlockLevel: 10, price: 62, pwr: 4, crit: 12, desc: "+4 PWR y +12% Probabilidad de Golpe Crítico." },
+    { id: "diamond_hammer", name: "Martillo de Diamante", icon: "💎", tier: 3, unlockLevel: 12, price: 65, pwr: 3, def: 2, shieldPerRound: 8, desc: "+3 PWR, +2 DEF y +8 Escudo protector por ronda." },
+    { id: "soul_scythe", name: "Guadaña de Almas", icon: "☠️", tier: 3, unlockLevel: 14, price: 72, pwr: 4, vampirism: 18, desc: "+4 PWR y +18% Vampirismo constante." },
+    { id: "katana_21", name: "Katana del 21", icon: "⚡", tier: 4, unlockLevel: 16, price: 85, pwr: 5, crit: 10, armorPierce21: true, desc: "+5 PWR, +10% Crítico y el 21 exacto ignora 100% DEF." },
+    { id: "abyss_scepter", name: "Cetro del Abismo", icon: "🌌", tier: 4, unlockLevel: 18, price: 92, pwr: 5, tranceBonus: 25, poisonOnHigh: 3, desc: "+5 PWR, +25% Trance y +3 Veneno en manos de 20–21." },
+    { id: "mandinga_edge", name: "Filo del Mandinga", icon: "👑", tier: 5, unlockLevel: 20, price: 110, pwr: 6, crit: 15, shieldStart: 10, desc: "+6 PWR, +15% Crítico y +10 Escudo inicial. Arma suprema." }
+  ];
+  window.HERO_WEAPONS = HERO_WEAPONS;
+
+  function getWeaponById(id) {
+    if (!id) return null;
+    return HERO_WEAPONS.find(w => w.id === id) || null;
+  }
+  window.getWeaponById = getWeaponById;
 
   /* ============================================================
      v2.7.0 — CONJUNTOS DE ARTEFACTOS (5 FAMILIAS DE SINERGIA)
@@ -13437,31 +13634,31 @@ const GAME_VERSION = "v4.3.0";
       id: "verdugo", name: "Verdugo", icon: "⚔️", color: "#ff6b6b",
       bonus2: "+10% Crítico y +20% daño crítico",
       bonus3: "Críticos perforan +4 DEF y +25% daño extra",
-      members: ["warriors_ring", "rider_spur", "fury_bracer", "behemoth_fang", "glory_hand", "gamblers_loaded_die", "shop_lead_glove", "relic_lead_glove"]
+      members: ["warriors_ring", "rider_spur", "fury_bracer", "behemoth_fang", "glory_hand", "gamblers_loaded_die", "shop_lead_glove", "relic_lead_glove", "ace_crown", "lightning_seal_art"]
     },
     bastion: {
       id: "bastion", name: "Bastión", icon: "🛡️", color: "#4cc9f0",
       bonus2: "+25% a todo el Escudo generado",
       bonus3: "Con 19–21, +35% de tu Escudo se suma al daño",
-      members: ["iron_pendant", "guardian_quartz", "copper_amulet", "mirror_shield", "thorn_crown", "valhalla_helm", "aegis_plating"]
+      members: ["iron_pendant", "guardian_quartz", "copper_amulet", "mirror_shield", "thorn_crown", "valhalla_helm", "aegis_plating", "solar_aegis", "thorn_totem"]
     },
     carmesi: {
       id: "carmesi", name: "Carmesí", icon: "🩸", color: "#e63946",
       bonus2: "Sobrecuración (HP lleno) se vuelve Escudo",
       bonus3: "+1% daño por cada 2 HP faltantes (máx +60%)",
-      members: ["eternal_potion", "bloody_chalice", "titan_heart", "holy_grail", "relic_hourglass", "hermetic_vial"]
+      members: ["eternal_potion", "bloody_chalice", "titan_heart", "holy_grail", "relic_hourglass", "hermetic_vial", "phoenix_heart", "royal_blood_chalice"]
     },
     fortuna: {
       id: "fortuna", name: "Fortuna", icon: "🪙", color: "#ffd166",
       bonus2: "+1% daño por cada 15 🪙 en bolsa (máx +50%)",
       bonus3: "Interés del Mercader duplicado (hasta +30 🪙/piso)",
-      members: ["golden_purse", "merchant_coin", "midas_gauntlet", "philosophers_stone", "bone_die"]
+      members: ["golden_purse", "merchant_coin", "midas_gauntlet", "philosophers_stone", "bone_die", "platinum_die", "tower_master_key"]
     },
     arcano: {
       id: "arcano", name: "Arcano", icon: "🔮", color: "#c77dff",
       bonus2: "Efectos de Sellos Arcanos amplificados +35%",
       bonus3: "Anula tu primer BUST (>21) por piso a 20",
-      members: ["shadow_cloak", "hourglass_time", "necromancer_orb", "easter_bell", "infinity_ring", "shop_arcanum_hourglass", "relic_arcanum_hourglass"]
+      members: ["shadow_cloak", "hourglass_time", "necromancer_orb", "easter_bell", "infinity_ring", "shop_arcanum_hourglass", "relic_arcanum_hourglass", "abyss_pendulum", "astral_veil"]
     }
   };
   window.ARTIFACT_SETS = ARTIFACT_SETS;
@@ -13512,6 +13709,13 @@ const GAME_VERSION = "v4.3.0";
     if (typeof SHOP_ARTIFACTS !== "undefined") {
       const found = SHOP_ARTIFACTS.find(a => a.id === id);
       if (found) return { id: found.id, name: found.name, icon: found.icon, desc: found.desc || "" };
+    }
+    if (typeof HERO_WEAPONS !== "undefined") {
+      const foundWpn = HERO_WEAPONS.find(w => w.id === id || w.id === strippedId);
+      if (foundWpn) return `${foundWpn.icon || '🗡️'} ${foundWpn.name}`;
+    }
+    if (typeof AMULET_INFO !== "undefined" && AMULET_INFO[id]) {
+      return `${AMULET_INFO[id].icon || '💍'} ${AMULET_INFO[id].name}`;
     }
     if (typeof ALL_RELICS !== "undefined") {
       const foundRelic = ALL_RELICS.find(r => r.id === id);
@@ -15210,7 +15414,13 @@ const GAME_VERSION = "v4.3.0";
     steel_helm: 50,
     seer_eye: 45,
     mercury_band: 50,
-    nebula_ring: 60
+    nebula_ring: 60,
+    executioner_ring: 58,
+    talisman_21: 68,
+    croupier_collar: 54,
+    void_signet: 64,
+    dawn_reliquary: 56,
+    mandinga_medallion: 85
   };
   const AMULET_INFO = {
     amber_amulet: { icon: "💍", name: "AMULETO ÁMBAR", short: "ÁMBAR", desc: "+1 HP al inicio de cada piso", rarity: "common", tier: 1 },
@@ -15222,6 +15432,12 @@ const GAME_VERSION = "v4.3.0";
     seer_eye: { icon: "👁️", name: "OJO DEL VIDENTE", short: "VIDENTE", desc: "Revela la carta oculta del rival si tu mano supera 14", rarity: "rare", tier: 2 },
     mercury_band: { icon: "💫", name: "BRAZALETE DE MERCURIO", short: "MERCURIO", desc: "+2 PWR, +1 DEF y +8% Esquiva en combate", rarity: "epic", tier: 3 },
     nebula_ring: { icon: "🌌", name: "ANILLO DE LA NEBULOSA", short: "NEBULOSA", desc: "Al empatar una mano, absorbes 5 HP, ganas iniciativa y +8% Suerte", rarity: "legendary", tier: 4 },
+    executioner_ring: { icon: "⚔️", name: "ANILLO DEL VERDUGO", short: "VERDUGO", desc: "+12% Probabilidad Crítica y +2 PWR", rarity: "epic", tier: 3 },
+    talisman_21: { icon: "🃏", name: "TALISMÁN DEL 21", short: "TALISMÁN", desc: "+6% Crítico y +25% daño extra al clavar 21 exacto", rarity: "legendary", tier: 4 },
+    croupier_collar: { icon: "🎩", name: "COLLAR DEL CRUPIER", short: "CRUPIER", desc: "+18% carga de Trance/Overdrive y +8% Suerte", rarity: "epic", tier: 3 },
+    void_signet: { icon: "🌌", name: "SORTIJA DEL VACÍO", short: "VACÍO", desc: "+10% Esquiva y +15 HP Máximo", rarity: "epic", tier: 3 },
+    dawn_reliquary: { icon: "🌅", name: "RELICARIO DEL ALBA", short: "ALBA", desc: "+10 HP Máx y regenera +5 HP y +4 Escudo por ronda/piso", rarity: "rare", tier: 2 },
+    mandinga_medallion: { icon: "👑", name: "MEDALLÓN DEL MANDINGA", short: "MANDINGA", desc: "+3 PWR, +2 DEF y +10% Vampirismo", rarity: "legendary", tier: 5 }
   };
   window.AMULET_INFO = AMULET_INFO;
   // buyForgeBoosterPack canónica definida más abajo (desduplicada en v2.7.0)
@@ -15259,12 +15475,16 @@ const GAME_VERSION = "v4.3.0";
       const art2 = shuffled[1] || SHOP_ARTIFACTS[1];
       const amuletKeys = Object.keys(AMULET_PRICES).filter(k => !p || p.accessory !== k);
       const rndAmulet = amuletKeys[Math.floor(Math.random() * amuletKeys.length)] || "amber_amulet";
+      const unlockedWeapons = HERO_WEAPONS.filter(w => (w.unlockLevel || 1) <= mLevel && (!p || p.weapon !== w.id));
+      const weaponPool = unlockedWeapons.length > 0 ? unlockedWeapons : HERO_WEAPONS.filter(w => !p || p.weapon !== w.id);
+      const rndWeapon = weaponPool[Math.floor(Math.random() * weaponPool.length)] || HERO_WEAPONS[0];
       gameState.shopShowcase = {
         artifacts: [art1, art2].filter(Boolean).map((a, idx) => ({
           id: a.id,
           flashDeal: idx === 0
         })),
-        amuletId: rndAmulet
+        amuletId: rndAmulet,
+        weaponId: rndWeapon ? rndWeapon.id : "novice_sword"
       };
     }
     return gameState.shopShowcase;
@@ -15319,6 +15539,9 @@ const GAME_VERSION = "v4.3.0";
     p.artifacts.push(item.id);
     sanitizePlayerArtifacts(p);
     if (typeof item.apply === "function") item.apply(p);
+    if (typeof unlockArmoryItem === "function") {
+      unlockArmoryItem("artifact", item.id, (gameState && gameState.diff) || "normal", { name: item.name, icon: item.icon || "🏺", desc: item.desc || "" });
+    }
     if (typeof recalculatePlayerStats === "function") recalculatePlayerStats(p);
     try { playEnchantChimeSound(); } catch (_) {}
     try { playCoinSound(); } catch (_) {}
@@ -15593,7 +15816,37 @@ const GAME_VERSION = "v4.3.0";
         </div>
       </div>` : "";
 
-    // Pestaña 1: Vitrina del Piso (Ofertas Directas + Re-roll + Provisiones + Interés)
+    const wpnId = showcase.weaponId;
+    const wpnInfo = (typeof getWeaponById === "function") ? getWeaponById(wpnId) : null;
+    const wpnPrice = wpnInfo ? Math.round((wpnInfo.price || 30) * shopDiscount) : 30;
+    const wpnOwned = p.weapon === wpnId;
+    const showcaseWeaponHtml = wpnInfo ? `
+      <div class="shop-card ${(!wpnOwned && gameState.gold >= wpnPrice) ? 'affordable' : 'unaffordable'}" style="border-color:#ff6b6b;">
+        <div class="shop-card-left">
+          <div class="shop-item-icon-box artifact" style="border-color:#ff6b6b;">${renderPixelItemIcon(wpnInfo.icon || "sword", false)}</div>
+          <div class="shop-item-details">
+            <div class="shop-item-badge" style="color:#ff758f;">🗡️ ARMA DEL PISO (T${wpnInfo.tier || 1})</div>
+            <div class="shop-item-name" style="color:#ffd166;">${wpnInfo.name}</div>
+            <div class="shop-item-desc">${wpnInfo.desc}</div>
+          </div>
+        </div>
+        <div class="shop-card-right">
+          ${wpnOwned
+            ? `<button class="shop-action-btn locked shop-locked" disabled><span class="shop-btn-price">✓</span><span class="shop-btn-action">EQUIPADA</span></button>`
+            : gameState.gold >= wpnPrice
+              ? `<button class="shop-action-btn buy" style="border-color:#ff6b6b;color:#ffd166;" onclick="buyShopWeapon('${wpnInfo.id}', ${wpnPrice})">
+                   <span class="shop-btn-price">🪙 ${wpnPrice} ORO</span>
+                   <span class="shop-btn-action">EQUIPAR</span>
+                 </button>`
+              : `<button class="shop-action-btn locked" disabled>
+                   <span class="shop-btn-price">🪙 ${wpnPrice} ORO</span>
+                   <span class="shop-btn-action">FALTAN ${wpnPrice - gameState.gold} 🪙</span>
+                 </button>`
+          }
+        </div>
+      </div>` : "";
+
+      // Pestaña 1: Vitrina del Piso (Ofertas Directas + Re-roll + Provisiones + Interés)
     let consumablesHtml = `
       <div class="shop-showcase-bar">
         <div class="shop-showcase-bar-left">
@@ -15613,6 +15866,7 @@ const GAME_VERSION = "v4.3.0";
       </div>
 
       ${showcaseCardsHtml}
+      ${showcaseWeaponHtml}
       ${showcaseAmuletHtml}
 
       <div class="shop-section-divider">🧪 PROVISIONES TÁCTICAS</div>
@@ -15771,6 +16025,19 @@ const GAME_VERSION = "v4.3.0";
             })()}
           </div>
         </div>
+
+        <div style="font-family:var(--font-pixel);font-size: 9px;color:#ff758f;margin-bottom:4px;border-top:1px solid rgba(255,255,255,0.08);padding-top:6px;">
+          🗡️ ARMA DE COMBATE ACTIVA:
+        </div>
+        ${(p.weapon && typeof getWeaponById === "function" && getWeaponById(p.weapon))
+          ? (() => {
+              const cw = getWeaponById(p.weapon);
+              return `<div style="font-size: 9.5px;color:#cbd5e1;background:#0d1420;border:1px solid #ff6b6b;padding:5px 8px;border-radius:6px;margin-bottom:6px;">
+                ${cw.icon} <b style="color:#ffd166;">${cw.name}</b>: ${cw.desc}
+              </div>`;
+            })()
+          : `<div style="font-size: 9px;color:#94a3b8;margin-bottom:6px;">Sin arma equipada. Compra un Arma en la Vitrina del Piso.</div>`
+        }
 
         <div style="font-family:var(--font-pixel);font-size: 9px;color:#c77dff;margin-bottom:4px;border-top:1px solid rgba(255,255,255,0.08);padding-top:6px;">
           💍 ACCESORIO DE COMBATE ACTIVO:
@@ -16427,6 +16694,13 @@ const GAME_VERSION = "v4.3.0";
     p.equippedAccessory = type;
     p.activeAccessory = type;
     registerCodexDiscovery("amulets", type);
+    if (typeof unlockArmoryItem === "function" && AMULET_INFO[type]) {
+      unlockArmoryItem("accessory", type, (gameState && gameState.diff) || "normal", {
+        name: AMULET_INFO[type].name,
+        icon: AMULET_INFO[type].icon || "💍",
+        desc: AMULET_INFO[type].desc || ""
+      });
+    }
     if (typeof recalculatePlayerStats === "function") recalculatePlayerStats(p);
     saveMidRunState();
     playCoinSound();
@@ -16435,6 +16709,39 @@ const GAME_VERSION = "v4.3.0";
     showShopModal();
   }
   window.buyAmulet = buyAmulet;
+
+  function buyShopWeapon(weaponId, customPrice) {
+    const p = gameState.player;
+    if (!p) return;
+    if (typeof checkShopGoldLimit === "function" && checkShopGoldLimit()) return;
+    const wpn = (typeof getWeaponById === "function") ? getWeaponById(weaponId) : null;
+    if (!wpn || p.weapon === weaponId) return;
+    const finalPrice = (typeof customPrice === "number" && customPrice >= 0) ? customPrice : wpn.price;
+    if (gameState.gold < finalPrice) {
+      if (typeof showGameToast === "function") showGameToast(`Faltan ${finalPrice - gameState.gold} 🪙 para equipar ${wpn.name}.`, "warning");
+      return;
+    }
+    gameState.gold -= finalPrice;
+    if (typeof recordGoldShopPurchase === "function") recordGoldShopPurchase("weapon");
+    p.weapon = wpn.id;
+    if (wpn.shieldStart && gameState.status) {
+      gameState.status.playerShield = (gameState.status.playerShield || 0) + wpn.shieldStart;
+    }
+    if (typeof unlockArmoryItem === "function") {
+      unlockArmoryItem("weapon", wpn.id, (gameState && gameState.diff) || "normal", {
+        name: wpn.name,
+        icon: wpn.icon || "🗡️",
+        desc: wpn.desc || ""
+      });
+    }
+    if (typeof recalculatePlayerStats === "function") recalculatePlayerStats(p);
+    saveMidRunState();
+    try { playEnchantChimeSound(); playCoinSound(); } catch (_) {}
+    addLog(`🗡️ Equipaste ${wpn.name} (-${finalPrice} 🪙). ¡Guardada en tu Bóveda PvP!`, "heal");
+    updateHud();
+    showShopModal();
+  }
+  window.buyShopWeapon = buyShopWeapon;
 
   function buyPotion() {
     const cost = (hasArtifact("merchant_coin") || hasArtifact("golden_horseshoe")) ? 16 : 20;
@@ -18326,6 +18633,13 @@ const GAME_VERSION = "v4.3.0";
     const strippedId = id.replace(/^relic_/, '');
     if (dict[strippedId]) return dict[strippedId];
 
+    if (typeof HERO_WEAPONS !== "undefined") {
+      const foundWpn = HERO_WEAPONS.find(w => w.id === id || w.id === strippedId);
+      if (foundWpn) return `${foundWpn.icon || '🗡️'} ${foundWpn.name}`;
+    }
+    if (typeof AMULET_INFO !== "undefined" && AMULET_INFO[id]) {
+      return `${AMULET_INFO[id].icon || '💍'} ${AMULET_INFO[id].name}`;
+    }
     if (typeof ALL_RELICS !== "undefined") {
       const found = ALL_RELICS.find(r => r.id === id || r.id === strippedId);
       if (found) return `${found.icon || '🔮'} ${found.name}`;
@@ -27590,7 +27904,11 @@ const GAME_VERSION = "v4.3.0";
      ============================================================ */
   function addArenaOverdrive(amount) {
     if (!arenaMatch) return;
-    arenaMatch.overdrive = Math.min(100, Math.max(0, (arenaMatch.overdrive || 0) + amount));
+    let gain = amount;
+    if (gain > 0 && arenaMatch.loadoutPassives && arenaMatch.loadoutPassives.tranceBonus > 0) {
+      gain = Math.round(gain * (1 + arenaMatch.loadoutPassives.tranceBonus / 100));
+    }
+    arenaMatch.overdrive = Math.min(100, Math.max(0, (arenaMatch.overdrive || 0) + gain));
     const fill = document.getElementById("arena-overdrive-fill");
     const pctEl = document.getElementById("arena-overdrive-pct");
     const hud = document.getElementById("arena-overdrive-hud");
@@ -28236,6 +28554,9 @@ window.closeArenaSeason = closeArenaSeason;
       wagerTier: tier,
       overdrive: 0,
       playerShield: loadoutBonuses.shield || 0,
+      loadoutPassives: loadoutBonuses,
+      rivalPoison: 0,
+      cheatDeathUsed: false,
       isDoubled: false,
       quickReflexBonus: false,
       bluffSuccess: false,
@@ -28910,6 +29231,31 @@ window.closeArenaSeason = closeArenaSeason;
         arenaMatch.bluffSuccess = false;
         arenaMatch.overdriveExecute = false;
         arenaMatch.overdriveDrain = false;
+        // v4.4.0: Pasivas por inicio de ronda del Loadout PvP (Escudo/ronda, Regeneración, Veneno rival)
+        const lpRound = arenaMatch.loadoutPassives;
+        if (lpRound && !arenaMatch.isTutorial) {
+          if (lpRound.shieldPerRound > 0) {
+            const shGain = lpRound.activeSetId === "bastion" ? Math.round(lpRound.shieldPerRound * 1.25) : lpRound.shieldPerRound;
+            arenaMatch.playerShield = (arenaMatch.playerShield || 0) + shGain;
+            if (typeof spawnFloatingText === "function") spawnFloatingText("arena-combat-player-avatar", `🛡️ +${shGain} ESCUDO`, "defense");
+          }
+          if (lpRound.regenPerRound > 0 && arenaMatch.playerStats) {
+            const prevHp = arenaMatch.playerStats.hp;
+            arenaMatch.playerStats.hp = Math.min(arenaMatch.playerStats.maxHp, prevHp + lpRound.regenPerRound);
+            const healed = arenaMatch.playerStats.hp - prevHp;
+            if (healed > 0 && typeof spawnFloatingText === "function") {
+              spawnFloatingText("arena-combat-player-avatar", `🌅 +${healed} HP`, "heal");
+            }
+          }
+          if (arenaMatch.rivalPoison > 0 && arenaMatch.rivalHp > 0) {
+            const pTick = arenaMatch.rivalPoison;
+            arenaMatch.rivalHp = Math.max(1, arenaMatch.rivalHp - pTick);
+            arenaMatch.rivalPoison = Math.max(0, arenaMatch.rivalPoison - 1);
+            const rHpEl = document.getElementById("arena-score-rival-hp");
+            if (rHpEl) rHpEl.innerText = arenaMatch.rivalHp;
+            if (typeof spawnFloatingText === "function") spawnFloatingText("arena-combat-enemy-avatar", `☠️ -${pTick} VENENO`, "damage");
+          }
+        }
       }
       if (!arenaMatch) return;
       document.getElementById("arena-round-result")?.classList.add("hidden");
@@ -29355,100 +29701,163 @@ window.closeArenaSeason = closeArenaSeason;
       mult *= 1.5;
     }
 
+    const lp = arenaMatch.loadoutPassives || {};
+    let roundPlayerDmgDealt = 0;
+    let roundPlayerDmgTaken = 0;
+    let roundPlayerDodged = false;
+    let roundPlayerCrit = false;
+
+    const _applyArenaPlayerAttack = (baseDmg) => {
+      let d = baseDmg;
+      if (lp.bonus21Dmg > 0 && (pScore === 20 || pScore === maxLim)) d += lp.bonus21Dmg;
+      if (lp.talisman21 && pScore === maxLim) d = Math.round(d * 1.25);
+      if (lp.aceBonus > 0 && Array.isArray(arenaMatch.playerHand)) {
+        const aces = arenaMatch.playerHand.filter(c => c && c.rank === "A").length;
+        if (aces > 0) d += lp.aceBonus * aces;
+      }
+      if (lp.spadeDmg > 0 && Array.isArray(arenaMatch.playerHand)) {
+        const hasSpade = arenaMatch.playerHand.some(c => c && c.suit === "♠");
+        if (hasSpade) d += lp.spadeDmg;
+      }
+      const critChance = Math.min(75, lp.crit || 0);
+      if (critChance > 0 && Math.random() * 100 < critChance) {
+        roundPlayerCrit = true;
+        const critMult = lp.activeSetId === "verdugo" ? 1.65 : 1.45;
+        d = Math.round(d * critMult);
+      }
+      if (!arenaMatch.overdriveExecute && arenaMatch.rivalShield && arenaMatch.rivalShield > 0) {
+        const abs = Math.min(arenaMatch.rivalShield, d);
+        d -= abs;
+        arenaMatch.rivalShield -= abs;
+        if (typeof spawnFloatingText === "function") spawnFloatingText("arena-combat-enemy-avatar", `🛡️ -${abs} ESCUDO`, "defense");
+      }
+      roundPlayerDmgDealt = Math.max(0, d);
+      arenaMatch.rivalHp = Math.max(0, arenaMatch.rivalHp - roundPlayerDmgDealt);
+      if (roundPlayerCrit && typeof spawnFloatingText === "function") {
+        spawnFloatingText("arena-combat-enemy-avatar", `⚡ ¡CRÍTICO -${roundPlayerDmgDealt}!`, "crit");
+      }
+      return roundPlayerDmgDealt;
+    };
+
+    const _applyArenaRivalAttack = (rawDmg) => {
+      const dodgeChance = Math.min(55, lp.dodge || 0);
+      if (dodgeChance > 0 && Math.random() * 100 < dodgeChance) {
+        roundPlayerDodged = true;
+        roundPlayerDmgTaken = 0;
+        if (typeof spawnFloatingText === "function") spawnFloatingText("arena-combat-player-avatar", "💨 ¡ESQUIVADO!", "magic");
+        return 0;
+      }
+      let d = rawDmg;
+      if (arenaMatch.playerShield && arenaMatch.playerShield > 0) {
+        const abs = Math.min(arenaMatch.playerShield, d);
+        d -= abs;
+        arenaMatch.playerShield -= abs;
+        if (typeof spawnFloatingText === "function") spawnFloatingText("arena-combat-player-avatar", `🛡️ -${abs} ESCUDO`, "defense");
+      }
+      roundPlayerDmgTaken = Math.max(0, d);
+      arenaMatch.playerStats.hp = Math.max(0, arenaMatch.playerStats.hp - roundPlayerDmgTaken);
+      // Espinas (reflejo directo al rival)
+      if (lp.thorns > 0 && roundPlayerDmgTaken > 0) {
+        arenaMatch.rivalHp = Math.max(0, arenaMatch.rivalHp - lp.thorns);
+        if (typeof spawnFloatingText === "function") spawnFloatingText("arena-combat-enemy-avatar", `🌵 -${lp.thorns} ESPINAS`, "damage");
+      }
+      // Corazón de Fénix / Reloj de la Parca: supervivencia letal 1 vez por duelo
+      if (arenaMatch.playerStats.hp <= 0 && lp.cheatDeath && !arenaMatch.cheatDeathUsed) {
+        arenaMatch.cheatDeathUsed = true;
+        const reviveHp = Math.max(15, Math.round((arenaMatch.playerStats.maxHp || 100) * 0.2));
+        arenaMatch.playerStats.hp = reviveHp;
+        arenaMatch.playerShield = (arenaMatch.playerShield || 0) + 10;
+        if (typeof spawnFloatingText === "function") spawnFloatingText("arena-combat-player-avatar", `🔥 ¡FÉNIX +${reviveHp} HP!`, "heal");
+      }
+      return roundPlayerDmgTaken;
+    };
+
+    const _rivalEffDef = (arenaMatch.overdriveExecute || (lp.armorPierce21 && pScore === maxLim))
+      ? 0
+      : Math.max(0, (arenaMatch.rival.def || 6) - (lp.armorPierce || 0));
+
     if (pScore > maxLim && rScore > maxLim) {
       title = `💥 AMBOS EN BUST (${pScore} vs ${rScore}). Empate de ronda.`;
       isDraw = true;
     } else if (pScore > maxLim) {
-      let dmg = Math.round(Math.max(10, (arenaMatch.rival.pwr || 14) - (arenaMatch.playerStats.def || 6)) * mult);
-      if (arenaMatch.playerShield && arenaMatch.playerShield > 0) {
-        const abs = Math.min(arenaMatch.playerShield, dmg);
-        dmg -= abs;
-        arenaMatch.playerShield -= abs;
-        if (typeof spawnFloatingText === "function") spawnFloatingText("arena-combat-player-avatar", `🛡️ -${abs} ESCUDO`, "defense");
-      }
-      arenaMatch.playerStats.hp = Math.max(0, arenaMatch.playerStats.hp - dmg);
-      title = `💥 BUST: Superaste los ${maxLim} puntos. El rival asesta ${dmg} daño.`;
+      const dmg = _applyArenaRivalAttack(Math.round(Math.max(10, (arenaMatch.rival.pwr || 14) - (arenaMatch.playerStats.def || 6)) * mult));
+      title = roundPlayerDodged
+        ? `💨 ¡ESQUIVASTE el castigo de BUST (${pScore})! 0 daño recibido.`
+        : `💥 BUST: Superaste los ${maxLim} puntos. El rival asesta ${dmg} daño.`;
       arenaMatch.rivalWins++;
-      addArenaOverdrive(20); // Recibir daño carga Overdrive
+      addArenaOverdrive(20);
     } else if (rScore > maxLim) {
-      const pDefRival = arenaMatch.overdriveExecute ? 0 : (arenaMatch.rival.def || 6);
-      let dmg = Math.round(Math.max(10, (arenaMatch.playerStats.pwr || 12) - pDefRival) * mult);
-      if (arenaMatch.overdriveExecute) dmg += 10;
+      let baseD = Math.round(Math.max(10, (arenaMatch.playerStats.pwr || 12) - _rivalEffDef) * mult);
+      if (arenaMatch.overdriveExecute) baseD += 10;
       const multCard1 = arenaMatch.playerHand && arenaMatch.playerHand.find(c => c && c.operator === "mult");
-      if (multCard1) { dmg = Math.round(dmg * 2); }
-      if (!arenaMatch.overdriveExecute && arenaMatch.rivalShield && arenaMatch.rivalShield > 0) {
-        const abs = Math.min(arenaMatch.rivalShield, dmg);
-        dmg -= abs;
-        arenaMatch.rivalShield -= abs;
-        if (typeof spawnFloatingText === "function") spawnFloatingText("arena-combat-enemy-avatar", `🛡️ -${abs} ESCUDO`, "defense");
-      }
-      arenaMatch.rivalHp = Math.max(0, arenaMatch.rivalHp - dmg);
+      if (multCard1) { baseD = Math.round(baseD * 2); }
+      const dmg = _applyArenaPlayerAttack(baseD);
       const humilBonus = arenaMatch.bluffSuccess ? " 🎭 ¡FAROL EXITOSO (+50% DAÑO)!" : "";
-      title = `🎉 ¡${arenaMatch.rival.name} superó los ${maxLim}! Asestas ${dmg} daño.${humilBonus}`;
+      title = `🎉 ¡${arenaMatch.rival.name} superó los ${maxLim}! Asestas ${dmg} daño${roundPlayerCrit ? " ⚡CRÍTICO" : ""}.${humilBonus}`;
       arenaMatch.playerWins++;
       playerWonRound = true;
       addArenaOverdrive(15);
     } else if (pNaturalBJ && !rNaturalBJ) {
-      const pDefRival = arenaMatch.overdriveExecute ? 0 : (arenaMatch.rival.def || 6);
-      let dmg = Math.round(Math.max(12, (arenaMatch.playerStats.pwr || 12) + 5 - pDefRival) * mult);
-      if (arenaMatch.overdriveExecute) dmg += 10;
+      let baseD = Math.round(Math.max(12, (arenaMatch.playerStats.pwr || 12) + 5 - _rivalEffDef) * mult);
+      if (arenaMatch.overdriveExecute) baseD += 10;
       const multCard = arenaMatch.playerHand && arenaMatch.playerHand.find(c => c && c.operator === "mult");
-      if (multCard) { dmg = Math.round(dmg * 2); }
-      if (!arenaMatch.overdriveExecute && arenaMatch.rivalShield && arenaMatch.rivalShield > 0) {
-        const abs = Math.min(arenaMatch.rivalShield, dmg);
-        dmg -= abs;
-        arenaMatch.rivalShield -= abs;
-        if (typeof spawnFloatingText === "function") spawnFloatingText("arena-combat-enemy-avatar", `🛡️ -${abs} ESCUDO`, "defense");
-      }
-      arenaMatch.rivalHp = Math.max(0, arenaMatch.rivalHp - dmg);
-      title = `❤️‍🔥 ¡BLACKJACK NATURAL (${maxLim})! Superas a ${arenaMatch.rival.name}: -${dmg} HP.`;
+      if (multCard) { baseD = Math.round(baseD * 2); }
+      const dmg = _applyArenaPlayerAttack(baseD);
+      title = `❤️‍🔥 ¡BLACKJACK NATURAL (${maxLim})! Superas a ${arenaMatch.rival.name}: -${dmg} HP${roundPlayerCrit ? " ⚡CRÍTICO" : ""}.`;
       arenaMatch.playerWins++;
       playerWonRound = true;
       addArenaOverdrive(40);
     } else if (!pNaturalBJ && rNaturalBJ) {
-      let dmg = Math.round(Math.max(12, (arenaMatch.rival.pwr || 14) + 5 - (arenaMatch.playerStats.def || 6)) * mult);
-      if (arenaMatch.playerShield && arenaMatch.playerShield > 0) {
-        const abs = Math.min(arenaMatch.playerShield, dmg);
-        dmg -= abs;
-        arenaMatch.playerShield -= abs;
-        if (typeof spawnFloatingText === "function") spawnFloatingText("arena-combat-player-avatar", `🛡️ -${abs} ESCUDO`, "defense");
-      }
-      arenaMatch.playerStats.hp = Math.max(0, arenaMatch.playerStats.hp - dmg);
-      title = `💀 ¡${arenaMatch.rival.name} tiene Blackjack Natural (${maxLim})!: recibes ${dmg} daño.`;
+      const dmg = _applyArenaRivalAttack(Math.round(Math.max(12, (arenaMatch.rival.pwr || 14) + 5 - (arenaMatch.playerStats.def || 6)) * mult));
+      title = roundPlayerDodged
+        ? `💨 ¡ESQUIVASTE el Blackjack Natural de ${arenaMatch.rival.name}!`
+        : `💀 ¡${arenaMatch.rival.name} tiene Blackjack Natural (${maxLim})!: recibes ${dmg} daño.`;
       arenaMatch.rivalWins++;
       addArenaOverdrive(25);
     } else if (pScore > rScore) {
-      const pDefRival = arenaMatch.overdriveExecute ? 0 : (arenaMatch.rival.def || 6);
-      let dmg = Math.round(Math.max(8, (arenaMatch.playerStats.pwr || 12) + (pScore - rScore) - pDefRival) * mult);
-      if (arenaMatch.overdriveExecute) dmg += 10;
+      let baseD = Math.round(Math.max(8, (arenaMatch.playerStats.pwr || 12) + (pScore - rScore) - _rivalEffDef) * mult);
+      if (arenaMatch.overdriveExecute) baseD += 10;
       const multCard2 = arenaMatch.playerHand && arenaMatch.playerHand.find(c => c && c.operator === "mult");
-      if (multCard2) { dmg = Math.round(dmg * 2); }
-      if (!arenaMatch.overdriveExecute && arenaMatch.rivalShield && arenaMatch.rivalShield > 0) {
-        const abs = Math.min(arenaMatch.rivalShield, dmg);
-        dmg -= abs;
-        arenaMatch.rivalShield -= abs;
-        if (typeof spawnFloatingText === "function") spawnFloatingText("arena-combat-enemy-avatar", `🛡️ -${abs} ESCUDO`, "defense");
-      }
-      arenaMatch.rivalHp = Math.max(0, arenaMatch.rivalHp - dmg);
-      title = `🎉 ¡${pScore} vs ${rScore}! Victoria de ronda: -${dmg} HP al rival.`;
+      if (multCard2) { baseD = Math.round(baseD * 2); }
+      const dmg = _applyArenaPlayerAttack(baseD);
+      title = `🎉 ¡${pScore} vs ${rScore}! Victoria de ronda: -${dmg} HP${roundPlayerCrit ? " ⚡CRÍTICO" : ""}.`;
       arenaMatch.playerWins++;
       playerWonRound = true;
       addArenaOverdrive(15);
     } else if (rScore > pScore) {
-      let dmg = Math.round(Math.max(8, (arenaMatch.rival.pwr || 14) + (rScore - pScore) - (arenaMatch.playerStats.def || 6)) * mult);
-      if (arenaMatch.playerShield && arenaMatch.playerShield > 0) {
-        const abs = Math.min(arenaMatch.playerShield, dmg);
-        dmg -= abs;
-        arenaMatch.playerShield -= abs;
-        if (typeof spawnFloatingText === "function") spawnFloatingText("arena-combat-player-avatar", `🛡️ -${abs} ESCUDO`, "defense");
-      }
-      arenaMatch.playerStats.hp = Math.max(0, arenaMatch.playerStats.hp - dmg);
-      title = `❌ ${rScore} vs ${pScore}. Ronda para el rival: recibes ${dmg} daño.`;
+      const dmg = _applyArenaRivalAttack(Math.round(Math.max(8, (arenaMatch.rival.pwr || 14) + (rScore - pScore) - (arenaMatch.playerStats.def || 6)) * mult));
+      title = roundPlayerDodged
+        ? `💨 ¡ESQUIVASTE el ataque rival (${rScore} vs ${pScore})!`
+        : `❌ ${rScore} vs ${pScore}. Ronda para el rival: recibes ${dmg} daño.`;
       arenaMatch.rivalWins++;
       addArenaOverdrive(20);
     } else {
       title = `🤝 Empate exacto (${pScore} vs ${rScore}). Se repite la ronda.`;
       isDraw = true;
+    }
+
+    // v4.4.0: Vampirismo + Veneno del Loadout PvP al ganar la ronda
+    if (playerWonRound && roundPlayerDmgDealt > 0) {
+      if (lp.vampirism > 0) {
+        const vampHeal = Math.max(2, Math.round(roundPlayerDmgDealt * (lp.vampirism / 100)));
+        const maxHp = arenaMatch.playerStats.maxHp || 100;
+        const missing = Math.max(0, maxHp - arenaMatch.playerStats.hp);
+        const appliedHp = Math.min(missing, vampHeal);
+        arenaMatch.playerStats.hp += appliedHp;
+        const overflow = vampHeal - appliedHp;
+        if (overflow > 0 && lp.activeSetId === "carmesi") {
+          arenaMatch.playerShield = (arenaMatch.playerShield || 0) + overflow;
+          if (typeof spawnFloatingText === "function") spawnFloatingText("arena-combat-player-avatar", `🩸 +${appliedHp} HP · 🛡️+${overflow}`, "heal");
+        } else if (appliedHp > 0 && typeof spawnFloatingText === "function") {
+          spawnFloatingText("arena-combat-player-avatar", `🩸 +${appliedHp} HP`, "heal");
+        }
+        title += ` 🩸(+${vampHeal})`;
+      }
+      const addPoi = (lp.poisonOnWin || 0) + ((pScore === 20 || pScore === maxLim) ? (lp.poisonOnHigh || 0) : 0);
+      if (addPoi > 0) {
+        arenaMatch.rivalPoison = (arenaMatch.rivalPoison || 0) + addPoi;
+        if (typeof spawnFloatingText === "function") spawnFloatingText("arena-combat-enemy-avatar", `☠️ +${addPoi} VENENO`, "magic");
+      }
     }
 
     // Efectos activos de tus Cartas Mejoradas y Sellos forjados en la Torre dentro del PvP
@@ -29479,6 +29888,11 @@ window.closeArenaSeason = closeArenaSeason;
           else if (te || c.isWonCard || c.specialId || c.dynamicValues) extraSealDmg += (te === "lightning_flash" || te === "vorpal_strike") ? 6 : 3;
         }
       });
+      if (lp.activeSetId === "arcano") {
+        extraSealDmg = Math.round(extraSealDmg * 1.35);
+        extraSealShield = Math.round(extraSealShield * 1.35);
+        extraSealHeal = Math.round(extraSealHeal * 1.35);
+      }
       if (extraSealDmg > 0) {
         arenaMatch.rivalHp = Math.max(0, arenaMatch.rivalHp - extraSealDmg);
         title += ` ✨ (+${extraSealDmg} Sellos Torre)`;
@@ -31362,12 +31776,14 @@ function getPermanentArmory() {
         return {
           artifacts: parsed.artifacts && typeof parsed.artifacts === "object" ? parsed.artifacts : {},
           demonicRelics: parsed.demonicRelics && typeof parsed.demonicRelics === "object" ? parsed.demonicRelics : {},
+          weapons: parsed.weapons && typeof parsed.weapons === "object" ? parsed.weapons : {},
+          accessories: parsed.accessories && typeof parsed.accessories === "object" ? parsed.accessories : {},
           cards: parsed.cards && typeof parsed.cards === "object" ? parsed.cards : {}
         };
       }
     }
   } catch (_) {}
-  return { artifacts: {}, demonicRelics: {}, cards: {} };
+  return { artifacts: {}, demonicRelics: {}, weapons: {}, accessories: {}, cards: {} };
 }
 window.getPermanentArmory = getPermanentArmory;
 
@@ -31379,13 +31795,22 @@ function savePermanentArmory(armory) {
 
 function unlockArmoryItem(kind, id, diffKey, extraMeta) {
   if (!id) return false;
-  const bucket = (kind === "demonic") ? "demonicRelics" : (kind === "card" ? "cards" : "artifacts");
+  const bucketMap = {
+    demonic: "demonicRelics",
+    card: "cards",
+    weapon: "weapons",
+    accessory: "accessories",
+    artifact: "artifacts"
+  };
+  const bucket = bucketMap[kind] || "artifacts";
   const armory = getPermanentArmory();
+  if (!armory[bucket]) armory[bucket] = {};
   const prof = getDifficultyLootProfile(diffKey);
   const prev = armory[bucket][id];
+  const isNew = !prev;
   const prevTier = (prev && prev.tier) ? prev.tier : 0;
   const nextTier = Math.max(prevTier, prof.lootTier);
-  const upgraded = prev && nextTier > prevTier;
+  const upgraded = Boolean(prev && nextTier > prevTier);
   armory[bucket][id] = Object.assign({}, prev || {}, extraMeta || {}, {
     id,
     tier: nextTier,
@@ -31394,8 +31819,13 @@ function unlockArmoryItem(kind, id, diffKey, extraMeta) {
     updatedAt: Date.now()
   });
   savePermanentArmory(armory);
-  if (upgraded && typeof showGameToast === "function") {
-    showGameToast(`⬆️ Bóveda PvP: ¡${(extraMeta && extraMeta.name) || id} mejoró a ${prof.lootLabel}!`, "gold");
+  if (typeof showGameToast === "function") {
+    const labelName = (extraMeta && extraMeta.name) || id;
+    if (upgraded) {
+      showGameToast(`⬆️ Bóveda PvP: ¡${labelName} mejoró a ${prof.lootLabel}!`, "gold");
+    } else if (isNew && kind !== "card") {
+      showGameToast(`🏛️ ¡${labelName} guardado en tu Bóveda PvP (${prof.lootLabel})!`, "gold");
+    }
   }
   return true;
 }
@@ -31409,18 +31839,54 @@ function syncRunItemsToPermanentArmory(p) {
       const aid = (typeof a === "string") ? a : (a && a.id);
       if (!aid) return;
       const meta = (typeof SHOP_ARTIFACTS !== "undefined") ? SHOP_ARTIFACTS.find(x => x.id === aid) : null;
-      unlockArmoryItem("artifact", aid, diffKey, { name: (meta && meta.name) || (a && a.name) || aid, icon: (meta && meta.icon) || "🏺" });
+      unlockArmoryItem("artifact", aid, diffKey, { name: (meta && meta.name) || (a && a.name) || aid, icon: (meta && meta.icon) || "🏺", desc: (meta && meta.desc) || "" });
     });
   }
-  if (Array.isArray(p.demonicRelics)) {
-    p.demonicRelics.forEach(r => {
-      const rid = (typeof r === "string") ? r : (r && r.id);
-      if (!rid) return;
-      unlockArmoryItem("demonic", rid, diffKey, { name: (r && r.name) || rid, icon: (r && r.icon) || "👹" });
-    });
+  // v4.4.0 FIX: el motor usa p.demonRelics (y preservamos p.demonicRelics por compatibilidad)
+  const allDemonRelics = [
+    ...(Array.isArray(p.demonRelics) ? p.demonRelics : []),
+    ...(Array.isArray(p.demonicRelics) ? p.demonicRelics : [])
+  ];
+  allDemonRelics.forEach(r => {
+    const rid = (typeof r === "string") ? r : (r && r.id);
+    if (!rid) return;
+    unlockArmoryItem("demonic", rid, diffKey, { name: (r && r.name) || rid, icon: (r && r.icon) || "👹", desc: (r && r.desc) || "" });
+  });
+  if (p.weapon && typeof getWeaponById === "function") {
+    const w = getWeaponById(p.weapon);
+    if (w) unlockArmoryItem("weapon", w.id, diffKey, { name: w.name, icon: w.icon || "🗡️", desc: w.desc || "" });
+  }
+  const accId = p.accessory || p.equippedAccessory || p.activeAccessory;
+  if (accId && typeof AMULET_INFO !== "undefined" && AMULET_INFO[accId]) {
+    const acc = AMULET_INFO[accId];
+    unlockArmoryItem("accessory", accId, diffKey, { name: acc.name, icon: acc.icon || "💍", desc: acc.desc || "" });
   }
 }
 window.syncRunItemsToPermanentArmory = syncRunItemsToPermanentArmory;
+
+function getArenaHeroLevel(heroKey) {
+  const k = heroKey === "necro" ? "necromancer" : (heroKey || "knight");
+  try {
+    const meta = (typeof getHeroMeta === "function") ? getHeroMeta() : {};
+    const hMeta = (meta && meta[k]) || {};
+    return Math.max(1, Number(hMeta.masteryLevel || hMeta.level) || 1);
+  } catch (_) {
+    return 1;
+  }
+}
+window.getArenaHeroLevel = getArenaHeroLevel;
+
+function getArenaSlotUnlocks(heroLevel) {
+  const lvl = Math.max(1, Number(heroLevel) || 1);
+  return {
+    level: lvl,
+    weaponUnlocked: lvl >= 4,
+    accessoryUnlocked: lvl >= 8,
+    secondArtifactUnlocked: lvl >= 12,
+    maxArtifacts: lvl >= 12 ? 2 : 1
+  };
+}
+window.getArenaSlotUnlocks = getArenaSlotUnlocks;
 
 function getArenaLoadout() {
   try {
@@ -31432,6 +31898,9 @@ function getArenaLoadout() {
           heroId: parsed.heroId || localStorage.getItem("bj_equipped_hero") || "knight",
           cardKeys: Array.isArray(parsed.cardKeys) ? parsed.cardKeys.slice(0, MAX_PVP_LOADOUT_CARDS) : [],
           artifactId: parsed.artifactId || null,
+          artifactId2: parsed.artifactId2 || null,
+          weaponId: parsed.weaponId || null,
+          accessoryId: parsed.accessoryId || null,
           demonicRelicId: parsed.demonicRelicId || null
         };
       }
@@ -31441,6 +31910,9 @@ function getArenaLoadout() {
     heroId: localStorage.getItem("bj_equipped_hero") || "knight",
     cardKeys: [],
     artifactId: null,
+    artifactId2: null,
+    weaponId: null,
+    accessoryId: null,
     demonicRelicId: null
   };
 }
@@ -31454,30 +31926,216 @@ function saveArenaLoadout(loadout) {
 }
 window.saveArenaLoadout = saveArenaLoadout;
 
-function computeArenaLoadoutBonuses(loadout, heroKey) {
-  const out = { hp: 0, pwr: 0, def: 0, shield: 0 };
-  const armory = getPermanentArmory();
-  try {
-    const meta = (typeof getHeroMeta === "function") ? getHeroMeta() : {};
-    const hMeta = meta[heroKey] || {};
-    const mLvl = Math.max(1, Number(hMeta.masteryLevel || hMeta.level) || 1);
-    out.hp += Math.min(36, (mLvl - 1) * 4);
-    out.pwr += Math.min(8, Math.floor((mLvl - 1) / 2));
-    out.def += Math.min(5, Math.floor((mLvl - 1) / 3));
-  } catch (_) {}
-  if (loadout && loadout.artifactId && armory.artifacts[loadout.artifactId]) {
-    const a = armory.artifacts[loadout.artifactId];
-    const mult = a.mult || 1.0;
-    out.pwr += Math.round(2 * mult);
-    out.def += Math.round(1 * mult);
-    out.hp += Math.round(8 * mult);
+/* ---- PERFIL DE PASIVAS REALES EN COMBATE PVP POR OBJETO (v4.4.0) ---- */
+function getArenaItemPassiveProfile(kind, id, mult) {
+  const m = Math.max(1.0, Number(mult) || 1.0);
+  const s = (n) => Math.round(n * m);
+  const p = {
+    hp: 0, pwr: 0, def: 0, shield: 0, shieldPerRound: 0, regenPerRound: 0,
+    crit: 0, dodge: 0, vampirism: 0, thorns: 0, tranceBonus: 0,
+    bonus21Dmg: 0, poisonOnHigh: 0, poisonOnWin: 0, armorPierce: 0,
+    armorPierce21: false, aceBonus: 0, spadeDmg: 0, talisman21: false, cheatDeath: false,
+    summary: ""
+  };
+  if (!id) return p;
+
+  if (kind === "weapon") {
+    const w = (typeof getWeaponById === "function") ? getWeaponById(id) : null;
+    if (w) {
+      p.pwr = s(w.pwr || 2);
+      p.def = s(w.def || 0);
+      p.crit = s(w.crit || 0);
+      p.vampirism = s(w.vampirism || 0);
+      p.shield = s(w.shieldStart || 0);
+      p.shieldPerRound = s(w.shieldPerRound || 0);
+      p.tranceBonus = s(w.tranceBonus || 0);
+      p.poisonOnHigh = s(w.poisonOnHigh || 0);
+      p.spadeDmg = s(w.spadeDmg || 0);
+      p.armorPierce21 = Boolean(w.armorPierce21);
+      p.summary = w.desc || `+${p.pwr} PWR`;
+    } else {
+      p.pwr = s(2);
+      p.summary = `+${p.pwr} PWR`;
+    }
+    return p;
   }
+
+  if (kind === "accessory") {
+    if (id === "executioner_ring") { p.pwr = s(2); p.crit = s(12); }
+    else if (id === "talisman_21") { p.crit = s(6); p.talisman21 = true; p.bonus21Dmg = s(6); }
+    else if (id === "croupier_collar") { p.tranceBonus = s(18); p.pwr = s(1); }
+    else if (id === "void_signet") { p.dodge = s(10); p.hp = s(15); }
+    else if (id === "dawn_reliquary") { p.hp = s(10); p.regenPerRound = s(5); p.shieldPerRound = s(4); }
+    else if (id === "mandinga_medallion") { p.pwr = s(3); p.def = s(2); p.vampirism = s(10); }
+    else if (id === "mercury_band") { p.pwr = s(2); p.def = s(1); p.dodge = s(8); }
+    else if (id === "blood_amulet") { p.vampirism = s(10); p.hp = s(8); }
+    else if (id === "spiked_belt") { p.thorns = s(3); p.def = s(1); }
+    else if (id === "lucky_charm") { p.dodge = s(12); }
+    else if (id === "steel_helm") { p.def = s(2); p.hp = s(8); }
+    else if (id === "seer_eye") { p.crit = s(10); }
+    else if (id === "nebula_ring") { p.dodge = s(8); p.regenPerRound = s(3); }
+    else if (id === "lead_gauntlet") { p.pwr = s(2); }
+    else { p.hp = s(10); p.def = s(1); }
+    const info = (typeof AMULET_INFO !== "undefined") && AMULET_INFO[id];
+    p.summary = (info && info.desc) || `+${p.hp} HP · +${p.pwr} PWR`;
+    return p;
+  }
+
+  if (kind === "demonic") {
+    p.pwr = s(3);
+    p.shield = s(8);
+    if (id === "relic_ebony_scale") { p.def = s(5); p.shield = s(15); p.thorns = s(2); }
+    else if (id === "relic_mandinga_crown") { p.pwr = s(6); p.crit = s(15); p.vampirism = s(12); }
+    else if (id === "relic_eternal_21_heart") { p.hp = s(35); p.bonus21Dmg = s(10); }
+    else if (id === "relic_ash_pact") { p.pwr = s(4); p.poisonOnWin = s(3); }
+    else if (id === "relic_chaos_deck") { p.pwr = s(3); p.dodge = s(12); p.tranceBonus = s(25); }
+    else if (id === "relic_dante_blade") { p.pwr = s(4); p.poisonOnHigh = s(3); }
+    else if (id === "relic_dante_spades") { p.def = s(2); p.shieldPerRound = s(4); }
+    else if (id === "relic_dante_blood") { p.hp = s(25); }
+    else if (id === "relic_dante_thorn") { p.thorns = s(2); p.crit = s(10); }
+    else if (id === "relic_valk_aegis") { p.shieldPerRound = s(10); }
+    else if (id === "relic_valk_light") { p.pwr = s(3); p.regenPerRound = s(4); }
+    else if (id === "relic_valk_core") { p.def = s(3); }
+    else if (id === "relic_archmage_eye") { p.pwr = s(4); p.tranceBonus = s(15); }
+    else if (id === "relic_archmage_veil") { p.dodge = s(18); }
+    else if (id === "relic_archmage_mana") { p.tranceBonus = s(25); }
+    else if (id === "relic_archmage_heart") { p.hp = s(30); p.thorns = s(2); }
+    else if (id === "relic_archmage_ghost") { p.crit = s(15); }
+    else if (id === "relic_necro_harvest") { p.vampirism = s(12); }
+    else if (id === "relic_necro_scythe") { p.pwr = s(5); p.bonus21Dmg = s(8); }
+    else if (id === "relic_necro_bones") { p.def = s(4); p.thorns = s(2); }
+    else if (id === "relic_necro_hourglass") { p.cheatDeath = true; }
+    else if (id === "relic_shadow_crown") { p.pwr = s(4); p.def = s(3); }
+    else if (id === "relic_shadow_throne") { p.crit = s(16); p.vampirism = s(14); p.thorns = s(1); }
+    else if (id === "relic_shadow_olympus") { p.bonus21Dmg = s(12); p.crit = s(10); }
+    return p;
+  }
+
+  // Artefactos de Bóveda
+  p.hp = s(6);
+  p.pwr = s(1);
+  if (id === "phoenix_heart") { p.hp = s(24); p.cheatDeath = true; }
+  else if (id === "ace_crown") { p.pwr = s(2); p.aceBonus = s(4); }
+  else if (id === "abyss_pendulum") { p.dodge = s(8); p.tranceBonus = s(25); }
+  else if (id === "solar_aegis") { p.def = s(3); p.shield = s(12); p.shieldPerRound = s(5); }
+  else if (id === "royal_blood_chalice") { p.hp = s(15); p.vampirism = s(20); }
+  else if (id === "platinum_die") { p.crit = s(10); p.pwr = s(2); }
+  else if (id === "thorn_totem") { p.thorns = s(3); p.def = s(2); }
+  else if (id === "astral_veil") { p.dodge = s(15); p.tranceBonus = s(15); }
+  else if (id === "lightning_seal_art") { p.pwr = s(3); p.bonus21Dmg = s(6); }
+  else if (id === "tower_master_key") { p.pwr = s(3); p.def = s(3); p.hp = s(22); }
+  else if (id === "bloody_chalice") { p.vampirism = s(12); }
+  else if (id === "mirror_shield") { p.thorns = s(2); p.def = s(1); }
+  else if (id === "titan_heart") { p.hp = s(25); p.regenPerRound = s(3); }
+  else if (id === "behemoth_fang") { p.pwr = s(2); p.armorPierce = s(3); }
+  else if (id === "thorn_crown") { p.thorns = s(2); }
+  else if (id === "holy_grail") { p.bonus21Dmg = s(10); p.regenPerRound = s(3); }
+  else if (id === "shadow_cloak") { p.dodge = s(14); }
+  else if (id === "valhalla_helm") { p.def = s(4); }
+  else if (id === "infinity_ring") { p.pwr = s(2); p.def = s(2); p.hp = s(20); }
+  else if (id === "guardian_quartz") { p.shield = s(8); p.shieldPerRound = s(4); }
+  else if (id === "iron_pendant" || id === "aegis_plating") { p.def = s(2); }
+  else if (id === "warriors_ring" || id === "gamblers_loaded_die" || id === "fury_bracer") { p.pwr = s(3); }
+  else if (id === "rider_spur") { p.pwr = s(2); p.crit = s(8); }
+  else if (id === "shop_arcanum_hourglass") { p.dodge = s(8); p.tranceBonus = s(10); }
+  else { p.def = s(1); p.pwr = s(2); }
+  return p;
+}
+window.getArenaItemPassiveProfile = getArenaItemPassiveProfile;
+
+function _mergeArenaProfile(target, src) {
+  ["hp", "pwr", "def", "shield", "shieldPerRound", "regenPerRound", "crit", "dodge", "vampirism", "thorns", "tranceBonus", "bonus21Dmg", "poisonOnHigh", "poisonOnWin", "armorPierce", "aceBonus", "spadeDmg"].forEach(k => {
+    target[k] = (target[k] || 0) + (src[k] || 0);
+  });
+  if (src.armorPierce21) target.armorPierce21 = true;
+  if (src.talisman21) target.talisman21 = true;
+  if (src.cheatDeath) target.cheatDeath = true;
+}
+
+function computeArenaLoadoutBonuses(loadout, heroKey) {
+  const out = {
+    hp: 0, pwr: 0, def: 0, shield: 0, shieldPerRound: 0, regenPerRound: 0,
+    crit: 0, dodge: 0, vampirism: 0, thorns: 0, tranceBonus: 0,
+    bonus21Dmg: 0, poisonOnHigh: 0, poisonOnWin: 0, armorPierce: 0,
+    armorPierce21: false, aceBonus: 0, spadeDmg: 0, talisman21: false, cheatDeath: false,
+    heroLevel: 1, activeSetId: null, activeSetName: "", powerScore: 100
+  };
+  const hKey = heroKey === "necro" ? "necromancer" : (heroKey || "knight");
+  const armory = getPermanentArmory();
+  const mLvl = getArenaHeroLevel(hKey);
+  const slots = getArenaSlotUnlocks(mLvl);
+  out.heroLevel = mLvl;
+
+  // 1. Maestría extendida hasta Nivel 30 + Árbol de Talentos del Héroe
+  out.hp += Math.min(84, (mLvl - 1) * 3);
+  out.pwr += Math.min(14, Math.floor((mLvl - 1) / 2));
+  out.def += Math.min(9, Math.floor((mLvl - 1) / 3));
+  try {
+    if (typeof getHeroTalentTree === "function") {
+      const tree = getHeroTalentTree(hKey);
+      const ranks = (tree && tree.ranks) || {};
+      if (ranks["spades_2"]) out.crit += ranks["spades_2"] * 3;
+      if (ranks["spades_5"]) out.vampirism += ranks["spades_5"] * 8;
+      if (ranks["diamonds_3"]) out.shield += ranks["diamonds_3"] * 5;
+      if (ranks["diamonds_4"]) out.thorns += ranks["diamonds_4"] * 1;
+      if (ranks["diamonds_5"]) out.def += ranks["diamonds_5"] * 1;
+      if (ranks["hearts_3"]) out.hp += ranks["hearts_3"] * 10;
+    }
+  } catch (_) {}
+
+  // 2. Artefacto 1 + Artefacto 2 (desbloqueado en Nv. 12) + Conjunto 2/2
+  const equippedArts = [];
+  if (loadout && loadout.artifactId && armory.artifacts[loadout.artifactId]) {
+    const a1 = armory.artifacts[loadout.artifactId];
+    _mergeArenaProfile(out, getArenaItemPassiveProfile("artifact", loadout.artifactId, a1.mult || 1.0));
+    equippedArts.push(loadout.artifactId);
+  }
+  if (slots.secondArtifactUnlocked && loadout && loadout.artifactId2 && loadout.artifactId2 !== loadout.artifactId && armory.artifacts[loadout.artifactId2]) {
+    const a2 = armory.artifacts[loadout.artifactId2];
+    _mergeArenaProfile(out, getArenaItemPassiveProfile("artifact", loadout.artifactId2, a2.mult || 1.0));
+    equippedArts.push(loadout.artifactId2);
+  }
+  if (equippedArts.length === 2 && typeof ARTIFACT_SETS !== "undefined") {
+    for (const setObj of Object.values(ARTIFACT_SETS)) {
+      if (setObj.members.includes(equippedArts[0]) && setObj.members.includes(equippedArts[1])) {
+        out.activeSetId = setObj.id;
+        out.activeSetName = `${setObj.icon} Conjunto ${setObj.name} (2/2)`;
+        if (setObj.id === "verdugo") { out.crit += 12; }
+        else if (setObj.id === "bastion") { out.shieldPerRound += 6; out.shield = Math.round(out.shield * 1.25); }
+        else if (setObj.id === "carmesi") { out.vampirism += 12; }
+        else if (setObj.id === "fortuna") { out.pwr += 4; out.tranceBonus += 15; }
+        else if (setObj.id === "arcano") { out.dodge += 10; }
+        break;
+      }
+    }
+  }
+
+  // 3. Arma (desbloqueada en Nv. 4)
+  if (slots.weaponUnlocked && loadout && loadout.weaponId && armory.weapons && armory.weapons[loadout.weaponId]) {
+    const w = armory.weapons[loadout.weaponId];
+    _mergeArenaProfile(out, getArenaItemPassiveProfile("weapon", loadout.weaponId, w.mult || 1.0));
+  }
+
+  // 4. Accesorio (desbloqueado en Nv. 8)
+  if (slots.accessoryUnlocked && loadout && loadout.accessoryId && armory.accessories && armory.accessories[loadout.accessoryId]) {
+    const acc = armory.accessories[loadout.accessoryId];
+    _mergeArenaProfile(out, getArenaItemPassiveProfile("accessory", loadout.accessoryId, acc.mult || 1.0));
+  }
+
+  // 5. Reliquia Demoníaca de Jefe
   if (loadout && loadout.demonicRelicId && armory.demonicRelics[loadout.demonicRelicId]) {
     const d = armory.demonicRelics[loadout.demonicRelicId];
-    const mult = d.mult || 1.0;
-    out.pwr += Math.round(3 * mult);
-    out.shield += Math.round(10 * mult);
+    _mergeArenaProfile(out, getArenaItemPassiveProfile("demonic", loadout.demonicRelicId, d.mult || 1.0));
   }
+
+  // 6. Índice de Poder PvP motivacional
+  const cardsScore = (loadout && Array.isArray(loadout.cardKeys) ? loadout.cardKeys.length : 0) * 8;
+  out.powerScore = Math.round(
+    100 + out.hp * 0.7 + out.pwr * 4 + out.def * 4 + out.shield * 1.2 +
+    out.shieldPerRound * 2.5 + out.crit * 1.5 + out.dodge * 1.5 +
+    out.vampirism * 1.4 + out.thorns * 4 + out.tranceBonus * 0.8 +
+    out.bonus21Dmg * 1.5 + cardsScore + (out.activeSetId ? 25 : 0)
+  );
   return out;
 }
 window.computeArenaLoadoutBonuses = computeArenaLoadoutBonuses;
@@ -31491,15 +32149,37 @@ function renderArenaLobbyLoadoutSummary() {
   const hKey = lo.heroId === "necro" ? "necromancer" : (lo.heroId || "knight");
   const hInfo = (typeof HERO_DATA !== "undefined" && HERO_DATA[hKey]) ? HERO_DATA[hKey] : { name: "Caballero" };
   const armory = getPermanentArmory();
-  const artMeta = lo.artifactId && armory.artifacts[lo.artifactId];
-  const demMeta = lo.demonicRelicId && armory.demonicRelics[lo.demonicRelicId];
   const b = computeArenaLoadoutBonuses(lo, hKey);
+  const slots = getArenaSlotUnlocks(b.heroLevel);
+
+  const wMeta = slots.weaponUnlocked && lo.weaponId && armory.weapons && armory.weapons[lo.weaponId];
+  const accMeta = slots.accessoryUnlocked && lo.accessoryId && armory.accessories && armory.accessories[lo.accessoryId];
+  const art1 = lo.artifactId && armory.artifacts[lo.artifactId];
+  const art2 = slots.secondArtifactUnlocked && lo.artifactId2 && armory.artifacts[lo.artifactId2];
+  const demMeta = lo.demonicRelicId && armory.demonicRelics[lo.demonicRelicId];
+
+  const passivesTags = [];
+  if (b.crit > 0) passivesTags.push(`⚡${b.crit}% Crit`);
+  if (b.vampirism > 0) passivesTags.push(`🩸${b.vampirism}% Vamp`);
+  if (b.dodge > 0) passivesTags.push(`💨${b.dodge}% Esq`);
+  if (b.thorns > 0) passivesTags.push(`🌵${b.thorns} Esp`);
+  if (b.shield > 0 || b.shieldPerRound > 0) passivesTags.push(`🛡️+${b.shield + b.shieldPerRound}`);
+  if (b.activeSetName) passivesTags.push(`<b style="color:#ffd166;">${b.activeSetName}</b>`);
+
   el.innerHTML = `
-    <div>🧙 <b>${hInfo.name}</b> (+${b.hp} HP · +${b.pwr} PWR · +${b.def} DEF${b.shield > 0 ? ` · +${b.shield} 🛡️` : ""})</div>
-    <div style="font-size:10.5px;color:#cbd5e1;margin-top:3px;">
-      🃏 <b>${lo.cardKeys.length}/${MAX_PVP_LOADOUT_CARDS}</b> Cartas •
-      🏺 ${artMeta ? `${artMeta.name} (${artMeta.tierLabel})` : "Sin artefacto"} •
-      👹 ${demMeta ? `${demMeta.name} (${demMeta.tierLabel})` : "Sin reliquia"}
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+      <span>🧙 <b>${hInfo.name}</b> <span style="color:#66fcf1;">Nv.${b.heroLevel}</span></span>
+      <span class="pvp-power-pill">⚡ PODER ${b.powerScore}</span>
+    </div>
+    <div style="font-size:10.5px;color:#e2e8f0;margin-top:3px;">
+      ❤️+${b.hp} · ⚔️+${b.pwr} · 🛡️+${b.def}${passivesTags.length ? ` · ${passivesTags.join(" · ")}` : ""}
+    </div>
+    <div style="font-size:10px;color:#94a3b8;margin-top:3px;line-height:1.35;">
+      🃏 <b>${lo.cardKeys.length}/${MAX_PVP_LOADOUT_CARDS}</b> •
+      🗡️ ${slots.weaponUnlocked ? (wMeta ? wMeta.name : "Vacío") : "🔒Nv.4"} •
+      💍 ${slots.accessoryUnlocked ? (accMeta ? accMeta.name : "Vacío") : "🔒Nv.8"} •
+      🏺 ${[art1, art2].filter(Boolean).map(x => x.name).join(" + ") || "Vacío"} (${[art1, art2].filter(Boolean).length}/${slots.maxArtifacts}) •
+      👹 ${demMeta ? demMeta.name : "Vacío"}
     </div>
   `;
 }
@@ -31573,21 +32253,76 @@ window.toggleArenaLoadoutCard = toggleArenaLoadoutCard;
 
 function selectArenaLoadoutGear(kind, itemId) {
   const lo = getArenaLoadout();
+  const hKey = lo.heroId === "necro" ? "necromancer" : (lo.heroId || "knight");
+  const slots = getArenaSlotUnlocks(getArenaHeroLevel(hKey));
+
   if (kind === "demonic") {
     lo.demonicRelicId = (lo.demonicRelicId === itemId) ? null : itemId;
+  } else if (kind === "weapon") {
+    if (!slots.weaponUnlocked) {
+      if (typeof showGameToast === "function") showGameToast("Sube tu héroe a Nivel 4 en Modo Historia para equipar Armas en PvP.", "warn");
+      return;
+    }
+    lo.weaponId = (lo.weaponId === itemId) ? null : itemId;
+  } else if (kind === "accessory") {
+    if (!slots.accessoryUnlocked) {
+      if (typeof showGameToast === "function") showGameToast("Sube tu héroe a Nivel 8 en Modo Historia para equipar Accesorios en PvP.", "warn");
+      return;
+    }
+    lo.accessoryId = (lo.accessoryId === itemId) ? null : itemId;
   } else {
-    lo.artifactId = (lo.artifactId === itemId) ? null : itemId;
+    // Artefactos: 1 ranura en Nv.1-11, 2 ranuras desde Nv.12 (activa Conjuntos 2/2)
+    if (lo.artifactId === itemId) {
+      lo.artifactId = lo.artifactId2 || null;
+      lo.artifactId2 = null;
+    } else if (lo.artifactId2 === itemId) {
+      lo.artifactId2 = null;
+    } else if (slots.secondArtifactUnlocked) {
+      if (!lo.artifactId) lo.artifactId = itemId;
+      else if (!lo.artifactId2) lo.artifactId2 = itemId;
+      else lo.artifactId2 = itemId;
+    } else {
+      lo.artifactId = itemId;
+      lo.artifactId2 = null;
+    }
   }
   saveArenaLoadout(lo);
   renderArenaLoadoutModal();
 }
 window.selectArenaLoadoutGear = selectArenaLoadoutGear;
 
+function _formatArenaPassiveTags(prof) {
+  const t = [];
+  if (prof.hp) t.push(`+${prof.hp} HP`);
+  if (prof.pwr) t.push(`+${prof.pwr} PWR`);
+  if (prof.def) t.push(`+${prof.def} DEF`);
+  if (prof.shield) t.push(`+${prof.shield} 🛡️`);
+  if (prof.shieldPerRound) t.push(`+${prof.shieldPerRound} 🛡️/ronda`);
+  if (prof.regenPerRound) t.push(`+${prof.regenPerRound} ❤️/ronda`);
+  if (prof.crit) t.push(`+${prof.crit}% Crit`);
+  if (prof.dodge) t.push(`+${prof.dodge}% Esq`);
+  if (prof.vampirism) t.push(`+${prof.vampirism}% Vamp`);
+  if (prof.thorns) t.push(`+${prof.thorns} Espinas`);
+  if (prof.tranceBonus) t.push(`+${prof.tranceBonus}% Trance`);
+  if (prof.bonus21Dmg) t.push(`+${prof.bonus21Dmg} en 20/21`);
+  if (prof.poisonOnHigh) t.push(`+${prof.poisonOnHigh} Veneno 20/21`);
+  if (prof.poisonOnWin) t.push(`+${prof.poisonOnWin} Veneno`);
+  if (prof.armorPierce) t.push(`Perfora ${prof.armorPierce} DEF`);
+  if (prof.armorPierce21) t.push(`21 ignora DEF`);
+  if (prof.talisman21) t.push(`×1.25 en 21`);
+  if (prof.cheatDeath) t.push(`🔥 Revive 1 vez`);
+  return t.join(" · ") || "Bono táctico PvP";
+}
+
 function renderArenaLoadoutModal() {
   const body = document.getElementById("arena-loadout-body");
   if (!body) return;
   const lo = getArenaLoadout();
   const armory = getPermanentArmory();
+  const hKey = lo.heroId === "necro" ? "necromancer" : (lo.heroId || "knight");
+  const curHeroLvl = getArenaHeroLevel(hKey);
+  const slots = getArenaSlotUnlocks(curHeroLvl);
+  const totalB = computeArenaLoadoutBonuses(lo, hKey);
 
   if (_activeArenaLoadoutTab === "hero") {
     const unlocks = (typeof getHeroUnlocks === "function") ? getHeroUnlocks() : { knight: { unlocked: true } };
@@ -31597,11 +32332,13 @@ function renderArenaLoadoutModal() {
       const unlocked = k === "knight" || Boolean(unlocks[k] && unlocks[k].unlocked);
       const selected = lo.heroId === k;
       const b = computeArenaLoadoutBonuses(lo, k);
+      const sl = getArenaSlotUnlocks(b.heroLevel);
       return `
         <div class="support-store-item ${selected ? "owned" : ""}">
           <div class="ssi-info">
-            <div class="ssi-title">${selected ? "★ " : ""}${info.name} ${unlocked ? "" : "🔒"}</div>
-            <div class="ssi-desc">❤️ ${(info.maxHp || 90) + b.hp} HP · ⚔️ ${(info.pwr || 12) + b.pwr} PWR · 🛡️ ${(info.def || 6) + b.def} DEF</div>
+            <div class="ssi-title">${selected ? "★ " : ""}${info.name} <span style="color:#66fcf1;">Nv.${b.heroLevel}</span> ${unlocked ? "" : "🔒"}</div>
+            <div class="ssi-desc">⚡ Poder ${b.powerScore} • ❤️ ${(info.maxHp || 90) + b.hp} · ⚔️ ${(info.pwr || 12) + b.pwr} · 🛡️ ${(info.def || 6) + b.def}</div>
+            <div class="ssi-desc" style="color:#94a3b8;font-size:9.5px;">Ranuras PvP: ${sl.weaponUnlocked ? "🗡️" : "🔒4"} ${sl.accessoryUnlocked ? "💍" : "🔒8"} 🏺×${sl.maxArtifacts}${sl.secondArtifactUnlocked ? " (Set 2/2)" : " (🔒12)"} 👹</div>
           </div>
           <button type="button" class="ssi-btn ${selected ? "owned" : (unlocked ? "ready" : "soon")}" ${unlocked ? `onclick="selectArenaLoadoutHero('${k}')"` : "disabled"}>
             ${selected ? "✔ ELEGIDO" : (unlocked ? "ELEGIR" : "BLOQUEADO")}
@@ -31640,40 +32377,95 @@ function renderArenaLoadoutModal() {
     return;
   }
 
-  // Pestaña EQUIPO (Artefactos + Reliquias Demoníacas de Bóveda Permanente)
+  // Pestaña EQUIPO v4.4.0: Progresión por Nivel + Armas + Accesorios + 1–2 Artefactos (Set 2/2) + Reliquias Demoníacas
+  const wpnIds = Object.keys(armory.weapons || {});
+  const accIds = Object.keys(armory.accessories || {});
   const artIds = Object.keys(armory.artifacts || {});
   const demIds = Object.keys(armory.demonicRelics || {});
+
+  const unlockHeaderHtml = `
+    <div class="armory-level-banner">
+      <div>⚡ <b>PODER PVP: ${totalB.powerScore}</b> • Héroe <b>Nv.${curHeroLvl}</b></div>
+      ${totalB.activeSetName ? `<div style="color:#ffd166;font-weight:900;margin-top:2px;">✨ ${totalB.activeSetName} ACTIVO</div>` : `<div style="color:#94a3b8;font-size:10px;margin-top:2px;">Sube en Modo Historia: Nv.4 Arma · Nv.8 Accesorio · Nv.12 2.º Artefacto (Set 2/2)</div>`}
+    </div>
+  `;
+
+  const wpnHtml = !slots.weaponUnlocked
+    ? `<div class="armory-locked-note">🔒 Desbloquea esta ranura subiendo a tu Héroe a <b>Nivel 4</b> en Modo Historia (actual: Nv.${curHeroLvl}).</div>`
+    : (wpnIds.length === 0
+      ? `<div class="armory-empty-note">Compra Armas en la Vitrina del Bazar durante tus partidas de Historia para desbloquearlas aquí.</div>`
+      : wpnIds.map(id => {
+          const w = armory.weapons[id];
+          const eq = lo.weaponId === id;
+          const prof = getArenaItemPassiveProfile("weapon", id, w.mult || 1.0);
+          return `
+            <div class="support-store-item ${eq ? "owned" : ""}">
+              <div class="ssi-info">
+                <div class="ssi-title">${w.icon || "🗡️"} ${w.name || id} <span style="color:#ffd166;">[${w.tierLabel || "T1"}]</span></div>
+                <div class="ssi-desc">${_formatArenaPassiveTags(prof)}</div>
+              </div>
+              <button type="button" class="ssi-btn ${eq ? "owned" : "ready"}" onclick="selectArenaLoadoutGear('weapon','${id}')">${eq ? "✔ ACTIVA" : "EQUIPAR"}</button>
+            </div>`;
+        }).join(""));
+
+  const accHtml = !slots.accessoryUnlocked
+    ? `<div class="armory-locked-note">🔒 Desbloquea esta ranura subiendo a tu Héroe a <b>Nivel 8</b> en Modo Historia (actual: Nv.${curHeroLvl}).</div>`
+    : (accIds.length === 0
+      ? `<div class="armory-empty-note">Equipa Accesorios/Amuletos en Modo Historia para coleccionarlos y usarlos en la Arena.</div>`
+      : accIds.map(id => {
+          const a = armory.accessories[id];
+          const eq = lo.accessoryId === id;
+          const prof = getArenaItemPassiveProfile("accessory", id, a.mult || 1.0);
+          return `
+            <div class="support-store-item ${eq ? "owned" : ""}">
+              <div class="ssi-info">
+                <div class="ssi-title">${a.icon || "💍"} ${a.name || id} <span style="color:#c77dff;">[${a.tierLabel || "T1"}]</span></div>
+                <div class="ssi-desc">${_formatArenaPassiveTags(prof)}</div>
+              </div>
+              <button type="button" class="ssi-btn ${eq ? "owned" : "ready"}" onclick="selectArenaLoadoutGear('accessory','${id}')">${eq ? "✔ ACTIVO" : "EQUIPAR"}</button>
+            </div>`;
+        }).join(""));
+
   const artHtml = artIds.length === 0
-    ? `<div style="font-size:11px;color:#94a3b8;margin-bottom:8px;">Juega Modo Historia y compra Artefactos para desbloquearlos aquí (mayor dificultad = mayor potencia).</div>`
+    ? `<div class="armory-empty-note">Compra Artefactos en Historia para desbloquearlos aquí (mayor dificultad = mayor potencia T1–T5).</div>`
     : artIds.map(id => {
         const a = armory.artifacts[id];
-        const eq = lo.artifactId === id;
+        const eq = lo.artifactId === id || (slots.secondArtifactUnlocked && lo.artifactId2 === id);
+        const setMeta = (typeof getArtifactSetMeta === "function") ? getArtifactSetMeta(id) : null;
+        const prof = getArenaItemPassiveProfile("artifact", id, a.mult || 1.0);
         return `
           <div class="support-store-item ${eq ? "owned" : ""}">
             <div class="ssi-info">
-              <div class="ssi-title">${a.icon || "🏺"} ${a.name || id} <span style="color:#ffd166;">[${a.tierLabel || "T1"}]</span></div>
-              <div class="ssi-desc">Bono PvP: +${Math.round(8 * (a.mult || 1))} HP · +${Math.round(2 * (a.mult || 1))} PWR · +${Math.round(1 * (a.mult || 1))} DEF</div>
+              <div class="ssi-title">${a.icon || "🏺"} ${a.name || id} <span style="color:#ffd166;">[${a.tierLabel || "T1"}]</span> ${setMeta ? `<span style="color:${setMeta.color};font-size:9px;">(${setMeta.icon}${setMeta.name})</span>` : ""}</div>
+              <div class="ssi-desc">${_formatArenaPassiveTags(prof)}</div>
             </div>
             <button type="button" class="ssi-btn ${eq ? "owned" : "ready"}" onclick="selectArenaLoadoutGear('artifact','${id}')">${eq ? "✔ ACTIVO" : "EQUIPAR"}</button>
           </div>`;
       }).join("");
+
   const demHtml = demIds.length === 0
-    ? `<div style="font-size:11px;color:#94a3b8;">Derrota Jefes de Acto en Modo Historia para desbloquear Reliquias Demoníacas para PvP.</div>`
+    ? `<div class="armory-empty-note">Derrota Jefes de Acto (I–VI) en Modo Historia para guardar sus Reliquias Demoníacas en tu Bóveda PvP.</div>`
     : demIds.map(id => {
         const d = armory.demonicRelics[id];
         const eq = lo.demonicRelicId === id;
+        const prof = getArenaItemPassiveProfile("demonic", id, d.mult || 1.0);
         return `
           <div class="support-store-item ${eq ? "owned" : ""}">
             <div class="ssi-info">
               <div class="ssi-title">${d.icon || "👹"} ${d.name || id} <span style="color:#ff758f;">[${d.tierLabel || "T1"}]</span></div>
-              <div class="ssi-desc">Bono PvP: +${Math.round(3 * (d.mult || 1))} PWR · +${Math.round(10 * (d.mult || 1))} Escudo inicial</div>
+              <div class="ssi-desc">${_formatArenaPassiveTags(prof)}</div>
             </div>
             <button type="button" class="ssi-btn ${eq ? "owned" : "ready"}" onclick="selectArenaLoadoutGear('demonic','${id}')">${eq ? "✔ ACTIVA" : "EQUIPAR"}</button>
           </div>`;
       }).join("");
 
   body.innerHTML = `
-    <div class="support-store-section-lbl">🏺 ARTEFACTO DE BÓVEDA (1 RANURA)</div>
+    ${unlockHeaderHtml}
+    <div class="support-store-section-lbl">🗡️ ARMA DE BÓVEDA (${slots.weaponUnlocked ? "1 RANURA" : "🔒 NIVEL 4"})</div>
+    ${wpnHtml}
+    <div class="support-store-section-lbl" style="margin-top:8px;">💍 ACCESORIO DE BÓVEDA (${slots.accessoryUnlocked ? "1 RANURA" : "🔒 NIVEL 8"})</div>
+    ${accHtml}
+    <div class="support-store-section-lbl" style="margin-top:8px;">🏺 ARTEFACTOS (${slots.maxArtifacts} RANURA${slots.maxArtifacts > 1 ? "S · SET 2/2" : " · 2.ª EN NV.12"})</div>
     ${artHtml}
     <div class="support-store-section-lbl" style="margin-top:8px;">👹 RELIQUIA DEMONÍACA DE JEFE (1 RANURA)</div>
     ${demHtml}

@@ -235,7 +235,7 @@ assert(dMidas1.includes("+20 Oro") && dMidas3.includes("+46 Oro"), `Midas escala
 assert(tokensCss.includes(".arena-coin-box.hidden") && tokensCss.includes("display: none !important;"), "CSS corrige .arena-coin-box.hidden para desbloquear Arena PvP");
 const ovIdx = indexHtml.indexOf('id="modal-overdrive-picker"');
 const outIdx = indexHtml.indexOf('id="modal-arena-match-outcome"');
-assert(ovIdx > 0 && outIdx > ovIdx && indexHtml.slice(ovIdx, outIdx).includes("</div>\n        </div>"), "#modal-arena-match-outcome ya no está atrapado dentro de #modal-overdrive-picker");
+assert(ovIdx > 0 && outIdx > ovIdx && /<\/div>\s*<\/div>/.test(indexHtml.slice(ovIdx, outIdx)), "#modal-arena-match-outcome ya no está atrapado dentro de #modal-overdrive-picker");
 assert(indexHtml.includes('id="inspect-tabs-nav"') && indexHtml.includes('id="chronicle-tabs-nav"') && indexHtml.includes('id="chronicle-cards-panel"'), "Pestañas limpias presentes en Inspección y Crónica");
 assert(gameJs.includes("window.switchInspectTab = switchInspectTab") && gameJs.includes("window.switchChronicleTab = switchChronicleTab"), "Funciones switchInspectTab y switchChronicleTab exportadas");
 assert(gameJs.includes("window.waitForCombatMessagesToFinish = waitForCombatMessagesToFinish") && gameJs.includes("await waitForCombatMessagesToFinish();"), "Timing sincronizado espera a terminar todos los mensajes de ataque");

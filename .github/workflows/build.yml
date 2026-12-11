@@ -117,19 +117,17 @@ jobs:
         continue-on-error: true
         with:
           tag_name: build-${{ github.run_number }}
-          name: Black Jack Torre 21 — v4.3.0 (Build #${{ github.run_number }})
+          name: Black Jack Torre 21 — v4.4.0 (Build #${{ github.run_number }})
           body: |
-            ### ♠ Black Jack: La Torre del 21 — v4.3.0 (BUILD 78 • Pulido Visual, Códice/Bestiario, PvP Sin Estrés + Tutorial Pokémon)
+            ### ♠ Black Jack: La Torre del 21 — v4.4.0 (BUILD 79 • Gran Arsenal +33 Objetos & Progresión Real Historia → Arena PvP)
             Compilación continua generada automáticamente en GitHub Actions para Android (firma fija + Firebase `torre-del-21` activo).
             
-            * Toca `BlackjackTorre21.apk` para instalar o actualizar (`versionCode 70`).
-            * Novedades v4.3.0:
-              - **Menú Principal más limpio y armónico:** pestañas uniformes (`Jugar / Arena / Códice / Tienda / Ajustes`), sin texto técnico en la portada ni versión arriba (versión y velocidad reubicadas limpiamente en Ajustes).
-              - **Modo Historia sin cuadrado negro:** eliminada la caja negra opaca debajo del héroe y del rival (y huecos vacíos de estados alterados).
-              - **Inspección de Equipo (`🎒 EQUIPO`) por ranuras:** grilla visual de espacios ocupados y vacíos (`Artefactos X/5`, `Reliquias Demoníacas X/5` y 4 casillas base Arma/Accesorio/Bendición/Habilidad).
-              - **Crónica del Ascenso (`🧙 HÉROE`) encuadrada:** todos los datos y badges permanecen 100% dentro de los márgenes móviles.
-              - **Códice Cosmético y Bestiario reparados:** selector libre de Palo (`♠ ♥ ♦ ♣`) y Rango (`A..2`) con vista previa para vestir cualquier carta de tu mazo; el Bestiario ahora muestra la ilustración Pixel Art real encuadrada al abrir cada bestia.
-              - **Arena PvP sin estrés + Anti-AFK 30s + Tutorial estilo *Pokémon Rojo*:** Ruleta Pre-Batalla con botón *Continuar* (sin auto-avance), fin del reloj de 5s en combate, aviso rojo de inactividad en los últimos 10s (derrota y `-15 PTS` tras 30s sin actuar) y tutorial interactivo de 4 pasos con `+5 💀`.
+            * Toca `BlackjackTorre21.apk` para instalar o actualizar (`versionCode 71`).
+            * Novedades v4.4.0:
+              - **+33 Objetos Nuevos coleccionables (97 en total):** **12 Armas Heroicas** (`HERO_WEAPONS`, Nv. 1–20, llenan la ranura `🗡️ ARMA` en Bazar e Historia), **10 Artefactos de Alto Nivel** (Nv. 12–25, integrados a los 5 Conjuntos), **6 Accesorios nuevos** (15 totales) y **5 Reliquias Demoníacas del Acto VI** (*Dragón de Ébano* y *El Mandinga*).
+              - **Bóveda PvP instantánea + Fix Reliquias Demoníacas:** corregido el bug que impedía guardar `p.demonRelics` en la Bóveda Permanente; ahora cada Arma, Accesorio, Artefacto o Reliquia Demoníaca ganada en Historia se guarda al instante con el Tier de dificultad (`T1–T5`).
+              - **Ranuras PvP desbloqueadas por Nivel del Héroe:** **Nv. 4** desbloquea `🗡️ ARMA`, **Nv. 8** desbloquea `💍 ACCESORIO`, **Nv. 12** abre el **2.º Artefacto** (permitiendo activar **Conjuntos 2/2** en PvP) y Maestría + Talentos escalan hasta **Nv. 30**.
+              - **Efectos Pasivos Reales en Combate Pokémon PvP:** tu build ejecuta Crítico, Vampirismo, Esquiva, Espinas, Veneno, Escudo por ronda, Perforación de DEF, Fénix revive y bonificaciones de Conjunto 2/2 directamente en la Arena, con **⚡ Índice de Poder PvP**.
             * APK `BlackjackTorre21.apk` listo para descargar.
           files: |
             BlackjackTorre21.apk
