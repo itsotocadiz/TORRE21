@@ -6,14 +6,14 @@ Roguelike táctico de cartas para Android y Web basado en la mística del 21, co
 
 ## 📱 Descarga del APK para Móviles
 
-👉 **[📥 DESCARGAR APK TORRE21 v4.4.0 (Click aquí para bajar en Android)](https://github.com/itsotocadiz/TORRE21/releases/latest/download/BlackjackTorre21.apk)**
+👉 **[📥 DESCARGAR APK TORRE21 v4.4.1 (Click aquí para bajar en Android)](https://github.com/itsotocadiz/TORRE21/releases/latest/download/BlackjackTorre21.apk)**
 
 El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante GitHub Actions. Cada actualización genera automáticamente un instalador APK listo para Android:
 
-👉 **[Descargar última versión v4.4.0 (APK) en GitHub Releases](https://github.com/itsotocadiz/TORRE21/releases)**  \
+👉 **[Descargar última versión v4.4.1 (APK) en GitHub Releases](https://github.com/itsotocadiz/TORRE21/releases)**  \
 📥 **[Enlace directo a GitHub Releases (Último APK compilado)](https://github.com/itsotocadiz/TORRE21/releases/latest)**
 
-1. Descarga el archivo `BlackjackTorre21.apk` (`v4.4.0`) desde tu celular Android.
+1. Descarga el archivo `BlackjackTorre21.apk` (`v4.4.1`) desde tu celular Android.
 2. Ábrelo para instalar o actualizar (permite la instalación de aplicaciones de fuentes confiables si tu dispositivo lo solicita). Preserva intactos todos tus progresos, talentos y partidas guardadas.
 3. ¡Asciende por la Torre!
 
@@ -67,7 +67,13 @@ El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante G
 
 ## 📜 Historial de Versiones (Changelog)
 
-### [v4.4.0] — Diciembre 2026 (Actual • BUILD 79 / versionCode 71)
+### [v4.4.1] — Diciembre 2026 (Actual • BUILD 80 / versionCode 72)
+* **⚔️ Pasivas `v4.4.0` 100% activas en Modo Historia (C1):** conectadas en combate las pasivas especiales de *Corazón de Fénix* (revive 1 vez por combate con +20% HP y +10 Escudo), *Corona del As*, *Sello del Relámpago*, *Talismán del 21*, *Relicario del Alba*, Reliquias Demoníacas Acto VI y las 12 Armas Heroicas (`armorPierce21`, `spadeDmg`, `poisonOnHigh`, `shieldPerRound`, aceleración de habilidad).
+* **☁️ Restauración Cloud de Bóveda PvP y Loadout (C2 + M4):** `_mergeCloudProgressIntoLocal()` ahora fusiona los 5 compartimentos de `permanentArmory` conservando el mayor Tier/multiplicador por pieza y restaura `arenaLoadout`; `savePermanentArmory()` dispara respaldo automático en la nube con debounce.
+* **⏳ Anti-AFK 30 s inteligente (C3):** el contador de inactividad de Arena PvP se congela automáticamente cuando la app pasa a segundo plano (`visibilitychange` / `appStateChange`), se pausa el juego o se abre *Extracción Quirúrgica* / confirmación.
+* **⚖️ Balance y Pulido (M1–M3, B3):** corregida doble suma en *Tótem de Espinas* (`+3` exactos), escalado justo de rivales PvP ante builds Nv.12–30, limpieza completa de `p.weapon`/Bóveda/Loadout en reinicio de progreso y mapeo Pixel Art dedicado para las nuevas armas.
+
+### [v4.4.0] — Diciembre 2026 (BUILD 79 / versionCode 71)
 * **🗡️ Gran Expansión del Arsenal (+33 objetos nuevos → 97 coleccionables):**
   * **12 Armas Heroicas (`HERO_WEAPONS`, Nv. 1–20, Tiers T1–T5):** llenan por fin la ranura `🗡️ ARMA` en el Bazar del Piso, en tu ficha de equipo y en la Arena PvP (*Espada del Novicio*, *Hoja Carmesí*, *Espadón del Verdugo*, *Katana del 21*, *Filo del Mandinga*, etc.).
   * **10 Artefactos de Alto Nivel (Nv. 12–25, T4–T5):** *Corazón de Fénix*, *Corona del As*, *Péndulo Abisal*, *Égida Solar*, *Cáliz de Sangre Real*, *Dado de Platino*, *Tótem de Espinas*, *Velo Astral*, *Sello del Relámpago* y *Llave de la Torre*, integrados a los 5 Conjuntos.

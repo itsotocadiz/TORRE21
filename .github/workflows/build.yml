@@ -117,17 +117,17 @@ jobs:
         continue-on-error: true
         with:
           tag_name: build-${{ github.run_number }}
-          name: Black Jack Torre 21 — v4.4.0 (Build #${{ github.run_number }})
+          name: Black Jack Torre 21 — v4.4.1 (Build #${{ github.run_number }})
           body: |
-            ### ♠ Black Jack: La Torre del 21 — v4.4.0 (BUILD 79 • Gran Arsenal +33 Objetos & Progresión Real Historia → Arena PvP)
+            ### ♠ Black Jack: La Torre del 21 — v4.4.1 (BUILD 80 • Estabilización Pre-Prueba Física + Pasivas Historia + Sync Nube)
             Compilación continua generada automáticamente en GitHub Actions para Android (firma fija + Firebase `torre-del-21` activo).
             
-            * Toca `BlackjackTorre21.apk` para instalar o actualizar (`versionCode 71`).
-            * Novedades v4.4.0:
-              - **+33 Objetos Nuevos coleccionables (97 en total):** **12 Armas Heroicas** (`HERO_WEAPONS`, Nv. 1–20, llenan la ranura `🗡️ ARMA` en Bazar e Historia), **10 Artefactos de Alto Nivel** (Nv. 12–25, integrados a los 5 Conjuntos), **6 Accesorios nuevos** (15 totales) y **5 Reliquias Demoníacas del Acto VI** (*Dragón de Ébano* y *El Mandinga*).
-              - **Bóveda PvP instantánea + Fix Reliquias Demoníacas:** corregido el bug que impedía guardar `p.demonRelics` en la Bóveda Permanente; ahora cada Arma, Accesorio, Artefacto o Reliquia Demoníaca ganada en Historia se guarda al instante con el Tier de dificultad (`T1–T5`).
-              - **Ranuras PvP desbloqueadas por Nivel del Héroe:** **Nv. 4** desbloquea `🗡️ ARMA`, **Nv. 8** desbloquea `💍 ACCESORIO`, **Nv. 12** abre el **2.º Artefacto** (permitiendo activar **Conjuntos 2/2** en PvP) y Maestría + Talentos escalan hasta **Nv. 30**.
-              - **Efectos Pasivos Reales en Combate Pokémon PvP:** tu build ejecuta Crítico, Vampirismo, Esquiva, Espinas, Veneno, Escudo por ronda, Perforación de DEF, Fénix revive y bonificaciones de Conjunto 2/2 directamente en la Arena, con **⚡ Índice de Poder PvP**.
+            * Toca `BlackjackTorre21.apk` para instalar o actualizar (`versionCode 72`).
+            * Correcciones v4.4.1 (Auditoría Pre-Prueba Física):
+              - **Pasivas `v4.4.0` activas también en Modo Historia (C1):** *Corazón de Fénix* revive 1 vez por combate, *Corona del As*, *Sello del Relámpago*, *Talismán del 21*, *Relicario del Alba*, Reliquias Acto VI y pasivas especiales de las 12 Armas ahora se ejecutan en Historia y en PvP.
+              - **Restauración Cloud completa de Bóveda y Loadout (C2 + M4):** al iniciar sesión con Google en otro celular o reinstalar, se fusiona toda tu Bóveda PvP (`permanentArmory`, preservando el mayor Tier) y tu `arenaLoadout`, con auto-sync debounced al guardar.
+              - **Anti-AFK 30 s inteligente en Arena PvP (C3):** se pausa automáticamente al minimizar la app, recibir una llamada o abrir *Extracción Quirúrgica* / diálogos de confirmación.
+              - **Balance y pulido (M1–M3, B3):** corregida doble suma en *Tótem de Espinas* (`+3` exactos), escalado justo de rivales PvP para builds Nv.12–30, limpieza total de `p.weapon`/Bóveda al reiniciar progreso e iconos Pixel Art mejorados para las nuevas armas.
             * APK `BlackjackTorre21.apk` listo para descargar.
           files: |
             BlackjackTorre21.apk

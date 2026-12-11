@@ -1,5 +1,5 @@
 "use strict";
-const GAME_VERSION = "v4.4.0";
+const GAME_VERSION = "v4.4.1";
   window.GAME_VERSION = GAME_VERSION;
   const MAX_FREE_DESTINY_REVIVES = 1;
   window.MAX_FREE_DESTINY_REVIVES = MAX_FREE_DESTINY_REVIVES;
@@ -6115,7 +6115,7 @@ const GAME_VERSION = "v4.4.0";
       if (rid.includes("dodge") || rid === "shadow_cloak" || rid === "wind_cloak") runDodge += 10;
       if (rid.includes("luck") || rid === "lucky_charm" || rid === "lucky_coin") runLuck += 10;
       if (rid.includes("vampire") || rid === "bloody_chalice" || rid === "blood_chalice") runLifesteal += 10;
-      if (rid.includes("thorn") || rid === "thorn_crown" || rid === "mirror_shield") runThorns += 1;
+      if ((rid.includes("thorn") && rid !== "thorn_totem") || rid === "thorn_crown" || rid === "mirror_shield") runThorns += 1;
       if (rid === "relic_necro_bones" || r._boneThorns) runThorns += 1;
 
       // Bonos planos de artefactos de tienda y reliquias
@@ -11251,6 +11251,19 @@ const GAME_VERSION = "v4.4.0";
       return true;
     }
     if (p.hp <= 0) {
+      // v4.4.1 (C1): Corazón de Fénix (_phoenixRevive / phoenix_heart) revive 1 vez por combate en Modo Historia
+      if ((p._phoenixRevive || (typeof hasArtifact === "function" && hasArtifact("phoenix_heart"))) && !gameState._phoenixUsedThisCombat) {
+        gameState._phoenixUsedThisCombat = true;
+        const reviveHp = Math.max(15, Math.round((p.maxHp || 90) * 0.2));
+        p.hp = reviveHp;
+        if (!gameState.status) gameState.status = {};
+        gameState.status.playerShield = (gameState.status.playerShield || 0) + 10;
+        if (typeof spawnFloatingText === "function") spawnFloatingText("player-sprite", `🔥 ¡FÉNIX +${reviveHp} HP!`, "heal");
+        if (typeof addLog === "function") addLog(`🔥 Corazón de Fénix: ¡Sobrevives al golpe letal con +${reviveHp} HP y +10 Escudo!`, "critical");
+        try { if (typeof playResurrectionSound === "function") playResurrectionSound(); } catch (_) {}
+        updateHud();
+        return false;
+      }
       if ((gameState.revivesUsed || 0) < MAX_FREE_DESTINY_REVIVES) {
         showFateWheel("death");
       } else {
@@ -19444,24 +19457,24 @@ const GAME_VERSION = "v4.4.0";
       if (raw.includes("💀") || raw.includes("craneo") || raw.includes("calavera")) return "assets/svg/items/item_skull.svg";
       return "assets/svg/items/item_relic_demon.svg";
     }
-    if (raw.includes("⚔") || raw.includes("espada") || raw.includes("blade") || raw.includes("sword")) return "assets/svg/items/item_sword.svg";
-    if (raw.includes("🗡") || raw.includes("daga") || raw.includes("dagger") || raw.includes("fang")) return "assets/svg/items/item_dagger.svg";
-    if (raw.includes("🛡") || raw.includes("escudo") || raw.includes("shield") || raw.includes("aegis") || raw.includes("bastion")) return "assets/svg/items/item_shield.svg";
-    if (raw.includes("💍") || raw.includes("anillo") || raw.includes("ring")) return "assets/svg/items/item_ring.svg";
-    if (raw.includes("🧿") || raw.includes("amuleto") || raw.includes("amulet") || raw.includes("medal") || raw.includes("collar")) return "assets/svg/items/item_amulet.svg";
+    if (raw.includes("⚔") || raw.includes("espada") || raw.includes("blade") || raw.includes("sword") || raw.includes("lance") || raw.includes("lanza") || raw.includes("mace") || raw.includes("maza") || raw.includes("katana") || raw.includes("filo")) return "assets/svg/items/item_sword.svg";
+    if (raw.includes("🗡") || raw.includes("daga") || raw.includes("dagger") || raw.includes("fang") || raw.includes("scythe") || raw.includes("guada")) return "assets/svg/items/item_dagger.svg";
+    if (raw.includes("🛡") || raw.includes("escudo") || raw.includes("shield") || raw.includes("aegis") || raw.includes("bastion") || raw.includes("scale") || raw.includes("escama") || raw.includes("totem")) return "assets/svg/items/item_shield.svg";
+    if (raw.includes("💍") || raw.includes("anillo") || raw.includes("ring") || raw.includes("signet") || raw.includes("sortija")) return "assets/svg/items/item_ring.svg";
+    if (raw.includes("🧿") || raw.includes("amuleto") || raw.includes("amulet") || raw.includes("medal") || raw.includes("collar") || raw.includes("talisman") || raw.includes("reliquary")) return "assets/svg/items/item_amulet.svg";
     if (raw.includes("👑") || raw.includes("corona") || raw.includes("crown")) return "assets/svg/items/item_crown.svg";
     if (raw.includes("🧪") || raw.includes("poci") || raw.includes("potion") || raw.includes("elixir") || raw.includes("vial")) return "assets/svg/items/item_potion.svg";
     if (raw.includes("💀") || raw.includes("calavera") || raw.includes("skull") || raw.includes("crypt")) return "assets/svg/items/item_skull.svg";
     if (raw.includes("🔥") || raw.includes("fuego") || raw.includes("flame") || raw.includes("ember") || raw.includes("phoenix")) return "assets/svg/items/item_flame.svg";
     if (raw.includes("💎") || raw.includes("gema") || raw.includes("gem") || raw.includes("crystal") || raw.includes("diam")) return "assets/svg/items/item_gem.svg";
-    if (raw.includes("📜") || raw.includes("perga") || raw.includes("scroll") || raw.includes("grim")) return "assets/svg/items/item_scroll.svg";
-    if (raw.includes("⏳") || raw.includes("reloj") || raw.includes("chronos") || raw.includes("hour")) return "assets/svg/items/item_hourglass.svg";
+    if (raw.includes("📜") || raw.includes("perga") || raw.includes("scroll") || raw.includes("grim") || raw.includes("deck") || raw.includes("baraja")) return "assets/svg/items/item_scroll.svg";
+    if (raw.includes("⏳") || raw.includes("reloj") || raw.includes("chronos") || raw.includes("hour") || raw.includes("pendulum")) return "assets/svg/items/item_hourglass.svg";
     if (raw.includes("🍀") || raw.includes("trebol") || raw.includes("clover") || raw.includes("luck")) return "assets/svg/items/item_clover.svg";
     if (raw.includes("❤") || raw.includes("🩸") || raw.includes("coraz") || raw.includes("heart") || raw.includes("blood") || raw.includes("carmesi")) return "assets/svg/items/item_heart.svg";
     if (raw.includes("🪙") || raw.includes("💰") || raw.includes("oro") || raw.includes("coin") || raw.includes("gold")) return "assets/svg/items/item_coin.svg";
     if (raw.includes("🎲") || raw.includes("dado") || raw.includes("dice") || raw.includes("reroll")) return "assets/svg/items/item_dice.svg";
     if (raw.includes("📦") || raw.includes("cofre") || raw.includes("chest") || raw.includes("bazar") || raw.includes("sobre")) return "assets/svg/items/item_chest.svg";
-    if (raw.includes("⚡") || raw.includes("rayo") || raw.includes("bolt") || raw.includes("furia") || raw.includes("overdrive")) return "assets/svg/items/item_bolt.svg";
+    if (raw.includes("⚡") || raw.includes("rayo") || raw.includes("bolt") || raw.includes("furia") || raw.includes("overdrive") || raw.includes("staff") || raw.includes("scepter") || raw.includes("cetro") || raw.includes("baculo")) return "assets/svg/items/item_bolt.svg";
     if (raw.includes("⭐") || raw.includes("✨") || raw.includes("estrella") || raw.includes("star") || raw.includes("astral")) return "assets/svg/items/item_star.svg";
     if (raw.includes("📖") || raw.includes("libro") || raw.includes("book") || raw.includes("tomo")) return "assets/svg/items/item_book.svg";
     if (raw.includes("💨") || raw.includes("bota") || raw.includes("boot") || raw.includes("esquiv") || raw.includes("paso")) return "assets/svg/items/item_boot.svg";
@@ -20846,6 +20859,8 @@ const GAME_VERSION = "v4.4.0";
       localStorage.removeItem(HERO_META_KEY);
       localStorage.removeItem(HERO_UNLOCKS_KEY);
       localStorage.removeItem(CODEX_KEY);
+      localStorage.removeItem("bj_permanent_armory_v1");
+      localStorage.removeItem("bj_arena_loadout_v1");
       clearMidRunState();
       const cleanMeta = {
         knight: { totalExp: 0, masteryLevel: 1, level: 1, exp: 0, baseMaxHp: null, basePwr: null, baseDef: null, runs: 0, wins: 0, legacyPoints: 0, legacyHp: 0, legacyPwr: 0, legacyDef: 0, prestigeTrophies: 0 },
@@ -20876,6 +20891,7 @@ const GAME_VERSION = "v4.4.0";
       gameState.player.rerollsAvailable = 0;
       gameState.player.gem = null;
       gameState.player.accessory = null;
+      gameState.player.weapon = null;
       gameState.player.curse = null;
       gameState.player.blackjackMultiplier = 1;
       gameState.player.hasGoldenDie = false;
@@ -21069,6 +21085,26 @@ const GAME_VERSION = "v4.4.0";
       e.shield = gameState.status.enemyShield;
       spawnFloatingText("enemy-sprite", "🛡️ +10 BALUARTE", "shield");
       addLog("✨ Valquiria de Diamantes [Baluarte Sagrado]: Despliega +10 de Escudo protector al iniciar la mano.", "info");
+    }
+
+    // v4.4.1 (C1): Reset de Fénix al inicio de nuevo enemigo + pasivas de inicio de mano (Arma / Relicario del Alba)
+    if (gameState.handCount === 0 || gameState.handCount === 1) {
+      gameState._phoenixUsedThisCombat = false;
+    }
+    if (p.weapon && typeof getWeaponById === "function") {
+      const activeWpn = getWeaponById(p.weapon);
+      if (activeWpn && activeWpn.shieldPerRound > 0) {
+        if (!gameState.status) gameState.status = {};
+        gameState.status.playerShield = (gameState.status.playerShield || 0) + activeWpn.shieldPerRound;
+        spawnFloatingText("player-sprite", `🛡️ +${activeWpn.shieldPerRound} ${activeWpn.name.split(" ")[0].toUpperCase()}`, "shield");
+      }
+    }
+    if (p.accessory === "dawn_reliquary" || p._dawnFloorHeal) {
+      if (!gameState.status) gameState.status = {};
+      gameState.status.playerShield = (gameState.status.playerShield || 0) + 4;
+      const dawnHeal = Math.min(5, Math.max(0, (p.maxHp || 90) - (p.hp || 0)));
+      if (dawnHeal > 0) p.hp += dawnHeal;
+      spawnFloatingText("player-sprite", `🌅 +${dawnHeal} HP · +4 🛡️`, "heal");
     }
 
     // Dupla por rango idéntico (ej: 2 Ases, 2 Reyes, 2 Dieces)
@@ -22082,6 +22118,58 @@ const GAME_VERSION = "v4.4.0";
         p.hp = Math.min(p.maxHp, p.hp + 10);
         spawnFloatingText("player-sprite", "+10 HP GRIAL", "heal");
         addLog("🏆 Cáliz del 21: ¡Blackjack desata +10 daño y cura +10 HP!", "critical");
+      }
+      // v4.4.1 (C1): Pasivas reales de Arsenal v4.4.0 en combate de Modo Historia
+      if ((p._aceCrownBonus || hasArtifact("ace_crown")) && Array.isArray(p.playerHand)) {
+        const acesCnt = p.playerHand.filter(c => c && c.rank === "A").length;
+        if (acesCnt > 0) {
+          const aceDmg = acesCnt * (p._aceCrownBonus || 4);
+          bonus += aceDmg;
+          addLog(`👑 Corona del As: +${aceDmg} daño por ${acesCnt} As(es) en mano.`, "critical");
+        }
+      }
+      if ((p._lightningHighHand || hasArtifact("lightning_seal_art")) && p.playerScore >= 19 && p.playerScore <= 21) {
+        bonus += (p._lightningHighHand || 6);
+        addLog(`⚡ Sello del Relámpago: +${p._lightningHighHand || 6} daño puro por mano ${p.playerScore}.`, "critical");
+      }
+      if ((p._talisman21Bonus || p.accessory === "talisman_21") && (isNatural21 || p.playerScore === 21)) {
+        const tBonus = Math.max(5, Math.round((p.pwr || 12) * 0.25));
+        bonus += tBonus;
+        addLog(`🃏 Talismán del 21: +${tBonus} daño extra (+25%) por clavar 21.`, "critical");
+      }
+      if (p._eternal21Heart && (p.playerScore === 20 || p.playerScore === 21)) {
+        bonus += 10;
+        addLog("❤️‍🔥 Corazón del 21 Eterno: +10 de daño puro al ganar con " + p.playerScore + ".", "critical");
+      }
+      if (p._ashPactBurn) {
+        if (!gameState.status) gameState.status = {};
+        gameState.status.enemyBurn = (gameState.status.enemyBurn || 0) + p._ashPactBurn;
+        spawnFloatingText("enemy-sprite", `🔥 +${p._ashPactBurn} CENIZA`, "damage");
+        addLog(`🔥 Pacto de Ceniza: +${p._ashPactBurn} Quemadura aplicada al rival.`, "critical");
+      }
+      if (p.weapon && typeof getWeaponById === "function") {
+        const eqWpn = getWeaponById(p.weapon);
+        if (eqWpn) {
+          if (eqWpn.armorPierce21 && (isNatural21 || p.playerScore === 21)) {
+            effectiveEnemyDef = 0;
+            addLog(`⚡ ${eqWpn.name}: ¡Tu 21 ignora el 100% de la armadura rival!`, "critical");
+          }
+          if (eqWpn.spadeDmg && Array.isArray(p.playerHand) && p.playerHand.some(c => c && (c.suit === "♠" || c.suit === "spades"))) {
+            bonus += eqWpn.spadeDmg;
+            addLog(`♠️ ${eqWpn.name}: +${eqWpn.spadeDmg} daño extra por naipe de Picas.`, "critical");
+          }
+          if (eqWpn.poisonOnHigh && p.playerScore >= 20) {
+            if (!gameState.status) gameState.status = {};
+            gameState.status.enemyPoison = (gameState.status.enemyPoison || 0) + eqWpn.poisonOnHigh;
+            spawnFloatingText("enemy-sprite", `🧪 +${eqWpn.poisonOnHigh} VENENO`, "damage");
+            addLog(`🧪 ${eqWpn.name}: +${eqWpn.poisonOnHigh} Veneno al ganar con ${p.playerScore}.`, "critical");
+          }
+        }
+      }
+      const totalTranceAcc = (p._tranceGainBonus || 0) + (p._chaosDeckTrance || 0) + ((p.weapon && typeof getWeaponById === "function" && getWeaponById(p.weapon)?.tranceBonus) || 0);
+      if (totalTranceAcc > 0 && p.skillCooldown > 0 && Math.random() * 100 < Math.min(75, totalTranceAcc)) {
+        p.skillCooldown = Math.max(0, p.skillCooldown - 1);
+        addLog("🌀 Aceleración Arcana: tu Habilidad Heroica reduce 1 turno de recarga.", "heal");
       }
       if (hasStarterBlessing("oak_bark")) {
         p.hp = Math.min(p.maxHp, p.hp + 3);
@@ -26343,13 +26431,16 @@ const GAME_VERSION = "v4.4.0";
   /* ============================================================
      EVENTOS DE CICLO DE VIDA MÓVIL (ANTI-INTERRUPCIONES)
      ============================================================ */
+  let _arenaAppInBackground = false;
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") {
+      _arenaAppInBackground = true;
       saveMidRunState();
       // Ahorro de batería: al pasar a segundo plano se suspende todo el audio
       // (música procedural por setInterval y SFX) y se reanuda al volver.
       try { if (audioCtx && audioCtx.state === "running") audioCtx.suspend().catch(() => {}); } catch (_) {}
     } else {
+      _arenaAppInBackground = false;
       try {
         if (audioCtx && gameState.audioEnabled && audioCtx.state === "suspended") {
           audioCtx.resume().catch(() => {});
@@ -26367,9 +26458,11 @@ const GAME_VERSION = "v4.4.0";
     if (typeof window !== "undefined" && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
       window.Capacitor.Plugins.App.addListener("appStateChange", (state) => {
         if (!state || !state.isActive) {
+          _arenaAppInBackground = true;
           try { saveMidRunState(); } catch (_) {}
           try { if (audioCtx && audioCtx.state === "running") audioCtx.suspend().catch(() => {}); } catch (_) {}
         } else {
+          _arenaAppInBackground = false;
           try {
             if (audioCtx && gameState.audioEnabled && audioCtx.state === "suspended") {
               audioCtx.resume().catch(() => {});
@@ -27836,6 +27929,16 @@ const GAME_VERSION = "v4.4.0";
   }
   window.handleArenaAfkForfeit = handleArenaAfkForfeit;
 
+  function _isArenaTimerPaused() {
+    if (_arenaAppInBackground || window.gamePaused) return true;
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") return true;
+    const ov = document.getElementById("modal-overdrive-picker");
+    if (ov && ov.classList && typeof ov.classList.contains === "function" && !ov.classList.contains("hidden")) return true;
+    const dlg = document.getElementById("game-dialog-overlay");
+    if (dlg && dlg.classList && typeof dlg.classList.contains === "function" && !dlg.classList.contains("hidden")) return true;
+    return false;
+  }
+
   function startArenaTurnTimer() {
     stopArenaTurnTimer();
     if (arenaMatch && arenaMatch.isTutorial) return;
@@ -27850,16 +27953,24 @@ const GAME_VERSION = "v4.4.0";
     bar.style.width = "0%";
     if (caption) caption.innerHTML = "🎴 Tu turno — piensa tu jugada con calma";
     _arenaTimerStartTime = Date.now();
+    let elapsedMs = 0;
+    let lastTick = Date.now();
 
     _arenaTimerInterval = setInterval(() => {
+      const now = Date.now();
+      const dt = Math.min(350, Math.max(0, now - lastTick));
+      lastTick = now;
+
       if (!arenaMatch || arenaMatch.isTutorial) {
         stopArenaTurnTimer();
         return;
       }
-      const elapsed = Date.now() - _arenaTimerStartTime;
-      const remaining = Math.max(0, ARENA_AFK_LIMIT_MS - elapsed);
+      if (_isArenaTimerPaused()) return;
 
-      if (elapsed >= ARENA_AFK_WARN_MS) {
+      elapsedMs += dt;
+      const remaining = Math.max(0, ARENA_AFK_LIMIT_MS - elapsedMs);
+
+      if (elapsedMs >= ARENA_AFK_WARN_MS) {
         container.classList.remove("afk-calm");
         container.classList.add("afk-danger");
         bar.classList.add("danger");
@@ -28105,6 +28216,8 @@ const GAME_VERSION = "v4.4.0";
     const maxLim = (arenaMatch.currentMutator && arenaMatch.currentMutator.id === "bust_22") ? 22 : 21;
     if (pScore > maxLim) {
       arenaPlayerStand();
+    } else {
+      startArenaTurnTimer();
     }
   }
   window.chooseOverdriveCard = chooseOverdriveCard;
@@ -28449,10 +28562,11 @@ window.closeArenaSeason = closeArenaSeason;
       startCombatMusic();
     } catch (_) {}
 
-    // Seleccionar rival
-    const rival = ARENA_RIVALS[Math.floor(Math.random() * ARENA_RIVALS.length)];
+    // Seleccionar rival y escalar suavemente según Poder del jugador (v4.4.1 M2: evita duelos triviales en Nv.12-30)
+    const rawRival = ARENA_RIVALS[Math.floor(Math.random() * ARENA_RIVALS.length)];
+    const rival = Object.assign({}, rawRival);
 
-    // Obtener stats del héroe según Loadout PvP configurado (v4.2.0: Héroe + Maestría + Equipo de Bóveda)
+    // Obtener stats del héroe según Loadout PvP configurado (v4.2.0 + v4.4.0: Héroe + Maestría + Equipo de Bóveda)
     const pvpLoadout = (typeof getArenaLoadout === "function") ? getArenaLoadout() : {};
     const rawHKey = pvpLoadout.heroId || localStorage.getItem("bj_equipped_hero") || (typeof gameState !== "undefined" && gameState.player && gameState.player.class) || "knight";
     const hKey = (rawHKey === "necro") ? "necromancer" : rawHKey;
@@ -28466,6 +28580,11 @@ window.closeArenaSeason = closeArenaSeason;
       pwr: heroInfo.pwr ? heroInfo.pwr + loadoutBonuses.pwr : 12 + loadoutBonuses.pwr,
       def: heroInfo.def ? heroInfo.def + loadoutBonuses.def : 6 + loadoutBonuses.def
     };
+    if ((loadoutBonuses.hp || 0) > 10 || (loadoutBonuses.pwr || 0) > 4) {
+      rival.hp = Math.round((rawRival.hp || 100) + (loadoutBonuses.hp || 0) * 0.65);
+      rival.pwr = Math.round((rawRival.pwr || 14) + (loadoutBonuses.pwr || 0) * 0.60 + (loadoutBonuses.def || 0) * 0.35);
+      rival.def = Math.round((rawRival.def || 6) + (loadoutBonuses.def || 0) * 0.50);
+    }
 
     // Construir mazo combinado priorizando las hasta 6 cartas equipadas en tu Loadout PvP
     const fullArenaDeck = buildStandardDeck();
@@ -31787,10 +31906,18 @@ function getPermanentArmory() {
 }
 window.getPermanentArmory = getPermanentArmory;
 
+let _armoryCloudSyncTimer = null;
 function savePermanentArmory(armory) {
   try {
     localStorage.setItem(PERMANENT_ARMORY_KEY, JSON.stringify(armory));
   } catch (_) {}
+  if (typeof syncProgressToCloud === "function") {
+    if (_armoryCloudSyncTimer) clearTimeout(_armoryCloudSyncTimer);
+    _armoryCloudSyncTimer = setTimeout(() => {
+      _armoryCloudSyncTimer = null;
+      try { syncProgressToCloud(); } catch (_) {}
+    }, 1500);
+  }
 }
 
 function unlockArmoryItem(kind, id, diffKey, extraMeta) {

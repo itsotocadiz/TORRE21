@@ -1,5 +1,5 @@
 {
-  "version": "4.4.0",
+  "version": "4.4.1",
   "description": "Parámetros de balance y progresión de Black Jack: La Torre del 21 (referencia data-driven para iteración y futuras exportaciones).",
   "speeds": [1, 1.5, 2],
   "tower": {

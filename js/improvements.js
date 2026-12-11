@@ -7,7 +7,7 @@
  */
 (function () {
   "use strict";
-  window.IMPROVEMENTS_VERSION = "v4.4.0";
+  window.IMPROVEMENTS_VERSION = "v4.4.1";
 
   // FIX CRÍTICO BLOQUEANTE (v1.9.0): Forzar cierre de modales de combate en el arranque
   try {
@@ -1458,6 +1458,34 @@
           }
         });
         localStorage.setItem("blackjack_hero_unlocks_v1", JSON.stringify(curU));
+      }
+      // v4.4.1 (C2): Fusionar Bóveda Permanente PvP (conservando siempre el mayor Tier y mult por objeto)
+      if (remote.permanentArmory && typeof remote.permanentArmory === "object") {
+        const curArm = JSON.parse(localStorage.getItem("bj_permanent_armory_v1") || "{}") || {};
+        ["artifacts", "demonicRelics", "weapons", "accessories", "cards"].forEach(bucket => {
+          if (!curArm[bucket] || typeof curArm[bucket] !== "object") curArm[bucket] = {};
+          const remB = remote.permanentArmory[bucket];
+          if (remB && typeof remB === "object") {
+            Object.keys(remB).forEach(id => {
+              const rItem = remB[id];
+              const lItem = curArm[bucket][id];
+              if (!rItem || typeof rItem !== "object") return;
+              if (!lItem || (rItem.tier || 0) > (lItem.tier || 0) || (rItem.mult || 1) > (lItem.mult || 1)) {
+                curArm[bucket][id] = Object.assign({}, lItem || {}, rItem, {
+                  tier: Math.max((lItem && lItem.tier) || 0, rItem.tier || 0),
+                  mult: Math.max((lItem && lItem.mult) || 1.0, rItem.mult || 1.0)
+                });
+              }
+            });
+          }
+        });
+        localStorage.setItem("bj_permanent_armory_v1", JSON.stringify(curArm));
+      }
+      if (remote.arenaLoadout && typeof remote.arenaLoadout === "object") {
+        const rawLo = localStorage.getItem("bj_arena_loadout_v1");
+        if (!rawLo || rawLo === "{}") {
+          localStorage.setItem("bj_arena_loadout_v1", JSON.stringify(remote.arenaLoadout));
+        }
       }
     } catch (_) {}
   }

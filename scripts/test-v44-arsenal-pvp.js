@@ -82,4 +82,12 @@ assert(gameJs.includes('loadoutPassives: loadoutBonuses') && gameJs.includes('co
 assert(tokensCss.includes('.pvp-power-pill') && tokensCss.includes('.armory-level-banner'), 'CSS v4.4.0 debe incluir estilos de Poder PvP y banners de Armería');
 ok('Motor de pasivas reales en combate Pokémon PvP y CSS verificados');
 
+// 8. Parche de Estabilización v4.4.1 (C1, C2, C3, M1, M2, M3, M4)
+const impJs = read('js/improvements.js');
+assert(gameJs.includes('gameState._phoenixUsedThisCombat = true') && gameJs.includes('p._aceCrownBonus || hasArtifact("ace_crown")') && gameJs.includes('eqWpn.armorPierce21') && gameJs.includes('p._ashPactBurn'), 'C1: Pasivas v4.4.0 cableadas en combate de Modo Historia');
+assert(impJs.includes('remote.permanentArmory') && impJs.includes('remote.arenaLoadout'), 'C2: Restauración cloud fusiona permanentArmory y arenaLoadout');
+assert(gameJs.includes('function _isArenaTimerPaused()') && gameJs.includes('_arenaAppInBackground = true'), 'C3: Anti-AFK 30s se pausa en background y modales');
+assert(gameJs.includes('rid !== "thorn_totem"') && gameJs.includes('const rival = Object.assign({}, rawRival)') && gameJs.includes('_armoryCloudSyncTimer'), 'M1/M2/M4: thorn_totem exacto (+3), escalado rival PvP y debounce cloud sync de Bóveda');
+ok('v4.4.1: Parche de estabilización C1-C3 y M1-M4 verificado');
+
 console.log(`\nRESULTADO SUITE #54: ${pass} pass / 0 fail`);
