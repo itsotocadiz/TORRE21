@@ -3,10 +3,11 @@
    Extras están cableados y que sus aplicaciones hacen ALGO real (no son
    cartas prometidas sin efecto). */
 const fs = require('fs');
+const path = require('path');
 
-const base = 'C:/Proyectos/Juego de prueba/';
-const game = fs.readFileSync(base + 'js/game.js', 'utf8');
-const imp = fs.readFileSync(base + 'js/improvements.js', 'utf8');
+const root = path.resolve(__dirname, '..');
+const game = fs.readFileSync(path.join(root, 'js/game.js'), 'utf8');
+const imp = fs.readFileSync(path.join(root, 'js/improvements.js'), 'utf8');
 
 let pass = 0;
 let fail = 0;

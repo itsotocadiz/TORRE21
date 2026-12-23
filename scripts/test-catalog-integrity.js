@@ -1,10 +1,11 @@
 /* Test: catálogos con `apply: () => {}` deben tener su efecto cableado por id.
    Evita artículos que prometen en su descripción pero no hacen nada. */
 const fs = require('fs');
+const path = require('path');
 
-const base = 'C:/Proyectos/Juego de prueba/';
-const gamePath = base + 'js/game.js';
-const impPath = base + 'js/improvements.js';
+const root = path.resolve(__dirname, '..');
+const gamePath = path.join(root, 'js/game.js');
+const impPath = path.join(root, 'js/improvements.js');
 
 const game = fs.readFileSync(gamePath, 'utf8');
 const imp = fs.readFileSync(impPath, 'utf8');
