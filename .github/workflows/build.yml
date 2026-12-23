@@ -53,6 +53,9 @@ jobs:
             '
           fi
 
+      - name: Verificar pruebas e integridad
+        run: npm run verify
+
       - name: Sincronizar fuentes y plugins de Capacitor
         run: |
           node scripts/sync-all.js
@@ -114,7 +117,6 @@ jobs:
 
       - name: Publicar Release (Lanzamiento)
         uses: softprops/action-gh-release@v2
-        continue-on-error: true
         with:
           tag_name: build-${{ github.run_number }}
           name: Black Jack Torre 21 — v4.5.0 (Build #${{ github.run_number }})
