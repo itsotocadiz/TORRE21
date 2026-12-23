@@ -13,6 +13,9 @@ jobs:
     name: Compilacion y Generacion de APK
     runs-on: ubuntu-latest
 
+    env:
+      RELEASE_KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
+
     steps:
       - name: Descargar codigo del repositorio
         uses: actions/checkout@v4
@@ -53,13 +56,13 @@ jobs:
             '
           fi
 
-      - name: Verificar pruebas e integridad
-        run: npm run verify
-
       - name: Sincronizar fuentes y plugins de Capacitor
         run: |
           node scripts/sync-all.js
           npx cap sync android
+
+      - name: Verificar pruebas e integridad
+        run: npm run verify
 
       - name: Configurar Java 21 (Temurin)
         uses: actions/setup-java@v4
@@ -116,6 +119,7 @@ jobs:
           retention-days: 14
 
       - name: Publicar Release (Lanzamiento)
+        if: env.RELEASE_KEYSTORE_B64 != ''
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
