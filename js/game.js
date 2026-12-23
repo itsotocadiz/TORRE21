@@ -27952,9 +27952,7 @@ const GAME_VERSION = "v4.5.0";
   function _isArenaTimerPaused() {
     if (_arenaAppInBackground || window.gamePaused) return true;
     if (typeof document !== "undefined" && document.visibilityState === "hidden") return true;
-    const ov = document.getElementById("modal-overdrive-picker");
-    if (ov && ov.classList && typeof ov.classList.contains === "function" && !ov.classList.contains("hidden")) return true;
-    const dlg = document.getElementById("game-dialog-overlay");
+    const dlg = document.getElementById("modal-overdrive-picker");
     if (dlg && dlg.classList && typeof dlg.classList.contains === "function" && !dlg.classList.contains("hidden")) return true;
     return false;
   }

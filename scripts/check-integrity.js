@@ -8,6 +8,17 @@ const path = require('path');
 const rootDir = path.resolve(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(rootDir, p), 'utf8');
 
+/* Oculta el contenido de comentarios y de elementos de texto plano (script,
+   style, textarea, title) sin alterar los saltos de línea, para que el
+   balanceo DOM no cuente etiquetas dentro de JavaScript o CSS. */
+function maskHtmlContent(html) {
+  const withComments = html.replace(/<!--[\s\S]*?-->/g, (m) => m.replace(/[^\n]/g, ' '));
+  return withComments.replace(
+    /<(script|style|textarea|title)(\b[^>]*)>([\s\S]*?)(<\/\1>)/gi,
+    (m, name, attrs, content, close) => `<${name}${attrs}>${content.replace(/[^\n]/g, ' ')}${close}`
+  );
+}
+
 const gameSrc = read('js/game.js');
 const impSrc = read('js/improvements.js');
 const htmlSrc = read('index.html');
@@ -32,7 +43,11 @@ if (!missingAssets) ok(`${assetRefs.size} assets referenciados existen todos`);
 
 /* ---------- 2. IDs de DOM referenciados inexistentes ---------- */
 console.log('\n== 2. IDs de DOM (getElementById vs index.html) ==');
-const htmlIds = new Set([...htmlSrc.matchAll(/id="([^"]+)"/g)].map((m) => m[1]));
+const htmlIdMatches = [...htmlSrc.matchAll(/id="([^"]+)"/g)];
+const htmlIds = new Set(htmlIdMatches.map((m) => m[1]));
+const idCounts = new Map();
+for (const m of htmlIdMatches) idCounts.set(m[1], (idCounts.get(m[1]) || 0) + 1);
+const duplicateIds = [...idCounts.entries()].filter(([, count]) => count > 1).sort((a, b) => a[0].localeCompare(b[0]));
 const dynamicIds = new Set([...jsSrc.matchAll(/\bid\s*=\s*["']([^"'\s]+)["']/g)].map((m) => m[1]));
 // IDs que JS construye en tiempo de ejecución (plantillas / argumentos de render)
 for (const m of jsSrc.matchAll(/\brenderHandDeckFan\s*\([^,]+,\s*["']([\w-]+)["']/g)) dynamicIds.add(m[1]);
@@ -42,6 +57,10 @@ const missingIds = [...referencedIds].filter((id) => !htmlIds.has(id)).sort();
 if (missingIds.length) {
   for (const id of missingIds) warn(`ID referenciado sin nodo en index.html ni en JS: #${id}`);
 } else ok(`Todos los ${referencedIds.size} IDs referenciados existen (HTML o creados en JS)`);
+
+if (duplicateIds.length) {
+  for (const [id, count] of duplicateIds) fail(`ID duplicado en index.html: #${id} (${count} veces)`);
+} else ok(`Sin IDs duplicados en index.html (${idCounts.size} únicos)`);
 
 /* ---------- 3. querySelector a IDs inexistentes ---------- */
 console.log('\n== 3. querySelector("#...") ==');
@@ -112,9 +131,9 @@ if (promoCode) fail('Código promocional TALO123 visible en index.html (UI públ
 
 /* ---------- 8. Integridad estructural y balanceo DOM (index.html) ---------- */
 console.log('\n== 8. Balanceo de etiquetas HTML (index.html) ==');
-const htmlLines = htmlSrc.split('\n');
+const htmlLines = maskHtmlContent(htmlSrc).split('\n');
 const domStack = [];
-const voidElements = new Set(['img', 'br', 'hr', 'input', 'meta', 'link']);
+const voidElements = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
 let domMismatchCount = 0;
 
 for (let i = 0; i < htmlLines.length; i++) {
