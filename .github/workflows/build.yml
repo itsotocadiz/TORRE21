@@ -123,18 +123,19 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: Black Jack Torre 21 — v4.5.0 (Build #${{ github.run_number }})
+          name: Black Jack Torre 21 — v4.5.1 (Build #${{ github.run_number }})
           body: |
-            ### ♠ Black Jack: La Torre del 21 — v4.5.0 (BUILD 81 • Arena PvP Clash Royale, MI MAZO Nativo, Skins de Bestias y Consola 2×2 Directa)
+            ### ♠ Black Jack: La Torre del 21 — v4.5.1 (BUILD 82 • Arena PvP Clash Royale, MI MAZO Nativo, Skins de Bestias y Consola 2×2 Directa)
             Compilación continua generada automáticamente en GitHub Actions para Android (firma fija + Firebase `torre-del-21` activo).
             
-            * Toca `BlackjackTorre21.apk` para instalar o actualizar (`versionCode 73`).
-            * Novedades v4.5.0:
+            * Toca `BlackjackTorre21.apk` para instalar o actualizar (`versionCode 74`).
+            * Novedades v4.5.1:
               - **Pestaña nativa `🛡️ MI MAZO` en Arena PvP:** elimina el bug de `z-index` donde el editor se abría detrás de la Arena; ahora editas Héroe, Bestias, Poder Definitivo, Cartas y Equipo en 1 toque arriba.
               - **Lobby y Ruleta de 1 pantalla sin scroll:** interfaz minimalista tipo *Clash Royale* y Ruleta Pre-Batalla compacta sin texto redundante.
               - **Ligas Automáticas por Trofeos (estilo *Clash Royale*):** eliminada la selección manual de apuesta/liga; al sumar Trofeos asciendes automáticamente (`Bronce → Plata → Oro → Diamante → Maestro → Cúspide`) con rivales más fuertes y recompensas mayores (`🪙 + 💀`).
               - **8 Aspectos Cosméticos de Bestias (`💀`):** viste a tu héroe en el Coliseo como *Duende Bandido*, *Gárgola*, *Dante*, *Valquiria*, *Archimago*, *Malfas*, *Dragón de Ébano* o *El Mandinga* conservando 100% las habilidades y nivel de tu Héroe.
               - **Consola 2×2 directa (`PEDIR · ATACAR · ⚡ PODER · 🔥 x2 DOBLAR`):** el Poder Definitivo se elige en `MI MAZO` y se carga exclusivamente con ataques efectivos (+35% / +50%); `🔥 x2 DOBLAR` es directo y bloquea la ronda al instante (fix definitivo del doble ataque).
+              - **Fase 3 — Regresión y accesibilidad:** suite `test-critical-flows.js` para apuesta/recompensa/crónica; botón “Continuar sin recompensa” a 44 px de alto y texto de 13 px.
             * APK `BlackjackTorre21.apk` listo para descargar.
           files: |
             BlackjackTorre21.apk
