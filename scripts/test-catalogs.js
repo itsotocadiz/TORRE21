@@ -1,5 +1,7 @@
 const fs = require('fs');
-let code = fs.readFileSync('c:/Proyectos/Juego de prueba/js/game.js', 'utf8');
+const path = require('path');
+const root = path.resolve(__dirname, '..');
+let code = fs.readFileSync(path.join(root, 'js/game.js'), 'utf8');
 
 // 1. Add getMaxArtifactSlots, hasArtifact, SHOP_ARTIFACTS, hasCardUpgrade, CARD_UPGRADES, applyDrawnCardUpgrades
 // We will place this right before SHOP MODAL (around line 2120)

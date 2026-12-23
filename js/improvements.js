@@ -641,7 +641,7 @@
     const inCombat = gs.player && gs.player.playerHand && gs.player.playerHand.length > 0;
     if (!inCombat && (!csModal || csModal.classList.contains("hidden")) && (!betModal || betModal.classList.contains("hidden"))) {
       if (typeof showCombatStartModal === "function") showCombatStartModal();
-      else if (typeof showBetScreen === "function") showBetScreen();
+      else if (typeof showBetScreen === "function") showBetScreen(true);
     }
   };
 
@@ -661,7 +661,7 @@
     const inCombat = gs.player && gs.player.playerHand && gs.player.playerHand.length > 0;
     if (!inCombat && (!csModal || csModal.classList.contains("hidden")) && (!betModal || betModal.classList.contains("hidden"))) {
       if (typeof showCombatStartModal === "function") showCombatStartModal();
-      else if (typeof showBetScreen === "function") showBetScreen();
+      else if (typeof showBetScreen === "function") showBetScreen(true);
     }
   };
 
@@ -894,7 +894,7 @@
       if (typeof addLog === "function") addLog("🎬 ¡Has revivido con " + p.hp + " HP gracias al video recompensado!", "heal");
       if (typeof updateHud === "function") updateHud();
       if (typeof spawnFloatingText === "function") spawnFloatingText("player-sprite", "🎬 +" + p.hp + " HP", "heal");
-      if (typeof showBetScreen === "function") showBetScreen();
+      if (typeof showBetScreen === "function") showBetScreen(true);
     }
   }
 
@@ -2238,7 +2238,7 @@
     if (typeof addLog === "function") addLog(`💎 Ficha de Continuar usada: revives con ${p.hp} HP (te quedan ${count - 1}).`, "heal");
     if (typeof updateHud === "function") updateHud();
     if (typeof spawnFloatingText === "function") spawnFloatingText("player-sprite", `💎 +${p.hp} HP`, "heal");
-    if (typeof showBetScreen === "function") showBetScreen();
+    if (typeof showBetScreen === "function") showBetScreen(true);
     syncProgressToCloud();
     return true;
   }
@@ -2420,6 +2420,7 @@
         { id: "screen-lore-chapter", close: () => { if (typeof window.closeLoreChapter === "function") window.closeLoreChapter(); } },
         { id: "screen-card-detail", close: () => { if (typeof window.closeCardDetailModal === "function") window.closeCardDetailModal(); } },
         { id: "screen-arena-pvp-modal", close: () => { if (typeof window.closeArenaPvpModal === "function") window.closeArenaPvpModal(); } },
+        { id: "screen-chronicle", close: () => { if (typeof window.closeChronicleModal === "function") window.closeChronicleModal(); } },
         { id: "screen-campfire-modal", close: () => { const el = document.getElementById("screen-campfire-modal"); if (el) el.classList.add("hidden"); } },
         { id: "screen-abyss-pact-modal", close: () => { const el = document.getElementById("screen-abyss-pact-modal"); if (el) el.classList.add("hidden"); try { if (typeof window.stopAbyssMusic === "function") window.stopAbyssMusic(); } catch (_) {} } },
         { id: "screen-ingame-pause", close: () => { if (typeof window.closeInGamePauseMenu === "function") window.closeInGamePauseMenu(); } }
