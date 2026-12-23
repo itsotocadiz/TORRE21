@@ -12148,7 +12148,7 @@ const GAME_VERSION = "v4.5.0";
         </div>
       </div>
         <div style="text-align:center;margin-top:14px;">
-          <button type="button" onclick="continueAfterReward()" style="display:block;width:100%;padding:12px 14px;border:1px solid #64748b;background:rgba(148,163,184,0.10);color:#cbd5e1;border-radius:8px;font-weight:bold;cursor:pointer;font-size:11px;letter-spacing:0.4px;">⏭ CONTINUAR SIN RECOMPENSA</button>
+          <button type="button" onclick="continueAfterReward()" style="display:flex;width:100%;min-height:44px;align-items:center;justify-content:center;padding:12px 14px;border:1px solid #64748b;background:rgba(148,163,184,0.10);color:#cbd5e1;border-radius:8px;font-weight:bold;cursor:pointer;font-size:13px;letter-spacing:0.4px;">⏭ CONTINUAR SIN RECOMPENSA</button>
           <div style="font-size:9px;color:#8b95a5;margin-top:6px;">Avanza al siguiente piso sin recibir recompensa. La run se guarda.</div>
         </div>
       `;

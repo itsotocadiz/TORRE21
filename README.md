@@ -74,6 +74,11 @@ El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante G
 * **👹 8 Aspectos Cosméticos de Bestias (`💀`):** desbloquea y equipa skins de bestias icónicas de la Torre (desde *Duende Bandido* hasta *El Mandinga*) en `MI MAZO`, manteniendo 100% las habilidades y nivel de tu Héroe.
 * **⚡ Consola 2×2 Directa + Poder Equipable + Fix `x2 DOBLAR`:** eliges tu Poder Definitivo (*Demolición, Extracción, Drenaje o Bastión*) en `MI MAZO` y solo se carga con **ataques efectivos** (`+35%` normal / `+50%` en 20–21); el 4.º botón es **`🔥 x2 DOBLAR`** directo con bloqueo instantáneo (`_resolvedThisRound`) para impedir doble ataque.
 
+### [Fase 3] — En revisión (sobre v4.5.0)
+* **🧪 Regresión de los flujos de Fase 2:** nueva suite `scripts/test-critical-flows.js` para apuesta (1/5/10/15/25, sin 0 HP), recompensa (“Continuar sin recompensa” guarda y avanza) y salida de crónica (confirmación, guardado y retorno al título).
+* **📱 Objetivo táctil:** el botón “Continuar sin recompensa” pasa a 44 px de alto y texto de 13 px, cumpliendo el mínimo de 44 px del proyecto.
+* **✅ Criterio de aceptación:** `npm run verify` con 0 errores/0 advertencias y PR abierta para revisión; sin fusión a `main` hasta aprobación.
+
 ### [v4.4.1] — Diciembre 2026 (BUILD 80 / versionCode 72)
 * **⚔️ Pasivas `v4.4.0` 100% activas en Modo Historia (C1):** conectadas en combate las pasivas especiales de *Corazón de Fénix* (revive 1 vez por combate con +20% HP y +10 Escudo), *Corona del As*, *Sello del Relámpago*, *Talismán del 21*, *Relicario del Alba*, Reliquias Demoníacas Acto VI y las 12 Armas Heroicas (`armorPierce21`, `spadeDmg`, `poisonOnHigh`, `shieldPerRound`, aceleración de habilidad).
 * **☁️ Restauración Cloud de Bóveda PvP y Loadout (C2 + M4):** `_mergeCloudProgressIntoLocal()` ahora fusiona los 5 compartimentos de `permanentArmory` conservando el mayor Tier/multiplicador por pieza y restaura `arenaLoadout`; `savePermanentArmory()` dispara respaldo automático en la nube con debounce.
