@@ -9149,7 +9149,7 @@ const GAME_VERSION = "v4.5.0";
       if (typeof saved.currentEnemyIndex === "number") gameState.currentEnemyIndex = saved.currentEnemyIndex;
       if (Array.isArray(saved.floorEnemies) && saved.floorEnemies.length > 0) gameState.floorEnemies = saved.floorEnemies;
 
-      ["screen-title", "screen-intro", "screen-controls", "screen-config"].forEach(id => {
+      ["screen-title", "screen-intro", "screen-config"].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.classList.add("hidden");
       });
@@ -9179,7 +9179,7 @@ const GAME_VERSION = "v4.5.0";
           if (actionGrid) actionGrid.classList.remove("hidden");
           setButtonsDisabled(false);
         } else {
-          showBetScreen();
+          showBetScreen(true);
         }
       } else if (floorCleared) {
         // Rival ya vencido en este piso: mostrar selección de caminos y beneficios (Hoguera / Tienda / Forja)
@@ -9446,7 +9446,6 @@ const GAME_VERSION = "v4.5.0";
     setPlayerSpriteState("idle");
 
     document.getElementById("screen-title").classList.add("hidden");
-    document.getElementById("screen-controls").classList.add("hidden");
     document.getElementById("screen-config").classList.add("hidden");
 
     if (p.masteryLevel > 1) {
@@ -10609,7 +10608,7 @@ const GAME_VERSION = "v4.5.0";
   }
 
   /* ============================================================
-     PLAYER ATTACK — mediante apuesta de vida (7 manos)
+     PLAYER ATTACK — mediante apuesta de vida (5 manos)
      ============================================================ */
   /* ============================================================
      CARTAS COSMÉTICAS DE RIVALES (ESTILO RAGNAROK) & DADO DEL CAMPEÓN
@@ -12148,10 +12147,21 @@ const GAME_VERSION = "v4.5.0";
           </button>
         </div>
       </div>
-    `;
+        <div style="text-align:center;margin-top:14px;">
+          <button type="button" onclick="continueAfterReward()" style="display:block;width:100%;padding:12px 14px;border:1px solid #64748b;background:rgba(148,163,184,0.10);color:#cbd5e1;border-radius:8px;font-weight:bold;cursor:pointer;font-size:11px;letter-spacing:0.4px;">⏭ CONTINUAR SIN RECOMPENSA</button>
+          <div style="font-size:9px;color:#8b95a5;margin-top:6px;">Avanza al siguiente piso sin recibir recompensa. La run se guarda.</div>
+        </div>
+      `;
     }
     if (m) m.classList.remove("hidden");
   }
+
+  function continueAfterReward() {
+    const screenEvent = document.getElementById("screen-event");
+    if (screenEvent) screenEvent.classList.add("hidden");
+    advanceToNextFloor();
+  }
+  window.continueAfterReward = continueAfterReward;
 
   function chooseForgeReward() {
     openGambleForgeModal();
@@ -17823,6 +17833,41 @@ const GAME_VERSION = "v4.5.0";
   /* ============================================================
      MODAL DE CRÓNICA NARRATIVA Y REVISIÓN DEL HÉROE (LORE GATING)
      ============================================================ */
+  let chronicleTextUnlocked = false;
+
+  function refreshChronicleButtons() {
+    const btnAscend = document.getElementById("btn-ascend-tower");
+    const btnMain = document.getElementById("chronicle-btn-main");
+    const btnSub = document.getElementById("chronicle-btn-sub");
+    if (!btnAscend) return;
+    btnAscend.disabled = false;
+    btnAscend.classList.remove("chronicle-btn-locked");
+    if (chronicleTextUnlocked) {
+      btnAscend.classList.add("chronicle-btn-ready");
+      const maxFloors = (typeof getMaxFloorsForDifficulty === "function") ? getMaxFloorsForDifficulty() : 21;
+      const nextFloor = window._chronicleNextFloor || (gameState.floor + 1);
+      if (btnMain && btnSub) {
+        if (nextFloor > maxFloors) {
+          btnMain.innerText = "🐉 ENFRENTAR AL JEFE FINAL";
+          btnSub.innerText = `Cúspide — Piso ${maxFloors}`;
+        } else {
+          btnMain.innerText = `✨ ASCENDER AL PISO ${nextFloor}`;
+          btnSub.innerText = `Piso ${nextFloor} — Combate`;
+        }
+      }
+    } else {
+      btnAscend.classList.remove("chronicle-btn-ready");
+      if (btnMain) btnMain.innerText = "⏩ OMITIR TEXTO";
+      if (btnSub) btnSub.innerText = "Toca el texto o el botón para avanzar rápido";
+    }
+  }
+
+  function unlockChronicleAscent() {
+    chronicleTextUnlocked = true;
+    refreshChronicleButtons();
+    try { playLevelUpSound(); } catch (_) {}
+  }
+
   function showChronicleModal(overrideFloor = null) {
     const p = gameState.player;
     if (!p) return;
@@ -17853,32 +17898,11 @@ const GAME_VERSION = "v4.5.0";
     if (badgeEl) badgeEl.innerText = `📜 CRÓNICA DEL ASCENSO • PISO ${currentFloor} / ${maxFloors}`;
     if (zoneTitleEl) zoneTitleEl.innerText = getFloorZoneTitle(currentFloor);
 
-    // BLOQUEO DE ASCENSIÓN HASTA FINALIZAR LA LECTURA DE LA HISTORIA
-    if (btnAscend) {
-      btnAscend.disabled = true;
-      btnAscend.classList.remove("chronicle-btn-ready");
-      btnAscend.classList.add("chronicle-btn-locked");
-    }
-    if (btnMain) btnMain.innerText = "⏳ LEYENDO CRÓNICA...";
-    if (btnSub) btnSub.innerText = "Toca el texto para avanzar rápido";
-
-    const unlockAscent = () => {
-      if (btnAscend) {
-        btnAscend.disabled = false;
-        btnAscend.classList.remove("chronicle-btn-locked");
-        btnAscend.classList.add("chronicle-btn-ready");
-      }
-      try { playLevelUpSound(); } catch (_) {}
-      if (btnMain && btnSub) {
-        if (nextFloor > maxFloors) {
-          btnMain.innerText = "🐉 ENFRENTAR AL JEFE FINAL";
-          btnSub.innerText = `Cúspide — Piso ${maxFloors}`;
-        } else {
-          btnMain.innerText = `✨ ASCENDER AL PISO ${nextFloor}`;
-          btnSub.innerText = `Piso ${nextFloor} — Combate`;
-        }
-      }
-    };
+    // La lectura puede omitirse con el botón; el ascenso queda bloqueado hasta leer/omitir.
+    window._chronicleNextFloor = nextFloor;
+    chronicleTextUnlocked = false;
+    refreshChronicleButtons();
+    const unlockAscent = unlockChronicleAscent;
 
     if (storyTextEl) {
       runTypewriter(storyTextEl, storyText, 38, unlockAscent);
@@ -18034,8 +18058,7 @@ const GAME_VERSION = "v4.5.0";
   window.showChronicleModal = showChronicleModal;
 
   function startTowerAscent() {
-    const btnAscend = document.getElementById("btn-ascend-tower");
-    if (btnAscend && btnAscend.disabled) {
+    if (!chronicleTextUnlocked) {
       addLog("Debes terminar de leer la crónica del piso antes de ascender.", "warning");
       return;
     }
@@ -18046,6 +18069,54 @@ const GAME_VERSION = "v4.5.0";
     advanceToNextFloor();
   }
   window.startTowerAscent = startTowerAscent;
+
+  function handleChronicleAction() {
+    if (!chronicleTextUnlocked) {
+      if (typewriterActive) {
+        skipTypewriter();
+        if (!chronicleTextUnlocked) unlockChronicleAscent();
+        return;
+      }
+      addLog("La crónica aún se está leyendo. Toca para completarla.", "warning");
+      return;
+    }
+    startTowerAscent();
+  }
+  window.handleChronicleAction = handleChronicleAction;
+
+  function closeChronicleModal() {
+    if (!gameState.player || gameState.player.hp <= 0) return;
+    const doExit = () => {
+      saveMidRunState();
+      const screenChronicle = document.getElementById("screen-chronicle");
+      if (screenChronicle) screenChronicle.classList.add("hidden");
+      ["screen-event", "screen-combat-start", "screen-bet", "screen-levelup", "screen-campfire-modal", "screen-ingame-pause", "screen-floor-transition", "screen-win", "screen-game-over"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add("hidden");
+      });
+      const titleEl = document.getElementById("screen-title");
+      if (titleEl) titleEl.classList.remove("hidden");
+      checkResumeRunButton();
+      try { stopCombatMusic(); } catch (_) {}
+      try { stopAbyssMusic(); } catch (_) {}
+      try { startMainMenuMusic(); } catch (_) {}
+    };
+
+    if (typeof showGameConfirm === "function") {
+      showGameConfirm({
+        title: "SALIR DE LA CRÓNICA",
+        message: "¿Volver al menú? La run se guardará en el piso actual y podrás reanudar después.",
+        okLabel: "SÍ, VOLVER AL MENÚ",
+        cancelLabel: "CONTINUAR LEYENDO",
+        onConfirm: doExit
+      });
+    } else {
+      doExit();
+    }
+  }
+  window.closeChronicleModal = closeChronicleModal;
+  window.refreshChronicleButtons = refreshChronicleButtons;
+  window.unlockChronicleAscent = unlockChronicleAscent;
 
   function advanceToNextFloor() {
     const titleEl = document.getElementById("event-title");
@@ -20556,16 +20627,6 @@ const GAME_VERSION = "v4.5.0";
   }
   window.openTutorialTopic = openTutorialTopic;
 
-  function showControls() {
-    openTutorial('rules');
-  }
-  window.showControls = showControls;
-
-  function closeControls() {
-    closeTutorial();
-  }
-  window.closeControls = closeControls;
-
   /* ============================================================
      CONFIG PAGE
      ============================================================ */
@@ -20817,7 +20878,7 @@ const GAME_VERSION = "v4.5.0";
     const overlays = [
       "screen-event", "screen-chronicle", "screen-combat-start", "screen-fate-wheel",
       "screen-booster-modal", "screen-card-forge-modal", "screen-levelup",
-      "screen-game-over", "screen-win", "screen-floor-transition", "screen-controls", "screen-codex",
+      "screen-game-over", "screen-win", "screen-floor-transition", "screen-codex",
       "screen-lore-chapter", "screen-hero-sheet", "screen-daily-login"
     ];
     overlays.forEach(id => {
@@ -20952,7 +21013,7 @@ const GAME_VERSION = "v4.5.0";
   }
 
   /* ============================================================
-     APUESTA DE VIDA — 7 MANOS POR PISO
+     APUESTA DE VIDA — 5 MANOS POR PISO
      ============================================================ */
   const BET_OPTIONS = [1, 5, 10, 15, 25];
   const BET_LABELS = ["1 HP (prudente)", "5 HP (poco riesgo)", "10 HP (riesgo medio)", "15 HP (arriesgado)", "25 HP (máximo riesgo)"];
@@ -23653,12 +23714,12 @@ const GAME_VERSION = "v4.5.0";
       showCombatBanner(`🔥 ¡MUERTE SÚBITA x${suddenMult}!`, `¡Asalto ${suddenRound}! Daño x${suddenMult} para ambos bandos.`, "enemy-win");
       playHitSound();
       updateHud();
-      showBetScreen();
+      showBetScreen(true);
     } else {
       try { stopSuddenDeathTension(); } catch (_) {}
       document.body.classList.remove("sudden-death-active");
       addLog(`Preparando mano ${p.handNumber + 1}/${TURNS_PER_FLOOR}...`, "info");
-      showBetScreen();
+      showBetScreen(true);
     }
   }
   window.advanceToNextRound = advanceToNextRound;
@@ -23991,7 +24052,7 @@ const GAME_VERSION = "v4.5.0";
       document.getElementById("wheel-extra-actions")?.classList.add("hidden");
       document.getElementById("screen-fate-wheel").classList.add("hidden");
       wheelAnimating = false;
-      showBetScreen();
+      showBetScreen(true);
     } else {
       // v4.2.0: Eliminar esta carta de MUERTE dejando su espacio VACÍO (mejoran las probabilidades a 75% y 100%)
       if (!destinyDeckEliminated.includes(idx)) destinyDeckEliminated.push(idx);
@@ -24505,7 +24566,7 @@ const GAME_VERSION = "v4.5.0";
             startCombatMusic();
           } catch (_) {}
           document.getElementById("screen-fate-wheel").classList.add("hidden");
-          showBetScreen();
+          showBetScreen(true);
         }, 1500);
       } else {
         if (beam) beam.className = "wheel-light-beam beam-annihilation";
@@ -25201,7 +25262,7 @@ const GAME_VERSION = "v4.5.0";
     } catch (_) {}
     const screen = document.getElementById("screen-combat-start");
     if (screen) screen.classList.add("hidden");
-    showBetScreen();
+    showBetScreen(true);
   }
   window.confirmStartCombat = confirmStartCombat;
 
@@ -26199,8 +26260,7 @@ const GAME_VERSION = "v4.5.0";
   window.openTutorial = openTutorial;
   window.closeTutorial = closeTutorial;
   window.switchTutorialTab = switchTutorialTab;
-  window.showControls = showControls;
-  window.closeControls = closeControls;
+  
   window.showConfig = showConfig;
   window.closeConfig = closeConfig;
   window.playerAction = playerAction;

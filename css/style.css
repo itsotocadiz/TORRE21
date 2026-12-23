@@ -5566,6 +5566,28 @@ body.sudden-death-active #stage {
   }
 }
 
+/* --- SALIDA / VOLVER AL MENÚ EN LA CRÓNICA --- */
+.chronicle-exit-btn {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 10px 12px;
+  background: rgba(148, 163, 184, 0.10);
+  border: 1px solid #64748b;
+  border-radius: 8px;
+  color: #cbd5e1;
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.chronicle-exit-btn:hover {
+  background: rgba(148, 163, 184, 0.20);
+  border-color: #94a3b8;
+}
+
 /* --- 2. MODAL DE PAUSA Y AJUSTES IN-GAME --- */
 .pause-menu-card {
   background: linear-gradient(180deg, #101622 0%, #080b11 100%);

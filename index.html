@@ -6,7 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: gap: https://ssl.gstatic.com 'unsafe-inline' 'unsafe-eval'; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; style-src 'self' 'unsafe-inline'; media-src 'self' data: blob:; img-src 'self' data: blob: https://lh3.googleusercontent.com https://*.googleusercontent.com;">
   <meta name="theme-color" content="#07090e">
   <meta name="version" content="v4.5.0 (BUILD 81)">
-  <title>TORRE 21: EL PACTO DE BLACK JACK — Roguelike</title>
+  <title>BLACK JACK: LA TORRE DEL 21 — Roguelike</title>
   <!-- Tipografías locales offline (Fredoka y Nunito) embebidas en css/style.css -->
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/tokens.css">
@@ -662,34 +662,6 @@
         Saltar Mejora (No perder el progreso)
       </button>
     </div>
-  </div>
-
-  <!-- PANTALLA DE CONTROLES -->
-  <div id="screen-controls" class="overlay hidden">
-    <h2 class="sm">📖 REGLAS Y HABILIDADES</h2>
-    <div class="controls-list" style="max-height:65vh;overflow-y:auto;">
-      <div><kbd>Pedir carta</kbd> — Roba del mazo de 52 cartas estándar (A, 2-10, J, Q, K). Pasar de 21 es BUST.</div>
-      <div><kbd>Plantarse</kbd> — Conserva tu total. El rival juega (se planta en 17+ o según su rasgo).</div>
-      <div><kbd>Poción</kbd> — Recupera +30 HP (hasta tu máximo).</div>
-      <div><kbd>Reroll</kbd> — Cambia tus dos cartas iniciales si tienes cargas de reroll.</div>
-      <br>
-      <div><b>LOS CUATRO HERALDOS:</b></div>
-      <div>• <b style="color:#2a9d8f;">Caballero:</b> Tanque sólido. Si tus cartas iniciales suman ≤ 14, ganas +4 de escudo protector.</div>
-      <div>• <b style="color:#f4a261;">Pícaro:</b> Asesino letal. Si tu mano total es par, tu daño se duplica (x2). Además tienes 25% de esquivar contragolpes.</div>
-      <div>• <b style="color:#a8dadc;">Monje:</b> Sabio iluminado. Su visión revela las cartas rivales y puede ajustar +1 punto de concentración al plantarse con 18 o 19.</div>
-      <div>• <b style="color:#c77dff;">Nigromante:</b> Mago oscuro. Cada Blackjack inocula 3 acumulaciones de Veneno residual. Devora el alma de rivales caídos (+8 HP).</div>
-      <br>
-      <div><b>SISTEMA DE EFECTOS:</b></div>
-      <div>• 🛡️ <b style="color:#90e0ef;">Escudo:</b> Absorbe daño antes de tocar tu barra de vida.</div>
-      <div>• ☠️ <b style="color:#c77dff;">Veneno:</b> Daña al portador al final de cada mano y se reduce en 1.</div>
-      <div>• 🔥 <b style="color:#ff758f;">Quemadura:</b> Daño ígneo residual por turnos.</div>
-      <div>• ⚡ <b style="color:#ffd166;">Dupla:</b> Pareja del mismo rango (ej: K y K o A y A) otorga +2 DEF.</div>
-      <br>
-      <div><b>PROGRESIÓN Y VICTORIA:</b></div>
-      <div>• Son 7 manos por piso. <b style="color:#ffd166;">¡Es obligatorio derrotar al rival para superar el piso!</b></div>
-      <div>• En la cúspide aguarda <b style="color:#ff758f;">BLACK</b>, el temible Jack Supremo que gobierna la Torre.</div>
-    </div>
-    <button onclick="closeControls()" style="border-color:#c5c6c7;margin-top:10px;">◀ VOLVER AL MENÚ</button>
   </div>
 
   <!-- PANTALLA DE CONFIGURACIÓN -->
@@ -1359,9 +1331,12 @@
         </div>
       </div>
 
-      <button id="btn-ascend-tower" class="chronicle-ascend-btn" onclick="startTowerAscent()">
-        <span class="btn-main-text" id="chronicle-btn-main">➔ ASCENDER AL PISO SIGUIENTE</span>
-        <span class="btn-sub-text" id="chronicle-btn-sub">Piso 2 — Combate</span>
+      <button id="btn-ascend-tower" class="chronicle-ascend-btn" onclick="handleChronicleAction()">
+        <span class="btn-main-text" id="chronicle-btn-main">⏩ OMITIR TEXTO</span>
+        <span class="btn-sub-text" id="chronicle-btn-sub">Toca el texto o el botón para avanzar</span>
+      </button>
+      <button type="button" id="chronicle-btn-exit" class="chronicle-exit-btn" onclick="closeChronicleModal()">
+        ↩ SALIR Y VOLVER AL MENÚ
       </button>
     </div>
   </div>
