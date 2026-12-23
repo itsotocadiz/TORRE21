@@ -6,14 +6,14 @@ Roguelike táctico de cartas para Android y Web basado en la mística del 21, co
 
 ## 📱 Descarga del APK para Móviles
 
-👉 **[📥 DESCARGAR APK TORRE21 v4.5.0 (Click aquí para bajar en Android)](https://github.com/itsotocadiz/TORRE21/releases/latest/download/BlackjackTorre21.apk)**
+👉 **[📥 DESCARGAR APK TORRE21 v4.5.1 (Click aquí para bajar en Android)](https://github.com/itsotocadiz/TORRE21/releases/latest/download/BlackjackTorre21.apk)**
 
 El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante GitHub Actions. Cada actualización genera automáticamente un instalador APK listo para Android:
 
-👉 **[Descargar última versión v4.5.0 (APK) en GitHub Releases](https://github.com/itsotocadiz/TORRE21/releases)**  \
+👉 **[Descargar última versión v4.5.1 (APK) en GitHub Releases](https://github.com/itsotocadiz/TORRE21/releases)**  \
 📥 **[Enlace directo a GitHub Releases (Último APK compilado)](https://github.com/itsotocadiz/TORRE21/releases/latest)**
 
-1. Descarga el archivo `BlackjackTorre21.apk` (`v4.5.0`) desde tu celular Android.
+1. Descarga el archivo `BlackjackTorre21.apk` (`v4.5.1`) desde tu celular Android.
 2. Ábrelo para instalar o actualizar (permite la instalación de aplicaciones de fuentes confiables si tu dispositivo lo solicita). Preserva intactos todos tus progresos, talentos y partidas guardadas.
 3. ¡Asciende por la Torre!
 
@@ -74,10 +74,11 @@ El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante G
 * **👹 8 Aspectos Cosméticos de Bestias (`💀`):** desbloquea y equipa skins de bestias icónicas de la Torre (desde *Duende Bandido* hasta *El Mandinga*) en `MI MAZO`, manteniendo 100% las habilidades y nivel de tu Héroe.
 * **⚡ Consola 2×2 Directa + Poder Equipable + Fix `x2 DOBLAR`:** eliges tu Poder Definitivo (*Demolición, Extracción, Drenaje o Bastión*) en `MI MAZO` y solo se carga con **ataques efectivos** (`+35%` normal / `+50%` en 20–21); el 4.º botón es **`🔥 x2 DOBLAR`** directo con bloqueo instantáneo (`_resolvedThisRound`) para impedir doble ataque.
 
-### [Fase 3] — En revisión (sobre v4.5.0)
+### [v4.5.1] — Diciembre 2026 (BUILD 82 / versionCode 74)
+* **🔖 Actualización de versión:** se fija v4.5.1 / BUILD 82 / versionCode 74, con la fusión de Fase 3 en `main`.
 * **🧪 Regresión de los flujos de Fase 2:** nueva suite `scripts/test-critical-flows.js` para apuesta (1/5/10/15/25, sin 0 HP), recompensa (“Continuar sin recompensa” guarda y avanza) y salida de crónica (confirmación, guardado y retorno al título).
 * **📱 Objetivo táctil:** el botón “Continuar sin recompensa” pasa a 44 px de alto y texto de 13 px, cumpliendo el mínimo de 44 px del proyecto.
-* **✅ Criterio de aceptación:** `npm run verify` con 0 errores/0 advertencias y PR abierta para revisión; sin fusión a `main` hasta aprobación.
+* **✅ Criterio de aceptación:** `npm run verify` con 0 errores/0 advertencias; build generado automáticamente por Actions en `main`.
 
 ### [v4.4.1] — Diciembre 2026 (BUILD 80 / versionCode 72)
 * **⚔️ Pasivas `v4.4.0` 100% activas en Modo Historia (C1):** conectadas en combate las pasivas especiales de *Corazón de Fénix* (revive 1 vez por combate con +20% HP y +10 Escudo), *Corona del As*, *Sello del Relámpago*, *Talismán del 21*, *Relicario del Alba*, Reliquias Demoníacas Acto VI y las 12 Armas Heroicas (`armorPierce21`, `spadeDmg`, `poisonOnHigh`, `shieldPerRound`, aceleración de habilidad).

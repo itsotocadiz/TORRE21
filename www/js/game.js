@@ -1,5 +1,5 @@
 "use strict";
-const GAME_VERSION = "v4.5.0";
+const GAME_VERSION = "v4.5.1";
   window.GAME_VERSION = GAME_VERSION;
   const MAX_FREE_DESTINY_REVIVES = 1;
   window.MAX_FREE_DESTINY_REVIVES = MAX_FREE_DESTINY_REVIVES;
