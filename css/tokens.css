@@ -277,8 +277,10 @@ button:focus-visible,
 select:focus-visible,
 input:focus-visible,
 [tabindex]:focus-visible {
-  outline: 2.5px solid var(--color-gold);
+  outline: 3px solid var(--color-gold);
   outline-offset: 2px;
+  border-radius: 6px;
+  box-shadow: 0 0 0 4px rgba(255, 209, 102, 0.25);
 }
 
 .action-grid button:not(:disabled) {
@@ -3766,6 +3768,11 @@ input, select, textarea, p, .cac-desc, .hero-book-passive-desc {
   color: #ffd166;
   box-shadow: 0 0 10px rgba(255, 209, 102, 0.22);
 }
+.modal-subtab-btn:focus-visible,
+.inspect-close-btn:focus-visible {
+  outline: 3px solid #ffd166;
+  outline-offset: 2px;
+}
 .inspect-tab-pane.hidden,
 .chronicle-tab-pane.hidden {
   display: none !important;
@@ -4108,6 +4115,14 @@ input, select, textarea, p, .cac-desc, .hero-book-passive-desc {
 .arena-condition-overlay.hidden {
   display: none !important;
   pointer-events: none !important;
+}
+.arena-condition-overlay:focus-visible {
+  outline: 3px solid #ffd166;
+  outline-offset: -3px;
+}
+.acw-btn-start:focus-visible {
+  outline: 3px solid #ffd166;
+  outline-offset: 2px;
 }
 .acw-card {
   width: 100%;
@@ -5069,6 +5084,136 @@ input, select, textarea, p, .cac-desc, .hero-book-passive-desc {
   border-radius: 7px;
   border: 1px solid rgba(148, 163, 184, 0.2);
 }
+.equip-picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.equip-picker-title {
+  font-size: 12px;
+  font-weight: 900;
+  color: #ffd166;
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+.equip-picker-back {
+  min-height: 44px;
+  padding: 8px 12px;
+  background: #1e293b;
+  border: 1.5px solid #475569;
+  border-radius: 18px;
+  color: #94a3b8;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.equip-picker-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.equip-picker-item {
+  min-height: 48px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1.5px solid rgba(102, 252, 241, 0.28);
+  color: #f8fafc;
+  cursor: pointer;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.equip-picker-item.current {
+  border-color: #ffd166;
+  background: rgba(255, 209, 102, 0.1);
+}
+.equip-picker-item.equipped {
+  border-color: #ff4d6d;
+  background: rgba(255, 77, 109, 0.12);
+}
+.equip-picker-item.empty {
+  border-style: dashed;
+  border-color: rgba(148, 163, 184, 0.35);
+  color: #64748b;
+  cursor: default;
+}
+.equip-picker-ico {
+  font-size: 18px;
+  width: 24px;
+  text-align: center;
+  flex: 0 0 auto;
+}
+.equip-picker-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.equip-picker-text b {
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.equip-picker-text span {
+  font-size: 10px;
+  color: #94a3b8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.equip-picker-badge {
+  flex: 0 0 auto;
+  font-size: 9px;
+  font-weight: 900;
+  color: #66fcf1;
+  background: rgba(102, 252, 241, 0.12);
+  border: 1px solid rgba(102, 252, 241, 0.35);
+  border-radius: 999px;
+  padding: 3px 6px;
+}
+.equip-picker-item.equipped .equip-picker-badge {
+  color: #ff758f;
+  background: rgba(255, 77, 109, 0.16);
+  border-color: rgba(255, 77, 109, 0.45);
+}
+.equip-picker-item.current .equip-picker-badge {
+  color: #ffd166;
+  background: rgba(255, 209, 102, 0.14);
+  border-color: rgba(255, 209, 102, 0.4);
+}
+.equip-picker-empty {
+  font-size: 11px;
+  color: #94a3b8;
+  line-height: 1.4;
+  padding: 10px;
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px dashed rgba(148, 163, 184, 0.3);
+  border-radius: 8px;
+  text-align: center;
+}
+.equip-picker-hint {
+  font-size: 10px;
+  color: #94a3b8;
+  line-height: 1.35;
+  margin-top: 6px;
+}
+.equip-picker-item:focus-visible,
+.equip-picker-back:focus-visible,
+.eq-base-card:focus-visible {
+  outline: 3px solid #ffd166;
+  outline-offset: 2px;
+}
 
 /* 5. Códice Cosmético: selector libre de Palo y Rango */
 .cos-assign-card {
@@ -5550,8 +5695,9 @@ input, select, textarea, p, .cac-desc, .hero-book-passive-desc {
 .acw-card-compact {
   padding: 12px 14px !important;
   gap: 8px !important;
-  max-height: 86dvh !important;
-  overflow: hidden !important;
+  max-height: min(86dvh, 640px) !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
 }
 .acw-wheel-slim {
   margin: 2px auto !important;
@@ -5662,4 +5808,51 @@ input, select, textarea, p, .cac-desc, .hero-book-passive-desc {
 .pkmn-btn-powers.power-charging {
   opacity: 0.56 !important;
   filter: saturate(0.45);
+}
+
+/* Movimiento reducido: respeta la preferencia del sistema */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Salto de contenido para navegación por teclado */
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 100000;
+  transform: translateY(-200%);
+  background: #ffffff;
+  color: #000000;
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.skip-link:focus-visible,
+.skip-link:focus {
+  transform: translateY(0);
+}
+#game-container:focus {
+  outline: none;
+}
+
+/* Contraste alto: textos y bordes más definidos */
+@media (prefers-contrast: more) {
+  :root {
+    --text-primary: #ffffff;
+    --text-secondary: #e2e8f0;
+    --text-muted: #d1d5db;
+  }
+  body {
+    background-color: #000000;
+  }
+  .pkmn-btn, .btn, button, a {
+    border-color: currentColor;
+  }
 }

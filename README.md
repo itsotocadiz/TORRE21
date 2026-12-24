@@ -2,6 +2,8 @@
 
 Roguelike táctico de cartas para Android y Web basado en la mística del 21, combate estratégico por turnos, progresión RPG profunda y ascensión procedural.
 
+📋 **Lista de pendientes:** ver [`PENDIENTES.md`](./PENDIENTES.md)
+
 ---
 
 ## 📱 Descarga del APK para Móviles
@@ -73,6 +75,265 @@ El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante G
 * **📱 Lobby Minimalista y Ruleta Pre-Batalla Sin Scroll:** diseño limpio de 1 pantalla tanto en el Lobby como en la Ruleta de la Condición.
 * **👹 8 Aspectos Cosméticos de Bestias (`💀`):** desbloquea y equipa skins de bestias icónicas de la Torre (desde *Duende Bandido* hasta *El Mandinga*) en `MI MAZO`, manteniendo 100% las habilidades y nivel de tu Héroe.
 * **⚡ Consola 2×2 Directa + Poder Equipable + Fix `x2 DOBLAR`:** eliges tu Poder Definitivo (*Demolición, Extracción, Drenaje o Bastión*) en `MI MAZO` y solo se carga con **ataques efectivos** (`+35%` normal / `+50%` en 20–21); el 4.º botón es **`🔥 x2 DOBLAR`** directo con bloqueo instantáneo (`_resolvedThisRound`) para impedir doble ataque.
+
+### [Fase 5.2–5.4] — Onboarding y claridad de eventos (rama `mejora/fase5-logros-activos`)
+* **Fase 5.2 · Onboarding:** el tutorial de primera run pasa de 3 a 4 pasos. El nuevo paso explica los tres senderos post-combate (Hoguera, Bazar y Yunque), el límite de 2 compras por piso y que se puede saltar la recompensa sin perder la run.
+* **Fase 5.3 · Claridad de eventos:** las tarjetas de la recompensa post-combate muestran los detalles exactos: Hoguera (+30% HP o purga con +15 HP y +10 Escudo), Bazar (máximo 2 compras por piso) y Yunque (80 🪙/25%, 100 🪙 + 15 💀/45% o 30 💀/60%, con la advertencia de perder la apuesta).
+* **Fase 5.4 · Documentación:** este changelog y los tests `scripts/test-phase5-onboarding-events.js` y `scripts/test-achievements-runtime.js` fijan el comportamiento y evitan regresiones.
+* **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
+
+### [Fase 5.5] — Accesibilidad y ergonomía táctil (rama `mejora/fase5-logros-activos`)
+* **📱 Zoom habilitado:** se eliminó `maximum-scale=1.0` y `user-scalable=no` del viewport, para que el usuario pueda ampliar la lectura a 200% sin perder el layout; se conserva `viewport-fit=cover` para las áreas seguras.
+* **👆 Objetivos de 44 px:** `.combat-compact-icon-btn` (mochila y log) y `.fighter-inspect-pill-btn` (ficha del guerrero) pasan a 44x44; `.player-streak-badge` sube a 32x32, manteniendo la insignia visible y táctil.
+* **♿ Reducción de movimiento global:** `css/style.css` ahora respeta `prefers-reduced-motion` con un reset único de animaciones, transiciones y scroll, además de la clase `body.reduced-motion` que ya existía.
+* **🧪 Cobertura:** nueva suite `scripts/test-phase5-accessibility-targets.js`, enlazada a `npm test`, fija el viewport, los tres objetivos táctiles y el reset de movimiento.
+* **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
+
+### [Fase 5.6] — Códice con etiquetas legibles (rama `mejora/fase5-logros-activos`)
+* **🏷️ Pestañas del Códice:** las seis pestañas ya no son solo emoji. Ahora muestran icono + etiqueta corta: MEMORIAS, CARTAS, BENDIC., RELIQUIAS, HABILIDADES y BESTIARIO.
+* **📐 Diseño:** la pestaña apila el icono y la etiqueta; la etiqueta usa 11 px y el icono 14 px, manteniendo el objetivo táctil de 44 px.
+* **🧪 Cobertura:** nueva suite `scripts/test-phase5-codex-labels.js` (8 comprobaciones), enlazada a `npm test`.
+* **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
+
+### [Fase 5.7] — Equipo visible fuera de combate (rama `mejora/fase5-logros-activos`)
+* **🎒 Acceso al equipo:** la pausa ahora tiene **“🎒 Equipo y artefactos: VER”**, que abre la ficha del jugador y muestra artefactos, reliquias demoníacas, equipo base (arma, accesorio, bendición y habilidad) y cartas forjadas.
+* **👆 Botones de pausa a 44 px:** `.ps-toggle-btn` subió a 44 px de alto y padding amplio, incluyendo el nuevo botón de equipo.
+* **🧪 Cobertura:** nueva suite `scripts/test-phase5-pause-equipment.js` (7 comprobaciones), enlazada a `npm test`.
+* **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
+
+### [Fase 5.8] — Gestión de arma y accesorio en la ficha (rama `mejora/fase5-logros-activos`)
+* **🗡️ Equipar/desequipar:** en la pestaña **🎒 EQUIPO** de la ficha, toca **ARMA** o **ACCESORIO** para abrir su Bóveda permanente. Ahí se equipa un ítem nuevo o se desequipa el actual.
+* **💾 Cambios seguros:** cada acción recalibra las estadísticas, guarda la run y refresca la ficha sin salir del modal.
+* **👆 Táctil:** filas de la bóveda a 48 px y botón de volver a 44 px.
+* **🧪 Cobertura:** la suite `scripts/test-phase5-pause-equipment.js` pasa a **18 comprobaciones**, incluidas las nuevas de selector, equipar/desequipar, recalibración y guardado.
+* **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
+
+### [Fase 5.9] — Ruleta pre-batalla de Arena a prueba de pantallas cortas (rama `mejora/fase5-logros-activos`)
+* **📱 Sin recortes:** la tarjeta compacta de la ruleta ya no usa `overflow: hidden`; ahora hace scroll vertical si el contenido supera la pantalla y limita su altura a `min(86dvh, 640px)`.
+* **🧩 Espacio para leer:** la ruleta se reduce a 86 px y la descripción de la condición a 11 px, dejando aire para el texto y el botón **CONTINUAR**.
+* **🧠 Sin presión:** la cuenta regresiva sigue oculta; el jugador decide cuándo continuar.
+* **🧪 Cobertura:** nueva suite `scripts/test-phase5-arena-prebattle-density.js` (8 comprobaciones), enlazada a `npm test`.
+* **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
+
+### [Fase 5.10] — Accesibilidad del selector de equipo (rama `mejora/fase5-logros-activos`)
+* **🧭 Foco claro:** al abrir la bóveda se enfoca el primer ítem; al cerrar o cambiar de equipo el foco vuelve a la ranura correspondiente (ARMA o ACCESORIO).
+* **♿ Etiquetas:** cada ítem equipado y cada ítem de la bóveda tiene `aria-label` descriptivo; el ítem actual marca `aria-current="true"`.
+* **🔴 Contorno visible:** `:focus-visible` de 3 px dorado en filas de la bóveda y ranuras base, para navegación por teclado.
+* **🧪 Cobertura:** `scripts/test-phase5-pause-equipment.js` pasa a **30 comprobaciones**, incluidas las nuevas de foco, etiquetas y `aria-current`.
+* **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
+
+### [Fase 5.11] — Navegación por teclado en la bóveda de equipo (rama `mejora/fase5-logros-activos`)
+* **⬇️⬆️ Flechas:** dentro del selector se recorren los ítems con `ArrowUp`/`ArrowDown`; `Home` y `End` saltan al primero y al último.
+* **⌨️ Sin duplicados:** el listener se registra una sola vez por contenedor, para no acumular handlers al abrir y cerrar la bóveda.
+* **🧪 Cobertura:** `scripts/test-phase5-pause-equipment.js` pasa a **35 comprobaciones**.
+* **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
+
+### [Fase 5.12] — Accesibilidad del overlay pre-batalla de Arena (rama `mejora/fase5-logros-activos`)
+* **🗣️ Diálogo modal:** la ruleta anunció `role="dialog"`, `aria-modal="true"` y un nombre accesible; empieza con `aria-hidden="true"` y se anuncia cuando aparece.
+* **🔁 Foco correcto:** al abrir se guarda el foco anterior; al revelar la condición se mueve a **CONTINUAR**; al cerrar se devuelve al elemento que abrió la ruleta.
+* **🧪 Cobertura:** `scripts/test-phase5-arena-prebattle-density.js` pasa a **15 comprobaciones**.
+* **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
+
+### [Fase 5.13] — Trampa de foco en la ficha de equipo (rama `mejora/fase5-logros-activos`)
+* **🔒 Sin salirse:** con el selector abierto, `Tab` y `Shift+Tab` se quedan dentro de la ficha; al llegar al último elemento vuelven al primero y al revés.
+* **🗣️ Diálogo:** la ficha es `role="dialog"`, `aria-modal="true"` y se anuncia como visible al abrir y oculta al cerrar.
+* **⌨️ Una sola escucha:** la trampa de foco se registra una vez y solo actúa cuando el selector de la bóveda está abierto.
+* **🧪 Cobertura:** `scripts/test-phase5-pause-equipment.js` pasa a **42 comprobaciones**.
+* **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
+
+### [Fase 5.14] — Trampa de foco en la ruleta de Arena (rama `mejora/fase5-logros-activos`)
+* **🔒 Sin salirse:** con la ruleta visible, `Tab` y `Shift+Tab` se quedan dentro del overlay; al llegar al último botón vuelven al primero y al revés.
+* **🚪 Se desactiva al cerrar:** si la ruleta está oculta, la trampa no actúa y el foco puede volver a la página.
+* **⌨️ Una sola escucha:** el listener se registra una vez y solo actúa sobre el overlay de Arena.
+* **🧪 Cobertura:** `scripts/test-phase5-arena-prebattle-density.js` pasa a **20 comprobaciones**.
+* **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
+
+### [Fase 5.15] — Tecla Escape para cerrar fichas y selectors (rama `mejora/fase5-logros-activos`)
+* **⌨️ Cierre rápido:** con el selector abierto, `Escape` lo cierra primero; con la ficha abierta, cierra la ficha entera.
+* **✅ Sin efectos secundarios:** la tecla `Escape` no cierra la ruleta de Arena, porque ahí debe aplicar la condición elegida.
+* **🔁 Una sola escucha:** el listener se registra una vez y respeta el orden: bóveda → ficha.
+* **🧪 Cobertura:** `scripts/test-phase5-pause-equipment.js` pasa a **47 comprobaciones**.
+* **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
+
+### [Fase 5.16] — Devolución de foco al cerrar la ficha (rama `mejora/fase5-logros-activos`)
+* **🔁 Regreso exacto:** al abrir la ficha se guarda el elemento que la abrió; al cerrar, el foco vuelve ahí.
+* **🪶 Sin interrupción:** si la ficha ya estaba cerrada, no se cambia el foco por accidente.
+* **⌨️ Compatible:** la devolución funciona al cerrar con la X, al tocar fuera o con `Escape`.
+* **🧪 Cobertura:** `scripts/test-phase5-pause-equipment.js` pasa a **52 comprobaciones**.
+* **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
+
+### [Fase 5.17] — Foco inicial en la ruleta de Arena (rama `mejora/fase5-logros-activos`)
+* **🎯 Foco al abrir:** la ruleta recibe el foco programático al mostrarse, así quien usa teclado no queda escondido detrás del overlay.
+* **🗺️ Contorno visible:** al recibir foco se muestra el borde dorado de 3 px; después de girar, el foco pasa a **CONTINUAR**.
+* **🔁 Orden claro:** primero la ruleta, luego el botón; no hay un salto invisible de foco.
+* **🧪 Cobertura:** `scripts/test-phase5-arena-prebattle-density.js` pasa a **23 comprobaciones**.
+* **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
+
+### [Fase 5.18] — Cabeceras de tabla en la ficha de atributos (rama `mejora/fase5-logros-activos`)
+* **📋 Cuadro claro:** la tabla de atributos marca cada columna con `scope="col"`, para que lectores de pantalla sepan qué encabeza cada columna.
+* **🧪 Cobertura:** `scripts/test-phase5-pause-equipment.js` pasa a **53 comprobaciones**.
+* **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
+
+### [Fase 5.19] — Foco visible en pestañas y botones de cerrar (rama `mejora/fase5-logros-activos`)
+* **🔎 Se ve siempre:** las pestañas de la ficha y los botones de cerrar muestran un contorno dorado de 3 px al recibir foco.
+* **🖱️ Y táctil:** el contorno aparece con teclado o mouse, según el navegador, sin ocultar el foco.
+* **🧪 Cobertura:** `scripts/test-phase5-pause-equipment.js` pasa a **54 comprobaciones**.
+* **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
+
+### [Fase 5.20] — Foco visible en CONTINUAR de Arena (rama `mejora/fase5-logros-activos`)
+* **🔎 Último paso claro:** el botón **CONTINUAR** muestra un contorno dorado de 3 px al recibir foco.
+* **🧪 Cobertura:** `scripts/test-phase5-arena-prebattle-density.js` pasa a **24 comprobaciones**.
+* **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
+
+### [Fase 5.21] — Avisos accesibles al cambiar equipo (rama `mejora/fase5-logros-activos`)
+* **🔊 Aviso leído:** los avisos se marcan como `role="status"` con `aria-live="polite"`, así el cambio se anuncia sin interrumpir.
+* **🧪 Cobertura:** `scripts/test-phase5-pause-equipment.js` pasa a **58 comprobaciones**.
+* **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
+
+### [Fase 5.22] — Movimiento reducido en la ruleta de Arena (rama `mejora/fase5-logros-activos`)
+* **🐢 Sin giro innecesario:** si el sistema pide menos movimiento, la ruleta no gira y muestra el resultado al instante.
+* **✅ Un solo camino:** el resultado se calcula en una función usada tanto por la animación como por el modo sin movimiento.
+* **🧪 Cobertura:** `scripts/test-phase5-arena-prebattle-density.js` pasa a **27 comprobaciones**.
+* **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
+
+### [Fase 5.23] — Movimiento reducido en toda la interfaz (rama `mejora/fase5-logros-activos`)
+* **🌬️ Respeto global:** cuando el sistema pide menos movimiento, las animaciones y transiciones de la interfaz pasan a un mínimo.
+* **🧪 Cobertura:** `scripts/test-phase5-pause-equipment.js` pasa a **60 comprobaciones**.
+* **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
+
+### [Fase 5.24] — Contraste alto en toda la interfaz (rama `mejora/fase5-logros-activos`)
+* **🔊 Al máximo:** cuando el sistema pide más contraste, los textos pasan a blanco puro y los fondos a negro.
+* **🧪 Cobertura:** `scripts/test-phase5-pause-equipment.js` pasa a **61 comprobaciones**.
+* **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
+
+### [Fase 5.25] — Salto de contenido para teclado (rama `mejora/fase5-logros-activos`)
+* **⏩ Lista rápida:** al cargar, un enlace visible solo al enfocar salta directo al juego.
+* **✅ Accesible:** el contenedor del juego acepta foco y no muestra un contorno raro al recibirlo.
+* **🧪 Cobertura:** `scripts/test-phase5-pause-equipment.js` pasa a **63 comprobaciones**.
+* **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
+
+### [Fase 5.26] — Foco teclado más visible (rama `mejora/fase5-logros-activos`)
+* **🔶 Contorno ancho:** los botones y campos muestran un contorno de 3 px dorado con una sombra de aviso.
+* **✅ Menos dudas:** es más claro dónde está el foco, especialmente en pantallas pequeñas.
+* **🧪 Cobertura:** `scripts/test-phase5-pause-equipment.js` pasa a **64 comprobaciones**.
+* **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
+
+### [Fase 5.27] — Esc para cerrar el menú de pausa (rama `mejora/fase5-logros-activos`)
+* **⌨️ Salir con teclado:** con el menú de pausa abierto, la tecla Esc lo cierra.
+* **🛡️ Sin accidental:** si hay una confirmación abierta, Esc no cierra el menú.
+* **🧪 Cobertura:** `scripts/test-phase5-pause-equipment.js` pasa a **67 comprobaciones**.
+* **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
+
+### [Fase 5.28] — Trampa de foco en el menú de pausa (rama `mejora/fase5-logros-activos`)
+* **🔒 Foco dentro:** al abrir el menú, Tab y Shift+Tab se quedan dentro; no salen al juego.
+* **✅ Recuperación:** si el foco quedó fuera, el primer Tab lo trae de vuelta al inicio.
+* **🧪 Cobertura:** `scripts/test-phase5-pause-equipment.js` pasa a **70 comprobaciones**.
+* **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
+
+### [Fase 5.29] — Pausa como diálogo accesible (rama `mejora/fase5-logros-activos`)
+* **🗣️ Nombrado:** el menú de pausa ahora declara su rol de diálogo y anuncia su título.
+* **✅ Consistente:** los lectores de pantalla lo entienden como una ventana que abre y cierra.
+* **🧪 Cobertura:** `scripts/test-phase5-pause-equipment.js` pasa a **73 comprobaciones**.
+* **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
+
+### [Fase 5.30] — Foco inicial al abrir la pausa (rama `mejora/fase5-logros-activos`)
+* **📍 Donde está:** al abrir el menú, el foco va a “Continuar”, la primera acción segura.
+* **✅ Fallback:** si no existe ese botón, el foco va al propio contenedor del menú.
+* **🧪 Cobertura:** `scripts/test-phase5-pause-equipment.js` pasa a **76 comprobaciones**.
+* **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
+
+### [Fase 5.31] — Devolver el foco al cerrar la pausa (rama `mejora/fase5-logros-activos`)
+* **↩️ Dónde estaba:** el menú recuerda el botón que lo abrió y devuelve el foco allí al cerrarlo.
+* **✅ Solo si sigue existiendo:** si ese elemento desapareció, no hace nada para no quedar sin foco.
+* **🧪 Cobertura:** `scripts/test-phase5-pause-equipment.js` pasa a **80 comprobaciones**.
+* **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
+
+### [Fase 5.32] — Estado abierto/cerrado del botón de pausa (rama `mejora/fase5-logros-activos`)
+* **🔘 Clara:** el botón anuncia si el menú está abierto o cerrado y a qué ventana pertenece.
+* **✅ Sincronizado:** al abrir o cerrar, el estado se actualiza desde el código.
+* **🧪 Cobertura:** `scripts/test-phase5-pause-equipment.js` pasa a **83 comprobaciones**.
+* **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
+
+### [Fase 5.33] — Foco al abrir una confirmación de pausa (rama `mejora/fase5-logros-activos`)
+* **↔️ No se pierde:** al pedir reiniciar o salir, el foco va a “VOLVER” y al cuadro de confirmación.
+* **✅ Seguro:** si el botón no existe, el foco va al propio cuadro.
+* **🧪 Cobertura:** `scripts/test-phase5-pause-equipment.js` pasa a **87 comprobaciones**.
+* **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
+
+### [Fase 5.34] — Esc en dos pasos para confirmar (rama `mejora/fase5-logros-activos`)
+* **🛡️ Primero cancela:** con una confirmación abierta, Esc cancela la confirmación y deja el menú abierto.
+* **✅ Luego sale:** otra Esc cierra el menú.
+* **🧪 Cobertura:** `scripts/test-phase5-pause-equipment.js` pasa a **90 comprobaciones**.
+* **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
+
+### [Fase 5.35] — Foco al cancelar una confirmación (rama `mejora/fase5-logros-activos`)
+* **↩️ Vuelve al origen:** al cancelar, el foco vuelve al botón de reiniciar o salir.
+* **✅ Seguro:** si ese botón desapareció, no se hace nada para no quedar sin foco.
+* **🧪 Cobertura:** `scripts/test-phase5-pause-equipment.js` pasa a **93 comprobaciones**.
+* **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
+
+### [Fase 5.36] — Aviso del mensaje de confirmación (rama `mejora/fase5-logros-activos`)
+* **🗣️ Se lee:** el mensaje de confirmación se anuncia de forma amable y se lee completo.
+* **✅ Sin ruido:** es `polite`, así no interrumpe lo que el lector estaba diciendo.
+* **🧪 Cobertura:** `scripts/test-phase5-pause-equipment.js` pasa a **95 comprobaciones**.
+* **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
+
+### [Fase 5.37] — Etiqueta en el botón de cerrar la pausa (rama `mejora/fase5-logros-activos`)
+* **🏷️ Claro:** el botón con ✕ ahora dice “Cerrar menú de pausa” para lectores de pantalla.
+* **✅ Visible:** la etiqueta no cambia el diseño, solo lo que se anuncia.
+* **🧪 Cobertura:** `scripts/test-phase5-pause-equipment.js` pasa a **97 comprobaciones**.
+* **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
+
+### [Fase 5.38] — Etiquetas en los controles de volumen (rama `mejora/fase5-logros-activos`)
+* **🎚️ Reconocibles:** los deslizadores de música, efectos y volumen general dicen para qué sirven.
+* **✅ Sin dudas:** no hay que adivinar qué mueve cada control.
+* **🧪 Cobertura:** `scripts/test-phase5-pause-equipment.js` pasa a **100 comprobaciones**.
+* **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
+
+### [Fase 5.39] — Los valores de volumen se anuncian (rama `mejora/fase5-logros-activos`)
+* **🔊 Se lee:** al mover un deslizador, el porcentaje nuevo se anuncia.
+* **✅ Solo al cambiar:** los valores arrancan sin anuncios innecesarios.
+* **🧪 Cobertura:** `scripts/test-phase5-pause-equipment.js` pasa a **103 comprobaciones**.
+* **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
+
+### [Fase 5.40] — Estados expuestos en botones de pausa (rama `mejora/fase5-logros-activos`)
+* **🔘 Claros:** sonido, hápticos e idioma anuncian si están activos o no.
+* **✅ Actualizados:** al cambiar la opción, el estado se refleja en el botón.
+* **🧪 Cobertura:** `scripts/test-phase5-pause-equipment.js` pasa a **109 comprobaciones**.
+* **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
+
+### [Fase 5.41] — Estado del selector de velocidad (rama `mejora/fase5-logros-activos`)
+* **🔘 Claro:** los botones de 1x, 1.5x y 2x indican cuál está activo.
+* **✅ Sincronizado:** al cambiar la velocidad, el estado se actualiza.
+* **🧪 Cobertura:** `scripts/test-phase5-pause-equipment.js` pasa a **112 comprobaciones**.
+* **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
+
+### [Fase 5.42] — El valor de velocidad se anuncia (rama `mejora/fase5-logros-activos`)
+* **🔊 Se lee:** al cambiar de velocidad, el valor nuevo se anuncia.
+* **✅ Sin ruido:** es `polite`, así no interrumpe otras lecturas.
+* **🧪 Cobertura:** `scripts/test-phase5-pause-equipment.js` pasa a **113 comprobaciones**.
+* **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
+
+### [Fase 5.43] — El Códice como diálogo accesible (rama `mejora/fase5-logros-activos`)
+* **🗣️ Nombrado:** el Códice declara su rol de diálogo y anuncia su título.
+* **🔒 Foco dentro:** Tab y Shift+Tab se quedan dentro; al abrir, el foco va a la primera pestaña.
+* **↩️ Regreso:** al cerrar, el foco vuelve al botón que abrió el Códice.
+* **🧪 Cobertura:** `scripts/test-phase5-pause-equipment.js` pasa a **119 comprobaciones**.
+* **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
+
+### [Fase 5.44] — Seis modales críticos como diálogos con foco (rama `mejora/fase5-logros-activos`)
+* **🗣️ Diálogos completos:** detalle del Códice, Salón de Logros, Mercado de Héroes, Altar de Prestigio, Respaldo y Tienda de Apoyo declaran rol de diálogo, título y estado modal.
+* **🔒 Foco y trampa:** al abrir, el foco va al botón de cerrar; Tab y Shift+Tab se quedan dentro.
+* **↩️ Regreso:** al cerrar, el foco vuelve al botón que abrió el modal.
+* **🧪 Cobertura:** `scripts/test-phase5-critical-modals.js` pasa a **36 comprobaciones**.
+* **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
+
+### [Fase 5.45] — Seis modales más como diálogos con foco (rama `mejora/fase5-logros-activos`)
+* **🗣️ Diálogos completos:** Ficha del Héroe, Recompensas Diarias, Crónica, El Yunque, Visor de Baraja y Detalle de Carta declaran rol de diálogo, título y estado modal.
+* **🔒 Foco y trampa:** al abrir, el foco va al botón de volver o cerrar; Tab y Shift+Tab se quedan dentro.
+* **↩️ Regreso:** al cerrar, el foco vuelve al botón que abrió la pantalla.
+* **🧪 Cobertura:** `scripts/test-phase5-critical-modals.js` pasa a **66 comprobaciones**.
+* **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
 
 ### [v4.5.1] — Diciembre 2026 (BUILD 82 / versionCode 74)
 * **🔖 Actualización de versión:** se fija v4.5.1 / BUILD 82 / versionCode 74, con la fusión de Fase 3 en `main`.
@@ -1135,7 +1396,7 @@ El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante G
 ### [v1.2.0] — Octubre 2026
 * **Coliseo PvP Definitivo:** Fusión de Planes A al E en la Arena (Bote Progresivo, Doblar x2, barra de Overdrive, Farol Psicológico y Mutadores).
 * **Mercado Rotativo de Cartas:** Tienda de naipes dinámicos con habilidades activas y pasivas.
-* **Catálogo de 25 Logros:** Sistema de metas con recompensas en Criptas y Oro.
+* **Catálogo de 25 Logros:** Sistema de metas con recompensas en Criptas (5 a 30 por logro).
 * **Sincronización en la Nube:** Soporte de vinculación con cuenta de Google y Firebase Sync.
 
 ### [v1.1.0] — Octubre 2026

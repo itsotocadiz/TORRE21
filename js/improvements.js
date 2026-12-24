@@ -1016,6 +1016,11 @@
       const amount = DAILY_LOGIN_REWARDS[streak - 1] || DAILY_LOGIN_REWARDS[DAILY_LOGIN_MAX_STREAK - 1];
       localStorage.setItem(DAILY_LOGIN_KEY, JSON.stringify({ last: today, streak: streak }));
       addCryptCoins(amount);
+      if (typeof window.checkAchievements === "function") window.checkAchievements();
+      if (typeof window.unlockAchievement === "function") {
+        window.unlockAchievement("daily_first_login");
+        if (streak >= 3) window.unlockAchievement("daily_streak_3");
+      }
       return { amount: amount, streak: streak };
     } catch (_) { return null; }
   }
@@ -1200,7 +1205,9 @@
     const modal = document.getElementById("screen-daily-login");
     if (!modal) return;
     renderDailyLoginUI();
+    if (typeof window.rememberModalFocus === "function") window.rememberModalFocus("screen-daily-login");
     modal.classList.remove("hidden");
+    if (typeof window.showModalWithFocus === "function") window.showModalWithFocus("screen-daily-login", ".daily-login-close-btn");
     try { if (typeof playButtonClickSound === "function") playButtonClickSound(); } catch (_) {}
   }
   window.openDailyLoginModal = openDailyLoginModal;
@@ -1208,7 +1215,11 @@
   function closeDailyLoginModal() {
     const modal = document.getElementById("screen-daily-login");
     if (!modal) return;
-    modal.classList.add("hidden");
+    if (typeof window.hideModalWithFocus === "function") {
+      window.hideModalWithFocus("screen-daily-login");
+    } else {
+      modal.classList.add("hidden");
+    }
     if (_dailyCountdownTimer) {
       clearInterval(_dailyCountdownTimer);
       _dailyCountdownTimer = null;
@@ -2375,12 +2386,18 @@
     const modal = document.getElementById("screen-support-store");
     if (!modal) return;
     renderSupportStoreModal();
+    if (typeof window.rememberModalFocus === "function") window.rememberModalFocus("screen-support-store");
     modal.classList.remove("hidden");
+    if (typeof window.showModalWithFocus === "function") window.showModalWithFocus("screen-support-store", ".support-store-card .inspect-close-btn");
   }
   window.openSupportStoreModal = openSupportStoreModal;
 
   function closeSupportStoreModal() {
     const modal = document.getElementById("screen-support-store");
+    if (typeof window.hideModalWithFocus === "function") {
+      window.hideModalWithFocus("screen-support-store");
+      return;
+    }
     if (modal) modal.classList.add("hidden");
   }
   window.closeSupportStoreModal = closeSupportStoreModal;

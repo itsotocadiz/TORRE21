@@ -38,6 +38,83 @@ const GAME_VERSION = "v4.5.1";
   }
   window.updateFeverStreakHUD = updateFeverStreakHUD;
 
+  /* ============================================================
+     MODALES CRÍTICOS: foco inicial, trampa y retorno al cerrar
+     ============================================================ */
+  const _modalReturnFocus = new Map();
+  const _focusTrapModalIds = [
+    "screen-codex-detail-modal",
+    "screen-achievements-modal",
+    "screen-hero-market-modal",
+    "screen-prestige-modal",
+    "screen-backup-modal",
+    "screen-support-store",
+    "screen-hero-sheet",
+    "screen-lore-chapter",
+    "screen-gamble-forge",
+    "screen-card-detail",
+    "screen-deck-viewer",
+    "screen-daily-login"
+  ];
+
+  function rememberModalFocus(id) {
+    _modalReturnFocus.set(id, document.activeElement);
+  }
+
+  function showModalWithFocus(id, focusSelector) {
+    const modal = document.getElementById(id);
+    if (!modal) return;
+    modal.classList.remove("hidden");
+    if (modal.style.display === "none") modal.style.display = "flex";
+    const target = (focusSelector && modal.querySelector && modal.querySelector(focusSelector)) || modal;
+    setTimeout(() => {
+      if (typeof target.focus === "function") target.focus();
+    }, 0);
+  }
+
+  function hideModalWithFocus(id) {
+    const modal = document.getElementById(id);
+    if (!modal) return;
+    const returnFocus = _modalReturnFocus.get(id);
+    _modalReturnFocus.delete(id);
+    modal.classList.add("hidden");
+    if (modal.style.display !== "none") modal.style.display = "none";
+    if (returnFocus && typeof returnFocus.focus === "function" && document.contains(returnFocus)) {
+      setTimeout(() => returnFocus.focus(), 0);
+    }
+  }
+
+  function trapCriticalModalFocus(e) {
+    if (e.key !== "Tab") return;
+    const modal = _focusTrapModalIds
+      .map((id) => document.getElementById(id))
+      .find((m) => m && !m.classList.contains("hidden") && m.getAttribute("aria-hidden") !== "true" && m.style.display !== "none");
+    if (!modal) return;
+    const focusables = [...modal.querySelectorAll(
+      'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    )].filter((el) => el.offsetWidth > 0 || el.offsetHeight > 0);
+    if (focusables.length === 0) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (!modal.contains(document.activeElement)) {
+      e.preventDefault();
+      first.focus();
+      return;
+    }
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+  document.addEventListener("keydown", trapCriticalModalFocus);
+
+  window.rememberModalFocus = rememberModalFocus;
+  window.showModalWithFocus = showModalWithFocus;
+  window.hideModalWithFocus = hideModalWithFocus;
+
   const HERO_DATA = {
     knight: {
       name: "Caballero",
@@ -4824,6 +4901,7 @@ const GAME_VERSION = "v4.5.1";
     } else {
       saveHeroUnlocks(unlocks);
     }
+    if (typeof checkAchievements === "function") checkAchievements();
     updateHeroSelectUI();
   }
 
@@ -7517,6 +7595,7 @@ const GAME_VERSION = "v4.5.1";
     const currentRunGold = (typeof gameState !== "undefined" && gameState && typeof gameState.gold === "number") ? gameState.gold : 0;
     const metaCryptCoins = (typeof getPlayerCryptCoins === "function") ? getPlayerCryptCoins() : 0;
     if (!sheet) return;
+    rememberModalFocus("screen-hero-sheet");
     const hero = HERO_DATA[heroKey] || HERO_DATA.knight;
     const meta = getHeroMeta();
     const unlocks = getHeroUnlocks();
@@ -7880,7 +7959,7 @@ const GAME_VERSION = "v4.5.1";
       `;
     }
 
-    sheet.classList.remove("hidden");
+    showModalWithFocus("screen-hero-sheet", ".hero-sheet-close-btn");
     try { playButtonClickSound(); } catch (_) {}
   }
   window.openHeroSheet = openHeroSheet;
@@ -7898,9 +7977,7 @@ const GAME_VERSION = "v4.5.1";
   window.switchHeroSheetTab = switchHeroSheetTab;
 
   function closeHeroSheet() {
-    const sheet = document.getElementById("screen-hero-sheet");
-    if (!sheet) return;
-    sheet.classList.add("hidden");
+    hideModalWithFocus("screen-hero-sheet");
   }
   window.closeHeroSheet = closeHeroSheet;
 
@@ -8053,14 +8130,15 @@ const GAME_VERSION = "v4.5.1";
           </div>`;
     }
     const overlay = document.getElementById("screen-lore-chapter");
-    if (overlay) overlay.classList.remove("hidden");
+    if (!overlay) return;
+    rememberModalFocus("screen-lore-chapter");
+    showModalWithFocus("screen-lore-chapter", ".hero-sheet-close-btn");
     try { playButtonClickSound(); } catch (_) {}
   }
   window.openLoreChapter = openLoreChapter;
 
   function closeLoreChapter() {
-    const overlay = document.getElementById("screen-lore-chapter");
-    if (overlay) overlay.classList.add("hidden");
+    hideModalWithFocus("screen-lore-chapter");
     try { playButtonClickSound(); } catch (_) {}
   }
   window.closeLoreChapter = closeLoreChapter;
@@ -8106,20 +8184,56 @@ const GAME_VERSION = "v4.5.1";
   }
 
   let currentCodexTab = "collection";
+  let _codexReturnFocus = null;
+
   function openCodex() {
     switchCodexTab("collection");
     const m = document.getElementById("screen-codex");
-    if (m) m.classList.remove("hidden");
+    if (!m) return;
+    _codexReturnFocus = document.activeElement;
+    m.classList.remove("hidden");
+    const first = m.querySelector(".codex-tab-btn") || m.querySelector(".inspect-close-btn");
+    if (first) setTimeout(() => first.focus(), 0);
     triggerHaptic("button_click");
   }
   window.openCodex = openCodex;
 
   function closeCodex() {
     const m = document.getElementById("screen-codex");
+    const returnFocus = _codexReturnFocus;
+    _codexReturnFocus = null;
     if (m) m.classList.add("hidden");
+    if (returnFocus && typeof returnFocus.focus === "function" && document.contains(returnFocus)) {
+      setTimeout(() => returnFocus.focus(), 0);
+    }
     triggerHaptic("button_click");
   }
   window.closeCodex = closeCodex;
+
+  function trapCodexFocus(e) {
+    if (e.key !== "Tab") return;
+    const m = document.getElementById("screen-codex");
+    if (!m || m.classList.contains("hidden")) return;
+    const focusables = [...m.querySelectorAll(
+      'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    )].filter((el) => el.offsetWidth > 0 || el.offsetHeight > 0);
+    if (focusables.length === 0) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (!m.contains(document.activeElement)) {
+      e.preventDefault();
+      first.focus();
+      return;
+    }
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+  document.addEventListener("keydown", trapCodexFocus);
 
   /* ============================================================
      LORE Y CRÓNICAS DE LA TORRE (21 PISOS & MEMORIAS OCULTAS)
@@ -10166,6 +10280,8 @@ const GAME_VERSION = "v4.5.1";
       const newCard = drawCard();
       playCardSound();
       p.playerHand.push(newCard);
+      gameState._cardsDrawnThisHand = (gameState._cardsDrawnThisHand || 0) + 1;
+      if (typeof checkAchievements === "function") checkAchievements();
       applyDrawnCardUpgrades([newCard]);
 
       p.playerScore = calculateHandScore(p.playerHand);
@@ -10367,6 +10483,8 @@ const GAME_VERSION = "v4.5.1";
       }
       playCardSound();
       p.playerHand.push(newCard);
+      gameState._cardsDrawnThisHand = (gameState._cardsDrawnThisHand || 0) + 1;
+      if (typeof checkAchievements === "function") checkAchievements();
       applyDrawnCardUpgrades([newCard]);
 
       p.playerScore = calculateHandScore(p.playerHand);
@@ -10875,6 +10993,7 @@ const GAME_VERSION = "v4.5.1";
       }
 
     addLog(`¡${e.name} ha sido derrotado!`, "kill");
+    if (e.trait === "dragon" || (e.name && /dragón/i.test(e.name))) unlockAchievement("tower_dragon_slayer");
     playVictorySound();
     await sleep(800);
     sprite.classList.remove("flash-kill");
@@ -11102,6 +11221,7 @@ const GAME_VERSION = "v4.5.1";
     }
 
     const proceedAfterLoot = async () => {
+      if (typeof checkTowerCompletionAchievements === "function") checkTowerCompletionAchievements();
       // Desbloqueo de Waypoint de Acto al derrotar a un Jefe de Acto (Campaña y Modo Torre)
       const isActBossEncounter = (typeof isActBossFloor === "function") ? isActBossFloor(gameState.floor) : (gameState.floor === 3 || gameState.floor === 7 || gameState.floor === 11 || gameState.floor === 15 || gameState.floor === 19);
       if (gameState.isCampaignMode || isActBossEncounter) {
@@ -11684,6 +11804,7 @@ const GAME_VERSION = "v4.5.1";
      ============================================================ */
   async function finishFloor(killed) {
     const p = gameState.player;
+    if (typeof checkFloorAchievements === "function") checkFloorAchievements(killed);
     let gold = 15 + gameState.floor * 2 + (killed ? 10 : 0);
     if (hasArtifact("golden_purse")) {
       gold = Math.round(gold * 1.20);
@@ -11705,6 +11826,7 @@ const GAME_VERSION = "v4.5.1";
     gameState.gold += gold;
     addLog(`Piso superado: +${gold} oro${killed ? " (rival derrotado: +10 extra)" : ""}.`, "heal");
     updateHud();
+    if (typeof checkAchievements === "function") checkAchievements();
     showRewardModal();
   }
 
@@ -12100,7 +12222,7 @@ const GAME_VERSION = "v4.5.1";
             <div>
               <div class="fork-card-title">LA HOGUERA ANCESTRAL</div>
               <div class="fork-card-desc">
-                Enciende un fuego reparador: sana el 30% de tu salud máxima o aviva la llama para purgar estados negativos y ganar armadura.
+                Enciende un fuego reparador: descansa y cura el 30% de tu vida máxima, o medita y purga aflicciones (+15 HP y +10 Escudo).
               </div>
             </div>
           </div>
@@ -12121,7 +12243,7 @@ const GAME_VERSION = "v4.5.1";
             <div>
               <div class="fork-card-title">EL BAZAR DEL DESTINO</div>
               <div class="fork-card-desc">
-                Negocia con el mercader: adquiere Sobres de Artefactos, Sobres de Amuletos o pociones de combate.
+                Negocia con el mercader: sobres de artefactos, amuletos o pociones. Solo puedes hacer <b>2 compras por piso</b>; el resto de la recompensa se puede saltar.
               </div>
             </div>
           </div>
@@ -12142,7 +12264,7 @@ const GAME_VERSION = "v4.5.1";
             <div>
               <div class="fork-card-title">EL YUNQUE TAHÚR</div>
               <div class="fork-card-desc">
-                Fragua clandestina de alto riesgo: apuesta <b>Oro</b> y <b>Criptas</b>. Si el fuego sagrado despierta, ¡encantarás un <b>GRUPO ENTERO DE CARTAS</b> de golpe!
+                Fragua clandestina de alto riesgo: apuesta <b>Oro</b> y <b>Criptas</b>. Opciones: 80 🪙 (25%), 100 🪙 + 15 💀 (45%) o 30 💀 (60%). Si fallas, pierdes la apuesta.
               </div>
             </div>
           </div>
@@ -12247,11 +12369,13 @@ const GAME_VERSION = "v4.5.1";
     const p = gameState.player;
     const nextCount = getShopPurchasesThisFloor() + 1;
     gameState.shopPurchasesThisFloor = nextCount;
+    gameState._hasBoughtShopItem = true;
     if (p) {
       p.shopPurchasesThisFloor = nextCount;
       if (!p.shopBoughtItemsThisFloor) p.shopBoughtItemsThisFloor = {};
       if (itemType) p.shopBoughtItemsThisFloor[itemType] = true;
     }
+    if (typeof checkAchievements === "function") checkAchievements();
     if (typeof updateShopPurchaseBadge === "function") updateShopPurchaseBadge();
   }
   window.recordGoldShopPurchase = recordGoldShopPurchase;
@@ -12304,7 +12428,7 @@ const GAME_VERSION = "v4.5.1";
     isGambleForging = false;
     const modal = document.getElementById("screen-gamble-forge");
     if (!modal) return;
-
+    rememberModalFocus("screen-gamble-forge");
     const goldEl = document.getElementById("gamble-forge-gold");
     const cryptEl = document.getElementById("gamble-forge-crypt");
     const statusEl = document.getElementById("gamble-forge-status");
@@ -12323,15 +12447,14 @@ const GAME_VERSION = "v4.5.1";
     }
 
     renderGambleTiers();
-    modal.classList.remove("hidden");
+    showModalWithFocus("screen-gamble-forge", ".gamble-forge-leave-btn");
     try { playAnvilStrikeSound(); } catch (_) {}
   }
   window.openGambleForgeModal = openGambleForgeModal;
 
   function closeGambleForgeModal() {
     if (isGambleForging) return;
-    const modal = document.getElementById("screen-gamble-forge");
-    if (modal) modal.classList.add("hidden");
+    hideModalWithFocus("screen-gamble-forge");
   }
   window.closeGambleForgeModal = closeGambleForgeModal;
 
@@ -16469,15 +16592,16 @@ const GAME_VERSION = "v4.5.1";
     const modal = document.getElementById("screen-hero-market-modal");
     if (!modal) return;
     const initialHero = heroId || window._shopSelectedHero || "knight";
+    rememberModalFocus("screen-hero-market-modal");
     renderHeroMarketModalContent(initialHero);
     modal.classList.remove("hidden");
+    showModalWithFocus("screen-hero-market-modal", ".inspect-close-btn");
     try { playButtonClickSound(); } catch (_) {}
   }
   window.openHeroMarketModal = openHeroMarketModal;
 
   function closeHeroMarketModal() {
-    const modal = document.getElementById("screen-hero-market-modal");
-    if (modal) modal.classList.add("hidden");
+    hideModalWithFocus("screen-hero-market-modal");
     try { playButtonClickSound(); } catch (_) {}
   }
   window.closeHeroMarketModal = closeHeroMarketModal;
@@ -17132,6 +17256,7 @@ const GAME_VERSION = "v4.5.1";
     if (!data) return;
     const modal = document.getElementById("screen-card-detail");
     if (!modal) return;
+    rememberModalFocus("screen-card-detail");
     if (typeof window.dismissTacticalPerkToasts === "function") window.dismissTacticalPerkToasts();
     // BLOQUE 1: Marcar el modal como inspección de carta del rival
     if (isEnemyCard) {
@@ -17323,7 +17448,7 @@ const GAME_VERSION = "v4.5.1";
       cardPreview.querySelectorAll(".card-cosmetic-bg, .card-cosmetic-vignette, .card-cosmetic-crown").forEach(el => el.remove());
     }
 
-    modal.classList.remove("hidden");
+    showModalWithFocus("screen-card-detail", ".card-detail-close-btn");
     try { playCardDealSound(); } catch (_) {}
   }
   window.showCardDetailModal = showCardDetailModal;
@@ -17340,8 +17465,7 @@ const GAME_VERSION = "v4.5.1";
 
   function closeCardDetailModal(e) {
     if (e && e.target && e.target.classList && e.target.classList.contains("card-detail-card")) return;
-    const modal = document.getElementById("screen-card-detail");
-    if (modal) modal.classList.add("hidden");
+    hideModalWithFocus("screen-card-detail");
     const flipper = document.getElementById("card-detail-flipper");
     if (flipper) flipper.classList.remove("is-flipped");
     document.querySelectorAll(".player-card.lifted, .fan-card.lifted, .card-face.lifted").forEach(c => c.classList.remove("lifted"));
@@ -17433,6 +17557,14 @@ const GAME_VERSION = "v4.5.1";
   }
   window.renderPauseHeroStats = renderPauseHeroStats;
 
+  let _pauseReturnFocus = null;
+  let _pauseConfirmReturnFocus = null;
+
+  function setPauseMenuExpanded(open) {
+    const btn = document.getElementById("btn-header-pause");
+    if (btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+
   function openInGamePauseMenu(e) {
     if (e && e.stopPropagation) e.stopPropagation();
     try {
@@ -17440,9 +17572,15 @@ const GAME_VERSION = "v4.5.1";
       window.gamePaused = true;
       const modal = document.getElementById("screen-ingame-pause");
       if (!modal) return;
+      _pauseReturnFocus = document.activeElement;
+      setPauseMenuExpanded(true);
       if (typeof window.dismissTacticalPerkToasts === "function") window.dismissTacticalPerkToasts();
       modal.classList.remove("hidden");
       modal.style.display = "flex";
+
+      const resumeBtn = modal.querySelector(".pause-grid-btn.resume");
+      if (resumeBtn) setTimeout(() => resumeBtn.focus(), 0);
+      else if (typeof modal.focus === "function") modal.focus();
 
       try { if (typeof cancelPauseConfirm === "function") cancelPauseConfirm(); } catch (_) {}
 
@@ -17508,9 +17646,23 @@ const GAME_VERSION = "v4.5.1";
     if (!modal) return;
     modal.classList.add("hidden");
     modal.style.display = "none";
+    setPauseMenuExpanded(false);
+    const returnFocus = _pauseReturnFocus;
+    _pauseReturnFocus = null;
+    if (returnFocus && typeof returnFocus.focus === "function" && document.contains(returnFocus)) {
+      setTimeout(() => returnFocus.focus(), 0);
+    }
     try { cancelPauseConfirm(); } catch (_) {}
   }
   window.closeInGamePauseMenu = closeInGamePauseMenu;
+
+  function focusPauseConfirm() {
+    const box = document.getElementById("pause-confirm-box");
+    if (!box) return;
+    const cancelBtn = box.querySelector(".pause-conf-btn.cancel");
+    if (cancelBtn) setTimeout(() => cancelBtn.focus(), 0);
+    else setTimeout(() => box.focus(), 0);
+  }
 
   function askRestartRun() {
     const box = document.getElementById("pause-confirm-box");
@@ -17524,8 +17676,10 @@ const GAME_VERSION = "v4.5.1";
         closeInGamePauseMenu();
         restartCurrentRun();
       };
+      _pauseConfirmReturnFocus = document.activeElement;
       box.classList.remove("hidden");
       if (mainActions) mainActions.style.display = "none";
+      focusPauseConfirm();
     }
   }
   window.askRestartRun = askRestartRun;
@@ -17542,8 +17696,10 @@ const GAME_VERSION = "v4.5.1";
         closeInGamePauseMenu();
         exitToMainMenu(true);
       };
+      _pauseConfirmReturnFocus = document.activeElement;
       box.classList.remove("hidden");
       if (mainActions) mainActions.style.display = "none";
+      focusPauseConfirm();
     }
   }
   window.askExitToMainMenu = askExitToMainMenu;
@@ -17553,6 +17709,11 @@ const GAME_VERSION = "v4.5.1";
     const mainActions = document.getElementById("pause-actions-main");
     if (box) box.classList.add("hidden");
     if (mainActions) mainActions.style.display = "";
+    const returnFocus = _pauseConfirmReturnFocus;
+    _pauseConfirmReturnFocus = null;
+    if (returnFocus && typeof returnFocus.focus === "function" && document.contains(returnFocus)) {
+      setTimeout(() => returnFocus.focus(), 0);
+    }
   }
   window.cancelPauseConfirm = cancelPauseConfirm;
 
@@ -17612,6 +17773,7 @@ const GAME_VERSION = "v4.5.1";
     if (soundBtn) {
       const isSoundOn = Boolean(gameState.audioEnabled);
       soundBtn.innerText = isSoundOn ? "ACTIVADO" : "SILENCIADO";
+      soundBtn.setAttribute("aria-pressed", isSoundOn ? "true" : "false");
       if (isSoundOn) soundBtn.classList.add("active");
       else soundBtn.classList.remove("active");
     }
@@ -17625,17 +17787,18 @@ const GAME_VERSION = "v4.5.1";
     }
     ["speed-btn-1", "speed-btn-15", "speed-btn-2"].forEach(id => {
       const b = document.getElementById(id);
-      if (b) b.classList.remove("active");
+      if (!b) return;
+      b.classList.remove("active");
+      if (typeof b.setAttribute === "function") b.setAttribute("aria-pressed", "false");
     });
-    if (speed === 1) {
-      const b = document.getElementById("speed-btn-1");
-      if (b) b.classList.add("active");
-    } else if (speed === 1.5) {
-      const b = document.getElementById("speed-btn-15");
-      if (b) b.classList.add("active");
-    } else if (speed === 2) {
-      const b = document.getElementById("speed-btn-2");
-      if (b) b.classList.add("active");
+    const speedMap = { 1: "speed-btn-1", 1.5: "speed-btn-15", 2: "speed-btn-2" };
+    const activeSpeedId = speedMap[speed];
+    if (activeSpeedId) {
+      const b = document.getElementById(activeSpeedId);
+      if (b) {
+        b.classList.add("active");
+        if (typeof b.setAttribute === "function") b.setAttribute("aria-pressed", "true");
+      }
     }
     const badge = document.getElementById("speed-indicator-badge");
     if (badge) {
@@ -17842,6 +18005,7 @@ const GAME_VERSION = "v4.5.1";
     const btn = document.getElementById("pause-btn-haptic");
     if (btn) {
       btn.innerText = hapticsActive ? "ACTIVADA" : "DESACTIVADA";
+      btn.setAttribute("aria-pressed", hapticsActive ? "true" : "false");
       if (hapticsActive) btn.classList.add("active");
       else btn.classList.remove("active");
     }
@@ -18786,12 +18950,195 @@ const GAME_VERSION = "v4.5.1";
   }
   window.switchInspectTab = switchInspectTab;
 
-  function openFighterInspect(who = "player") {
+  let _lastEquipTrigger = null;
+let _lastEquipSlot = null;
+let _inspectReturnFocus = null;
+
+const EQUIP_SLOT_META = {
+  weapon: {
+    label: "ARMA",
+    icon: "🗡️",
+    bucket: "weapons",
+    getCurrent: (p) => p.weapon,
+    setCurrent: (p, id) => { p.weapon = id; },
+    getMeta: (id) => {
+      const w = (typeof getWeaponById === "function") ? getWeaponById(id) : null;
+      if (w) return { id, name: w.name, icon: w.icon || "🗡️", desc: w.desc || "" };
+      const catalog = (typeof window !== "undefined" && window.HERO_WEAPONS) ? window.HERO_WEAPONS : [];
+      const w2 = catalog.find((w) => w.id === id);
+      return w2 ? { id, name: w2.name, icon: w2.icon || "🗡️", desc: w2.desc || "" } : { id, name: id, icon: "🗡️", desc: "" };
+    }
+  },
+  accessory: {
+    label: "ACCESORIO",
+    icon: "💍",
+    bucket: "accessories",
+    getCurrent: (p) => p.accessory,
+    setCurrent: (p, id) => { p.accessory = id; },
+    getMeta: (id) => {
+      const info = (typeof window !== "undefined" && window.AMULET_INFO) ? window.AMULET_INFO[id] : null;
+      if (info) return { id, name: info.name || id, icon: info.icon || "💍", desc: info.desc || "" };
+      return { id, name: id, icon: "💍", desc: "" };
+    }
+  }
+};
+
+function getEquipPickerItems(slot) {
+  const meta = EQUIP_SLOT_META[slot];
+  if (!meta) return [];
+  const p = gameState.player;
+  if (!p) return [];
+  const armory = (typeof getPermanentArmory === "function") ? getPermanentArmory() : null;
+  const bucket = armory && armory[meta.bucket] ? armory[meta.bucket] : {};
+  let items = Object.keys(bucket).map((id) => Object.assign({}, meta.getMeta(id), { tier: bucket[id] && bucket[id].tier ? bucket[id].tier : 0 }));
+  const currentId = meta.getCurrent(p);
+  if (currentId && !items.some((it) => it.id === currentId)) {
+    items.unshift(Object.assign({ tier: 0 }, meta.getMeta(currentId)));
+  }
+  items.sort((a, b) => (b.tier || 0) - (a.tier || 0) || String(a.name).localeCompare(String(b.name)));
+  return items;
+}
+
+function refreshInspectEquipment(slot) {
+  const modal = document.getElementById("screen-inspect");
+  if (modal && !modal.classList.contains("hidden")) {
+    closeFighterInspect();
+    openFighterInspect("player");
+    switchInspectTab("items");
+  } else {
+    openFighterInspect("player");
+  }
+  if (slot) {
+    setTimeout(() => {
+      const card = document.querySelector(`.eq-base-card[data-equip-slot="${slot}"]`);
+      if (card) card.focus();
+    }, 0);
+  }
+}
+
+function trapInspectFocus(e) {
+  if (e.key !== "Tab") return;
+  const modal = document.getElementById("screen-inspect");
+  if (!modal || modal.classList.contains("hidden")) return;
+  if (!modal.querySelector("#inspect-active-items .equip-picker-item")) return;
+  const focusables = [...modal.querySelectorAll(
+    'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+  )].filter((el) => el.offsetWidth > 0 || el.offsetHeight > 0);
+  if (focusables.length === 0) return;
+  const first = focusables[0];
+  const last = focusables[focusables.length - 1];
+  if (e.shiftKey && document.activeElement === first) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && document.activeElement === last) {
+    e.preventDefault();
+    first.focus();
+  }
+}
+
+document.addEventListener("keydown", trapInspectFocus);
+
+function setupEquipPickerKeyboard(container) {
+  if (!container || container.dataset.equipKeyboard === "1") return;
+  container.dataset.equipKeyboard = "1";
+  container.addEventListener("keydown", (e) => {
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+    const items = [...container.querySelectorAll(".equip-picker-item")];
+    if (items.length === 0) return;
+    e.preventDefault();
+    const current = items.indexOf(document.activeElement);
+    let next = current;
+    if (e.key === "ArrowDown") next = Math.min(items.length - 1, current + 1);
+    else if (e.key === "ArrowUp") next = Math.max(0, current - 1);
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = items.length - 1;
+    if (next >= 0) items[next].focus();
+  });
+}
+
+function openEquipPicker(slot, triggerEl) {
+  const meta = EQUIP_SLOT_META[slot];
+  if (!meta) return;
+  const p = gameState.player;
+  if (!p) return;
+  const itemsEl = document.getElementById("inspect-active-items");
+  const titleEl = document.getElementById("inspect-items-title");
+  if (!itemsEl) return;
+  _lastEquipTrigger = triggerEl || document.activeElement;
+  _lastEquipSlot = slot;
+  const escHtml = (str) => String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+  const escAttr = (str) => String(str || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+  const currentId = meta.getCurrent(p);
+  const currentMeta = currentId ? meta.getMeta(currentId) : null;
+  const list = getEquipPickerItems(slot);
+  let html = `<div class="equip-picker-head"><span class="equip-picker-title">${meta.icon} ${escHtml(meta.label)} EN LA BÓVEDA</span><button type="button" class="equip-picker-back" onclick="closeEquipPicker()" aria-label="Volver a mi equipo">◀ VOLVER</button></div>`;
+  if (currentMeta) {
+    html += `<button type="button" class="equip-picker-item equipped" onclick="unequipBaseItem('${slot}')" aria-label="${escHtml(currentMeta.name)}. Equipo actual. Toca para desequipar."><span class="equip-picker-ico">${escHtml(currentMeta.icon || "📦")}</span><span class="equip-picker-text"><b>${escHtml(currentMeta.name)}</b><span>Equipo actual · toca para desequipar</span></span><span class="equip-picker-badge">DESEQUIPAR</span></button>`;
+  } else {
+    html += `<div class="equip-picker-item empty"><span class="equip-picker-ico">📦</span><span class="equip-picker-text"><b>Sin equipo equipado</b><span>Toca un ítem de la bóveda para equiparlo.</span></span></div>`;
+  }
+  if (list.length === 0) {
+    html += `<div class="equip-picker-empty">Aún no tienes ${escHtml(meta.label)} en tu Bóveda. Compra uno en el Bazar para poder cambiarlo.</div>`;
+  } else {
+    html += `<div class="equip-picker-list">${list.map((it) => {
+      const isCurrent = it.id === currentId;
+      return `<button type="button" class="equip-picker-item ${isCurrent ? "current" : ""}" onclick="equipBaseItem('${slot}', '${escAttr(it.id)}')" aria-label="${escHtml(it.name)}. Toca para equipar." aria-current="${isCurrent ? "true" : "false"}"><span class="equip-picker-ico">${escHtml(it.icon || "📦")}</span><span class="equip-picker-text"><b>${escHtml(it.name)}</b><span>${escHtml(it.desc || "Ítem de la bóveda")}</span></span><span class="equip-picker-badge">${isCurrent ? "ACTUAL" : "CAMBIAR"}</span></button>`;
+    }).join("")}</div>`;
+  }
+  html += `<div class="equip-picker-hint">Los cambios se guardan en esta run y afectan a tu próxima mano.</div>`;
+  itemsEl.innerHTML = html;
+  if (titleEl) titleEl.innerText = `${meta.icon} ${meta.label} EN LA BÓVEDA:`;
+  setTimeout(() => {
+    const firstItem = itemsEl.querySelector(".equip-picker-item");
+    if (firstItem) firstItem.focus();
+    setupEquipPickerKeyboard(itemsEl);
+  }, 0);
+}
+
+function equipBaseItem(slot, itemId) {
+  const meta = EQUIP_SLOT_META[slot];
+  const p = gameState.player;
+  if (!meta || !p) return;
+  const item = meta.getMeta(itemId);
+  if (!item || meta.getCurrent(p) === itemId) return;
+  meta.setCurrent(p, itemId);
+  if (typeof recalculatePlayerStats === "function") recalculatePlayerStats(p);
+  if (typeof saveMidRunState === "function") saveMidRunState();
+  if (typeof updateHud === "function") updateHud();
+  addLog(`${meta.icon} Equipaste ${item.name}.`, "heal");
+  refreshInspectEquipment(slot);
+}
+
+function unequipBaseItem(slot) {
+  const meta = EQUIP_SLOT_META[slot];
+  const p = gameState.player;
+  if (!meta || !p) return;
+  const currentId = meta.getCurrent(p);
+  if (!currentId) {
+    if (typeof showGameToast === "function") showGameToast("No tienes nada equipado en esta ranura.", "warning");
+    return;
+  }
+  const item = meta.getMeta(currentId);
+  meta.setCurrent(p, null);
+  if (typeof recalculatePlayerStats === "function") recalculatePlayerStats(p);
+  if (typeof saveMidRunState === "function") saveMidRunState();
+  if (typeof updateHud === "function") updateHud();
+  addLog(`${meta.icon} Desequipaste ${item.name}.`, "warning");
+  refreshInspectEquipment(slot);
+}
+
+function closeEquipPicker() {
+  refreshInspectEquipment(_lastEquipSlot);
+}
+
+function openFighterInspect(who = "player") {
     if (window.__isSwiping) return;
     const p = gameState.player;
     const e = gameState.enemy;
     const modal = document.getElementById("screen-inspect");
     if (!modal) return;
+    _inspectReturnFocus = document.activeElement;
+    modal.setAttribute("aria-hidden", "false");
     switchInspectTab("stats");
     const itemsTabBtn = document.getElementById("btn-inspect-tab-items");
     const itemsTitleEl = document.getElementById("inspect-items-title");
@@ -18996,12 +19343,14 @@ const GAME_VERSION = "v4.5.1";
         const baseCards = [
           {
             lbl: "🗡️ ARMA",
+            slot: "weapon",
             filled: !!p.weapon,
             val: p.weapon ? getItemSpanishName(p.weapon) : "Sin equipar",
             detail: p.weapon ? `Arma equipada: ${getItemSpanishName(p.weapon)}` : "Consigue un Arma en el Bazar o en cofres."
           },
           {
             lbl: "💍 ACCESORIO",
+            slot: "accessory",
             filled: !!p.accessory,
             val: p.accessory ? getItemSpanishName(p.accessory) : "Sin equipar",
             detail: p.accessory ? `Accesorio equipado: ${getItemSpanishName(p.accessory)}` : "Compra un Accesorio en el Bazar para llenar esta ranura."
@@ -19058,12 +19407,13 @@ const GAME_VERSION = "v4.5.1";
             </div>
             <div class="eq-base-grid">
               ${baseCards.map(b => `
-                <button type="button" class="eq-base-card ${b.filled ? 'filled' : 'empty'}" onclick="showGameAlert('${escJs(b.detail)}', '${escJs(b.lbl)}')">
+                <button type="button" class="eq-base-card ${b.filled ? 'filled' : 'empty'}" data-equip-slot="${b.slot || ''}" onclick="${b.slot ? `openEquipPicker('${b.slot}', this)` : `showGameAlert('${escJs(b.detail)}', '${escJs(b.lbl)}')`}">
                   <span class="eq-base-lbl">${b.lbl}</span>
                   <span class="eq-base-val">${b.val}</span>
                 </button>
               `).join("")}
             </div>
+            <div class="equip-picker-hint" style="margin-top:6px;">👆 Toca ARMA o ACCESORIO para cambiar; en la bóveda puedes desequipar.</div>
           </div>
           ${extraNotes.length ? `<div class="eq-extra-notes">${extraNotes.join("<br>")}</div>` : ""}
         `;
@@ -19186,7 +19536,17 @@ const GAME_VERSION = "v4.5.1";
       return;
     }
     const modal = document.getElementById("screen-inspect");
-    if (modal) modal.classList.add("hidden");
+    const returnFocus = _inspectReturnFocus;
+    _inspectReturnFocus = null;
+    if (modal) {
+      if (!modal.classList.contains("hidden")) {
+        modal.classList.add("hidden");
+        modal.setAttribute("aria-hidden", "true");
+      }
+      if (returnFocus && typeof returnFocus.focus === "function" && document.contains(returnFocus)) {
+        setTimeout(() => returnFocus.focus(), 0);
+      }
+    }
   }
 
   let _lastPlayerHpPct = null;
@@ -20147,15 +20507,19 @@ const GAME_VERSION = "v4.5.1";
     // 6. Actualizar selector de idioma activo en los botones de UI
     const pLangEs = document.getElementById("pause-lang-es");
     const pLangEn = document.getElementById("pause-lang-en");
-    if (pLangEs && pLangEn) {
+    if (pLangEs && pLangEn && typeof pLangEs.setAttribute === "function" && typeof pLangEn.setAttribute === "function") {
       if (lang === "es") { pLangEs.classList.add("active"); pLangEn.classList.remove("active"); }
       else { pLangEs.classList.remove("active"); pLangEn.classList.add("active"); }
+      pLangEs.setAttribute("aria-pressed", lang === "es" ? "true" : "false");
+      pLangEn.setAttribute("aria-pressed", lang === "en" ? "true" : "false");
     }
     const cfgLangEs = document.getElementById("cfg-lang-es");
     const cfgLangEn = document.getElementById("cfg-lang-en");
-    if (cfgLangEs && cfgLangEn) {
+    if (cfgLangEs && cfgLangEn && typeof cfgLangEs.setAttribute === "function" && typeof cfgLangEn.setAttribute === "function") {
       if (lang === "es") { cfgLangEs.classList.add("active"); cfgLangEn.classList.remove("active"); }
       else { cfgLangEs.classList.remove("active"); cfgLangEn.classList.add("active"); }
+      cfgLangEs.setAttribute("aria-pressed", lang === "es" ? "true" : "false");
+      cfgLangEn.setAttribute("aria-pressed", lang === "en" ? "true" : "false");
     }
 
     // 7. Textos dinámicos de botín y UI de combate + portada EN/ES (v3.2.0)
@@ -20198,7 +20562,17 @@ const GAME_VERSION = "v4.5.1";
   function trackRunStat(key, amount) {
     const rs = _ensureRunStats();
     if (typeof rs[key] !== "number") rs[key] = 0;
-    rs[key] += (typeof amount === "number" && isFinite(amount)) ? amount : 0;
+    const delta = (typeof amount === "number" && isFinite(amount)) ? amount : 0;
+    rs[key] += delta;
+
+    if (key === "damageDealt" && delta > 0) {
+      gameState._assaultDamageDealt = (gameState._assaultDamageDealt || 0) + delta;
+      if (gameState._assaultDamageDealt >= 40) unlockAchievement("combat_overkill");
+    }
+    if (key === "damageTaken" && delta > 0) {
+      gameState._floorDamageTaken = (gameState._floorDamageTaken || 0) + delta;
+    }
+    if (key === "blackjacks" && delta > 0) unlockAchievement("combat_first_bj");
   }
   window.trackRunStat = trackRunStat;
 
@@ -20409,6 +20783,7 @@ const GAME_VERSION = "v4.5.1";
       stopCombatMusic();
       startRewardMusic();
     } catch (_) {}
+    if (typeof checkTowerCompletionAchievements === "function") checkTowerCompletionAchievements();
     clearMidRunState();
     cleanupBattleRuntimeState();
     const p = gameState.player;
@@ -21130,7 +21505,11 @@ const GAME_VERSION = "v4.5.1";
     const p = gameState.player;
     const e = gameState.enemy;
 
+    gameState._cardsDrawnThisHand = 0;
+    gameState._assaultDamageDealt = 0;
+
     p.playerHand = [drawCard(), drawCard()];
+    gameState._cardsDrawnThisHand = 2;
     p.playerScore = calculateHandScore(p.playerHand);
     p.bust = p.playerScore > BUST_LIMIT;
     p.blackjack = (p.playerScore === 21 && p.playerHand.length === 2);
@@ -21865,6 +22244,8 @@ const GAME_VERSION = "v4.5.1";
       const isSuddenDeath = (p.handNumber >= TURNS_PER_FLOOR);
       const suddenRound = isSuddenDeath ? (p.handNumber - TURNS_PER_FLOOR + 1) : 0;
       const suddenMult = isSuddenDeath ? (1 + suddenRound) : 1;
+
+      if (isPlayerWin && p.playerScore === 21) unlockAchievement("combat_perfect_21");
 
       // SPRINT 6: estadísticas de la run para el widget de resumen en Game Over
       if (p.blackjack && p.playerHand.length === 2) trackRunStat("blackjacks", 1);
@@ -24794,6 +25175,10 @@ const GAME_VERSION = "v4.5.1";
   if (typeof clearSceneTimers === "function") clearSceneTimers();
     if (typeof ensureBattleStateInitialized === "function") ensureBattleStateInitialized();
     _lastEnemyHpPct = null;
+    if (gameState._achievementFloor !== gameState.floor) {
+      gameState._floorDamageTaken = 0;
+      gameState._achievementFloor = gameState.floor;
+    }
     gameState.isRolling = false;
     document.body.classList.remove("sudden-death-active");
     if (typeof closeCombatGearModal === "function") closeCombatGearModal();
@@ -26290,6 +26675,10 @@ const GAME_VERSION = "v4.5.1";
   window.spinFateWheel = spinFateWheel;
   window.toggleSound = toggleSound;
   window.openFighterInspect = openFighterInspect;
+  window.openEquipPicker = openEquipPicker;
+  window.equipBaseItem = equipBaseItem;
+  window.unequipBaseItem = unequipBaseItem;
+  window.closeEquipPicker = closeEquipPicker;
   window.closeFighterInspect = closeFighterInspect;
   window.chooseLevelUpReward = chooseLevelUpReward;
   window.advanceToNextRound = advanceToNextRound;
@@ -26401,6 +26790,17 @@ const GAME_VERSION = "v4.5.1";
         </div>
         <div class="frt-rule-line">Vence jefes para robar Reliquias Demoníacas y subir de Acto.</div>`,
       hint: "¡Toca cualquier carta o personaje para ver sus detalles!"
+    },
+    {
+      icon: "🛤️",
+      title: "Tres senderos para subir",
+      body: `<div class="frt-grid-list">
+          <div class="frt-list-row"><span>🔥</span><div><b>Hoguera:</b> descansa y cura 30% de tu vida máxima, o medita y purga aflicciones (+15 HP y +10 Escudo).</div></div>
+          <div class="frt-list-row"><span>🛒</span><div><b>Bazar:</b> compra objetos del piso; solo puedes comprar <b>2 objetos por piso</b>.</div></div>
+          <div class="frt-list-row"><span>🎰</span><div><b>Yunque:</b> apuesta 80 🪙 (25%), 100 🪙 + 15 💀 (45%) o 30 💀 (60%) para forjar un lote de cartas. Puedes perder la apuesta.</div></div>
+        </div>
+        <div class="frt-rule-line">Puedes saltarte todos los caminos y continuar al siguiente piso; la run se guarda.</div>`,
+      hint: "Elige el camino según lo que necesites: vida, equipo o una recompensa arriesgada."
     }
   ];
 
@@ -27337,6 +27737,7 @@ const GAME_VERSION = "v4.5.1";
     }
     const cardsToAdd = Array.from(selectedVictoryCardIndices).map(i => activeVictoryCardCandidates[i]);
     savePersistentExtraCards(cardsToAdd);
+    if (typeof checkAchievements === "function") checkAchievements();
 
     // Si hay baraja activa en juego, aplicar la transmutación inmediatamente reemplazando su homólogo en 52 cartas
     if (gameState && Array.isArray(gameState.deck)) {
@@ -27655,6 +28056,7 @@ const GAME_VERSION = "v4.5.1";
     const statsEl = document.getElementById("cdd-stats");
     const tipEl = document.getElementById("cdd-tip");
     if (!modal) return;
+    rememberModalFocus("screen-codex-detail-modal");
 
     if (type === "enemy") {
       const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
@@ -27738,14 +28140,13 @@ const GAME_VERSION = "v4.5.1";
       if (tipEl) tipEl.innerHTML = `💡 Se compra en el Bazar o se halla en cofres secretos.`;
     }
 
-    modal.classList.remove("hidden");
+    showModalWithFocus("screen-codex-detail-modal", ".cdd-close-btn");
     try { playCardDealSound(); } catch (_) {}
   }
   window.inspectCodexItem = inspectCodexItem;
 
   function closeCodexDetailModal() {
-    const modal = document.getElementById("screen-codex-detail-modal");
-    if (modal) modal.classList.add("hidden");
+    hideModalWithFocus("screen-codex-detail-modal");
   }
   window.closeCodexDetailModal = closeCodexDetailModal;
 
@@ -29045,6 +29446,7 @@ window.closeArenaSeason = closeArenaSeason;
   let _arenaConditionReadPaused = false;
   let _arenaConditionReadLeftMs = 4500;
   let _arenaConditionCallback = null;
+  let _arenaConditionReturnFocus = null;
 
   function _clearArenaConditionTimers() {
     if (_arenaMutatorInterval) { clearInterval(_arenaMutatorInterval); _arenaMutatorInterval = null; }
@@ -29072,7 +29474,12 @@ window.closeArenaSeason = closeArenaSeason;
   function confirmArenaConditionStart() {
     _clearArenaConditionTimers();
     const overlay = document.getElementById("arena-condition-overlay");
-    if (overlay) overlay.classList.add("hidden");
+    const returnFocus = _arenaConditionReturnFocus;
+    _arenaConditionReturnFocus = null;
+    if (overlay) {
+      overlay.classList.add("hidden");
+      overlay.setAttribute("aria-hidden", "true");
+    }
     const chosen = arenaMatch ? arenaMatch.currentMutator : null;
     if (chosen && arenaMatch) {
       if (chosen.id === "iron_bulwark") {
@@ -29096,8 +29503,86 @@ window.closeArenaSeason = closeArenaSeason;
     const cb = _arenaConditionCallback;
     _arenaConditionCallback = null;
     if (typeof cb === "function") cb(chosen);
+    if (returnFocus && typeof returnFocus.focus === "function" && document.contains(returnFocus)) {
+      setTimeout(() => returnFocus.focus(), 0);
+    }
   }
   window.confirmArenaConditionStart = confirmArenaConditionStart;
+
+function trapArenaConditionFocus(e) {
+  if (e.key !== "Tab") return;
+  const overlay = document.getElementById("arena-condition-overlay");
+  if (!overlay || overlay.classList.contains("hidden") || overlay.getAttribute("aria-hidden") === "true") return;
+  const focusables = [...overlay.querySelectorAll(
+    'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+  )].filter((el) => el.offsetWidth > 0 || el.offsetHeight > 0);
+  if (focusables.length === 0) return;
+  const first = focusables[0];
+  const last = focusables[focusables.length - 1];
+  if (e.shiftKey && document.activeElement === first) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && document.activeElement === last) {
+    e.preventDefault();
+    first.focus();
+  }
+}
+
+document.addEventListener("keydown", trapArenaConditionFocus);
+
+function trapPauseMenuFocus(e) {
+  if (e.key !== "Tab") return;
+  const modal = document.getElementById("screen-ingame-pause");
+  if (!modal || modal.classList.contains("hidden")) return;
+  const focusables = [...modal.querySelectorAll(
+    'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+  )].filter((el) => el.offsetWidth > 0 || el.offsetHeight > 0);
+  if (focusables.length === 0) return;
+  const first = focusables[0];
+  const last = focusables[focusables.length - 1];
+  if (!modal.contains(document.activeElement)) {
+    e.preventDefault();
+    first.focus();
+    return;
+  }
+  if (e.shiftKey && document.activeElement === first) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && document.activeElement === last) {
+    e.preventDefault();
+    first.focus();
+  }
+}
+
+document.addEventListener("keydown", trapPauseMenuFocus);
+
+function handleEscapeKey(e) {
+  if (e.key !== "Escape") return;
+  const pickerOpen = !!document.querySelector("#inspect-active-items .equip-picker-item");
+  if (pickerOpen) {
+    closeEquipPicker();
+    e.preventDefault();
+    return;
+  }
+  const inspect = document.getElementById("screen-inspect");
+  if (inspect && !inspect.classList.contains("hidden")) {
+    closeFighterInspect();
+    e.preventDefault();
+  }
+  const pauseModal = document.getElementById("screen-ingame-pause");
+  if (pauseModal && !pauseModal.classList.contains("hidden")) {
+    const pauseConfirm = document.getElementById("pause-confirm-box");
+    if (pauseConfirm && !pauseConfirm.classList.contains("hidden")) {
+      if (typeof cancelPauseConfirm === "function") cancelPauseConfirm();
+      e.preventDefault();
+      return;
+    }
+    closeInGamePauseMenu();
+    e.preventDefault();
+  }
+}
+
+document.addEventListener("keydown", handleEscapeKey);
 
   function spinArenaMutator(callback) {
     _clearArenaConditionTimers();
@@ -29122,6 +29607,45 @@ window.closeArenaSeason = closeArenaSeason;
     const countWrap = document.getElementById("acw-countdown-wrap");
     const actionsEl = document.getElementById("acw-actions");
 
+    const finish = (chosen) => {
+      if (!chosen) return;
+      if (arenaMatch) arenaMatch.currentMutator = chosen;
+      discEl.classList.remove("spinning");
+      discEl.classList.add("landed");
+      if (centerIconEl) centerIconEl.innerText = chosen.icon;
+      if (tagEl) tagEl.classList.add("hidden");
+      if (titleEl) titleEl.innerText = chosen.name;
+      if (oDescEl) oDescEl.innerText = chosen.desc;
+      if (tipEl) tipEl.classList.add("hidden");
+      if (initPill && arenaMatch) {
+        initPill.innerText = arenaMatch.firstTurn === "rival"
+          ? `🪙 INICIA ${(arenaMatch.rival && arenaMatch.rival.name ? arenaMatch.rival.name : "RIVAL").toUpperCase()}`
+          : "🪙 INICIAS TÚ (Iniciativa táctica)";
+        initPill.classList.remove("hidden");
+      }
+      if (badge) {
+        badge.classList.remove("hidden");
+        badge.className = `arena-mutator-badge pkmn-cond-pill theme-${chosen.theme}`;
+      }
+      if (iconEl) iconEl.innerText = chosen.icon;
+      if (nameEl) nameEl.innerText = chosen.name;
+      if (descEl) descEl.innerText = chosen.desc;
+
+      try {
+        if (typeof playTacticalAbilitySound === "function") playTacticalAbilitySound();
+        if (typeof triggerHaptic === "function") triggerHaptic("button_click");
+      } catch (_) {}
+
+      if (typeof addLog === "function") {
+        addLog(`🎲 Condición de Arena [${chosen.name}]: ${chosen.desc}`, "magic");
+      }
+
+      if (countWrap) countWrap.classList.add("hidden");
+      if (actionsEl) actionsEl.classList.remove("hidden");
+      const startBtn = overlay.querySelector(".acw-btn-start");
+      if (startBtn) setTimeout(() => startBtn.focus(), 0);
+    };
+
     if (!overlay || !discEl) {
       const chosen = ARENA_MUTATORS[Math.floor(Math.random() * ARENA_MUTATORS.length)];
       if (arenaMatch) arenaMatch.currentMutator = chosen;
@@ -29129,8 +29653,16 @@ window.closeArenaSeason = closeArenaSeason;
       return;
     }
 
+    _arenaConditionReturnFocus = document.activeElement;
+    overlay.setAttribute("aria-hidden", "false");
+
     if (typeof stopArenaTurnTimer === "function") stopArenaTurnTimer();
     overlay.classList.remove("hidden");
+    if (typeof overlay.focus === "function") overlay.focus();
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      finish(ARENA_MUTATORS[Math.floor(Math.random() * ARENA_MUTATORS.length)]);
+      return;
+    }
     if (kickerEl) kickerEl.innerText = `🎲 RULETA DE LA CONDICIÓN • RONDA ${arenaMatch ? arenaMatch.round : 1}`;
     if (tagEl) tagEl.innerText = "SORTEANDO CONDICIÓN DEL DUELO...";
     if (titleEl) titleEl.innerText = "GIRANDO RULETA...";
@@ -29157,42 +29689,7 @@ window.closeArenaSeason = closeArenaSeason;
       if (ticks >= maxTicks) {
         clearInterval(_arenaMutatorInterval);
         _arenaMutatorInterval = null;
-        const chosen = ARENA_MUTATORS[Math.floor(Math.random() * ARENA_MUTATORS.length)];
-        if (arenaMatch) arenaMatch.currentMutator = chosen;
-
-        discEl.classList.remove("spinning");
-        discEl.classList.add("landed");
-        if (centerIconEl) centerIconEl.innerText = chosen.icon;
-        if (tagEl) tagEl.classList.add("hidden");
-        if (titleEl) titleEl.innerText = chosen.name;
-        if (oDescEl) oDescEl.innerText = chosen.desc;
-        if (tipEl) tipEl.classList.add("hidden");
-        if (initPill && arenaMatch) {
-          initPill.innerText = arenaMatch.firstTurn === "rival"
-            ? `🪙 INICIA ${(arenaMatch.rival && arenaMatch.rival.name ? arenaMatch.rival.name : "RIVAL").toUpperCase()}`
-            : "🪙 INICIAS TÚ (Iniciativa táctica)";
-          initPill.classList.remove("hidden");
-        }
-        if (badge) {
-          badge.classList.remove("hidden");
-          badge.className = `arena-mutator-badge pkmn-cond-pill theme-${chosen.theme}`;
-        }
-        if (iconEl) iconEl.innerText = chosen.icon;
-        if (nameEl) nameEl.innerText = chosen.name;
-        if (descEl) descEl.innerText = chosen.desc;
-
-        try {
-          if (typeof playTacticalAbilitySound === "function") playTacticalAbilitySound();
-          if (typeof triggerHaptic === "function") triggerHaptic("button_click");
-        } catch (_) {}
-
-        if (typeof addLog === "function") {
-          addLog(`🎲 Condición de Arena [${chosen.name}]: ${chosen.desc}`, "magic");
-        }
-
-        // v4.3.0: Sin cuenta regresiva que apure — el jugador lee y toca CONTINUAR cuando esté listo
-        if (countWrap) countWrap.classList.add("hidden");
-        if (actionsEl) actionsEl.classList.remove("hidden");
+        finish(ARENA_MUTATORS[Math.floor(Math.random() * ARENA_MUTATORS.length)]);
       }
     }, 95);
   }
@@ -30467,6 +30964,10 @@ window.closeArenaSeason = closeArenaSeason;
       if (typeof syncGlobalRankingsNow === "function") syncGlobalRankingsNow();
       claimArenaLeagueMilestones(trophies);
       updateArenaLeagueHeaderUI(trophies);
+      if (typeof checkAchievements === "function") checkAchievements();
+      const totalArenaWinsNow = (parseInt(localStorage.getItem("bj_arena_total_wins") || "0", 10) || 0);
+      if (totalArenaWinsNow === 1) unlockAchievement("arena_first_win");
+      if (arenaMatch.isSuddenDeath) unlockAchievement("arena_sudden_death");
 
       const bdParts = [`Base +${baseTrophies}`];
       if (streakBonusTrophies > 0) bdParts.push(`Racha +${streakBonusTrophies}`);
@@ -30982,7 +31483,7 @@ window.closeArenaSeason = closeArenaSeason;
     // 1. TORRE
     { id: "tower_first_step", family: "tower", icon: "🏰", name: "Primer Ascenso", desc: "Supera el Piso 1 de la Torre del 21." },
     { id: "tower_midway", family: "tower", icon: "⚡", name: "A Mitad del Abismo", desc: "Alcanza el Piso 7 de la Torre en cualquier expedición." },
-    { id: "tower_conqueror", family: "tower", icon: "👑", name: "Conquistador del 21", desc: "Derrota al Señor de la Torre en el Piso 13." },
+    { id: "tower_conqueror", family: "tower", icon: "👑", name: "Conquistador del 21", desc: "Completa la Torre del 21 y derrota al Mandinga." },
     { id: "tower_dragon_slayer", family: "tower", icon: "🐉", name: "Matadragones", desc: "Vence al Dragón de Obsidiana en combate." },
     { id: "tower_nightmare", family: "tower", icon: "🟣", name: "Pesadilla Superada", desc: "Completa la Torre en dificultad Pesadilla." },
 
@@ -30991,7 +31492,7 @@ window.closeArenaSeason = closeArenaSeason;
     { id: "combat_five_card", family: "combat", icon: "🖐️", name: "Charlie de Cinco Naipes", desc: "Pide 5 o más cartas en mano sin pasarte de 21." },
     { id: "combat_perfect_21", family: "combat", icon: "🎯", name: "Perfección Absoluta", desc: "Gana una mano de combate sumando exactamente 21." },
     { id: "combat_overkill", family: "combat", icon: "💥", name: "Devastación Crítica", desc: "Inflige 40 o más de daño en un solo asalto." },
-    { id: "combat_untouchable", family: "combat", icon: "🛡️", name: "Defensa Impecable", desc: "Supera un combate de piso sin recibir daño directo a tu HP." },
+    { id: "combat_untouchable", family: "combat", icon: "🛡️", name: "Defensa Impecable", desc: "Completa un piso sin recibir daño." },
 
     // 3. ECONOMÍA
     { id: "eco_first_gold", family: "economy", icon: "🪙", name: "Primeras Monedas", desc: "Acumula 50 de Oro en una expedición." },
@@ -31003,8 +31504,8 @@ window.closeArenaSeason = closeArenaSeason;
     // 4. COLECCIÓN
     { id: "col_first_hero", family: "collection", icon: "🗡️", name: "Nuevo Campeón", desc: "Desbloquea a cualquier héroe alternativo." },
     { id: "col_all_heroes", family: "collection", icon: "🌟", name: "Los Cuatro Heraldos", desc: "Desbloquea los 4 héroes disponibles." },
-    { id: "col_first_loot_card", family: "collection", icon: "🂠", name: "Botín de Victoria", desc: "Consigue tus primeras cartas de botín permanente." },
-    { id: "col_full_loot_deck", family: "collection", icon: "🏆", name: "Mazo Legendario", desc: "Alcanza 6 o más cartas de botín en tu baraja." },
+    { id: "col_first_loot_card", family: "collection", icon: "🂠", name: "Botín de Victoria", desc: "Transmuta tu primera carta arcaica en tu baraja." },
+    { id: "col_full_loot_deck", family: "collection", icon: "🏆", name: "Mazo Legendario", desc: "Acumula 6 o más cartas arcaicas transmutadas en tu baraja." },
     { id: "col_relic_collector", family: "collection", icon: "🔮", name: "Poder Arcano", desc: "Equipa reliquias arcanas en tu expedición." },
 
     // 5. ARENA Y DIARIO
@@ -31015,6 +31516,36 @@ window.closeArenaSeason = closeArenaSeason;
     { id: "daily_streak_3", family: "arena", icon: "🔥", name: "Pacto Inquebrantable", desc: "Mantén una racha de conexión de 3 o más días." }
   ];
   window.ACHIEVEMENTS_CATALOG = ACHIEVEMENTS_CATALOG;
+
+  // Recompensas únicas de logros. Solo Criptas: no tocan la economía del Oro ni añaden moneda nueva.
+  const ACHIEVEMENT_REWARDS = {
+    tower_first_step: 5,
+    tower_midway: 10,
+    tower_conqueror: 25,
+    tower_dragon_slayer: 20,
+    tower_nightmare: 30,
+    combat_first_bj: 5,
+    combat_five_card: 10,
+    combat_perfect_21: 15,
+    combat_overkill: 20,
+    combat_untouchable: 20,
+    eco_first_gold: 5,
+    eco_hoarder: 15,
+    eco_first_crypt: 5,
+    eco_crypt_rich: 20,
+    eco_big_spender: 10,
+    col_first_hero: 10,
+    col_all_heroes: 25,
+    col_first_loot_card: 10,
+    col_full_loot_deck: 30,
+    col_relic_collector: 15,
+    arena_first_win: 10,
+    arena_sudden_death: 15,
+    arena_trophy_1500: 25,
+    daily_first_login: 5,
+    daily_streak_3: 10
+  };
+  window.ACHIEVEMENT_REWARDS = ACHIEVEMENT_REWARDS;
 
   function getUnlockedAchievements() {
     try {
@@ -31035,12 +31566,97 @@ window.closeArenaSeason = closeArenaSeason;
       localStorage.setItem("bj_achievements_v1", JSON.stringify(unlocked));
     } catch (_) {}
 
+    const reward = ACHIEVEMENT_REWARDS[achId] || 0;
+    if (reward > 0) {
+      if (typeof addPlayerCryptCoins === "function") {
+        addPlayerCryptCoins(reward);
+      } else {
+        try {
+          const current = parseInt(localStorage.getItem("bj_crypt_coins") || "0", 10) || 0;
+          localStorage.setItem("bj_crypt_coins", String(current + reward));
+          if (typeof window.updateCryptCoinUI === "function") window.updateCryptCoinUI();
+        } catch (_) {}
+      }
+    }
+
     try { playWinFanfareSound(); } catch (_) {}
     if (typeof showGameToast === "function") {
-      showGameToast(`🏆 ¡LOGRO DESBLOQUEADO!\n${ach.name} — ${ach.desc}`, "epic");
+      const rewardLine = reward > 0 ? `\n+${reward} 💀 Criptas` : "";
+      showGameToast(`🏆 ¡LOGRO DESBLOQUEADO!\n${ach.name} — ${ach.desc}${rewardLine}`, "epic");
+    }
+    if (typeof addLog === "function") {
+      addLog(`🏆 Logro desbloqueado: ${ach.name}${reward > 0 ? ` (+${reward} 💀)` : ""}.`, "gold");
     }
   }
   window.unlockAchievement = unlockAchievement;
+
+  function checkAchievements() {
+    if (typeof gameState === "undefined" || !gameState || !gameState.player) return;
+    const p = gameState.player;
+    const rs = gameState.runStats || {};
+    const gold = Number(gameState.gold) || 0;
+
+    let crypt = 0;
+    try {
+      crypt = (typeof getPlayerCryptCoins === "function") ? getPlayerCryptCoins() : 0;
+    } catch (_) {}
+
+    let unlocks = {};
+    try {
+      unlocks = (typeof getHeroUnlocks === "function") ? getHeroUnlocks() : {};
+    } catch (_) {}
+
+    let extraCards = [];
+    try {
+      extraCards = (typeof getPersistentExtraCards === "function") ? getPersistentExtraCards() : [];
+    } catch (_) {}
+
+    let trophies = 1250;
+    try {
+      trophies = parseInt(localStorage.getItem("blackjack_arena_trophies") || "1250", 10) || 1250;
+    } catch (_) {}
+
+    const unlockedHeroes = Object.keys(unlocks || {})
+      .filter(k => k !== "knight" && unlocks[k] && unlocks[k].unlocked);
+
+    if ((gameState._assaultDamageDealt || 0) >= 40) unlockAchievement("combat_overkill");
+    if ((rs.blackjacks || 0) >= 1) unlockAchievement("combat_first_bj");
+    if ((gameState._cardsDrawnThisHand || 0) >= 5 && !p.bust) unlockAchievement("combat_five_card");
+    if (gold >= 50) unlockAchievement("eco_first_gold");
+    if (gold >= 200) unlockAchievement("eco_hoarder");
+    if (crypt > 0) unlockAchievement("eco_first_crypt");
+    if (crypt >= 100) unlockAchievement("eco_crypt_rich");
+    if (unlockedHeroes.length > 0) unlockAchievement("col_first_hero");
+    if (unlockedHeroes.length >= 4) unlockAchievement("col_all_heroes");
+    if (extraCards.length > 0) unlockAchievement("col_first_loot_card");
+    if (extraCards.length >= 6) unlockAchievement("col_full_loot_deck");
+    if (Array.isArray(p.relics) && p.relics.length > 0) unlockAchievement("col_relic_collector");
+    if (gameState._hasBoughtShopItem) unlockAchievement("eco_big_spender");
+    if (trophies >= 1350) unlockAchievement("arena_trophy_1500");
+  }
+  window.checkAchievements = checkAchievements;
+
+  function checkFloorAchievements(killed) {
+    if (typeof gameState === "undefined" || !gameState || !gameState.player) return;
+    if (!killed) return;
+    checkAchievements();
+    const floor = Number(gameState.floor) || 0;
+    if (floor >= 1) unlockAchievement("tower_first_step");
+    if (floor >= 7) unlockAchievement("tower_midway");
+    if ((gameState._floorDamageTaken || 0) === 0) unlockAchievement("combat_untouchable");
+  }
+  window.checkFloorAchievements = checkFloorAchievements;
+
+  function checkTowerCompletionAchievements() {
+    if (typeof gameState === "undefined" || !gameState) return;
+    const maxFloors = (typeof getMaxFloorsForDifficulty === "function") ? getMaxFloorsForDifficulty() : 21;
+    const floor = Number(gameState.floor) || 0;
+    if (floor < maxFloors) return;
+    unlockAchievement("tower_conqueror");
+    const diff = gameState.diff || (typeof getGameDifficulty === "function" ? getGameDifficulty() : "normal");
+    if (diff === "nightmare") unlockAchievement("tower_nightmare");
+  }
+  window.checkTowerCompletionAchievements = checkTowerCompletionAchievements;
 
   let currentAchievementsFilter = "all";
 
@@ -31048,14 +31664,16 @@ window.closeArenaSeason = closeArenaSeason;
     currentAchievementsFilter = family;
     renderAchievementsList();
     const modal = document.getElementById("screen-achievements-modal");
-    if (modal) modal.classList.remove("hidden");
+    if (!modal) return;
+    rememberModalFocus("screen-achievements-modal");
+    renderAchievementsList();
+    showModalWithFocus("screen-achievements-modal", ".achievements-close-btn");
     try { playButtonClickSound(); } catch (_) {}
   }
   window.openAchievementsModal = openAchievementsModal;
 
   function closeAchievementsModal() {
-    const modal = document.getElementById("screen-achievements-modal");
-    if (modal) modal.classList.add("hidden");
+    hideModalWithFocus("screen-achievements-modal");
   }
   window.closeAchievementsModal = closeAchievementsModal;
 
@@ -31106,15 +31724,16 @@ window.closeArenaSeason = closeArenaSeason;
 
     listEl.innerHTML = filtered.map(ach => {
       const isDone = !!unlocked[ach.id];
+      const reward = ACHIEVEMENT_REWARDS[ach.id] || 0;
       return `
         <div class="achievement-row ${isDone ? 'unlocked' : ''}">
           <div class="ach-icon-box">${ach.icon}</div>
           <div class="ach-info-box">
             <div class="ach-name">${ach.name} ${isDone ? '<span>✓</span>' : ''}</div>
-            <div class="ach-desc">${ach.desc}</div>
+            <div class="ach-desc">${ach.desc}${reward > 0 ? `<div style="margin-top:4px;color:#66fcf1;font-size:11px;">🎁 Recompensa: +${reward} 💀 Criptas</div>` : ''}</div>
           </div>
           <div class="ach-status-badge ${isDone ? 'done' : 'locked'}">
-            ${isDone ? 'COMPLETADO' : 'BLOQUEADO'}
+            ${isDone ? `COMPLETADO${reward > 0 ? ` · +${reward} 💀` : ''}` : 'BLOQUEADO'}
           </div>
         </div>
       `;
@@ -31130,6 +31749,7 @@ window.closeArenaSeason = closeArenaSeason;
   function openDeckViewerModal() {
     const modal = document.getElementById("screen-deck-viewer");
     if (!modal) return;
+    rememberModalFocus("screen-deck-viewer");
     currentDeckViewerFilter = "all";
     const filterBtns = modal.querySelectorAll(".deck-filter-btn");
     filterBtns.forEach(btn => {
@@ -31137,7 +31757,7 @@ window.closeArenaSeason = closeArenaSeason;
       else btn.classList.remove("active");
     });
     renderDeckViewerContent();
-    modal.classList.remove("hidden");
+    showModalWithFocus("screen-deck-viewer", ".deck-close-action");
     try { playButtonClickSound(); } catch (_) {}
   }
   window.openDeckViewerModal = openDeckViewerModal;
@@ -31146,8 +31766,7 @@ window.closeArenaSeason = closeArenaSeason;
     if (e && e.target && e.target.id !== "screen-deck-viewer" && !e.target.classList.contains("inspect-close-btn") && !e.target.classList.contains("deck-close-action")) {
       return;
     }
-    const modal = document.getElementById("screen-deck-viewer");
-    if (modal) modal.classList.add("hidden");
+    hideModalWithFocus("screen-deck-viewer");
     try { playButtonClickSound(); } catch (_) {}
   }
   window.closeDeckViewerModal = closeDeckViewerModal;
@@ -31567,16 +32186,15 @@ function renderPrestigeModal() {
 function openPrestigeModal() {
   const modal = document.getElementById("screen-prestige-modal");
   if (!modal) return;
+  rememberModalFocus("screen-prestige-modal");
   renderPrestigeModal();
   modal.classList.remove("hidden");
   modal.style.display = "flex";
+  showModalWithFocus("screen-prestige-modal", ".prestige-modal-header .inspect-close-btn");
 }
 
 function closePrestigeModal() {
-  const modal = document.getElementById("screen-prestige-modal");
-  if (!modal) return;
-  modal.classList.add("hidden");
-  modal.style.display = "none";
+  hideModalWithFocus("screen-prestige-modal");
 }
 
 window.getHeroPrestigeData = getHeroPrestigeData;
@@ -31662,6 +32280,7 @@ function buildSaveBackupPayload() {
 function openSaveBackupModal() {
   const modal = document.getElementById("screen-backup-modal");
   if (!modal) return;
+  rememberModalFocus("screen-backup-modal");
   const payload = buildSaveBackupPayload();
   const ta = document.getElementById("backup-json-textarea");
   const info = document.getElementById("backup-keys-summary");
@@ -31669,13 +32288,11 @@ function openSaveBackupModal() {
   if (info) info.innerText = `📦 ${payload.keysCount} claves de progreso listas (${payload.version}).`;
   modal.classList.remove("hidden");
   modal.style.display = "flex";
+  showModalWithFocus("screen-backup-modal", ".backup-modal-card .inspect-close-btn");
 }
 
 function closeSaveBackupModal() {
-  const modal = document.getElementById("screen-backup-modal");
-  if (!modal) return;
-  modal.classList.add("hidden");
-  modal.style.display = "none";
+  hideModalWithFocus("screen-backup-modal");
 }
 
 function copySaveBackupToClipboard() {

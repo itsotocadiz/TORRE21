@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: gap: https://ssl.gstatic.com 'unsafe-inline' 'unsafe-eval'; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; style-src 'self' 'unsafe-inline'; media-src 'self' data: blob:; img-src 'self' data: blob: https://lh3.googleusercontent.com https://*.googleusercontent.com;">
   <meta name="theme-color" content="#07090e">
   <meta name="version" content="v4.5.1 (BUILD 82)">
@@ -12,8 +12,9 @@
   <link rel="stylesheet" href="css/tokens.css">
 </head>
 <body>
+<a class="skip-link" href="#game-container" id="skip-link">Saltar al contenido del juego</a>
 <div id="low-hp-vignette"></div>
-<div id="game-container">
+<div id="game-container" tabindex="-1">
   <canvas id="fx-canvas" aria-hidden="true"></canvas>
   <div id="fx-flash-overlay" aria-hidden="true"></div>
   <!-- ===== PANTALLA SPLASH DE ESTUDIO: BARITA (ANIMACIÓN MÁGICA PIXEL) ===== -->
@@ -706,7 +707,7 @@
 
   <!-- POPUP / MODAL DE INSPECCIÓN DETALLADA DE PERSONAJES -->
   <!-- POPUP / MODAL DE INSPECCIÓN DETALLADA DE PERSONAJES EN COMBATE (v1.8.2) -->
-  <div id="screen-inspect" class="overlay hidden" onclick="closeFighterInspect(event)">
+  <div id="screen-inspect" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="inspect-name" aria-hidden="true" onclick="closeFighterInspect(event)">
     <div class="inspect-card" onclick="event.stopPropagation()">
       <div class="inspect-header">
         <div id="inspect-avatar-container" class="inspect-avatar"></div>
@@ -731,10 +732,10 @@
           <table class="inspect-stats-table">
             <thead>
               <tr>
-                <th style="text-align:left;">ATRIBUTO</th>
-                <th>BASE</th>
-                <th>BUFF / NERF</th>
-                <th style="text-align:right;">TOTAL</th>
+                <th scope="col" style="text-align:left;">ATRIBUTO</th>
+                <th scope="col">BASE</th>
+                <th scope="col">BUFF / NERF</th>
+                <th scope="col" style="text-align:right;">TOTAL</th>
               </tr>
             </thead>
             <tbody id="inspect-stats-tbody">
@@ -789,7 +790,7 @@
   </div>
 
   <!-- SPRINT 5: FICHA COMPLETA DEL HÉROE / GRIMORIO -->
-  <div id="screen-hero-sheet" class="overlay hidden" onclick="closeHeroSheet()">
+  <div id="screen-hero-sheet" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="hero-sheet-title" tabindex="-1" onclick="closeHeroSheet()">
     <div class="hero-sheet-card" onclick="event.stopPropagation()">
       <div class="hero-sheet-header">
         <div class="hero-sheet-title" id="hero-sheet-title">📊 FICHA DEL HÉROE</div>
@@ -801,10 +802,10 @@
   </div>
 
   <!-- MODAL: RECOMPENSA DIARIA DE CONEXIÓN (7 DÍAS) -->
-  <div id="screen-daily-login" class="overlay hidden" onclick="closeDailyLoginModal()">
+  <div id="screen-daily-login" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="daily-login-title" tabindex="-1" onclick="closeDailyLoginModal()">
     <div class="daily-login-card" onclick="event.stopPropagation()">
       <div class="daily-login-header">
-        <div class="daily-login-title">🎁 RECOMPENSAS DIARIAS DE LA TORRE</div>
+        <div class="daily-login-title" id="daily-login-title">🎁 RECOMPENSAS DIARIAS DE LA TORRE</div>
         <button class="inspect-close-btn" onclick="closeDailyLoginModal()">✕</button>
       </div>
       <div class="daily-login-body" id="daily-login-body"></div>
@@ -813,7 +814,7 @@
   </div>
 
   <!-- VENTANA DE CRÓNICA (LORE): LAS CRÓNICAS SE ABREN EN UNA VENTANA -->
-  <div id="screen-lore-chapter" class="overlay hidden" onclick="closeLoreChapter()">
+  <div id="screen-lore-chapter" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="lore-chapter-title" tabindex="-1" onclick="closeLoreChapter()">
     <div class="hero-sheet-card" onclick="event.stopPropagation()">
       <div class="hero-sheet-header">
         <div class="hero-sheet-title" id="lore-chapter-title">📖 CRÓNICA</div>
@@ -827,10 +828,10 @@
 
   <!-- MODAL DEL CÓDICE DE LA TORRE -->
   <!-- MODAL: EL YUNQUE TAHÚR (APUESTA RIESGOSA) -->
-  <div id="screen-gamble-forge" class="overlay hidden" onclick="closeGambleForgeModal()">
+  <div id="screen-gamble-forge" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="gamble-forge-title" tabindex="-1" onclick="closeGambleForgeModal()">
     <div class="gamble-forge-card" onclick="event.stopPropagation()">
       <div class="gamble-forge-header">
-        <div class="gamble-forge-title">🎰 EL YUNQUE DE LA FRAGUA TAHÚR</div>
+        <div class="gamble-forge-title" id="gamble-forge-title">🎰 EL YUNQUE DE LA FRAGUA TAHÚR</div>
         <button class="inspect-close-btn" onclick="closeGambleForgeModal()">✕</button>
       </div>
 
@@ -896,20 +897,20 @@
     </div>
   </div>
 
-  <div id="screen-codex" class="overlay hidden">
+  <div id="screen-codex" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="codex-title">
     <div class="codex-modal">
       <div class="codex-header">
-        <div class="codex-title">📜 CÓDICE DE LA TORRE</div>
+        <div class="codex-title" id="codex-title">📜 CÓDICE DE LA TORRE</div>
         <div class="codex-count-badge" id="codex-count-badge">0 / 24 DESCUBIERTOS</div>
         <button class="inspect-close-btn" onclick="closeCodex()">✕</button>
       </div>
       <div class="codex-tabs" id="codex-tabs">
-        <button class="codex-tab-btn" id="codex-tab-memories" onclick="switchCodexTab('memories')" title="Memorias Ocultas" aria-label="Memorias Ocultas">📜</button>
-        <button class="codex-tab-btn active" id="codex-tab-collection" onclick="switchCodexTab('collection')" title="Cartas Cosméticas" aria-label="Cartas Cosméticas">👑</button>
-        <button class="codex-tab-btn" id="codex-tab-blessings" onclick="switchCodexTab('blessings')" title="Bendiciones del Destino" aria-label="Bendiciones del Destino">✨</button>
-        <button class="codex-tab-btn" id="codex-tab-relics" onclick="switchCodexTab('relics')" title="Reliquias de la Torre" aria-label="Reliquias de la Torre">🏺</button>
-        <button class="codex-tab-btn" id="codex-tab-skills" onclick="switchCodexTab('skills')" title="Habilidades Potentes" aria-label="Habilidades Potentes">⚡</button>
-        <button class="codex-tab-btn" id="codex-tab-enemies" onclick="switchCodexTab('enemies')" title="Bestiario y Rivales" aria-label="Bestiario y Rivales">⚔️</button>
+        <button class="codex-tab-btn" id="codex-tab-memories" onclick="switchCodexTab('memories')" title="Memorias Ocultas" aria-label="Memorias Ocultas"><span class="codex-tab-ico" aria-hidden="true">📜</span><span class="codex-tab-label">MEMORIAS</span></button>
+        <button class="codex-tab-btn active" id="codex-tab-collection" onclick="switchCodexTab('collection')" title="Cartas Cosméticas" aria-label="Cartas Cosméticas"><span class="codex-tab-ico" aria-hidden="true">👑</span><span class="codex-tab-label">CARTAS</span></button>
+        <button class="codex-tab-btn" id="codex-tab-blessings" onclick="switchCodexTab('blessings')" title="Bendiciones del Destino" aria-label="Bendiciones del Destino"><span class="codex-tab-ico" aria-hidden="true">✨</span><span class="codex-tab-label">BENDIC.</span></button>
+        <button class="codex-tab-btn" id="codex-tab-relics" onclick="switchCodexTab('relics')" title="Reliquias de la Torre" aria-label="Reliquias de la Torre"><span class="codex-tab-ico" aria-hidden="true">🏺</span><span class="codex-tab-label">RELIQUIAS</span></button>
+        <button class="codex-tab-btn" id="codex-tab-skills" onclick="switchCodexTab('skills')" title="Habilidades Potentes" aria-label="Habilidades Potentes"><span class="codex-tab-ico" aria-hidden="true">⚡</span><span class="codex-tab-label">HABILIDADES</span></button>
+        <button class="codex-tab-btn" id="codex-tab-enemies" onclick="switchCodexTab('enemies')" title="Bestiario y Rivales" aria-label="Bestiario y Rivales"><span class="codex-tab-ico" aria-hidden="true">⚔️</span><span class="codex-tab-label">BESTIARIO</span></button>
       </div>
       <div class="codex-section-header" id="codex-section-header">
         <span class="codex-active-section-title" id="codex-active-section-title">👑 CARTAS COSMÉTICAS</span>
@@ -921,20 +922,20 @@
   </div>
 
   <!-- MODAL DE PAUSA Y CONFIGURACIÓN IN-GAME -->
-  <div id="screen-ingame-pause" class="overlay hidden" onclick="closeInGamePauseMenu(event)">
+  <div id="screen-ingame-pause" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title" onclick="closeInGamePauseMenu(event)">
     <div class="pause-menu-card" onclick="event.stopPropagation()">
       <div class="pause-header">
-        <div class="pause-title">⚙️ PAUSA Y CONFIGURACIÓN</div>
+        <div class="pause-title" id="pause-title">⚙️ PAUSA Y CONFIGURACIÓN</div>
         <div class="pause-run-meta" id="pause-run-meta">PISO 1 • CABALLERO • NVL 1</div>
-        <button class="inspect-close-btn" onclick="closeInGamePauseMenu()">✕</button>
+        <button class="inspect-close-btn" onclick="closeInGamePauseMenu()" aria-label="Cerrar menú de pausa">✕</button>
       </div>
 
       <!-- ESTADÍSTICAS DEL HÉROE EN VIVO (Oculto en pausa para máxima ergonomía visual; accesibles tocando al héroe en combate) -->
       <div class="pause-hero-stats-box hidden" id="pause-hero-stats-container" style="display:none !important;"></div>
 
       <!-- Cuadro de confirmación contextual (reiniciar / salir) -->
-      <div id="pause-confirm-box" class="pause-confirm-box hidden">
-        <div class="pause-confirm-msg" id="pause-confirm-msg">¿Seguro que deseas reiniciar la partida?</div>
+      <div id="pause-confirm-box" class="pause-confirm-box hidden" tabindex="-1">
+        <div class="pause-confirm-msg" id="pause-confirm-msg" aria-live="polite" aria-atomic="true">¿Seguro que deseas reiniciar la partida?</div>
         <div class="pause-confirm-btns">
           <button class="pause-conf-btn cancel" onclick="cancelPauseConfirm()">◀ VOLVER</button>
           <button class="pause-conf-btn danger" id="pause-confirm-ok-btn">SÍ, CONFIRMAR</button>
@@ -973,25 +974,31 @@
         </div>
 
         <div class="pause-setting-row">
+          <span class="ps-label">🎒 Equipo y artefactos:</span>
+          <button type="button" id="pause-btn-equipo" class="ps-toggle-btn" onclick="openFighterInspect('player')">VER</button>
+        </div>
+
+        <div class="pause-setting-row">
           <span class="ps-label">🌐 Idioma / Language:</span>
           <div style="display:flex;gap:6px;">
-            <button type="button" id="pause-lang-es" class="ps-toggle-btn active" onclick="setGameLanguage('es')">🇪🇸 ES</button>
-            <button type="button" id="pause-lang-en" class="ps-toggle-btn" onclick="setGameLanguage('en')">🇺🇸 EN</button>
+            <button type="button" id="pause-lang-es" class="ps-toggle-btn active" aria-pressed="true" onclick="setGameLanguage('es')">🇪🇸 ES</button>
+            <button type="button" id="pause-lang-en" class="ps-toggle-btn" aria-pressed="false" onclick="setGameLanguage('en')">🇺🇸 EN</button>
           </div>
         </div>
 
         <div class="pause-setting-row">
           <span class="ps-label">🔊 Efectos de Sonido:</span>
-          <button id="pause-btn-sound" class="ps-toggle-btn active" onclick="toggleSoundFromPause()">ACTIVADO</button>
+          <button id="pause-btn-sound" class="ps-toggle-btn active" aria-pressed="true" onclick="toggleSoundFromPause()">ACTIVADO</button>
         </div>
 
         <!-- Control de volumen dual (Música y Efectos SFX independientes) -->
         <div class="pause-setting-row volume-setting-block">
           <div class="speed-header-row">
             <span class="ps-label">🎵 Música:</span>
-            <span id="pause-vol-music-val" class="speed-indicator-badge">50%</span>
+            <span id="pause-vol-music-val" class="speed-indicator-badge" aria-live="polite">50%</span>
           </div>
           <input type="range" id="pause-music-slider" min="0" max="100" value="50"
+                 aria-label="Volumen de música"
                  oninput="changeMusicVolume(this.value)"
                  style="width:100%;accent-color:#45a29e;margin-top:4px;">
         </div>
@@ -999,9 +1006,10 @@
         <div class="pause-setting-row volume-setting-block">
           <div class="speed-header-row">
             <span class="ps-label">🔊 Efectos (SFX):</span>
-            <span id="pause-vol-sfx-val" class="speed-indicator-badge">80%</span>
+            <span id="pause-vol-sfx-val" class="speed-indicator-badge" aria-live="polite">80%</span>
           </div>
           <input type="range" id="pause-sfx-slider" min="0" max="100" value="80"
+                 aria-label="Volumen de efectos"
                  oninput="changeSfxVolume(this.value)"
                  style="width:100%;accent-color:#ffd166;margin-top:4px;">
         </div>
@@ -1010,9 +1018,10 @@
         <div class="pause-setting-row volume-setting-block" style="display:none;">
           <div class="speed-header-row">
             <span class="ps-label">🔉 Volumen:</span>
-            <span id="pause-vol-val" class="speed-indicator-badge">50%</span>
+            <span id="pause-vol-val" class="speed-indicator-badge" aria-live="polite">50%</span>
           </div>
           <input type="range" id="pause-volume-slider" min="0" max="100" value="50"
+                 aria-label="Volumen general"
                  oninput="changeVolumeFromPause(this.value)"
                  style="width:100%;accent-color:#45a29e;margin-top:4px;">
         </div>
@@ -1021,18 +1030,18 @@
         <div class="pause-setting-row speed-setting-block">
           <div class="speed-header-row">
             <span class="ps-label">⚡ Velocidad de Juego:</span>
-            <span id="speed-indicator-badge" class="speed-indicator-badge">1x Normal</span>
+            <span id="speed-indicator-badge" class="speed-indicator-badge" aria-live="polite">1x Normal</span>
           </div>
           <div class="speed-toggle-group segmented-control">
-            <button class="speed-btn active" id="speed-btn-1" onclick="setGameSpeed(1)">1x Normal</button>
-            <button class="speed-btn" id="speed-btn-15" onclick="setGameSpeed(1.5)">1.5x Rápido</button>
-            <button class="speed-btn" id="speed-btn-2" onclick="setGameSpeed(2)">2x Turbo</button>
+            <button class="speed-btn active" id="speed-btn-1" aria-pressed="true" onclick="setGameSpeed(1)">1x Normal</button>
+            <button class="speed-btn" id="speed-btn-15" aria-pressed="false" onclick="setGameSpeed(1.5)">1.5x Rápido</button>
+            <button class="speed-btn" id="speed-btn-2" aria-pressed="false" onclick="setGameSpeed(2)">2x Turbo</button>
           </div>
         </div>
 
         <div class="pause-setting-row">
           <span class="ps-label">📲 Vibración Háptica:</span>
-          <button id="pause-btn-haptic" class="ps-toggle-btn active" onclick="toggleHapticsFromPause()">ACTIVADA</button>
+          <button id="pause-btn-haptic" class="ps-toggle-btn active" aria-pressed="true" onclick="toggleHapticsFromPause()">ACTIVADA</button>
         </div>
       </div>
 
@@ -1045,11 +1054,11 @@
   </div>
 
   <!-- MODAL VISOR DE BARAJA ACTIVA (52 CARTAS) -->
-  <div id="screen-deck-viewer" class="overlay hidden" onclick="closeDeckViewerModal(event)">
+  <div id="screen-deck-viewer" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="deck-viewer-title" tabindex="-1" onclick="closeDeckViewerModal(event)">
     <div class="deck-viewer-card" onclick="event.stopPropagation()">
       <div class="deck-viewer-header">
         <div>
-          <div class="deck-viewer-title">🃏 BARAJA DEL JUGADOR (52 CARTAS)</div>
+          <div class="deck-viewer-title" id="deck-viewer-title">🃏 BARAJA DEL JUGADOR (52 CARTAS)</div>
           <div class="deck-viewer-sub" id="deck-viewer-summary">52 cartas • 0 transmutaciones arcanas</div>
         </div>
         <button class="inspect-close-btn" onclick="closeDeckViewerModal()">✕</button>
@@ -1074,7 +1083,7 @@
   </div>
 
   <!-- MODAL / POPUP DE INSPECCIÓN DETALLADA DE CARTA Y SELLO ARCANO (GIRO 3D FLIP) -->
-  <div id="screen-card-detail" class="overlay hidden" onclick="closeCardDetailModal(event)">
+  <div id="screen-card-detail" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="card-detail-name" tabindex="-1" onclick="closeCardDetailModal(event)">
     <div class="card-detail-modal card-detail-modal-3d" onclick="event.stopPropagation()">
       <div class="card-detail-header">
         <div class="card-detail-badge" id="card-detail-badge">🃏 INSPECCIÓN 3D DE CARTA</div>
@@ -1128,7 +1137,7 @@
     </div>
     <div class="header-right">
       <button id="btn-header-codex" onclick="openCodex()" class="header-btn header-btn-icon" title="Códice de Colección" aria-label="Códice"><img src="assets/svg/items/item_book.svg" class="pixel-item-icon" alt="" width="18" height="18"></button>
-      <button id="btn-header-pause" onclick="openInGamePauseMenu(event)" class="header-btn header-btn-icon" title="Menú de Pausa y Ajustes" aria-label="Ajustes">⚙️</button>
+      <button id="btn-header-pause" onclick="openInGamePauseMenu(event)" class="header-btn header-btn-icon" title="Menú de Pausa y Ajustes" aria-label="Ajustes" aria-controls="screen-ingame-pause" aria-expanded="false">⚙️</button>
       <button id="btn-header-sound" onclick="toggleSound()" class="header-btn header-btn-icon" title="Alternar Sonido" aria-label="Sonido">🔊</button>
     </div>
   </header>
@@ -1839,7 +1848,7 @@
         </div>
 
         <!-- OVERLAY PRE-BATALLA v4.5.0: RULETA COMPACTA SIN SCROLL -->
-        <div id="arena-condition-overlay" class="arena-condition-overlay acw-compact hidden">
+        <div id="arena-condition-overlay" class="arena-condition-overlay acw-compact hidden" role="dialog" aria-modal="true" aria-labelledby="acw-kicker" aria-live="polite" aria-hidden="true" tabindex="-1">
           <div class="acw-card acw-card-compact">
             <div class="acw-kicker" id="acw-kicker">🎲 CONDICIÓN · RONDA 1</div>
             <div class="acw-wheel-stage acw-wheel-slim" id="acw-wheel-stage">
@@ -2092,7 +2101,7 @@
 </div><!-- FIN DE #screen-arena-pvp-modal -->
 
 <!-- ===== MODAL DETALLE DE CÓDICE / BESTIARIO / VESTUARIO ===== -->
-<div id="screen-codex-detail-modal" class="overlay hidden codex-detail-overlay" onclick="closeCodexDetailModal()">
+<div id="screen-codex-detail-modal" class="overlay hidden codex-detail-overlay" role="dialog" aria-modal="true" aria-labelledby="cdd-name" tabindex="-1" onclick="closeCodexDetailModal()">
   <div class="codex-detail-card" onclick="event.stopPropagation()">
     <div class="cdd-top-type" id="cdd-type">BESTIARIO DE LA TORRE</div>
     <div class="cdd-icon-box" id="cdd-icon">👹</div>
@@ -2220,11 +2229,11 @@
 <script src="js/improvements.js"></script>
 
 <!-- ===== MODAL SALÓN DE LOGROS Y DESAFÍOS (FASE 5) ===== -->
-<div id="screen-achievements-modal" class="overlay hidden achievements-overlay">
+<div id="screen-achievements-modal" class="overlay hidden achievements-overlay" role="dialog" aria-modal="true" aria-labelledby="ach-title" tabindex="-1">
   <div class="achievements-card">
     <div class="achievements-top-bar">
       <div class="achievements-title-badge">
-        <span>🏆</span> <b>SALÓN DE LOGROS</b>
+        <span>🏆</span> <b id="ach-title">SALÓN DE LOGROS</b>
       </div>
       <button class="achievements-close-btn" onclick="closeAchievementsModal()">✕</button>
     </div>
@@ -2301,11 +2310,11 @@
 </div>
 
 <!-- MODAL MERCADO DE HÉROES: TRANSMUTACIONES Y SELLOS CON METAMONEDAS -->
-<div id="screen-hero-market-modal" class="overlay hidden modal-overlay-center" onclick="closeHeroMarketModal(event)">
+<div id="screen-hero-market-modal" class="overlay hidden modal-overlay-center" role="dialog" aria-modal="true" aria-labelledby="hero-market-title" tabindex="-1" onclick="closeHeroMarketModal(event)">
   <div class="hero-market-card" onclick="event.stopPropagation()">
     <div class="hero-market-header">
       <div class="hero-market-title-badge">
-        <span>⚗️</span> <b>MERCADO DE HÉROES • TRANSMUTACIONES Y SELLOS</b>
+        <span>⚗️</span> <b id="hero-market-title">MERCADO DE HÉROES • TRANSMUTACIONES Y SELLOS</b>
       </div>
       <button class="inspect-close-btn" onclick="closeHeroMarketModal()">✕</button>
     </div>
@@ -2443,11 +2452,11 @@
 </div>
 
 <!-- ===== MODAL v3.0.0: ALTAR DE PRESTIGIO INFINITO & TÍTULOS DE CUENTA ===== -->
-<div id="screen-prestige-modal" class="overlay hidden prestige-overlay" onclick="closePrestigeModal()">
+<div id="screen-prestige-modal" class="overlay hidden prestige-overlay" role="dialog" aria-modal="true" aria-labelledby="prestige-modal-title" tabindex="-1" onclick="closePrestigeModal()">
   <div class="prestige-modal-card" onclick="event.stopPropagation()">
     <div class="prestige-modal-header">
       <div>
-        <div class="prestige-modal-title">⭐ ALTAR DE PRESTIGIO INFINITO</div>
+        <div class="prestige-modal-title" id="prestige-modal-title">⭐ ALTAR DE PRESTIGIO INFINITO</div>
         <div class="prestige-modal-sub">Rangos ★ (+5 Oro, +2% EXP, +1% Suerte) y Títulos con 💀.</div>
       </div>
       <button type="button" class="inspect-close-btn" onclick="closePrestigeModal()">✕</button>
@@ -2466,11 +2475,11 @@
 </div>
 
 <!-- ===== MODAL v3.0.0: RESPALDO LOCAL JSON (EXPORTAR / IMPORTAR) ===== -->
-<div id="screen-backup-modal" class="overlay hidden backup-overlay" onclick="closeSaveBackupModal()">
+<div id="screen-backup-modal" class="overlay hidden backup-overlay" role="dialog" aria-modal="true" aria-labelledby="backup-modal-title" tabindex="-1" onclick="closeSaveBackupModal()">
   <div class="backup-modal-card" onclick="event.stopPropagation()">
     <div class="prestige-modal-header">
       <div>
-        <div class="prestige-modal-title">💾 RESPALDO DE PROGRESO (JSON)</div>
+        <div class="prestige-modal-title" id="backup-modal-title">💾 RESPALDO DE PROGRESO (JSON)</div>
         <div class="prestige-modal-sub" id="backup-keys-summary">Guarda o restaura tu progreso en un archivo JSON.</div>
       </div>
       <button type="button" class="inspect-close-btn" onclick="closeSaveBackupModal()">✕</button>
@@ -2521,10 +2530,10 @@
 </div>
 
 <!-- ===== MODAL v4.0.0: TIENDA DE APOYO UNIFICADA (GOOGLE PLAY BILLING) ===== -->
-<div id="screen-support-store" class="overlay hidden phantom-merchant-overlay" onclick="closeSupportStoreModal()">
+<div id="screen-support-store" class="overlay hidden phantom-merchant-overlay" role="dialog" aria-modal="true" aria-labelledby="support-store-title" tabindex="-1" onclick="closeSupportStoreModal()">
   <div class="phantom-merchant-card support-store-card" onclick="event.stopPropagation()">
     <div class="pm-kicker">👑 GOOGLE PLAY • COMPRAS OPCIONALES</div>
-    <h2 class="pm-title">TIENDA DE APOYO</h2>
+    <h2 class="pm-title" id="support-store-title">TIENDA DE APOYO</h2>
     <div class="pm-balance">Tus Fichas de Continuar: <b id="support-continue-tokens">0 💎</b></div>
     <div id="support-store-body" class="support-store-body"></div>
     <div class="pm-actions" style="margin-top:10px;">

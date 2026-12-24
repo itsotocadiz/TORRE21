@@ -56,6 +56,17 @@ const getHeroUnlocks = () => ({ knight: { unlocked: true, progress: 1, target: 1
 const getMasteryBonuses = () => ({ hp: 0, pwr: 0, def: 0 });
 const getExpRequiredForLevel = (l) => l * 150;
 const playButtonClickSound = () => {};
+const rememberModalFocus = () => {};
+const showModalWithFocus = (id, selector) => {
+  const modal = document.getElementById(id);
+  if (!modal) return;
+  const target = (selector && modal.querySelector(selector)) || modal;
+  if (target && typeof target.focus === "function") target.focus();
+};
+const hideModalWithFocus = (id) => {
+  const modal = document.getElementById(id);
+  if (modal && modal.classList) modal.classList.add("hidden");
+};
 
 ${extracted}
 
@@ -80,7 +91,10 @@ function check(label, cond, detail) {
 
 const bodyEl = { innerHTML: '', title: '' };
 const titleEl = { innerHTML: '', title: '' };
-const sheetEl = { classList: { add() {}, remove() {} } };
+const sheetEl = {
+  classList: { add() {}, remove() {} },
+  querySelector() { return { focus() {} }; }
+};
 global.document = {
   getElementById(id) {
     if (id === 'hero-sheet-body') return bodyEl;
