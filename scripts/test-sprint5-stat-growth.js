@@ -44,6 +44,7 @@ const extracted = [
   'LEVEL_GROWTH.rogue.defDiv2 = true;\nLEVEL_GROWTH.necromancer.defDiv2 = true;',
   extract(gameSrc, /function recalculatePlayerStats\s*\(/),
   extract(gameSrc, /function getHeroDisplayStats\s*\(/),
+  extract(gameSrc, /function getShopPurchasesThisFloor\s*\(/),
   extract(gameSrc, /function checkShopGoldLimit\s*\(/),
   extract(gameSrc, /function recordGoldShopPurchase\s*\(/),
   extract(gameSrc, /function buyPotion\s*\(/),
@@ -162,8 +163,8 @@ check('no doble incremento: shopPurchasesThisFloor === 1 tras 1 compra', api.gam
 
 // === ASSERT 4: Verificacion de codigo fuente ===
 console.log('\n== 4. Codigo fuente: botones deshabilitados solo tras 2 compras ==');
-check('game.js: checkShopGoldLimit usa >= 2', /shopPurchasesThisFloor\s*\|\|\s*0\)\s*>=\s*2/.test(gameSrc));
-check('game.js: NO usa >= 1', !/shopPurchasesThisFloor\s*\|\|\s*0\)\s*>=\s*1/.test(gameSrc));
+check('game.js: checkShopGoldLimit usa >= 2 vía getShopPurchasesThisFloor', /getShopPurchasesThisFloor\(\)\s*>=\s*2/.test(gameSrc));
+check('game.js: NO usa >= 1', !/getShopPurchasesThisFloor\(\)\s*>=\s*1/.test(gameSrc));
 check('improvements.js: SHOP_MAX_PURCHASES === 2', /SHOP_MAX_PURCHASES\s*=\s*2/.test(impSrc));
 check('improvements.js: canMakeShopPurchase usa < SHOP_MAX_PURCHASES', /_getShopPurchases\(\)\s*<\s*SHOP_MAX_PURCHASES/.test(impSrc));
 check('improvements.js: updateShopPurchaseBadge deshabilita solo cuando rem <= 0', /rem\s*<=\s*0/.test(impSrc));

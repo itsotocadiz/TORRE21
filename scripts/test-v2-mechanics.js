@@ -59,10 +59,10 @@ check('game.js: checkResumeRunButton set display:flex al #btn-resume-run',
 check('HTML: #container-resume-run existe', /id="container-resume-run"/.test(indexHtml));
 
 console.log('== 3. BLOQUE 3: Candado Estricto en la Tienda ==');
-check('game.js: checkShopGoldLimit valida >= 2 con showGameToast',
-  /checkShopGoldLimit[\s\S]*?shopPurchasesThisFloor\s*\|\|\s*0\s*\)\s*>=\s*2[\s\S]*?showGameToast/.test(gameJs));
-check('game.js: recordGoldShopPurchase incrementa gameState.shopPurchasesThisFloor',
-  /recordGoldShopPurchase[\s\S]*?gameState\.shopPurchasesThisFloor\s*=\s*\(gameState\.shopPurchasesThisFloor\s*\|\|\s*0\)\s*\+\s*1[\s\S]*?p\.shopBoughtItemsThisFloor/.test(gameJs));
+check('game.js: checkShopGoldLimit valida >= 2 vía getShopPurchasesThisFloor',
+   /getShopPurchasesThisFloor\(\)\s*>=\s*2[\s\S]*?showGameToast/.test(gameJs));
+check('game.js: recordGoldShopPurchase incrementa el contador del jugador y el estado',
+   /recordGoldShopPurchase[\s\S]*?const nextCount\s*=\s*getShopPurchasesThisFloor\(\)\s*\+\s*1[\s\S]*?p\.shopPurchasesThisFloor\s*=\s*nextCount[\s\S]*?p\.shopBoughtItemsThisFloor/.test(gameJs));
 check('game.js: initFloor reinicia shopPurchasesThisFloor y shopBoughtItemsThisFloor',
   /initFloor[\s\S]*?gameState\.shopPurchasesThisFloor\s*=\s*0[\s\S]*?shopBoughtItemsThisFloor\s*=\s*\{\}/.test(gameJs));
 check('game.js: startGame inicializa shopPurchasesThisFloor y shopBoughtItemsThisFloor',

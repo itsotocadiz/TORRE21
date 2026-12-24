@@ -5,6 +5,7 @@ const path = require('path');
 
 const root = path.resolve(__dirname, '..');
 const game = fs.readFileSync(path.join(root, 'js', 'game.js'), 'utf8');
+const improvements = fs.readFileSync(path.join(root, 'js', 'improvements.js'), 'utf8');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 
 let pass = 0;
@@ -25,6 +26,13 @@ function fnSlice(name, nextName) {
   if (start < 0) return '';
   const end = nextName ? game.indexOf(`function ${nextName}`, start) : game.length;
   return game.slice(start, end > start ? end : start + 12000);
+}
+
+function sliceFn(source, name, nextName) {
+  const start = source.indexOf(`function ${name}`);
+  if (start < 0) return '';
+  const end = nextName ? source.indexOf(`function ${nextName}`, start) : source.length;
+  return source.slice(start, end > start ? end : start + 12000);
 }
 
 console.log('== Fase 3: apuesta de vida ==');
@@ -60,6 +68,33 @@ assert(closeChronicle.includes('showGameConfirm'), 'closeChronicleModal usa conf
 assert(closeChronicle.includes('screen-title'), 'closeChronicleModal regresa al título');
 assert(closeChronicle.includes('screen-chronicle') && closeChronicle.includes('classList.add("hidden")'), 'closeChronicleModal cierra la crónica');
 assert(!closeChronicle.includes('confirm('), 'closeChronicleModal no usa confirm() nativo');
+
+console.log('== Fase 4A: estado, copia y documentación ==');
+assert(game.includes('function getShopPurchasesThisFloor'), 'El límite de compras lee el contador guardado en el jugador al reanudar');
+assert(game.includes('p.shopPurchasesThisFloor = nextCount'), 'Registrar la compra actualiza el contador del jugador y del estado');
+assert(game.includes('p.shopPurchasesThisFloor = 0'), 'Cambiar de piso reinicia el contador del jugador');
+assert(game.includes('shopPurchasesThisFloor: (gameState.player'), 'El guardado incluye el contador de compras del jugador');
+assert(game.includes('gameState.shopPurchasesThisFloor = (p && typeof p.shopPurchasesThisFloor'), 'La reanudación restaura el contador en gameState');
+assert(improvements.includes('gs.player && typeof gs.player.shopPurchasesThisFloor'), 'La tienda de mejoras usa el contador guardado del jugador');
+const shopHelper = sliceFn(improvements, '_getShopPurchases', '_setShopPurchases');
+assert(shopHelper.length > 0, 'Se puede leer la función de límite de la tienda de mejoras');
+const makeShopHelper = new Function('window', `return ${shopHelper};`);
+assert(makeShopHelper({ gameState: { player: { shopPurchasesThisFloor: 2 }, shopPurchasesThisFloor: 0 } })() === 2, 'La tienda de mejoras respeta el contador del jugador si gameState aún está en 0');
+assert(makeShopHelper({ gameState: { player: null, shopPurchasesThisFloor: 2 } })() === 2, 'La tienda de mejoras usa gameState cuando no hay jugador');
+const exitMenu = fnSlice('exitToMainMenu', 'toggleSoundFromPause');
+assert(exitMenu.includes('goPlayStep("home")'), 'Salir al menú vuelve al paso Inicio para mostrar la reanudación');
+assert(improvements.includes('✓ RECLAMADO HOY'), 'La recompensa diaria marcada cambia la etiqueta del botón');
+assert(improvements.includes('Ya reclamaste hoy'), 'El modal de recompensa diaria ya reclamada usa el mensaje correcto');
+assert(html.includes('1 Poder') && html.includes('25 Poder'), 'La apuesta de poder muestra etiquetas de poder, no de HP');
+assert(!betBlock.includes('suicida'), 'La apuesta de poder ya no usa la etiqueta "suicida"');
+assert(game.includes('No pierdes HP por apostar'), 'La pantalla de apuesta explica que no se pierde HP');
+assert(game.includes('suma daño adicional a ambos'), 'La apuesta explica que el exceso suma daño a ambos');
+assert(html.includes('El juego no muestra anuncios interesantes'), 'La política de privacidad corrige la contradicción de anuncios');
+assert(html.includes('Sin iniciar sesión no se envía nada a servidores'), 'La política aclara el envío solo con Google/Firebase');
+assert(game.includes('Tus jugadas principales'), 'El tutorial ya no dice "Tus 3 Jugadas" como si fuera el total');
+assert(game.includes('También tienes POCIÓN, REROLL y HABILIDAD'), 'El tutorial avisa de las acciones adicionales');
+assert(game.includes('AJUSTE RÁPIDO DE HP DEL RIVAL'), 'Los ajustes renombra el cambio limitado de HP del rival');
+assert(game.includes('Solo cambia la vida del rival en la partida actual'), 'Los ajustes aclara que no cambia la dificultad de la ascensión');
 
 console.log(`\nResultado: ${pass} pass / ${fail} fail`);
 if (fail > 0) process.exit(1);
