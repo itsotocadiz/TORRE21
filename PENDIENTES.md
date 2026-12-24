@@ -2,14 +2,26 @@
 
 Estado actual:
 - Rama: `mejora/fase5-logros-activos`
-- Última fase documentada: **5.46 — Ayuda de teclado, anuncios de estado y etiquetas de botones**
-- Verificación: **119 comprobaciones** en la batería de interfaz y **76** en el test de modales críticos; `npm run verify` con 0 errores y 0 advertencias
+- Última fase documentada: **5.48 — Persistencia, límite de revives y estados de nube**
+- Commits: `c172f00` (**5.47 — lógica, accesibilidad y respaldo de cartas**) y el commit **5.48** de este lote, pusheados a `origin/mejora/fase5-logros-activos`; **no** fusionados a `main`
+- Verificación: `npm run verify` con **0 errores y 0 advertencias**; smoke DOM 19/19 y la batería completa en verde
 - Copias: raíz, `www/` y Android sincronizadas
-- Hay cambios sin commitear y varios tests nuevos sin commitear. **No se commitea sin tu OK explícito.**
+- Estado del árbol: limpio tras el commit
 
 ### Progreso del bloque 5.46
 - **Hecho:** nueva ayuda de atajos de teclado diálogo accesible; anuncios `aria-live` para sincronización y Google; etiquetado automático de botones solo-icono; trampa de foco de la ficha de combate corregida; `DOC_MODALES.md` actualizado.
 - **Pendiente:** auditoría de etiquetas restantes, estados de la nube, onboarding, rendimiento y las tareas P3; el commiteo sigue en espera de tu OK.
+
+### Bitácora de la auditoría por comité (24-12)
+- **Roles agotados:** 18 de 30 en dos olas (10 + 8). Dos roles fallaron por límite de modelo gratuito (`HTTP 429`): Android/Capacitor y accesibilidad WCAG profunda. Diez roles siguen en curso en la segunda ola.
+- **Corregido en 5.47 (`c172f00`):** guardado tolerante a clave corrupta y dos claves; `playerDrawPile` y `phoenixReviveUsed` persistidos; reroll bloqueado tras plantarse y reaplicación de mejoras; Fénix reseteo por piso; validación de apuestas y dificultad; cómic con botón visible, teclado, foco y `aria-label`; tutorial con diálogo/trampa/Escape; guía de ataque y tutorial corregidos a la mecánica real; compras sin concesión sin token/acuse y restauración solo por Play; recompensa de video solo por evento nativo; escape del tag del ranking.
+- **Sigue requiriendo backend/Play o dispositivo:** verificación server-side de compras y entregas, fusión/conflicto de nube y cronómetros de renovación, borrado atómico de cuenta, firma/release y `versionCode` automático, smoke en emulador/dispositivo y TalkBack real.
+- **No se hizo:** merge a `main`, release, APK ni publicación.
+
+### Bitácora 5.48 (24-12)
+- **Corregido:** guardado activo aunque la pantalla de título esté visible si la run está en piso > 1; restauración de `phase` al reanudar; límite de 2 revives por video por run (`canWatchAd` y `_grantAdReward`); watchdog de 20 s para anuncios recompensados que no terminan; login con Google no sobrescribe la nube si no se puede verificar; eliminación de cuenta informa éxito solo si se borraron todos los registros; rankings muestran “caché local / no se pudo consultar la nube” y no inventan NPCs en error; botón de reroll deshabilitado en bust; `100dvh` para modales; opción “seguir sin bendición”; texto de privacidad que revela los intersticiales automáticos; CI falla si hay advertencias.
+- **Verificación:** `npm run sync` y `npm run verify` con 0 errores y 0 advertencias.
+- **Pendiente:** auditoría Android re-dispachada (antes falló por 429), consolidación de la segunda ola y la tercera ola de 10 roles, y decisión sobre el despliegue/APK.
 
 Leyenda de prioridad:
 - **P0:** antes de probar en celular o publicar.

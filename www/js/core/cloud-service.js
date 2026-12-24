@@ -54,6 +54,7 @@
   let _pendingRewardCb = null;
   let _pendingDismissCb = null;
   let _rewardEarnedFlag = false;
+  let _rewardWatchdogTimer = null;
 
   function safeParseJSON(raw, fallback) {
     try {
@@ -276,26 +277,28 @@
     }
   }
 
-  async function firestoreGet(collection, docId, requireAuth) {
+  async function firestoreGetDetailed(collection, docId, requireAuth) {
     await loadCloudConfig();
-    if (!isFirestoreConfigured() || typeof fetch !== "function") return null;
+    if (!isFirestoreConfigured() || typeof fetch !== "function") return { ok: false, exists: false, reason: "unavailable" };
     const base = getFirestoreBaseUrl();
-    if (!base) return null;
+    if (!base) return { ok: false, exists: false, reason: "no_base" };
     const headers = {};
     if (requireAuth) {
       const token = await refreshNativeIdToken(false);
-      if (!token) return null;
+      if (!token) return { ok: false, exists: false, reason: "no_token" };
       headers["Authorization"] = `Bearer ${token}`;
     }
     try {
       const url = `${base}/${encodeURIComponent(collection)}/${encodeURIComponent(docId)}`;
       const resp = await fetch(url, { method: "GET", headers });
-      if (!resp || !resp.ok) return null;
+      if (!resp) return { ok: false, exists: false, reason: "no_response" };
+      if (resp.status === 404) return { ok: false, exists: false, reason: "not_found" };
+      if (!resp.ok) return { ok: false, exists: false, reason: "http_" + resp.status };
       const text = await resp.text();
       const json = safeParseJSON(text, null);
-      return decodeFirestoreDoc(json);
+      return { ok: true, exists: true, doc: decodeFirestoreDoc(json) };
     } catch (_) {
-      return null;
+      return { ok: false, exists: false, reason: "network" };
     }
   }
 
@@ -370,10 +373,15 @@
 
   async function fetchUserProgressCloud(uid) {
     if (!uid || uid === "guest") return null;
-    const doc = await firestoreGet("users", uid, true);
-    if (!doc) return null;
-    const snap = safeParseJSON(doc.snapshotJson, null);
-    return snap || doc;
+    const res = await firestoreGetDetailed("users", uid, true);
+    if (!res.ok || !res.exists) return null;
+    const snap = safeParseJSON(res.doc && res.doc.snapshotJson, null);
+    return snap || res.doc;
+  }
+
+  async function fetchUserProgressCloudStatus(uid) {
+    if (!uid || uid === "guest") return { ok: false, exists: false, reason: "guest" };
+    return firestoreGetDetailed("users", uid, true);
   }
 
   async function submitArenaRankingScore(entry) {
@@ -402,14 +410,17 @@
 
   async function fetchGlobalArenaLeaderboard(limit) {
     const remote = await firestoreQueryTop("leaderboards_arena", "trophies", limit || 50);
-    if (Array.isArray(remote) && remote.length > 0) {
-      try {
-        localStorage.setItem(ARENA_CACHE_KEY, JSON.stringify(remote.slice(0, 50)));
-      } catch (_) {}
-      return { source: "cloud", entries: remote };
+    if (Array.isArray(remote)) {
+      if (remote.length > 0) {
+        try {
+          localStorage.setItem(ARENA_CACHE_KEY, JSON.stringify(remote.slice(0, 50)));
+        } catch (_) {}
+        return { source: "cloud", entries: remote };
+      }
+      return { source: "empty", entries: [] };
     }
     const cached = safeParseJSON(localStorage.getItem(ARENA_CACHE_KEY), []);
-    return { source: isFirestoreConfigured() ? "cache" : "local", entries: Array.isArray(cached) ? cached : [] };
+    return { source: "error", error: true, entries: Array.isArray(cached) ? cached : [] };
   }
 
   async function submitTowerRankingScore(entry) {
@@ -440,14 +451,17 @@
 
   async function fetchGlobalTowerLeaderboard(limit) {
     const remote = await firestoreQueryTop("leaderboards_tower", "bestScore", limit || 50);
-    if (Array.isArray(remote) && remote.length > 0) {
-      try {
-        localStorage.setItem(TOWER_CACHE_KEY, JSON.stringify(remote.slice(0, 50)));
-      } catch (_) {}
-      return { source: "cloud", entries: remote };
+    if (Array.isArray(remote)) {
+      if (remote.length > 0) {
+        try {
+          localStorage.setItem(TOWER_CACHE_KEY, JSON.stringify(remote.slice(0, 50)));
+        } catch (_) {}
+        return { source: "cloud", entries: remote };
+      }
+      return { source: "empty", entries: [] };
     }
     const cached = safeParseJSON(localStorage.getItem(TOWER_CACHE_KEY), []);
-    return { source: isFirestoreConfigured() ? "cache" : "local", entries: Array.isArray(cached) ? cached : [] };
+    return { source: "error", error: true, entries: Array.isArray(cached) ? cached : [] };
   }
 
   async function deleteCloudAccountAndData(uid) {
@@ -548,6 +562,7 @@
         });
         admob.addListener("onRewardedVideoAdDismissed", () => {
           _admobReady = false;
+          if (_rewardWatchdogTimer) { clearTimeout(_rewardWatchdogTimer); _rewardWatchdogTimer = null; }
           const earned = _rewardEarnedFlag;
           const rCb = _pendingRewardCb;
           const dCb = _pendingDismissCb;
@@ -563,6 +578,7 @@
         });
         admob.addListener("onRewardedVideoAdFailedToShow", () => {
           _admobReady = false;
+          if (_rewardWatchdogTimer) { clearTimeout(_rewardWatchdogTimer); _rewardWatchdogTimer = null; }
           const dCb = _pendingDismissCb;
           _rewardEarnedFlag = false;
           _pendingRewardCb = null;
@@ -595,12 +611,25 @@
     _rewardEarnedFlag = false;
     _pendingRewardCb = typeof onRewarded === "function" ? onRewarded : null;
     _pendingDismissCb = typeof onNotCompleted === "function" ? onNotCompleted : null;
+    if (_rewardWatchdogTimer) { clearTimeout(_rewardWatchdogTimer); _rewardWatchdogTimer = null; }
+    _rewardWatchdogTimer = setTimeout(() => {
+      _rewardWatchdogTimer = null;
+      _rewardEarnedFlag = false;
+      const cb = _pendingDismissCb;
+      _pendingRewardCb = null;
+      _pendingDismissCb = null;
+      if (typeof cb === "function") {
+        try { cb(false); } catch (_) {}
+      }
+    }, 20000);
     try {
       await admob.showRewardVideoAd();
+      if (_rewardWatchdogTimer) { clearTimeout(_rewardWatchdogTimer); _rewardWatchdogTimer = null; }
       // La recompensa solo se otorga desde el listener nativo onRewardedVideoAdReward.
       // El valor de la promesa al cerrar no se usa como prueba de que se vio el video.
       return { ok: true };
     } catch (err) {
+      if (_rewardWatchdogTimer) { clearTimeout(_rewardWatchdogTimer); _rewardWatchdogTimer = null; }
       _pendingRewardCb = null;
       _pendingDismissCb = null;
       _admobReady = false;
@@ -693,6 +722,7 @@
     signOutGoogleNative,
     syncUserProgressCloud,
     fetchUserProgressCloud,
+    fetchUserProgressCloudStatus,
     submitArenaRankingScore,
     fetchGlobalArenaLeaderboard,
     submitTowerRankingScore,

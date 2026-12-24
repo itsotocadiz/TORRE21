@@ -807,6 +807,8 @@
   ];
   window.REWARDED_AD_REWARDS = REWARDED_AD_REWARDS;
   let _adUsedThisRun = {};
+  let _videoRevivesUsed = 0;
+  const MAX_VIDEO_REVIVES_PER_RUN = 2;
 
   function canWatchAd(id) {
     if (!id) return false;
@@ -814,6 +816,7 @@
       return true;
     }
     if (id === "ad_revive") {
+      if (_videoRevivesUsed >= MAX_VIDEO_REVIVES_PER_RUN) return false;
       const altarStage = (typeof window.getDestinyAltarStage === "function") ? window.getDestinyAltarStage() : 0;
       const freeRevives = (window.gameState && typeof window.gameState.revivesUsed === "number")
         ? window.gameState.revivesUsed : 0;
@@ -823,8 +826,9 @@
   }
   window.canWatchAd = canWatchAd;
 
-  function resetAdUsageThisRun() { _adUsedThisRun = {}; }
+  function resetAdUsageThisRun() { _adUsedThisRun = {}; _videoRevivesUsed = 0; }
   window.resetAdUsageThisRun = resetAdUsageThisRun;
+  window.getVideoRevivesUsed = () => _videoRevivesUsed;
   function _resetAdUsageThisRun() { resetAdUsageThisRun(); }
 
   function _patchRunStartAdReset() {
@@ -924,6 +928,7 @@
     }
     if (rewardId === "ad_revive") {
       _adUsedThisRun[rewardId] = true;
+      _videoRevivesUsed = Math.min(MAX_VIDEO_REVIVES_PER_RUN, _videoRevivesUsed + 1);
       const gs = window.gameState;
       const p = gs && gs.player;
       if (!p) return;
@@ -1491,7 +1496,9 @@
   window.savePlayerNicknameFromModal = savePlayerNicknameFromModal;
 
   function _mergeHeroDecks(local, remote) {
-    const out = (local && typeof local === "object") ? JSON.parse(JSON.stringify(local)) : {};
+    // Copia superficial: los contenedores de cada llave se reemplazan por objetos nuevos,
+    // así no se mutan los datos originales ni hace falta un clone profundo.
+    const out = (local && typeof local === "object") ? { ...local } : {};
     const remoteObj = (remote && typeof remote === "object") ? remote : {};
     const keys = new Set([...Object.keys(out), ...Object.keys(remoteObj)]);
     keys.forEach(key => {
@@ -1630,8 +1637,19 @@
           lastSync: Date.now()
         };
         saveAccountProfile(newProf);
-        const remote = await cloud.fetchUserProgressCloud(newProf.uid);
-        if (remote) _mergeCloudProgressIntoLocal(remote);
+        const status = (cloud.fetchUserProgressCloudStatus && typeof cloud.fetchUserProgressCloudStatus === "function")
+          ? await cloud.fetchUserProgressCloudStatus(newProf.uid)
+          : null;
+        if (status && status.ok && status.exists) {
+          const remote = await cloud.fetchUserProgressCloud(newProf.uid);
+          if (remote) _mergeCloudProgressIntoLocal(remote);
+        } else if (status && status.exists === false && status.reason === "not_found") {
+          // Cuenta nueva en la nube: no hay nada que fusionar, sí subir el local.
+        } else {
+          showGameToast("No se pudo verificar tu progreso en la nube. No se sobrescribió nada; reintenta la sincronización.", "warn");
+          announceStatus("No se pudo verificar la nube; no se reemplazó el progreso local.", true);
+          return;
+        }
         syncProgressToCloud();
         syncGlobalRankingsNow();
         showGameToast(`¡Bienvenido, ${newProf.displayName}! Sesión de Google activa.`, "heal");
@@ -1669,21 +1687,43 @@
         ? `Esto borrará permanentemente tu cuenta vinculada (${prof.email || prof.displayName}), tu respaldo en la nube y tus puestos del Ranking Global. Esta acción no se puede deshacer.`
         : "No tienes una cuenta de Google vinculada, pero se eliminarán tu apodo y caché del Ranking en este dispositivo.",
       onConfirm: async () => {
-        if (window.TorreCloudService && typeof window.TorreCloudService.deleteCloudAccountAndData === "function") {
-          await window.TorreCloudService.deleteCloudAccountAndData(prof.uid);
+        const prof = getAccountProfile();
+        const linked = prof.linked && prof.uid !== "guest";
+        let result = null;
+        if (linked && window.TorreCloudService && typeof window.TorreCloudService.deleteCloudAccountAndData === "function") {
+          result = await window.TorreCloudService.deleteCloudAccountAndData(prof.uid);
         }
-        try { localStorage.removeItem(CLOUD_BACKUP_KEY); } catch (_) {}
-        saveAccountProfile({
-          uid: "guest",
-          displayName: "Heraldo Invitado",
-          googleName: null,
-          customNickname: false,
-          email: null,
-          photoUrl: null,
-          linked: false,
-          lastSync: null
-        });
-        showGameToast("Cuenta y datos en la nube eliminados correctamente.", "heal");
+        if (!linked) {
+          try { localStorage.removeItem(CLOUD_BACKUP_KEY); } catch (_) {}
+          saveAccountProfile({
+            uid: "guest",
+            displayName: "Heraldo Invitado",
+            googleName: null,
+            customNickname: false,
+            email: null,
+            photoUrl: null,
+            linked: false,
+            lastSync: null
+          });
+          showGameToast("Apodo y caché del Ranking eliminados de este dispositivo.", "heal");
+          return;
+        }
+        if (result && result.authDeleted && result.firestoreUser && result.arenaRank && result.towerRank) {
+          try { localStorage.removeItem(CLOUD_BACKUP_KEY); } catch (_) {}
+          saveAccountProfile({
+            uid: "guest",
+            displayName: "Heraldo Invitado",
+            googleName: null,
+            customNickname: false,
+            email: null,
+            photoUrl: null,
+            linked: false,
+            lastSync: null
+          });
+          showGameToast("Cuenta y datos en la nube eliminados correctamente.", "heal");
+        } else {
+          showGameToast("No se pudo eliminar todo la cuenta y datos en la nube. Tus datos siguen guardados; intenta de nuevo.", "warn");
+        }
       },
       okLabel: "SÍ, ELIMINAR TODO",
       cancelLabel: "CANCELAR"

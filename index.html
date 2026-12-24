@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: gap: https://ssl.gstatic.com 'unsafe-inline' 'unsafe-eval'; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; style-src 'self' 'unsafe-inline'; media-src 'self' data: blob:; img-src 'self' data: blob: https://lh3.googleusercontent.com https://*.googleusercontent.com;">
   <meta name="theme-color" content="#07090e">
   <meta name="version" content="v4.5.1 (BUILD 82)">
@@ -1501,9 +1501,14 @@
         ⭐ Maestría Permanente Nivel 1 activa. ¡Sube de nivel para desbloquear Bendiciones Raras, Épicas y Míticas!
       </div>
 
-      <button type="button" class="starter-blessing-back-btn" onclick="cancelRunBeforeStart()" title="Volver al Menú Principal">
-        ◀ VOLVER AL MENÚ PRINCIPAL
-      </button>
+      <div class="starter-blessing-actions">
+        <button type="button" class="starter-blessing-back-btn" onclick="cancelRunBeforeStart()" title="Volver al Menú Principal">
+          ◀ VOLVER AL MENÚ PRINCIPAL
+        </button>
+        <button type="button" class="starter-blessing-back-btn starter-blessing-skip-btn" onclick="skipStarterBlessing()" title="Seguir sin bendición">
+          ⏭️ SEGUIR SIN BENDICIÓN
+        </button>
+      </div>
     </div>
   </div>
 
@@ -2202,7 +2207,10 @@
         procesan mediante <b>Google Play Billing</b>. Los videos recompensados 100%
         opcionales (solo tras agotar tus 2 opciones gratuitas de revivir o del botón x2)
         utilizan <b>Google AdMob</b> con consentimiento de privacidad UMP. Solo se
-        muestran si los activas; no se muestran entre partidas.
+        muestran cuando los activas. También pueden aparecer anuncios intersticiales
+        automáticos entre partidas, con pausas y un límite de frecuencia; no se
+        muestran durante el combate y, si tienes el Pase Sin Intersticiales, se
+        desactivan.
       </p>
       <p style="font-size: 11.5px;color:#e2e8f0;line-height:1.55;margin-bottom:10px;">
         <b>5. Cómo borrar tus datos y tu cuenta.</b><br>

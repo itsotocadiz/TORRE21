@@ -186,4 +186,4 @@ for (const rel of ['index.html', 'js/game.js', 'js/improvements.js', 'css/style.
 console.log('');
 
 console.log(`RESULTADO: ${errors} error(es), ${warnings} advertencia(s)`);
-process.exit(errors ? 1 : 0);
+process.exit(errors || warnings ? 1 : 0);

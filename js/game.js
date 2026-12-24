@@ -9076,7 +9076,9 @@ const GAME_VERSION = "v4.5.1";
   function saveMidRunState() {
     if (!gameState.inRun || !gameState.player || gameState.player.hp <= 0) return;
     const titleEl = document.getElementById("screen-title");
-    if (titleEl && !titleEl.classList.contains("hidden")) return;
+    // Si el título está visible pero la run sigue activa (p. ej. después de
+    // salir a menú), igualmente guardamos para no perder el progreso.
+    if (titleEl && !titleEl.classList.contains("hidden") && (!gameState.inRun || gameState.floor <= 1)) return;
     // Una partida ya terminada (Torre superada) no debe re-guardarse
     const maxFloors = (typeof getMaxFloorsForDifficulty === "function") ? getMaxFloorsForDifficulty() : 13;
     if (gameState.floor > maxFloors) return;
@@ -9222,7 +9224,8 @@ const GAME_VERSION = "v4.5.1";
       gameState.pityPacksWithoutEpic = saved.pityPacksWithoutEpic || 0;
       gameState.diff = saved.diff || "normal";
       gameState.isCampaignMode = (saved.isCampaignMode !== undefined) ? saved.isCampaignMode : true;
-      gameState.chapter = saved.chapter || ((typeof getActForFloor === "function") ? getActForFloor(saved.floor) : 1);
+      if (saved.phase) gameState.phase = saved.phase;
+      gameState.chapter = saved.chapter || ((typeof getActForFloor === "function") ? getActForFloor(gameState.floor) : 1);
       
       // Auto-curar waypoints de campaña: si la partida reanudada ya superó jefes de acto, desbloquear waypoints
       if (typeof autoHealCampaignWaypointsForFloor === "function") {
@@ -9968,7 +9971,7 @@ const GAME_VERSION = "v4.5.1";
       if (hitBtn) hitBtn.disabled = true;
       if (standBtn) standBtn.disabled = true;
       if (doubleBtn) doubleBtn.disabled = true;
-      if (rerollBtn) rerollBtn.disabled = (p.rerollsAvailable <= 0);
+      if (rerollBtn) { rerollBtn.disabled = true; rerollBtn.title = "No puedes rerolear una mano en bust"; }
       if (potionBtn) potionBtn.disabled = (p.potions <= 0);
       if (rerollBtn) rerollBtn.innerHTML = `<img src="assets/svg/ui/icon_reroll.svg" class="btn-icon" alt=""><span class="util-lbl">REROLL (${p.rerollsAvailable})</span><span class="kbd-hint">R</span>`;
       return;
@@ -13353,6 +13356,18 @@ const GAME_VERSION = "v4.5.1";
     returnToMainMenuClean();
   }
   window.cancelRunBeforeStart = cancelRunBeforeStart;
+
+  function skipStarterBlessing() {
+    const modal = document.getElementById("screen-starter-blessing");
+    if (modal) modal.classList.add("hidden");
+    // Sin bendición se continúa normalmente en el piso 1, sin cancelar la ascensión.
+    if (gameState.floor === 1 && typeof showActCinematic === "function") {
+      showActCinematic(1, initFloor);
+    } else {
+      initFloor();
+    }
+  }
+  window.skipStarterBlessing = skipStarterBlessing;
 
   const MAX_ARTIFACTS = 5;
   window.MAX_ARTIFACTS = MAX_ARTIFACTS;
@@ -31467,8 +31482,11 @@ document.addEventListener("keydown", handleEscapeKey);
       }
       merged.sort((a, b) => (b.bestScore - a.bestScore) || (b.maxFloor - a.maxFloor));
       const myPos = merged.findIndex(r => r.isPlayer) + 1;
-      const sourceLabel = (remoteOverride && remoteOverride.source === "cloud") ? "☁️ Nube en vivo" : "📱 Local / Caché";
+      const sourceLabel = (remoteOverride && remoteOverride.source === "cloud") ? "☁️ Nube en vivo" : ((remoteOverride && remoteOverride.error) ? "⚠️ Caché local (no se pudo consultar la nube)" : "📱 Local / Caché");
       let html = authBanner;
+      if (remoteOverride && remoteOverride.error) {
+        html += `<div class="arena-chase-banner" style="border-color:rgba(230,57,70,0.55);margin-bottom:6px;">⚠️ No se pudo consultar la nube. Mostrando tu caché local; no estás mirando el Top real.</div>`;
+      }
       html += `<div class="arena-chase-banner">🏰 Tu posición en la Torre: <b>#${myPos}</b> • Récord: <b>${localScore.toLocaleString()} PTS</b> (Piso ${localFloor})</div>`;
       html += `<div style="font-family:var(--font-display);font-size: 11px;font-weight:900;color:#66fcf1;margin:10px 0 6px;">🏰 TOP GLOBAL — LA TORRE DEL 21 (${sourceLabel})</div>`;
       html += `<div class="arena-ranking-table">`;
@@ -31528,7 +31546,7 @@ document.addEventListener("keydown", handleEscapeKey);
     }
 
     // Rellenar con NPCs legendarios solo si hay menos de 12 jugadores reales en la nube
-    if (topRankings.length < 12) {
+    if (topRankings.length < 12 && !(remoteOverride && remoteOverride.error)) {
       npcFillers.forEach(npc => {
         if (topRankings.length < 12) topRankings.push(npc);
       });
@@ -31542,6 +31560,9 @@ document.addEventListener("keydown", handleEscapeKey);
       : `<div class="arena-chase-banner apex">👑 ¡ERES EL #1 SUPREMO DEL COLISEO DE LA TORRE!</div>`;
 
     let html = authBanner + chaseHtml;
+    if (remoteOverride && remoteOverride.error) {
+      html += `<div class="arena-chase-banner" style="border-color:rgba(230,57,70,0.55);margin-top:6px;">⚠️ No se pudo consultar la nube. Mostrando caché local; no estás mirando el Top real.</div>`;
+    }
   const seasonsHist = (typeof getArenaSeasonsHistory === "function") ? getArenaSeasonsHistory() : [];
   if (seasonsHist.length > 0) {
     const bestPeak = Math.max(...seasonsHist.map(s => Number(s.peakTrophies) || 0));
@@ -31568,7 +31589,7 @@ document.addEventListener("keydown", handleEscapeKey);
     }).join("");
     html += `</div>`;
 
-    const sourceTag = (remoteOverride && remoteOverride.source === "cloud") ? "☁️ Nube en vivo" : "🏆 Top Gladiadores";
+    const sourceTag = (remoteOverride && remoteOverride.source === "cloud") ? "☁️ Nube en vivo" : ((remoteOverride && remoteOverride.error) ? "⚠️ Caché local (no se pudo consultar la nube)" : "🏆 Top Gladiadores");
     html += `<div style="font-family:var(--font-display);font-size: 11px;font-weight:900;color:#66fcf1;margin:10px 0 6px;">${sourceTag} (${topRankings.length})</div>`;
     html += `<div class="arena-ranking-table">`;
     html += topRankings.slice(0, 50).map((p, idx) => `
