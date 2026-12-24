@@ -1,4 +1,4 @@
-// Fase 5.45: modales críticos como diálogos con foco inicial, trampa y retorno.
+// Fase 5.46: modales críticos como diálogos con foco inicial, trampa y retorno.
 const fs = require("fs");
 const path = require("path");
 
@@ -32,10 +32,11 @@ const modals = [
   { id: "screen-lore-chapter", label: "lore-chapter-title", name: "Crónica", focus: ".hero-sheet-close-btn" },
   { id: "screen-gamble-forge", label: "gamble-forge-title", name: "El Yunque de la Fragua", focus: ".gamble-forge-leave-btn" },
   { id: "screen-deck-viewer", label: "deck-viewer-title", name: "Visor de Baraja", focus: ".deck-close-action" },
-  { id: "screen-card-detail", label: "card-detail-name", name: "Detalle de Carta", focus: ".card-detail-close-btn" }
+  { id: "screen-card-detail", label: "card-detail-name", name: "Detalle de Carta", focus: ".card-detail-close-btn" },
+  { id: "screen-shortcuts", label: "shortcuts-title", name: "Atajos de Teclado", focus: ".shortcuts-close-btn" }
 ];
 
-console.log("== Fase 5.45: modales críticos accesibles ==");
+console.log("== Fase 5.46: modales críticos accesibles ==");
 for (const m of modals) {
   assert(
     html.includes(`id="${m.id}"`) &&
@@ -82,6 +83,13 @@ assert(game.includes('showModalWithFocus("screen-deck-viewer", ".deck-close-acti
 assert(game.includes('hideModalWithFocus("screen-deck-viewer")'), "Visor de baraja devuelve el foco al cerrar");
 assert(game.includes('showModalWithFocus("screen-card-detail", ".card-detail-close-btn")'), "Detalle de carta enfoca su botón de cerrar");
 assert(game.includes('hideModalWithFocus("screen-card-detail")'), "Detalle de carta devuelve el foco al cerrar");
+assert(game.includes('showModalWithFocus("screen-shortcuts", ".shortcuts-close-btn")'), "Ayuda de teclado enfoca su botón de cerrar");
+assert(game.includes('hideModalWithFocus("screen-shortcuts")'), "Ayuda de teclado devuelve el foco al cerrar");
+assert(improvements.includes("window.announceStatus = announceStatus"), "Existe un anuncio de estado para acciones asíncronas");
+assert(improvements.includes('announceStatus("Respaldo local guardado."'), "Sincronización manual anuncia que el respaldo local quedó guardado");
+assert(improvements.includes('announceStatus("No se pudo completar el respaldo.", true)'), "Sincronización manual anuncia error de forma assertiva");
+assert(improvements.includes("function ensureIconButtonLabels"), "Existe etiquetado automático para botones solo-icono");
+assert(game.includes("if (!modal || modal.classList.contains(\"hidden\")) return;") && !/if \(!modal\.querySelector\("#inspect-active-items \.equip-picker-item"\) return;\)/.test(game), "La ficha de combate mantiene trampa de foco sin depender del selector de equipo");
 
 console.log(`\nResultado: ${pass} pass / ${fail} fail`);
 process.exit(fail === 0 ? 0 : 1);

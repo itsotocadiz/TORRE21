@@ -2,14 +2,14 @@
 
 Estado actual:
 - Rama: `mejora/fase5-logros-activos`
-- Última fase documentada: **5.45 — Seis modales más como diálogos con foco**
-- Verificación: **119 comprobaciones** en la batería de interfaz y **66** en el nuevo test de modales críticos; `npm run verify` con 0 errores y 0 advertencias
+- Última fase documentada: **5.46 — Ayuda de teclado, anuncios de estado y etiquetas de botones**
+- Verificación: **119 comprobaciones** en la batería de interfaz y **76** en el test de modales críticos; `npm run verify` con 0 errores y 0 advertencias
 - Copias: raíz, `www/` y Android sincronizadas
 - Hay cambios sin commitear y varios tests nuevos sin commitear. **No se commitea sin tu OK explícito.**
 
-### Progreso del bloque 5.45
-- **Hecho:** Ficha del Héroe, Recompensas Diarias, Crónica, El Yunque, Visor de Baraja y Detalle de Carta ahora son diálogos con foco inicial, trampa de foco y retorno.
-- **Pendiente:** el resto de modales y la revisión fina del diff; el commiteo sigue en espera de tu OK.
+### Progreso del bloque 5.46
+- **Hecho:** nueva ayuda de atajos de teclado diálogo accesible; anuncios `aria-live` para sincronización y Google; etiquetado automático de botones solo-icono; trampa de foco de la ficha de combate corregida; `DOC_MODALES.md` actualizado.
+- **Pendiente:** auditoría de etiquetas restantes, estados de la nube, onboarding, rendimiento y las tareas P3; el commiteo sigue en espera de tu OK.
 
 Leyenda de prioridad:
 - **P0:** antes de probar en celular o publicar.
@@ -22,12 +22,12 @@ Leyenda de prioridad:
 | # | P | Pendiente | Qué falta | Criterio de aceptación |
 |---|---|---|---|---|
 | 1 | P0 | Revisar el diff actual antes de commitear | `README.md`, CSS, `js/game.js`, `js/improvements.js`, `package.json` y tests nuevos están modificados o sin commitear | Diff revisado línea por línea; sin archivos basura; mensaje de commit claro y commit solo con tu OK |
-| 2 | P0 | Auditoría de los modales que aún no son diálogos | Había 46 overlays y 4 diálogos; ahora 16. Los 12 críticos de las fases 5.44 y 5.45 ya tienen rol, título y estado modal. Faltan los demás | Cada modal crítico declarado como diálogo, con título accesible y `aria-hidden`/estado correcto cuando está cerrado |
-| 3 | P0 | Trampa de foco y retorno de foco en los modales críticos | 12 modales ya tienen foco inicial, trampa y retorno. Falta ampliar el patrón a los demás modales | Tab/Shift+Tab se quedan dentro; al cerrar, el foco vuelve al botón que abrió el modal |
+| 2 | P0 | Auditoría de los modales que aún no son diálogos | Había 46 overlays y 4 diálogos; ahora 17. Trece están en el registro común (12 de 5.44/5.45 más Atajos de Teclado); cuatro tienen trampa/retorno propio: ficha, Códice, pausa y overlay de condición de Arena | Cada modal crítico declarado como diálogo, con título accesible y `aria-hidden`/estado correcto cuando está cerrado |
+| 3 | P0 | Trampa de foco y retorno de foco en los modales críticos | 13 modales usan el patrón común y 4 tienen trampa/retorno propio. La ficha de combate ya no depende del selector de equipo | Tab/Shift+Tab se quedan dentro; al cerrar, el foco vuelve al botón que abrió el modal |
 | 4 | P0 | Probar en dispositivo real con lector de pantalla | Las pruebas son estáticas (texto/CSS), no pruebas con TalkBack ni VoiceOver | Prueba en Android interno con TalkBack; se recorre pausa, Códice, logros y confirmaciones sin perder el foco |
 | 5 | P0 | Probar pantallas pequeñas, modo claro/oscuro y zoom de texto | La app se ha probado con métricas y CSS, pero no con un dispositivo real ni escala de texto extrema | Ningún modal se corta, no hay solapes y los textos siguen legibles con zoom de 200% |
-| 6 | P1 | Etiquetas en botones solo-icono y campos de formulario | Muchos botones tienen icono y texto, pero quedan por auditar: cerrar, pestañas, filtros y campos de nombre/nickname | Cada control solo-icono tiene `aria-label`; cada campo tiene `<label>` o `aria-label` |
-| 7 | P1 | Anuncios para acciones que no cambian de foco | Se han anunciado volúmenes y confirmaciones, pero no sincronización en la nube, login, compras ni recompensas async | La acción lenta dice “procesando” y luego “listo” o “no se pudo completar”, sin interrumpir |
+| 6 | P1 | Etiquetas en botones solo-icono y campos de formulario | Las etiquetas automáticas cubren cerrar, banner, sobre y ayuda de teclado. Quedan auditar pestañas, filtros y campos de nombre/nickname | Cada control solo-icono tiene `aria-label`; cada campo tiene `<label>` o `aria-label` |
+| 7 | P1 | Anuncios para acciones que no cambian de foco | Sincronización manual y Google ahora usan `aria-status`. Compras y recompensas ya usan toast `role=status`; falta revisar todos los flujos async | La acción lenta dice “procesando” y luego “listo” o “no se pudo completar”, sin interrumpir |
 | 8 | P1 | Teclado: ayudas y atajos consistentes | Esc y Tab están mejorados, pero no hay una ayuda de atajos ni un mapa claro para el jugador | Existe una vista/ajuste de “Atajos de teclado” con las teclas reales y sus usos |
 | 9 | P1 | Completar la traducción ES/EN sin texto huérfano | Hay textos en inglés en la interfaz y ajustes; hay que revisar que no queden etiquetas mezcladas | Ningún texto visible en español aparece en inglés sin traducir (o viceversa), salvo nombres propios |
 | 10 | P1 | Onboarding y tutorial más claros | El tutorial y el primer uso todavía pueden explicar demasiado o poco según el caso | Primer arranque explica apuesta, carta, pausa y guardado en menos pasos; puedes omitir o rever |
@@ -37,8 +37,8 @@ Leyenda de prioridad:
 | 14 | P1 | Pruebas de integración de foco, no solo estáticas | Los tests actuales revisan texto/CSS. Conviene probar el comportamiento real con DOM/JS | Test automatizado que abre, mueve Tab, cierra y comprueba que el foco vuelve al origen |
 | 15 | P2 | Flujo de compra y anuncios: revisión final de ética y estados | La política prohíbe vender poder con dinero real y usar urgencia falsa; conviene revisar pantallas de compra y anuncios recompensados | No hay energía, estamina ni timers agresivos; no hay revivir gratis eliminado; no hay patrones de urgencia falsa |
 | 16 | P2 | Accesibilidad con zoom y contraste en todos los modales | Ya hay movimiento reducido y contraste alto global; falta verificarlos modal por modal | Con contraste alto y zoom 200% todos los modales siguen usables sin recortes |
-| 17 | P2 | Documentación técnica mínima del modalidad de modales | Un registro de qué modal es diálogo, qué foco usa y cómo se cierra evitaría regresiones | Documento o tabla con modal, título, foco inicial, trampa y retorno; actualizado al cambiar |
-| 18 | P2 | Integración continua con `npm run verify` | No hay un workflow que ejecute la batería completa en cada cambio | Un pipeline lance tests, smoke DOM, integridad y sincronización; falla si hay errores o advertencias |
+| 17 | P2 | Documentación técnica mínima del modalidad de modales | `DOC_MODALES.md` ya registra los 13 del patrón común y los 4 con trampa propia | Documento o tabla con modal, título, foco inicial, trampa y retorno; actualizado al cambiar |
+| 18 | P2 | Integración continua con `npm run verify` | Añadido `.github/workflows/verify.yml` para push/PR: `npm ci` y `npm run verify` | Un pipeline lance tests, smoke DOM, integridad y sincronización; falla si hay errores o advertencias |
 | 19 | P3 | Dividir `js/game.js` por módulos | `js/game.js` tiene ~27.000 líneas; un refactor grande puede romper comportamiento | Solo después de estabilizar; se divide por responsabilidad con tests verdes antes y después |
 | 20 | P3 | Pipeline de firma y publicación en Play Store | El build interno funciona, pero la firma/release y la publicación necesitan una ruta revisada | APK interno generado y verificado; release firmado con la configuración correcta y sin secretos en el repo |
 

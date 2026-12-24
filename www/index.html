@@ -1047,8 +1047,36 @@
 
       <!-- ENLACE SECUNDARIO A REGLAS Y PERKS -->
       <div class="pause-footer-links">
+        <button class="pause-link-btn" onclick="openShortcutsModal()">⌨️ Atajos de Teclado</button>
         <button class="pause-link-btn" onclick="openPerksCodexModal()">💡 Guía de Perks Tácticos (15 Combos)</button>
         <button class="pause-link-btn" onclick="openTutorial('attacks')">📖 Ver Reglas y Guía de Ataque</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AYUDA DE ATAJOS DE TECLADO -->
+  <div id="screen-shortcuts" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title" tabindex="-1" onclick="closeShortcutsModal(event)">
+    <div class="hero-sheet-card" onclick="event.stopPropagation()">
+      <div class="hero-sheet-header">
+        <div class="hero-sheet-title" id="shortcuts-title">⌨️ ATAJOS DE TECLADO</div>
+        <button class="inspect-close-btn shortcuts-close-btn" onclick="closeShortcutsModal()" aria-label="Cerrar ayuda de teclado">✕</button>
+      </div>
+      <div class="hero-sheet-body">
+        <div class="hero-sheet-subtitle">Teclas reales de la versión actual. Si tu teclado no responde, usa los botones en pantalla.</div>
+        <table class="shortcuts-table">
+          <thead><tr><th>Acción</th><th>Teclado</th><th>Zona</th></tr></thead>
+          <tbody>
+            <tr><td>Pedir carta</td><td>H</td><td>Combate</td></tr>
+            <tr><td>Doblar</td><td>D</td><td>Combate</td></tr>
+            <tr><td>Reroll</td><td>R</td><td>Combate</td></tr>
+            <tr><td>Poción</td><td>P</td><td>Combate</td></tr>
+            <tr><td>Plantarse</td><td>S</td><td>Combate</td></tr>
+            <tr><td>Siguiente ronda</td><td>Enter o botón SIGUIENTE RONDA</td><td>Combate</td></tr>
+            <tr><td>Cerrar modal o pausa</td><td>Esc</td><td>Pantallas</td></tr>
+            <tr><td>Ayuda de teclado</td><td>? o F1</td><td>Menús</td></tr>
+          </tbody>
+        </table>
+        <div class="hero-sheet-mission">Esc en dos pasos solo confirma acciones que ya piden una confirmación. El foco siempre vuelve a donde estaba.</div>
       </div>
     </div>
   </div>

@@ -3287,6 +3287,33 @@ body.sudden-death-active #stage {
   overflow-y: auto;
   flex: 1;
 }
+.shortcuts-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 6px 0 8px;
+}
+.shortcuts-table th,
+.shortcuts-table td {
+  font-size: 11px;
+  line-height: 1.35;
+  text-align: left;
+  padding: 6px 7px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+  vertical-align: top;
+}
+.shortcuts-table th {
+  color: #ffd166;
+  font-family: var(--font-pixel, monospace);
+  font-weight: bold;
+}
+.shortcuts-table td:first-child {
+  color: #e2e8f0;
+}
+.shortcuts-table td:nth-child(2) {
+  color: #66fcf1;
+  font-family: var(--font-pixel, monospace);
+  white-space: nowrap;
+}
 .hero-sheet-subtitle {
   font-family: var(--font-ui);
   font-size: 11px;

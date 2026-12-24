@@ -16,15 +16,18 @@ Registro de los modales que ya usan el patrón común: **foco inicial, trampa de
 | Altar de Prestigio | `screen-prestige-modal` | `prestige-modal-title` | `.prestige-modal-header .inspect-close-btn` | Sí | Sí | 5.44 |
 | Respaldo de Progreso | `screen-backup-modal` | `backup-modal-title` | `.backup-modal-card .inspect-close-btn` | Sí | Sí | 5.44 |
 | Tienda de Apoyo | `screen-support-store` | `support-store-title` | `.support-store-card .inspect-close-btn` | Sí | Sí | 5.44 |
+| Atajos de Teclado | `screen-shortcuts` | `shortcuts-title` | `.shortcuts-close-btn` | Sí | Sí | 5.46 |
 
-## Diálogos con rol aún no cubiertos por el patrón automático
+## Diálogos con rol fuera del registro automático
 
-Estos tienen `role="dialog"` en `index.html`, pero todavía no usan el mismo registro de foco/trampa/retorno:
+Estos tienen `role="dialog"` en `index.html`, pero no usan el registro común de `rememberModalFocus`/`showModalWithFocus`. Sí tienen trampa de foco o retorno propio:
 
-- `screen-inspect`
-- `screen-codex`
-- `screen-ingame-pause` (tiene su propio trampa de foco y retorno)
-- `arena-condition-overlay`
+- `screen-inspect`: usa `trapInspectFocus` y `_inspectReturnFocus`.
+- `screen-codex`: usa `trapCodexFocus` y `_codexReturnFocus`.
+- `screen-ingame-pause`: usa `trapPauseMenuFocus` y `_pauseReturnFocus`.
+- `arena-condition-overlay`: usa `trapArenaConditionFocus`.
+
+La ficha de combate tenía una trampa que solo se activaba si estaba abierto el selector de equipo; eso ya está corregido.
 
 ## Cómo verificar
 

@@ -54,7 +54,8 @@ const GAME_VERSION = "v4.5.1";
     "screen-gamble-forge",
     "screen-card-detail",
     "screen-deck-viewer",
-    "screen-daily-login"
+    "screen-daily-login",
+    "screen-shortcuts"
   ];
 
   function rememberModalFocus(id) {
@@ -17656,6 +17657,22 @@ const GAME_VERSION = "v4.5.1";
   }
   window.closeInGamePauseMenu = closeInGamePauseMenu;
 
+  function openShortcutsModal() {
+    const modal = document.getElementById("screen-shortcuts");
+    if (!modal) return;
+    rememberModalFocus("screen-shortcuts");
+    showModalWithFocus("screen-shortcuts", ".shortcuts-close-btn");
+    try { playButtonClickSound(); } catch (_) {}
+  }
+  window.openShortcutsModal = openShortcutsModal;
+
+  function closeShortcutsModal(e) {
+    if (e && e.target && e.target !== document.getElementById("screen-shortcuts")) return;
+    hideModalWithFocus("screen-shortcuts");
+    try { playButtonClickSound(); } catch (_) {}
+  }
+  window.closeShortcutsModal = closeShortcutsModal;
+
   function focusPauseConfirm() {
     const box = document.getElementById("pause-confirm-box");
     if (!box) return;
@@ -19020,7 +19037,6 @@ function trapInspectFocus(e) {
   if (e.key !== "Tab") return;
   const modal = document.getElementById("screen-inspect");
   if (!modal || modal.classList.contains("hidden")) return;
-  if (!modal.querySelector("#inspect-active-items .equip-picker-item")) return;
   const focusables = [...modal.querySelectorAll(
     'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
   )].filter((el) => el.offsetWidth > 0 || el.offsetHeight > 0);

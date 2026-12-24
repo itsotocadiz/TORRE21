@@ -335,6 +335,14 @@ El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante G
 * **🧪 Cobertura:** `scripts/test-phase5-critical-modals.js` pasa a **66 comprobaciones**.
 * **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
 
+### [Fase 5.46] — Ayuda de teclado, anuncios de estado y etiquetas de botones (rama `mejora/fase5-logros-activos`)
+* **⌨️ Ayuda nueva:** el menú de pausa abre una ventana con los atajos reales (H/D/R/P/S, Esc y la ayuda). Es un diálogo con foco inicial, trampa y retorno.
+* **📢 Anuncios:** la sincronización manual y el inicio de sesión de Google ahora avisan en una región `aria-live` antes, durante y después de la acción, incluido el error.
+* **🏷️ Etiquetas:** los botones solo-icono de cerrar reciben `aria-label` automático cuando no tienen texto.
+* **🧩 Ficha de combate:** la trampa de foco ya no depende de que esté abierto el selector de equipo.
+* **🧪 Cobertura:** `scripts/test-phase5-critical-modals.js` pasa a **76 comprobaciones**.
+* **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
+
 ### [v4.5.1] — Diciembre 2026 (BUILD 82 / versionCode 74)
 * **🔖 Actualización de versión:** se fija v4.5.1 / BUILD 82 / versionCode 74, con la fusión de Fase 3 en `main`.
 * **🧪 Regresión de los flujos de Fase 2:** nueva suite `scripts/test-critical-flows.js` para apuesta (1/5/10/15/25, sin 0 HP), recompensa (“Continuar sin recompensa” guarda y avanza) y salida de crónica (confirmación, guardado y retorno al título).

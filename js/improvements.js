@@ -49,6 +49,49 @@
   }
   window.showGameToast = showGameToast;
 
+  function announceStatus(message, assertive) {
+    try {
+      let status = document.getElementById("aria-status");
+      if (!status) {
+        status = document.createElement("div");
+        status.id = "aria-status";
+        status.setAttribute("role", "status");
+        status.setAttribute("aria-live", assertive ? "assertive" : "polite");
+        status.setAttribute("aria-atomic", "true");
+        status.style.position = "absolute";
+        status.style.left = "-9999px";
+        status.style.width = "1px";
+        status.style.height = "1px";
+        status.style.overflow = "hidden";
+        document.body.appendChild(status);
+      }
+      status.setAttribute("aria-live", assertive ? "assertive" : "polite");
+      status.textContent = message;
+    } catch (_) {}
+  }
+  window.announceStatus = announceStatus;
+
+  function ensureIconButtonLabels() {
+    const defaults = [
+      [".inspect-close-btn", "Cerrar"],
+      [".banner-close-btn", "Cerrar banner"],
+      [".pack-close-mini-btn", "Cerrar"],
+      [".shortcuts-close-btn", "Cerrar ayuda de teclado"]
+    ];
+    defaults.forEach(([selector, label]) => {
+      document.querySelectorAll(selector).forEach(btn => {
+        if (!btn || btn.getAttribute("aria-label") || btn.getAttribute("title")) return;
+        if ((btn.textContent || "").trim()) return;
+        btn.setAttribute("aria-label", label);
+      });
+    });
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", ensureIconButtonLabels);
+  } else {
+    ensureIconButtonLabels();
+  }
+
   function showGameConfirm(opts, arg2, arg3, arg4, arg5, arg6) {
     let o = {};
     if (typeof opts === "string") {
@@ -1539,6 +1582,7 @@
     }
 
     showGameToast("Conectando con Google...", "info");
+    announceStatus("Conectando con Google...");
     const cloud = window.TorreCloudService;
     if (cloud && typeof cloud.signInWithGoogleNative === "function") {
       const res = await cloud.signInWithGoogleNative();
@@ -1563,16 +1607,19 @@
         syncProgressToCloud();
         syncGlobalRankingsNow();
         showGameToast(`¡Bienvenido, ${newProf.displayName}! Sesión de Google activa.`, "heal");
+        announceStatus(`Bienvenido, ${newProf.displayName}. Sesión de Google activa.`);
         if (!newProf.customNickname) {
           setTimeout(() => openNicknameModal(), 450);
         }
         return;
       }
       if (res && res.reason === "cancelled") {
+        announceStatus("Inicio de sesión cancelado.");
         showGameToast("Inicio de sesión cancelado.", "info");
         return;
       }
       if (res && res.reason === "auth_error") {
+        announceStatus("No se pudo iniciar sesión con Google.", true);
         showGameToast("No se pudo iniciar sesión con Google. Verifica Firebase (google-services.json) y tu conexión.", "warn");
         return;
       }
@@ -1581,6 +1628,7 @@
     // Sin plugin nativo (ej. navegador web o build sin google-services.json):
     // NUNCA inventar una cuenta falsa; ofrecer editar el apodo local honestamente.
     showGameToast("Google Sign-In requiere la app Android con Firebase configurado. Puedes elegir tu apodo local.", "warn");
+    announceStatus("Google Sign-In no está disponible en esta app o configuración. Se abre el apodo local.", true);
     openNicknameModal();
   }
   window.handleGoogleAuthToggle = handleGoogleAuthToggle;
@@ -1703,12 +1751,16 @@
 
   function manualCloudSync() {
     const prof = getAccountProfile();
+    announceStatus("Sincronizando progreso y respaldo local...");
     const payload = syncProgressToCloud();
     syncGlobalRankingsNow();
     if (payload) {
-      showGameToast(prof.linked ? "☁️ Progreso y Ranking sincronizados en la nube." : "💾 Respaldo local guardado. Inicia con Google para subirlo a la nube.", "heal");
+      const remotePart = prof.linked ? " Enviando a la nube." : " Inicia con Google para subirlo a la nube.";
+      announceStatus("Respaldo local guardado." + remotePart);
+      showGameToast(prof.linked ? "☁️ Respaldo local listo; enviando a la nube." : "💾 Respaldo local guardado. Inicia con Google para subirlo a la nube.", "heal");
       try { playWinFanfareSound(); } catch (_) {}
     } else {
+      announceStatus("No se pudo completar el respaldo.", true);
       showGameToast("No se pudo completar el respaldo.", "warn");
     }
   }
