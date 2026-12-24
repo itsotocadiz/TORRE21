@@ -321,18 +321,20 @@
   let _shopPurchasesThisVisit = 0;
   const SHOP_MAX_PURCHASES = 2;
 
-  /* BLOQUE 3: usar gameState.shopPurchasesThisFloor como fuente única de verdad */
+  /* BLOQUE 3: usar el contador guardado en el jugador como fuente de verdad */
   function _getShopPurchases() {
-    if (typeof window !== "undefined" && window.gameState && typeof window.gameState.shopPurchasesThisFloor === "number") {
-      return window.gameState.shopPurchasesThisFloor;
+    const gs = (typeof window !== "undefined" && window.gameState) || {};
+    if (gs.player && typeof gs.player.shopPurchasesThisFloor === "number") {
+      return gs.player.shopPurchasesThisFloor;
     }
+    if (typeof gs.shopPurchasesThisFloor === "number") return gs.shopPurchasesThisFloor;
     return _shopPurchasesThisVisit;
   }
   function _setShopPurchases(n) {
     _shopPurchasesThisVisit = n;
-    if (typeof window !== "undefined" && window.gameState) {
-      window.gameState.shopPurchasesThisFloor = n;
-    }
+    const gs = (typeof window !== "undefined" && window.gameState) || {};
+    gs.shopPurchasesThisFloor = n;
+    if (gs.player) gs.player.shopPurchasesThisFloor = n;
   }
 
   function resetShopPurchaseCount() { _setShopPurchases(0); }
@@ -1076,9 +1078,15 @@
         if (claimedToday) {
           btn.classList.add("daily-btn-claimed");
           btn.classList.remove("daily-btn-ready");
+          const label = btn.querySelector(".daily-btn-lbl");
+          if (label) label.textContent = "✓ RECLAMADO HOY";
+          btn.title = "Ver recompensa de hoy";
         } else {
           btn.classList.add("daily-btn-ready");
           btn.classList.remove("daily-btn-claimed");
+          const label = btn.querySelector(".daily-btn-lbl");
+          if (label) label.textContent = "RECLAMAR RECOMPENSA DE HOY";
+          btn.title = "Reclamar Recompensa Diaria";
         }
       }
     } catch (_) {}
@@ -1145,8 +1153,9 @@
     const actionHtml = claimedToday
       ? `
         <div class="daily-action-claimed-box">
-          <div class="dac-title">✓ ¡Recompensa de hoy reclamada con éxito!</div>
+          <div class="dac-title">✓ Ya reclamaste hoy</div>
           <div class="dac-streak">Racha activa: <b>${state.streak} de 7 días consecutivos</b></div>
+          <div style="margin-top:4px;font-size:12px;color:#c5c6c7;">Vuelve mañana para la siguiente recompensa.</div>
           <div class="dac-countdown-label">Próxima recompensa disponible en:</div>
           <div class="dac-countdown-val" id="daily-countdown-display">${getTimeUntilTomorrow()}</div>
         </div>

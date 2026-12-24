@@ -8972,6 +8972,9 @@ const GAME_VERSION = "v4.5.1";
         gold: gameState.gold,
         killCount: gameState.killCount,
         runStats: gameState.runStats || null,
+        shopPurchasesThisFloor: (gameState.player && typeof gameState.player.shopPurchasesThisFloor === "number")
+          ? gameState.player.shopPurchasesThisFloor
+          : (gameState.shopPurchasesThisFloor || 0),
         revivesUsed: gameState.revivesUsed || 0,
         curseTakenOnFloor: gameState.curseTakenOnFloor || {},
         wheelMode: gameState.wheelMode || "death",
@@ -9100,6 +9103,11 @@ const GAME_VERSION = "v4.5.1";
 
       const p = gameState.player;
       const e = gameState.enemy;
+      // La reanudación restaura el contador de compras del piso; si la copia
+      // antigua no lo trae, se usa el guardado o 0 para no liberar compras.
+      gameState.shopPurchasesThisFloor = (p && typeof p.shopPurchasesThisFloor === "number")
+        ? p.shopPurchasesThisFloor
+        : (saved.shopPurchasesThisFloor || 0);
 
       // Re-vincular la Bendición del Destino con el catálogo para restaurar metadatos completos y funciones
       if (p && (p.starterBlessing || p.activeBlessing || p.blessing) && typeof STARTER_BLESSINGS !== "undefined") {
@@ -12219,8 +12227,15 @@ const GAME_VERSION = "v4.5.1";
   /* ============================================================\
      BLOQUE 3: Límite estricto de compras por piso (2 objetos)
      ============================================================ */
+  function getShopPurchasesThisFloor() {
+    return (gameState.shopPurchasesThisFloor
+      || (gameState.player && gameState.player.shopPurchasesThisFloor)
+      || 0);
+  }
+  window.getShopPurchasesThisFloor = getShopPurchasesThisFloor;
+
   function checkShopGoldLimit() {
-    if ((gameState.shopPurchasesThisFloor || 0) >= 2) {
+    if (getShopPurchasesThisFloor() >= 2) {
       showGameToast("⚠️ Solo puedes comprar un máximo de 2 objetos por piso.", "warning");
       return true;
     }
@@ -12230,9 +12245,10 @@ const GAME_VERSION = "v4.5.1";
 
   function recordGoldShopPurchase(itemType) {
     const p = gameState.player;
-    gameState.shopPurchasesThisFloor = (gameState.shopPurchasesThisFloor || 0) + 1;
+    const nextCount = getShopPurchasesThisFloor() + 1;
+    gameState.shopPurchasesThisFloor = nextCount;
     if (p) {
-      p.shopPurchasesThisFloor = gameState.shopPurchasesThisFloor;
+      p.shopPurchasesThisFloor = nextCount;
       if (!p.shopBoughtItemsThisFloor) p.shopBoughtItemsThisFloor = {};
       if (itemType) p.shopBoughtItemsThisFloor[itemType] = true;
     }
@@ -17579,6 +17595,8 @@ const GAME_VERSION = "v4.5.1";
     }
     const screenTitle = document.getElementById("screen-title");
     if (screenTitle) screenTitle.classList.remove("hidden");
+    // El botón de reanudar vive en el paso Inicio; volver a mostrarlo si se salió desde Torre/Héroe.
+    if (typeof goPlayStep === "function") goPlayStep("home");
     if (typeof updateResumeRunButton === "function") updateResumeRunButton();
     if (typeof checkResumeRunButton === "function") checkResumeRunButton();
     if (typeof autoHealAllCampaignWaypoints === "function") autoHealAllCampaignWaypoints();
@@ -20697,7 +20715,7 @@ const GAME_VERSION = "v4.5.1";
       </div>
 
       <div class="config-group">
-        <label>🌙 MODO DE DIFICULTAD</label>
+        <label>🌙 AJUSTE RÁPIDO DE HP DEL RIVAL</label>
         <div class="status-row">
           <select id="diff-select" onchange="changeDifficulty(this.value)" style="background:#1f2833;color:#66fcf1;border:1px solid #45a29e;padding:2px 6px;border-radius:3px;font-family:inherit;font-size: 9px;cursor:pointer;">
             <option value="normal" ${gameState.difficulty === 'normal' ? 'selected' : ''}>🟢 Normal (Clásica)</option>
@@ -20706,6 +20724,7 @@ const GAME_VERSION = "v4.5.1";
             <option value="nightmare" ${gameState.difficulty === 'nightmare' ? 'selected' : ''}>🟣 Pesadilla (Extremo)</option>
           </select>
         </div>
+        <p style="font-size:9px;color:#c5c6c7;margin-top:4px;">Solo cambia la vida del rival en la partida actual; no cambia la dificultad de la ascensión. Para la dificultad completa, elige en la Torre.</p>
       </div>
 
       <div class="config-group">
@@ -21016,7 +21035,7 @@ const GAME_VERSION = "v4.5.1";
      APUESTA DE VIDA — 5 MANOS POR PISO
      ============================================================ */
   const BET_OPTIONS = [1, 5, 10, 15, 25];
-  const BET_LABELS = ["1 HP (prudente)", "5 HP (poco riesgo)", "10 HP (riesgo medio)", "15 HP (arriesgado)", "25 HP (máximo riesgo)"];
+  const BET_LABELS = ["1 poder (prudente)", "5 poder (poco riesgo)", "10 poder (riesgo medio)", "15 poder (arriesgado)", "25 poder (máximo ataque)"];
   const BET_COLORS = ["#45a29e", "#e63946", "#f4a261", "#a8dadc", "#ff6b6b"];
 
   function showBetScreen(forceModal = false) {
@@ -21036,13 +21055,16 @@ const GAME_VERSION = "v4.5.1";
       if (desc) desc.innerHTML = `<div class="sudden-death-badge">🔥 MUERTE SÚBITA — ASALTO ${suddenRound} (¡DAÑO x${suddenMult}!)</div><br>` +
         `<span style="color:#ff758f;font-size: 9px;letter-spacing:0.5px;">⚡ ¡FRENESÍ ESCALABLE! Daño x${suddenMult} para ambos. ¡Cada asalto suma +1 al multiplicador!</span><br><br>` +
         `<span style="color:#2a9d8f;">🧑 Tu HP: ${p.hp}/${p.maxHp}${pShieldStr}</span> &nbsp;|&nbsp; ` +
-        `<span style="color:#e63946;">👹 Rival: ${e.hp}/${e.maxHp}${eShieldStr}</span>`;
+        `<span style="color:#e63946;">👹 Rival: ${e.hp}/${e.maxHp}${eShieldStr}</span>` +
+        `<div style="margin-top:8px;font-size:11px;color:#ffd166;">⚠️ Más apuesta = más ataque para ti y para el rival. No pierdes HP por apostar.</div>`;
     } else {
       document.body.classList.remove("sudden-death-active");
       if (desc) desc.innerHTML = `<b style="color:#ffd166;font-size: 9px;">MANO ${p.handNumber + 1}/${TURNS_PER_FLOOR}</b><br>` +
-        `Elige cuánta vida apostar contra ${e.name}:<br><br>` +
+        `Elige cuánto poder apoyar en el ataque contra ${e.name}:<br><br>` +
         `<span style="color:#2a9d8f;">🧑 Tu HP: ${p.hp}/${p.maxHp}${pShieldStr}</span> &nbsp;|&nbsp; ` +
-        `<span style="color:#e63946;">👹 Rival: ${e.hp}/${e.maxHp}${eShieldStr}</span>`;
+        `<span style="color:#e63946;">👹 Rival: ${e.hp}/${e.maxHp}${eShieldStr}</span>` +
+        `<div style="margin-top:8px;font-size:11px;color:#ffd166;">⚠️ Más apuesta = más ataque para ti y para el rival. No pierdes HP por apostar.</div>` +
+        `<div style="margin-top:4px;font-size:11px;color:#94a3b8;">El exceso de la apuesta suma daño adicional a ambos; no se desperdicia.</div>`;
     }
     if (p && p.curse === "gambler_pact" && desc) {
       desc.innerHTML += `<div style="margin-top:6px;font-size:9px;color:#ffd166;background:rgba(217,119,6,0.15);padding:4px 8px;border-radius:4px;border:1px solid #ffd166;">🎲 Juramento del Tahúr activo: +3 ATQ, +12% Crítico, +15% Suerte. ¡Doblar y ganar restaura +8 HP y da +6 Oro!</div>`;
@@ -21088,7 +21110,7 @@ const GAME_VERSION = "v4.5.1";
       return;
     }
     if (amount > gameState.enemy.hp && amount > 0) {
-      addLog(`El rival tiene ${gameState.enemy.hp} HP: el exceso de la apuesta se desperdicia.`, "warning");
+      addLog(`El rival tiene ${gameState.enemy.hp} HP; el exceso de tu apuesta suma daño adicional a ambos.`, "warning");
     }
     _isPlacingBet = true;
     p.betAmount = amount;
@@ -26358,13 +26380,14 @@ const GAME_VERSION = "v4.5.1";
     },
     {
       icon: "⚔️",
-      title: "Tus 3 Jugadas",
+      title: "Tus jugadas principales",
       body: `<div class="frt-visual-grid">
           <div class="frt-vchip safe"><b>PEDIR</b><span>+1 carta</span></div>
           <div class="frt-vchip gold"><b>PLANTARSE</b><span>Atacas</span></div>
           <div class="frt-vchip danger"><b>DOBLAR</b><span>1 carta · x2</span></div>
         </div>
-        <div class="frt-rule-line">Los botones brillan sutilmente cuando una jugada es ideal.</div>`,
+        <div class="frt-rule-line">Los botones brillan sutilmente cuando una jugada es ideal.</div>
+        <div class="frt-rule-line">También tienes POCIÓN, REROLL y HABILIDAD; busca estos botones abajo.</div>`,
       hint: "Con 10 u 11 inicial, Doblar multiplica x2 tu golpe."
     },
     {
