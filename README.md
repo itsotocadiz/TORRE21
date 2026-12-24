@@ -341,6 +341,7 @@ El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante G
 * **🏷️ Etiquetas:** los botones solo-icono de cerrar reciben `aria-label` automático cuando no tienen texto.
 * **🧩 Ficha de combate:** la trampa de foco ya no depende de que esté abierto el selector de equipo.
 * **🧪 Cobertura:** `scripts/test-phase5-critical-modals.js` pasa a **76 comprobaciones**.
+* **🔁 CI:** `.github/workflows/verify.yml` ejecuta `npm ci` y `npm run verify` en push/PR de `main` y ramas `mejora/**`.
 * **Criterio:** `npm run verify` con 0 errores y 0 advertencias; sincronización de `www/` y copias del APK.
 
 ### [v4.5.1] — Diciembre 2026 (BUILD 82 / versionCode 74)
