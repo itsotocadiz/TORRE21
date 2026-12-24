@@ -35,7 +35,7 @@
   </div>
 
   <!-- ===== PRÓLOGO NARRATIVO TIPO CÓMIC DINÁMICO ===== -->
-  <div id="screen-comic-prologue" class="comic-prologue-screen hidden" onclick="advanceComicPanel()">
+  <div id="screen-comic-prologue" class="comic-prologue-screen hidden" role="group" aria-label="Prólogo cómico" onclick="advanceComicPanel()">
     <div class="comic-container" id="screen-prologue-comic">
       <!-- Barra superior minimalista: 7 puntos centrados + botón X alineado a la derecha -->
       <div class="comic-topbar comic-topbar-clean">
@@ -49,7 +49,7 @@
           <span class="comic-dot"></span>
           <span class="comic-dot"></span>
         </div>
-        <button type="button" class="comic-skip-btn" onclick="skipComicPrologue(event)" title="Saltar prólogo">✕</button>
+        <button type="button" class="comic-skip-btn" onclick="skipComicPrologue(event)" title="Saltar prólogo" aria-label="Saltar el prólogo">✕</button>
       </div>
 
       <!-- Área de viñetas dinámicas (toca en cualquier punto para avanzar) -->
@@ -146,7 +146,7 @@
         </div>
       </div>
 
-      <button type="button" id="comic-next-btn" style="display:none;" onclick="advanceComicPanel(); event.stopPropagation();">SIGUIENTE</button>
+      <button type="button" id="comic-next-btn" aria-label="Siguiente viñeta del prólogo" onclick="advanceComicPanel(); event.stopPropagation();">SIGUIENTE</button>
     </div>
   </div>
 
@@ -522,13 +522,13 @@
         <div class="tut-step">
           <div class="tut-step-num">1</div>
           <div class="tut-step-body">
-            <b>TABLA DE RESOLUCIÓN DE IMPACTO (ESTILO D&D)</b>:<br>
-            • <b>&lt;15 Puntos (Golpe Amortiguado)</b>: Ataque tímido o apresurado; inflige solo el <b>50% de daño</b>.<br>
-            • <b>15 a 18 Puntos (Impacto Estándar)</b>: Golpe confirmado a plena potencia (<b>100% de daño</b>).<br>
-            • <b>19 a 20 Puntos (Ataque Perforante)</b>: Golpe con ventaja técnica; <b>135% de daño e ignora el 50% de la armadura</b> del rival.<br>
-            • <b>21 Exacto (Nat 20 Crítico)</b>: ¡Impacto letal perfecto! <b>Daño doble (x2.0) e ignora el 100% de la DEF</b> rival.<br>
-            • <b>Blackjack Natural (As + Figura/10)</b>: ¡Crítico Vorpal devastador! <b>Daño x2.5 o x3.0 + Aturdimiento garantizado</b>.<br>
-            • <b>Bust (&gt;21, Pifia Nat 1)</b>: Te pasas de la cuenta; pierdes tu turno y sufres estado <b>Expuesto</b> (+50% daño entrante).
+            <b>COMBATE DE CAMPAÑA (NO D&D)</b>:<br>
+            • Tu golpe = PWR + bonos de esta mano − DEF del rival. Si el resultado es negativo, el rival no recibe daño y contraataca.<br>
+            • <b>21 exacto</b>: golpe crítico ×2 (no ignora toda la DEF).<br>
+            • <b>Blackjack</b> (21 con 2 cartas): ×2, o ×2,5 con la mejora/carta que lo indique; no da aturdimiento automático en campaña.<br>
+            • <b>Doblar</b>: robas 1 carta final, te plantas y tu golpe se duplica; si te pasas de 21, el contraataque rival se duplica.<br>
+            • <b>BUST</b> (>21): no asestas golpe ese turno y el rival contraataca.<br>
+            • <b>Plantarse</b>: atacas con tu mano actual y resuelves el asalto.
           </div>
         </div>
 
@@ -537,7 +537,7 @@
           <div class="tut-step-body">
             <b>📊 INDICADORES TÁCTICOS DEL HUD SUPERIOR</b>:<br>
             • <b>🎲 SEGURO %</b>: Probabilidad porcentual exacta de robar una carta sin pasarte de 21, calculada en tiempo real según las cartas que aún quedan en la baraja.<br>
-            • <b>⚡ CRÍTICO %</b>: Probabilidad porcentual exacta de robar la carta justa y precisa que suma 21.<br>
+            • <b>⚡ CRÍTICO %</b>: probabilidad de golpe crítico en cualquier mano ganadora, según habilidades y reliquias (no es la de sacar 21).<br>
             • <b>⚔️ PROY</b>: Proyección matemática estimada del daño que asestarás si ganas la mano, considerando tu apuesta, PWR base y bonos de nivel.
           </div>
         </div>
@@ -579,7 +579,7 @@
             • <b>Números 2 al 10</b>: Valen su número nominal.<br>
             • <b>Figuras (J, Q, K)</b>: Valen 10 puntos cada una.<br>
             • <b>As (A)</b>: Vale 1 u 11 automáticamente para optimizar tu mano.<br>
-            • <b>Tirada de Salvación (Saving Throw)</b>: Al pasarte de 21, si tu Destreza (DEX) o Inteligencia (INT) es alta, tienes la oportunidad de descartar la carta fatal y salvar tu mano.
+            • <b>Tirada de Salvación (Saving Throw)</b>: en campaña no existe. Si pasas de 21, pierdes el golpe y recibes el contraataque del rival; la tirada de salvación es una mecánica de otros modos.
           </div>
         </div>
       </div>
@@ -1508,7 +1508,7 @@
   </div>
 
   <!-- ===== MODAL TUTORIAL DE PRIMERA RUN ===== -->
-  <div id="screen-first-run-tutorial" class="overlay hidden frt-overlay">
+  <div id="screen-first-run-tutorial" class="overlay hidden frt-overlay" role="dialog" aria-modal="true" aria-labelledby="frt-title" tabindex="-1">
     <div class="frt-card">
       <button type="button" class="frt-btn-skip" onclick="_closeTutorialAndContinue(event)" title="Saltar tutorial" aria-label="Saltar tutorial">Saltar ▸</button>
 
@@ -1516,7 +1516,7 @@
         <div class="frt-icon">🃏</div>
       </div>
 
-      <h2 class="frt-title">¿Qué es una Mano?</h2>
+      <h2 class="frt-title" id="frt-title">¿Qué es una Mano?</h2>
       <div class="frt-body">
         <!-- Contenido dinámico por JS -->
       </div>

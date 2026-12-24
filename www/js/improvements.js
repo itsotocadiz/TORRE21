@@ -1490,6 +1490,29 @@
   }
   window.savePlayerNicknameFromModal = savePlayerNicknameFromModal;
 
+  function _mergeHeroDecks(local, remote) {
+    const out = (local && typeof local === "object") ? JSON.parse(JSON.stringify(local)) : {};
+    const remoteObj = (remote && typeof remote === "object") ? remote : {};
+    const keys = new Set([...Object.keys(out), ...Object.keys(remoteObj)]);
+    keys.forEach(key => {
+      const l = out[key] || { seals: {}, extraCards: [] };
+      const r = remoteObj[key] || { seals: {}, extraCards: [] };
+      const seals = Object.assign({}, (l && l.seals) || {}, (r && r.seals) || {});
+      const cards = [...(Array.isArray(l && l.extraCards) ? l.extraCards : []), ...(Array.isArray(r && r.extraCards) ? r.extraCards : [])];
+      const seen = new Set();
+      const mergedCards = [];
+      cards.forEach(c => {
+        if (!c || typeof c !== "object") return;
+        const id = c.specialId || c.id || `${c.suit}_${c.rank}`;
+        if (!id || seen.has(id)) return;
+        seen.add(id);
+        mergedCards.push(c);
+      });
+      out[key] = { seals, extraCards: mergedCards.slice(0, 12) };
+    });
+    return out;
+  }
+
   function _mergeCloudProgressIntoLocal(remote) {
     if (!remote || typeof remote !== "object") return;
     try {
@@ -1523,6 +1546,11 @@
         localStorage.setItem("blackjack_hero_unlocks_v1", JSON.stringify(curU));
       }
       // v4.4.1 (C2): Fusionar Bóveda Permanente PvP (conservando siempre el mayor Tier y mult por objeto)
+      if (remote.heroDecks && typeof remote.heroDecks === "object") {
+        const localDecks = JSON.parse(localStorage.getItem("torre21_hero_decks") || "{}");
+        const mergedDecks = _mergeHeroDecks(localDecks, remote.heroDecks);
+        localStorage.setItem("torre21_hero_decks", JSON.stringify(mergedDecks));
+      }
       if (remote.permanentArmory && typeof remote.permanentArmory === "object") {
         const curArm = JSON.parse(localStorage.getItem("bj_permanent_armory_v1") || "{}") || {};
         ["artifacts", "demonicRelics", "weapons", "accessories", "cards"].forEach(bucket => {
@@ -1731,8 +1759,8 @@
         continueTokens: getContinueTokens(),
         royalPerks: JSON.parse(localStorage.getItem("blackjack_royal_perks") || "{}"),
         permanentArmory: JSON.parse(localStorage.getItem("bj_permanent_armory_v1") || "{}"),
+        heroDecks: JSON.parse(localStorage.getItem("torre21_hero_decks") || "{}"),
         arenaLoadout: JSON.parse(localStorage.getItem("bj_arena_loadout_v1") || "{}"),
-        arenaCards: JSON.parse(localStorage.getItem("blackjack_arena_cards_owned") || "[]"),
         achievements: JSON.parse(localStorage.getItem("bj_achievements_v1") || "{}")
       };
 
@@ -2247,10 +2275,10 @@
       .then(() => _billingPlugin.launchBillingFlow({ product: sku, type: "INAPP" }))
       .then(purchase => {
         const token = purchase && purchase.purchaseToken;
-        if (!token || typeof _billingPlugin.sendAck !== "function") return purchase;
+        if (!token || typeof _billingPlugin.sendAck !== "function") return false;
         return Promise.resolve(_billingPlugin.sendAck({ purchaseToken: token }))
-          .catch(() => null)
-          .then(() => purchase);
+          .then(() => purchase)
+          .catch(() => false);
       })
       .then(purchase => {
         if (!purchase || purchase.value === "web") return false;
@@ -2330,11 +2358,12 @@
         if (!purchase || purchase.value === "web") return false;
         const token = purchase.purchaseToken;
         const ackStep = token && typeof _billingPlugin.consumePurchase === "function"
-          ? _billingPlugin.consumePurchase({ purchaseToken: token }).catch(() => null)
+          ? _billingPlugin.consumePurchase({ purchaseToken: token }).catch(() => false)
           : (token && typeof _billingPlugin.sendAck === "function"
-              ? _billingPlugin.sendAck({ purchaseToken: token }).catch(() => null)
-              : Promise.resolve(null));
-        return ackStep.then(() => {
+              ? _billingPlugin.sendAck({ purchaseToken: token }).catch(() => false)
+              : Promise.resolve(false));
+        return Promise.resolve(ackStep).then(result => {
+          if (result === false) return false;
           const total = addContinueTokens(pack.amount);
           if (typeof showGameToast === "function") showGameToast(`💎 +${pack.amount} Fichas añadidas (Total: ${total}).`, "heal");
           renderSupportStoreModal();
@@ -2350,18 +2379,7 @@
 
   async function restoreAllPurchases() {
     let restored = 0;
-    const prof = getAccountProfile();
-    if (prof.linked && prof.uid !== "guest" && window.TorreCloudService && typeof window.TorreCloudService.fetchUserProgressCloud === "function") {
-      const remote = await window.TorreCloudService.fetchUserProgressCloud(prof.uid);
-      if (remote && remote.royalPerks) {
-        Object.keys(remote.royalPerks).forEach(id => {
-          if (remote.royalPerks[id] && typeof window.isRoyalPerkOwned === "function" && !window.isRoyalPerkOwned(id)) {
-            if (typeof window.grantRoyalPerk === "function") window.grantRoyalPerk(id);
-            restored++;
-          }
-        });
-      }
-    }
+    let queryFailed = false;
     if (_billingPlugin && typeof _billingPlugin.queryPurchases === "function") {
       try {
         const res = await _billingPlugin.queryPurchases({ type: "INAPP" });
@@ -2375,14 +2393,18 @@
             restored++;
           }
         });
-      } catch (_) {}
+      } catch (_) {
+        queryFailed = true;
+      }
+    } else {
+      queryFailed = true;
     }
     renderSupportStoreModal();
     showGameToast(
       restored > 0
         ? `✔ ${restored} compra(s) restaurada(s) en tu cuenta.`
-        : "No se encontraron compras pendientes por restaurar.",
-      restored > 0 ? "heal" : "info"
+        : (queryFailed ? "No se pudo verificar tus compras. Reintenta." : "No se encontraron compras pendientes por restaurar."),
+      restored > 0 ? "heal" : (queryFailed ? "warn" : "info")
     );
     return restored;
   }

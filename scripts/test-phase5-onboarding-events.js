@@ -11,14 +11,15 @@ const htmlSrc = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const cssSrc = fs.readFileSync(path.join(root, 'css', 'style.css'), 'utf8');
 const readmeSrc = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
 
-// 1. El tutorial de primera run tiene 4 pasos, incluyendo los tres senderos
+// 1. El tutorial de primera run tiene 4 pasos, incluyendo los cuatro caminos
 const start = gameSrc.indexOf('const _TUTORIAL_STEPS = [');
 assert(start >= 0, 'Debe existir _TUTORIAL_STEPS');
 const end = gameSrc.indexOf('];', start);
 assert(end > start, 'No se pudo cerrar _TUTORIAL_STEPS');
 const stepsBlock = gameSrc.slice(start, end);
 assert.strictEqual((stepsBlock.match(/icon:/g) || []).length, 4, 'El tutorial debe tener 4 pasos');
-assert(stepsBlock.includes('Tres senderos para subir'), 'Falta el paso de los tres senderos');
+assert(stepsBlock.includes('Cuatro senderos para subir'), 'Falta el paso de los cuatro caminos');
+assert(stepsBlock.includes('Altar:'), 'Falta el Altar como cuarto camino');
 assert(stepsBlock.includes('2 objetos por piso'), 'Falta el límite de 2 compras en el tutorial');
 assert(stepsBlock.includes('80 🪙 (25%)') || stepsBlock.includes('80 🪙'), 'Falta el coste/probabilidad del Yunque en el tutorial');
 

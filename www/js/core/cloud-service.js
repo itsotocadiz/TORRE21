@@ -596,11 +596,9 @@
     _pendingRewardCb = typeof onRewarded === "function" ? onRewarded : null;
     _pendingDismissCb = typeof onNotCompleted === "function" ? onNotCompleted : null;
     try {
-      const res = await admob.showRewardVideoAd();
-      // Algunos dispositivos devuelven el objeto RewardItem en la promesa al cerrar
-      if (res && (res.amount > 0 || res.type) && !_rewardEarnedFlag && _pendingRewardCb) {
-        _rewardEarnedFlag = true;
-      }
+      await admob.showRewardVideoAd();
+      // La recompensa solo se otorga desde el listener nativo onRewardedVideoAdReward.
+      // El valor de la promesa al cerrar no se usa como prueba de que se vio el video.
       return { ok: true };
     } catch (err) {
       _pendingRewardCb = null;

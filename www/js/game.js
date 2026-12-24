@@ -55,7 +55,8 @@ const GAME_VERSION = "v4.5.1";
     "screen-card-detail",
     "screen-deck-viewer",
     "screen-daily-login",
-    "screen-shortcuts"
+    "screen-shortcuts",
+    "screen-first-run-tutorial"
   ];
 
   function rememberModalFocus(id) {
@@ -111,6 +112,14 @@ const GAME_VERSION = "v4.5.1";
     }
   }
   document.addEventListener("keydown", trapCriticalModalFocus);
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    const tutorial = document.getElementById("screen-first-run-tutorial");
+    if (tutorial && !tutorial.classList.contains("hidden")) {
+      e.preventDefault();
+      _closeTutorialAndContinue(e);
+    }
+  });
 
   window.rememberModalFocus = rememberModalFocus;
   window.showModalWithFocus = showModalWithFocus;
@@ -9100,6 +9109,8 @@ const GAME_VERSION = "v4.5.1";
         currentEnemyIndex: (gameState.currentEnemyIndex || 0),
         floorEnemies: (gameState.floorEnemies || []),
         drawPile: (typeof drawPile !== "undefined" && Array.isArray(drawPile)) ? drawPile : [],
+        playerDrawPile: (typeof playerDrawPile !== "undefined" && Array.isArray(playerDrawPile)) ? playerDrawPile : [],
+        phoenixReviveUsed: !!gameState._phoenixUsedThisCombat,
         status: gameState.status,
         player: gameState.player,
         enemy: gameState.enemy,
@@ -9121,26 +9132,43 @@ const GAME_VERSION = "v4.5.1";
     checkResumeRunButton();
   }
 
+  // Lee el guardado sin asumir que la clave primaria es válida: si una de las
+  // dos copias está corrupta, se usa la otra en lugar de borrar la partida.
+  function _parseSavedRun(raw) {
+    if (!raw) return null;
+    try {
+      const saved = JSON.parse(raw);
+      if (saved && saved.inRun === true && saved.player && saved.player.hp > 0 && saved.floor >= 1) return saved;
+    } catch (_) {}
+    return null;
+  }
+
+  function readSavedRunState() {
+    const primary = _parseSavedRun(localStorage.getItem(TORRE21_ACTIVE_RUN_KEY));
+    const secondary = _parseSavedRun(localStorage.getItem(MID_RUN_STORAGE_KEY));
+    if (primary && secondary) {
+      return (Number(primary.savedAt) || 0) >= (Number(secondary.savedAt) || 0) ? primary : secondary;
+    }
+    return primary || secondary;
+  }
+
   function checkResumeRunButton() {
     const container = document.getElementById("container-resume-run");
     if (!container) return;
     try {
-      const raw = localStorage.getItem(TORRE21_ACTIVE_RUN_KEY) || localStorage.getItem(MID_RUN_STORAGE_KEY);
-      if (raw) {
-        const saved = JSON.parse(raw);
-        if (saved && saved.inRun === true && saved.player && saved.player.hp > 0 && saved.floor >= 1) {
-          const heroName = String(saved.player.name || "Héroe").replace(/^jack\s+/i, "");
-          container.innerHTML = `
-            <button id="btn-resume-run" class="btn-resume-run" onclick="resumeSavedRun()">
-              ▶ REANUDAR PARTIDA (PISO ${saved.floor} • ${heroName} [${saved.player.hp}/${saved.player.maxHp} HP])
-            </button>
-          `;
-          container.classList.remove("hidden");
-          container.style.display = "block";
-          const btn = document.getElementById("btn-resume-run");
-          if (btn) btn.style.display = "flex";
-          return;
-        }
+      const saved = readSavedRunState();
+      if (saved) {
+        const heroName = String(saved.player.name || "Héroe").replace(/^jack\s+/i, "");
+        container.innerHTML = `
+          <button id="btn-resume-run" class="btn-resume-run" onclick="resumeSavedRun()">
+            ▶ REANUDAR PARTIDA (PISO ${saved.floor} • ${heroName} [${saved.player.hp}/${saved.player.maxHp} HP])
+          </button>
+        `;
+        container.classList.remove("hidden");
+        container.style.display = "block";
+        const btn = document.getElementById("btn-resume-run");
+        if (btn) btn.style.display = "flex";
+        return;
       }
     } catch (e) {}
     container.innerHTML = "";
@@ -9173,10 +9201,7 @@ const GAME_VERSION = "v4.5.1";
   }
 
   function resumeSavedRun() {
-    let saved = null;
-    try {
-      saved = JSON.parse(localStorage.getItem(TORRE21_ACTIVE_RUN_KEY) || localStorage.getItem(MID_RUN_STORAGE_KEY) || "null");
-    } catch (_) { saved = null; }
+    let saved = readSavedRunState();
     if (!saved || !saved.player) {
       checkResumeRunButton();
       return;
@@ -9269,8 +9294,16 @@ const GAME_VERSION = "v4.5.1";
       } else {
         try { rebuildDrawPile(); } catch (_) {}
       }
+      if (saved.playerDrawPile && Array.isArray(saved.playerDrawPile) && saved.playerDrawPile.length > 0) {
+        playerDrawPile = saved.playerDrawPile;
+        drawPile = playerDrawPile;
+        if (typeof gameState !== "undefined" && gameState) gameState.playerDeck = playerDrawPile;
+      } else if (!drawPile || drawPile.length === 0) {
+        try { rebuildDrawPile(); } catch (_) {}
+      }
       if (typeof saved.currentEnemyIndex === "number") gameState.currentEnemyIndex = saved.currentEnemyIndex;
       if (Array.isArray(saved.floorEnemies) && saved.floorEnemies.length > 0) gameState.floorEnemies = saved.floorEnemies;
+      gameState._phoenixUsedThisCombat = !!saved.phoenixReviveUsed;
 
       ["screen-title", "screen-intro", "screen-config"].forEach(id => {
         const el = document.getElementById(id);
@@ -9331,8 +9364,7 @@ const GAME_VERSION = "v4.5.1";
       // 1. Detección de partida en curso: evitar sobreescribir accidentalmente la run activa
       let savedRun = null;
       try {
-        const rawRun = localStorage.getItem("torre21_active_run_state") || localStorage.getItem(MID_RUN_STORAGE_KEY);
-        if (rawRun) savedRun = JSON.parse(rawRun);
+        savedRun = readSavedRunState();
       } catch (_) {}
       if (savedRun && savedRun.inRun === true && savedRun.player && savedRun.player.hp > 0 && savedRun.floor >= 1) {
         const heroName = String(savedRun.player.name || "Héroe").replace(/^jack\s+/i, "");
@@ -10193,6 +10225,11 @@ const GAME_VERSION = "v4.5.1";
     }
 
     if (action === "reroll") {
+      if (p.stand) {
+        triggerHaptic("button_click");
+        addLog("No puedes reroll con la mano plantada — espera el desenlace.", "warning");
+        return;
+      }
       if (p.rerollsAvailable > 0 && !p.bust) {
         triggerHaptic("button_click");
         try { playRerollActionSound(); } catch (_) {}
@@ -10211,6 +10248,22 @@ const GAME_VERSION = "v4.5.1";
         p.blackjack = (p.playerScore === 21 && p.playerHand.length === 2);
 
         p.duplaDef = 0;
+        p._confirmedHit20 = false;
+        p.activeHandSynergies = {};
+        p.cardBonusDamage = 0;
+        p.sharpArmorPierce = 0;
+        p._handBonusCritChance = 0;
+        p._handCrimsonSealDrain = 0;
+        p._handCosmicAffinityDouble = false;
+        p._handObsidianThorns = 0;
+        p._handDragonDouble20 = false;
+        p._handDragonMult = 2.0;
+        p._handMidasBonus = 0;
+        p._phantomCushion = 0;
+        p.astralCardInHand = false;
+        p._astralMult = 2.0;
+        p.turnShieldBonus = 0;
+        p.turnDoubleDamage = false;
         if (p.playerHand.length === 2 && p.playerHand[0].rank === p.playerHand[1].rank) {
           p.duplaDef = 2;
           spawnFloatingText("player-sprite", "DUPLA +2 DEF", "shield");
@@ -10219,6 +10272,7 @@ const GAME_VERSION = "v4.5.1";
 
         detectClassPassives();
         applyCurseOnDraw(p.playerHand);
+        applyDrawnCardUpgrades(p.playerHand);
 
         renderCards();
         updateHud();
@@ -10439,6 +10493,11 @@ const GAME_VERSION = "v4.5.1";
     }
 
     if (action === "hit") {
+      if (p.stand) {
+        triggerHaptic("button_click");
+        addLog("Esta mano ya está plantada. Espera la resolución del rival.", "warning");
+        return;
+      }
       if (p.bust || p.playerScore >= 21) {
         triggerHaptic("button_click");
         addLog("No puedes pedir carta — ya alcanzaste 21 o te pasaste.", "warning");
@@ -21404,7 +21463,11 @@ function openFighterInspect(who = "player") {
     addLog(`Modo de dificultad: ${val}`, "info");
 
     if (gameState.enemy && gameState.enemy.maxHp > 0 && !gameState.isRolling) {
-      const t = ENEMIES.find(n => n.name === gameState.enemy.name) || ENEMIES[0];
+      const t = ENEMIES.find(n => n.name === gameState.enemy.name);
+      if (!t) {
+        addLog("No se pudo ajustar el HP del rival para el nuevo modo de dificultad.", "warning");
+        return;
+      }
       const newMax = enemyHpFor(t);
       if (newMax !== gameState.enemy.maxHp) {
         gameState.enemy.maxHp = newMax;
@@ -21495,7 +21558,13 @@ function openFighterInspect(who = "player") {
   let _isPlacingBet = false;
   function placeBet(amount) {
     if (_isPlacingBet) return;
+    amount = Number(amount);
+    if (!BET_OPTIONS.includes(amount)) {
+      addLog(`Apuesta no válida. Usa una de las opciones: ${BET_OPTIONS.join(" / ")}.`, "warning");
+      return;
+    }
     const p = gameState.player;
+    if (!p || !gameState.enemy) return;
     if (amount > p.hp) {
       addLog(`No puedes apostar ${amount} HP — tienes solo ${p.hp}.`, "warning");
       return;
@@ -21565,10 +21634,7 @@ function openFighterInspect(who = "player") {
       addLog("✨ Valquiria de Diamantes [Baluarte Sagrado]: Despliega +10 de Escudo protector al iniciar la mano.", "info");
     }
 
-    // v4.4.1 (C1): Reset de Fénix al inicio de nuevo enemigo + pasivas de inicio de mano (Arma / Relicario del Alba)
-    if (gameState.handCount === 0 || gameState.handCount === 1) {
-      gameState._phoenixUsedThisCombat = false;
-    }
+    // v4.4.1 (C1): Reset de Fénix al inicio de nuevo piso (ver initFloor), no al iniciar cada mano.
     if (p.weapon && typeof getWeaponById === "function") {
       const activeWpn = getWeaponById(p.weapon);
       if (activeWpn && activeWpn.shieldPerRound > 0) {
@@ -25513,6 +25579,7 @@ function openFighterInspect(who = "player") {
       addLog("🔔 Campana de Pascua: Purificaste todo Veneno y Quemadura.", "heal");
     }
     p.phoenixUsedThisFloor = false;
+    gameState._phoenixUsedThisCombat = false;
     p._arcaneSetBustUsedThisFloor = false;
     const enemyStartShield = (gameState.status && gameState.status.enemyShield) ? gameState.status.enemyShield : 0;
     gameState.status.enemyShield = enemyStartShield;
@@ -26481,6 +26548,18 @@ function openFighterInspect(who = "player") {
     currentComicPanel = 1;
     renderComicPanel(1);
     comicScreen.classList.remove("hidden");
+    const activeElement = document.activeElement;
+    if (activeElement && activeElement !== document.body) window._comicReturnFocus = activeElement;
+    initComicKeyboard();
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(() => {
+        const nextBtn = document.getElementById("comic-next-btn");
+        if (nextBtn && typeof nextBtn.focus === "function") nextBtn.focus();
+      });
+    } else {
+      const nextBtn = document.getElementById("comic-next-btn");
+      if (nextBtn && typeof nextBtn.focus === "function") nextBtn.focus();
+    }
     try { playComicPageTurnSound(); } catch (_) {}
     try {
       ensureAudio();
@@ -26512,8 +26591,43 @@ function openFighterInspect(who = "player") {
 
     const nextBtn = document.getElementById("comic-next-btn");
     if (nextBtn) {
-      nextBtn.innerText = (panelNum >= TOTAL_COMIC_PANELS) ? "¡A JUGAR! ⚔️" : "SIGUIENTE ➔";
+      const isLast = panelNum >= TOTAL_COMIC_PANELS;
+      nextBtn.innerText = isLast ? "¡A JUGAR! ⚔️" : "SIGUIENTE ➔";
+      if (typeof nextBtn.setAttribute === "function") {
+        nextBtn.setAttribute("aria-label", isLast ? "Empezar a jugar después del prólogo" : "Siguiente viñeta del prólogo");
+      }
+      if (typeof nextBtn.style === "object" && nextBtn.style) nextBtn.style.display = "inline-flex";
     }
+  }
+
+  function previousComicPanel() {
+    if (currentComicPanel > 1) {
+      currentComicPanel--;
+      renderComicPanel(currentComicPanel);
+      try { playComicPageTurnSound(); } catch (_) {}
+    }
+  }
+  window.previousComicPanel = previousComicPanel;
+
+  function initComicKeyboard() {
+    if (window.__torre21ComicKeyboardBound) return;
+    window.__torre21ComicKeyboardBound = true;
+    document.addEventListener("keydown", (e) => {
+      const screen = document.getElementById("screen-comic-prologue");
+      if (!screen || screen.classList.contains("hidden")) return;
+      const tag = (e.target && e.target.tagName) || "";
+      if ((e.key === " " || e.key === "Enter") && /BUTTON|INPUT|SELECT|TEXTAREA/.test(tag)) return;
+      if (e.key === "ArrowRight" || e.key === "PageDown") {
+        e.preventDefault();
+        advanceComicPanel();
+      } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+        e.preventDefault();
+        previousComicPanel();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        skipComicPrologue(e);
+      }
+    });
   }
 
   function advanceComicPanel() {
@@ -26542,6 +26656,10 @@ function openFighterInspect(who = "player") {
   window.skipComicPrologue = skipComicPrologue;
 
   function finishComicPrologue(skipToMenu) {
+    if (window._comicReturnFocus && typeof window._comicReturnFocus.focus === "function") {
+      window._comicReturnFocus.focus();
+      window._comicReturnFocus = null;
+    }
     try {
       localStorage.setItem("torre21_prologue_seen", "1");
     } catch (_) {}
@@ -26780,7 +26898,7 @@ function openFighterInspect(who = "player") {
           <div class="frt-vchip"><b>J · Q · K</b><span>Valen 10</span></div>
           <div class="frt-vchip gold"><b>As (A)</b><span>1 u 11</span></div>
         </div>
-        <div class="frt-rule-line">Mayor mano sin pasar de <b>21</b> ataca al rival. Si pasas de 21, caes.</div>`,
+        <div class="frt-rule-line">Mayor mano sin pasar de <b>21</b> ataca al rival. Si pasas de 21, tu golpe no asesta daño y el rival contraataca ese turno.</div>`,
       hint: "Clavar 21 exacto desata Golpe Crítico."
     },
     {
@@ -26791,9 +26909,9 @@ function openFighterInspect(who = "player") {
           <div class="frt-vchip gold"><b>PLANTARSE</b><span>Atacas</span></div>
           <div class="frt-vchip danger"><b>DOBLAR</b><span>1 carta · x2</span></div>
         </div>
-        <div class="frt-rule-line">Los botones brillan sutilmente cuando una jugada es ideal.</div>
+        <div class="frt-rule-line">Al llegar a 20, PEDIR se marca con ⚠️ (riesgo de pasarte de 21).</div>
         <div class="frt-rule-line">También tienes POCIÓN, REROLL y HABILIDAD; busca estos botones abajo.</div>`,
-      hint: "Con 10 u 11 inicial, Doblar multiplica x2 tu golpe."
+      hint: "Puedes Doblar con tus 2 cartas iniciales: robas 1 carta y te plantas; si ganas, tu golpe es x2; si pierdes, el contraataque rival es x2."
     },
     {
       icon: "✨",
@@ -26809,11 +26927,12 @@ function openFighterInspect(who = "player") {
     },
     {
       icon: "🛤️",
-      title: "Tres senderos para subir",
+      title: "Cuatro senderos para subir",
       body: `<div class="frt-grid-list">
           <div class="frt-list-row"><span>🔥</span><div><b>Hoguera:</b> descansa y cura 30% de tu vida máxima, o medita y purga aflicciones (+15 HP y +10 Escudo).</div></div>
           <div class="frt-list-row"><span>🛒</span><div><b>Bazar:</b> compra objetos del piso; solo puedes comprar <b>2 objetos por piso</b>.</div></div>
           <div class="frt-list-row"><span>🎰</span><div><b>Yunque:</b> apuesta 80 🪙 (25%), 100 🪙 + 15 💀 (45%) o 30 💀 (60%) para forjar un lote de cartas. Puedes perder la apuesta.</div></div>
+          <div class="frt-list-row"><span>🔮</span><div><b>Altar:</b> pactos oscuros con premio o coste; puedes rechazar y seguir al siguiente piso.</div></div>
         </div>
         <div class="frt-rule-line">Puedes saltarte todos los caminos y continuar al siguiente piso; la run se guarda.</div>`,
       hint: "Elige el camino según lo que necesites: vida, equipo o una recompensa arriesgada."
@@ -26824,8 +26943,8 @@ function openFighterInspect(who = "player") {
     _tutorialCallback = callback;
     _tutorialStep = 0;
     _renderTutorialStep();
-    const modal = document.getElementById("screen-first-run-tutorial");
-    if (modal) modal.classList.remove("hidden");
+    rememberModalFocus("screen-first-run-tutorial");
+    showModalWithFocus("screen-first-run-tutorial", ".frt-btn-next");
   }
   window.showFirstRunTutorial = showFirstRunTutorial;
 
@@ -26880,8 +26999,7 @@ function openFighterInspect(who = "player") {
     try {
       localStorage.setItem("blackjack_tutorial_done_v1", "true");
     } catch (_) {}
-    const modal = document.getElementById("screen-first-run-tutorial");
-    if (modal) modal.classList.add("hidden");
+    hideModalWithFocus("screen-first-run-tutorial");
     if (typeof _tutorialCallback === "function") {
       const cb = _tutorialCallback;
       _tutorialCallback = null;
@@ -31332,7 +31450,7 @@ document.addEventListener("keydown", handleEscapeKey);
         name: _escapeRankingHtml(r.displayName || "Heraldo"),
         maxFloor: parseInt(r.maxFloor, 10) || 1,
         bestScore: parseInt(r.bestScore, 10) || 0,
-        tag: `${String(r.difficulty || "normal").toUpperCase()} • Piso ${parseInt(r.maxFloor, 10) || 1}`,
+        tag: _escapeRankingHtml(`${String(r.difficulty || "normal").toUpperCase()} • Piso ${parseInt(r.maxFloor, 10) || 1}`),
         icon: "crown",
         isPlayer: Boolean(r.uid && r.uid === playerUid)
       }));
