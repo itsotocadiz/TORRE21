@@ -1795,7 +1795,7 @@
 </div>
 
 <!-- ===== MODAL ARENA MULTIJUGADOR (DUELOS AL MEJOR DE 3) ===== -->
-<div id="screen-arena-pvp-modal" class="overlay hidden arena-pvp-overlay">
+<div id="screen-arena-pvp-modal" class="overlay hidden arena-pvp-overlay" role="dialog" aria-modal="true" aria-labelledby="arena-rank-title" aria-hidden="true" tabindex="-1">
   <div class="arena-pvp-card">
     <div class="arena-top-bar">
       <div class="arena-trophies-badge">
@@ -1804,7 +1804,7 @@
       <div class="arena-skulls-badge">
         <span>💀</span> <b id="arena-skulls-val">0</b> <span style="font-size: 11px;opacity:0.85;">MONEDAS CRIPTA</span>
       </div>
-      <button class="arena-close-btn" onclick="closeArenaPvpModal()">✕</button>
+      <button class="arena-close-btn" onclick="closeArenaPvpModal()" aria-label="Cerrar Arena">✕</button>
     </div>
 
     <div class="arena-rank-banner">
@@ -2037,9 +2037,9 @@
           <!-- CONTENEDORES COMPAT OCULTOS (v4.5.0: consola directa sin submenús) -->
           <div class="pkmn-submenu-wrap hidden" id="pkmn-submenu-powers" aria-hidden="true">
             <div class="arena-overdrive-powers-grid pkmn-sub-grid" id="arena-overdrive-powers">
-              <button type="button" class="aoh-power-btn surge" id="btn-overdrive-surge" onclick="triggerOverdrivePower('surge')">👁️</button>
-              <button type="button" class="aoh-power-btn execute" id="btn-overdrive-execute" onclick="triggerOverdrivePower('execute')">💥</button>
-              <button type="button" class="aoh-power-btn drain" id="btn-overdrive-drain" onclick="triggerOverdrivePower('drain')">🩸</button>
+              <button type="button" class="aoh-power-btn surge" id="btn-overdrive-surge" onclick="triggerOverdrivePower('surge')" aria-label="Ojo Arcano: revelar las cartas trampa">👁️</button>
+              <button type="button" class="aoh-power-btn execute" id="btn-overdrive-execute" onclick="triggerOverdrivePower('execute')" aria-label="Golpe Vorpal: ignorar la armadura del rival">💥</button>
+              <button type="button" class="aoh-power-btn drain" id="btn-overdrive-drain" onclick="triggerOverdrivePower('drain')" aria-label="Trance Vampírico: drenar la vida del rival">🩸</button>
             </div>
             <div class="arena-skills-grid pkmn-sub-grid" id="arena-skills">
               <button type="button" class="arena-act-btn skill hidden" id="btn-arena-spy" onclick="arenaPlayerSpy()">👁️</button>
@@ -2551,13 +2551,15 @@
 </div>
 
 <!-- ===== MODAL v4.0.0: APODO DE GLADIADOR PARA RANKING GLOBAL ===== -->
-<div id="screen-nickname-modal" class="overlay hidden phantom-merchant-overlay" onclick="closeNicknameModal()">
+<div id="screen-nickname-modal" class="overlay hidden phantom-merchant-overlay" role="dialog" aria-modal="true" aria-labelledby="nickname-title" aria-hidden="true" tabindex="-1" onclick="closeNicknameModal()">
   <div class="phantom-merchant-card" onclick="event.stopPropagation()">
     <div class="pm-kicker">👤 IDENTIDAD DEL RANKING GLOBAL</div>
-    <h2 class="pm-title">TU APODO EN LA TORRE</h2>
+    <h2 class="pm-title" id="nickname-title">TU APODO EN LA TORRE</h2>
     <p style="font-size:11.5px;color:#cbd5e1;margin:4px 0 10px;line-height:1.45;">Este nombre aparecerá en el Ranking Global de Arena PvP y de la Torre. Usa tu nombre de Google o elige un apodo propio (3 a 18 caracteres).</p>
-    <input id="nickname-input" type="text" maxlength="18" autocomplete="off" placeholder="Ej: HeraldoDel21" class="nickname-input-field" />
+    <label for="nickname-input" class="nickname-label">Apodo del ranking</label>
+    <input id="nickname-input" type="text" maxlength="18" autocomplete="off" placeholder="Ej: HeraldoDel21" class="nickname-input-field" aria-label="Apodo para el Ranking Global" aria-describedby="nickname-status-hint nickname-error" aria-invalid="false" />
     <div id="nickname-status-hint" style="font-size: 11px;color:#94a3b8;margin:6px 0 12px;"></div>
+    <div id="nickname-error" class="nickname-error hidden" role="alert"></div>
     <div class="pm-actions">
       <button type="button" class="go-btn go-btn-primary" onclick="savePlayerNicknameFromModal()">✔ GUARDAR APODO</button>
       <button type="button" class="go-btn go-btn-secondary" onclick="closeNicknameModal()">CANCELAR</button>

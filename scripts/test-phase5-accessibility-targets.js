@@ -44,7 +44,51 @@ const streakBlocks = blocks('\\.player-streak-badge');
 assert(streakBlocks.some(b => b.includes('min-height: 32px !important') && b.includes('min-width: 32px !important')),
   '.player-streak-badge mide 32x32 (insignia de racha, aún visible y táctil)');
 
-console.log('== Fase 5.5: reducción de movimiento ==');
+console.log('== Fase 5.5: diálogos y formularios accesibles ==');
+
+  function openingTag(id) {
+    const m = html.match(new RegExp(`<div id="${id}"[^>]*>`));
+    return m ? m[0] : "";
+  }
+
+  const nicknameTag = openingTag("screen-nickname-modal");
+  assert(/role="dialog"/.test(nicknameTag) && /aria-modal="true"/.test(nicknameTag) && /aria-labelledby="nickname-title"/.test(nicknameTag),
+    'El modal de apodo es un diálogo con nombre y modal');
+
+  assert(html.includes('id="nickname-title"') &&
+    /aria-label="Apodo para el Ranking Global"/.test(html) &&
+    /aria-describedby="nickname-status-hint nickname-error"/.test(html) &&
+    html.includes('id="nickname-error"') &&
+    /role="alert"/.test(html),
+    'El campo de apodo tiene etiqueta, descripción y error en vivo');
+
+  const arenaTag = openingTag("screen-arena-pvp-modal");
+  assert(/role="dialog"/.test(arenaTag) && /aria-modal="true"/.test(arenaTag) && /aria-labelledby="arena-rank-title"/.test(arenaTag),
+    'El modal de Arena es un diálogo con nombre y modal');
+
+  assert(/aria-label="Cerrar Arena"/.test(html) && /aria-label="Cerrar"/.test(html),
+    'Los botones de cierre tienen nombre accesible (✕ no se anuncia como signo de multiplicación)');
+
+  const gameJs = fs.readFileSync(path.join(root, "js", "game.js"), "utf8");
+  assert(gameJs.includes('rememberModalFocus("screen-inspect")') && gameJs.includes('.inspect-close-btn'),
+    'La ficha de combate mueve el foco al abrirse y al cerrar');
+
+  const improvementsJs = fs.readFileSync(path.join(root, "js", "improvements.js"), "utf8");
+  assert(improvementsJs.includes('game-confirm-title') &&
+    improvementsJs.includes('aria-modal') &&
+    improvementsJs.includes("initial.focus()"),
+    'La confirmación dinámica tiene título, aria-modal y foco inicial');
+
+  assert(improvementsJs.includes('if (text && /[a-zA-Z0-9]/.test(text)) return;') &&
+    improvementsJs.includes('"Cerrar registro de combate"') &&
+    improvementsJs.includes('"Cerrar Arena"'),
+    'Los iconos sin texto reciben etiqueta accesible');
+
+  assert(/\.ach-status-badge\.locked\s*\{[\s\S]*?color: #94a3b8/.test(css) &&
+    /\.gear-slot-icon\s*\{[\s\S]*?color: #cbd5e1/.test(css),
+    'Los estados bloqueados y los iconos de equipo usan texto con contraste suficiente');
+
+  console.log('== Fase 5.5: reducción de movimiento ==');
 assert(css.includes('scroll-behavior: auto !important'),
   'Existe un reset global de movimiento para prefers-reduced-motion');
 assert(css.includes('animation-duration: 0.01ms !important') && css.includes('transition-duration: 0.01ms !important'),

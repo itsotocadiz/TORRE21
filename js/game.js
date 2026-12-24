@@ -19229,7 +19229,11 @@ function openFighterInspect(who = "player") {
     if (!modal) return;
     _inspectReturnFocus = document.activeElement;
     modal.setAttribute("aria-hidden", "false");
+    rememberModalFocus("screen-inspect");
     switchInspectTab("stats");
+    const closeBtn = modal.querySelector(".inspect-close-btn");
+    if (closeBtn && typeof closeBtn.focus === "function") closeBtn.focus();
+    else if (typeof modal.focus === "function") modal.focus();
     const itemsTabBtn = document.getElementById("btn-inspect-tab-items");
     const itemsTitleEl = document.getElementById("inspect-items-title");
     if (itemsTabBtn) itemsTabBtn.innerText = who === "player" ? "🎒 EQUIPO" : "👹 RASGOS";
@@ -26864,7 +26868,9 @@ function openFighterInspect(who = "player") {
 
     stage.addEventListener("touchstart", (e) => {
       if (e.touches.length !== 1) return;
-      if (e.target.closest("button") || e.target.closest(".eq-pill") || e.target.closest(".overlay") || e.target.closest(".btn-close-tut")) return;
+      // No iniciar gesto de deslizamiento si el toque empieza en un input
+      // (evita mover la mano o disparar acciones mientras se escribe).
+      if (e.target.closest("button") || e.target.closest(".eq-pill") || e.target.closest(".overlay") || e.target.closest(".btn-close-tut") || e.target.closest("input")) return;
       touchStartY = e.touches[0].clientY;
       touchStartX = e.touches[0].clientX;
       touchStartTime = Date.now();
@@ -26872,7 +26878,7 @@ function openFighterInspect(who = "player") {
 
     stage.addEventListener("touchend", (e) => {
       if (e.changedTouches.length !== 1) return;
-      if (e.target.closest("button") || e.target.closest(".eq-pill") || e.target.closest(".overlay") || e.target.closest(".btn-close-tut")) return;
+      if (e.target.closest("button") || e.target.closest(".eq-pill") || e.target.closest(".overlay") || e.target.closest(".btn-close-tut") || e.target.closest("input")) return;
       const deltaY = e.changedTouches[0].clientY - touchStartY;
       const deltaX = e.changedTouches[0].clientX - touchStartX;
       const deltaTime = Date.now() - touchStartTime;
@@ -26883,15 +26889,12 @@ function openFighterInspect(who = "player") {
       const p = gameState.player;
       if (!p || gameState.isRolling || p.bust || p.stand) return;
 
-      // Marcar flag global para prevenir que se abra la inspección táctil tras un gesto
       window.__isSwiping = true;
       setTimeout(() => { window.__isSwiping = false; }, 350);
 
-      // Deslizar hacia arriba -> PEDIR CARTA (HIT)
       if (deltaY < -36) {
         playerAction("hit");
       }
-      // Deslizar hacia abajo -> PLANTARSE (STAND)
       else if (deltaY > 36) {
         playerAction("stand");
       }
@@ -29211,8 +29214,42 @@ function closeArenaSeason() {
   }
 window.closeArenaSeason = closeArenaSeason;
 
+  let _arenaReturnFocus = null;
+
+  function trapArenaFocus(e) {
+    if (e.key !== "Tab") return;
+    const modal = document.getElementById("screen-arena-pvp-modal");
+    if (!modal || modal.classList.contains("hidden")) return;
+    const focusables = [...modal.querySelectorAll(
+      'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    )].filter((el) => el.offsetWidth > 0 || el.offsetHeight > 0);
+    if (focusables.length === 0) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (!modal.contains(document.activeElement)) {
+      e.preventDefault();
+      first.focus();
+    } else if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+  document.addEventListener("keydown", trapArenaFocus);
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    const modal = document.getElementById("screen-arena-pvp-modal");
+    if (modal && !modal.classList.contains("hidden")) {
+      e.preventDefault();
+      closeArenaPvpModal();
+    }
+  });
+
   function openArenaPvpModal() {
     const modal = document.getElementById("screen-arena-pvp-modal");
+    _arenaReturnFocus = document.activeElement;
     const trophies = parseInt(localStorage.getItem("blackjack_arena_trophies") || "1250", 10);
     const skulls = (typeof getPlayerCryptCoins === "function") ? getPlayerCryptCoins() : 0;
     const trophEl = document.getElementById("arena-trophies-val");
@@ -29265,7 +29302,13 @@ window.closeArenaSeason = closeArenaSeason;
 
     switchArenaTab('battles');
 
-    if (modal) modal.classList.remove("hidden");
+    if (modal) {
+      modal.classList.remove("hidden");
+      if (typeof modal.setAttribute === "function") modal.setAttribute("aria-hidden", "false");
+      const closeBtn = typeof modal.querySelector === "function" ? modal.querySelector(".arena-close-btn") : null;
+      if (closeBtn && typeof closeBtn.focus === "function") closeBtn.focus();
+      else if (typeof modal.focus === "function") modal.focus();
+    }
     try { playCardDealSound(); } catch (_) {}
 
     // Lanzar tutorial interactivo estilo Pokémon Rojo automáticamente la 1.ª vez (con botón Saltar)
@@ -29294,7 +29337,15 @@ window.closeArenaSeason = closeArenaSeason;
     if (typeof _clearArenaConditionTimers === "function") _clearArenaConditionTimers();
     document.getElementById("arena-condition-overlay")?.classList.add("hidden");
     const modal = document.getElementById("screen-arena-pvp-modal");
-    if (modal) modal.classList.add("hidden");
+    const returnFocus = _arenaReturnFocus;
+    _arenaReturnFocus = null;
+    if (modal) {
+      modal.classList.add("hidden");
+      if (typeof modal.setAttribute === "function") modal.setAttribute("aria-hidden", "true");
+    }
+    if (returnFocus && typeof returnFocus.focus === "function" && document.contains(returnFocus)) {
+      setTimeout(() => returnFocus.focus(), 0);
+    }
     document.getElementById("arena-stage-lobby")?.classList.remove("hidden");
     document.getElementById("arena-stage-battle")?.classList.add("hidden");
     arenaMatch = null;

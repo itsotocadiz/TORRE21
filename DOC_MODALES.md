@@ -17,17 +17,22 @@ Registro de los modales que ya usan el patrón común: **foco inicial, trampa de
 | Respaldo de Progreso | `screen-backup-modal` | `backup-modal-title` | `.backup-modal-card .inspect-close-btn` | Sí | Sí | 5.44 |
 | Tienda de Apoyo | `screen-support-store` | `support-store-title` | `.support-store-card .inspect-close-btn` | Sí | Sí | 5.44 |
 | Atajos de Teclado | `screen-shortcuts` | `shortcuts-title` | `.shortcuts-close-btn` | Sí | Sí | 5.46 |
+| Tienda de Apodo | `screen-nickname-modal` | `nickname-title` | `#nickname-input` | Sí | Sí | 5.49 |
+| Arena PvP | `screen-arena-pvp-modal` | `arena-rank-title` | `.arena-close-btn` | Sí | Sí | 5.49 |
 
 ## Diálogos con rol fuera del registro automático
 
 Estos tienen `role="dialog"` en `index.html`, pero no usan el registro común de `rememberModalFocus`/`showModalWithFocus`. Sí tienen trampa de foco o retorno propio:
 
-- `screen-inspect`: usa `trapInspectFocus` y `_inspectReturnFocus`.
+- `screen-inspect`: usa `trapInspectFocus` y `_inspectReturnFocus`; al abrir enfoca `.inspect-close-btn`.
 - `screen-codex`: usa `trapCodexFocus` y `_codexReturnFocus`.
 - `screen-ingame-pause`: usa `trapPauseMenuFocus` y `_pauseReturnFocus`.
 - `arena-condition-overlay`: usa `trapArenaConditionFocus`.
+- `screen-first-run-tutorial`: tiene `role="dialog"`, `aria-modal`, título, foco en "SIGUIENTE", trampa y retorno; no está en el registro común.
+- `screen-nickname-modal`: usa `trapNicknameFocus` y `_nicknameReturnFocus`; el campo tiene etiqueta, `aria-describedby` y error con `aria-invalid`.
+- `screen-arena-pvp-modal`: usa `trapArenaFocus` y `_arenaReturnFocus`; el cierre tiene `aria-label`.
 
-La ficha de combate tenía una trampa que solo se activaba si estaba abierto el selector de equipo; eso ya está corregido.
+La ficha de combate mueve el foco al abrirse y lo devuelve al cerrar.
 
 ## Cómo verificar
 

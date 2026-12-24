@@ -76,12 +76,16 @@
       [".inspect-close-btn", "Cerrar"],
       [".banner-close-btn", "Cerrar banner"],
       [".pack-close-mini-btn", "Cerrar"],
-      [".shortcuts-close-btn", "Cerrar ayuda de teclado"]
+      [".shortcuts-close-btn", "Cerrar ayuda de teclado"],
+      [".combat-modal-close", "Cerrar registro de combate"],
+      [".arena-close-btn", "Cerrar Arena"]
     ];
     defaults.forEach(([selector, label]) => {
       document.querySelectorAll(selector).forEach(btn => {
         if (!btn || btn.getAttribute("aria-label") || btn.getAttribute("title")) return;
-        if ((btn.textContent || "").trim()) return;
+        const text = (btn.textContent || "").trim();
+        // Un botón con letras/números es texto real, no un icono: no se etiqueta.
+        if (text && /[a-zA-Z0-9]/.test(text)) return;
         btn.setAttribute("aria-label", label);
       });
     });
@@ -121,9 +125,14 @@
     if (!container) { if (typeof o.onCancel === "function") o.onCancel(); return; }
     const prev = document.getElementById("game-confirm");
     if (prev) prev.remove();
+    const returnFocus = document.activeElement;
     const el = document.createElement("div");
     el.id = "game-confirm";
     el.setAttribute("role", "alertdialog");
+    el.setAttribute("aria-modal", "true");
+    el.setAttribute("aria-labelledby", "game-confirm-title");
+    el.setAttribute("aria-describedby", "game-confirm-message");
+    el.setAttribute("tabindex", "-1");
     el.style.cssText = "position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:500000;background:rgba(11,12,16,0.98);border:1.5px solid #ffd166;border-radius:12px;padding:14px 16px;max-width:86%;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,0.9);animation:popInModal 0.2s ease;";
     const buttonsHtml = o.single
       ? '<button id="game-confirm-ok" style="width:100%;min-height:42px;background:linear-gradient(135deg,#2a9d8f,#1b6b62);border:1px solid #66fcf1;color:#fff;font-family:var(--font-pixel,monospace);font-size: 11px;border-radius:8px;cursor:pointer;">' + (o.okLabel || 'ACEPTAR') + '</button>'
@@ -132,15 +141,49 @@
           '<button id="game-confirm-cancel" style="flex:1;min-height:40px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.2);color:#c5c6c7;font-family:var(--font-pixel,monospace);font-size: 11px;border-radius:8px;cursor:pointer;">' + (o.cancelLabel || 'NO') + '</button>' +
         '</div>';
     el.innerHTML =
-      '<div style="font-family:var(--font-pixel,monospace);font-size: 11px;color:#ffd166;margin-bottom:6px;">' + (o.title || 'CONFIRMAR') + '</div>' +
-      '<div style="font-size: 11px;color:#c5c6c7;line-height:1.5;margin-bottom:12px;white-space:pre-line;">' + (o.message || '') + '</div>' +
+      '<div id="game-confirm-title" style="font-family:var(--font-pixel,monospace);font-size: 11px;color:#ffd166;margin-bottom:6px;">' + (o.title || 'CONFIRMAR') + '</div>' +
+      '<div id="game-confirm-message" style="font-size: 11px;color:#c5c6c7;line-height:1.5;margin-bottom:12px;white-space:pre-line;">' + (o.message || '') + '</div>' +
       buttonsHtml;
     container.appendChild(el);
     const okBtn = el.querySelector("#game-confirm-ok");
     const cancelBtn = el.querySelector("#game-confirm-cancel");
-    const close = () => { if (el.parentNode) el.remove(); };
+    const focusableButtons = () => [...el.querySelectorAll('button:not([disabled])')].filter((b) => b.offsetWidth > 0 || b.offsetHeight > 0);
+    const trap = (e) => {
+      if (e.key !== "Tab") return;
+      const buttons = focusableButtons();
+      if (buttons.length === 0) return;
+      const first = buttons[0];
+      const last = buttons[buttons.length - 1];
+      if (!el.contains(document.activeElement)) {
+        e.preventDefault();
+        first.focus();
+      } else if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    const close = () => {
+      el.removeEventListener("keydown", trap);
+      if (el.parentNode) el.remove();
+      if (returnFocus && typeof returnFocus.focus === "function" && document.contains(returnFocus)) {
+        setTimeout(() => returnFocus.focus(), 0);
+      }
+    };
+    el.addEventListener("keydown", trap);
+    el.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        close();
+        if (typeof o.onCancel === "function") o.onCancel();
+      }
+    });
     if (okBtn) okBtn.onclick = () => { close(); try { playButtonClickSound(); } catch (_) {} if (typeof o.onConfirm === "function") o.onConfirm(); };
     if (cancelBtn) cancelBtn.onclick = () => { close(); try { playButtonClickSound(); } catch (_) {} if (typeof o.onCancel === "function") o.onCancel(); };
+    const initial = cancelBtn || okBtn || el;
+    if (initial && typeof initial.focus === "function") initial.focus();
   }
   window.showGameConfirm = showGameConfirm;
 
@@ -1450,37 +1493,90 @@
   }
   window.updateAccountUI = updateAccountUI;
 
+  let _nicknameReturnFocus = null;
+
   function openNicknameModal() {
     const modal = document.getElementById("screen-nickname-modal");
     const inp = document.getElementById("nickname-input");
     const hint = document.getElementById("nickname-status-hint");
     if (!modal || !inp) return;
     const prof = getAccountProfile();
+    _nicknameReturnFocus = document.activeElement;
+    modal.setAttribute("aria-hidden", "false");
+    modal.classList.remove("hidden");
+    const err = document.getElementById("nickname-error");
+    if (err) { err.textContent = ""; err.classList.add("hidden"); }
+    inp.setAttribute("aria-invalid", "false");
     inp.value = (prof.displayName && prof.displayName !== "Heraldo Invitado") ? prof.displayName : (prof.googleName || "");
     if (hint) {
       hint.innerText = prof.linked
         ? "Conectado con Google: este apodo se guardará en el Ranking Global."
         : "Modo local: al iniciar sesión con Google, este apodo se subirá al Ranking Global.";
     }
-    modal.classList.remove("hidden");
-    try { setTimeout(() => inp.focus(), 60); } catch (_) {}
+    inp.focus();
   }
   window.openNicknameModal = openNicknameModal;
 
   function closeNicknameModal() {
     const modal = document.getElementById("screen-nickname-modal");
-    if (modal) modal.classList.add("hidden");
+    if (modal) {
+      modal.classList.add("hidden");
+      modal.setAttribute("aria-hidden", "true");
+    }
+    const returnFocus = _nicknameReturnFocus;
+    _nicknameReturnFocus = null;
+    if (returnFocus && typeof returnFocus.focus === "function" && document.contains(returnFocus)) {
+      setTimeout(() => returnFocus.focus(), 0);
+    }
   }
   window.closeNicknameModal = closeNicknameModal;
+
+  function trapNicknameFocus(e) {
+    if (e.key !== "Tab") return;
+    const modal = document.getElementById("screen-nickname-modal");
+    if (!modal || modal.classList.contains("hidden")) return;
+    const focusables = [...modal.querySelectorAll('button:not([disabled]), input:not([disabled])')]
+      .filter((el) => el.offsetWidth > 0 || el.offsetHeight > 0);
+    if (focusables.length === 0) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (!modal.contains(document.activeElement)) {
+      e.preventDefault();
+      first.focus();
+    } else if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+  document.addEventListener("keydown", trapNicknameFocus);
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    const modal = document.getElementById("screen-nickname-modal");
+    if (modal && !modal.classList.contains("hidden")) {
+      e.preventDefault();
+      closeNicknameModal();
+    }
+  });
 
   function savePlayerNicknameFromModal() {
     const inp = document.getElementById("nickname-input");
     if (!inp) return;
+    const err = document.getElementById("nickname-error");
+    const showNicknameError = (msg) => {
+      inp.setAttribute("aria-invalid", "true");
+      if (err) { err.textContent = msg; err.classList.remove("hidden"); }
+      inp.focus();
+    };
     const clean = sanitizeProfileText(inp.value, 18);
     if (clean.length < 3) {
-      showGameToast("El apodo debe tener al menos 3 caracteres.", "warn");
+      showNicknameError("El apodo debe tener al menos 3 caracteres.");
       return;
     }
+    inp.setAttribute("aria-invalid", "false");
+    if (err) { err.textContent = ""; err.classList.add("hidden"); }
     const prof = getAccountProfile();
     prof.displayName = clean;
     prof.customNickname = true;

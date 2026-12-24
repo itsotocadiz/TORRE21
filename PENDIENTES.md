@@ -2,7 +2,7 @@
 
 Estado actual:
 - Rama: `mejora/fase5-logros-activos`
-- Última fase documentada: **5.48 — Persistencia, límite de revives y estados de nube**
+- Última fase documentada: **5.49 — Accesibilidad WCAG 2.2 (foco, formularios y contraste)**
 - Commits: `c172f00` (**5.47 — lógica, accesibilidad y respaldo de cartas**) y el commit **5.48** de este lote, pusheados a `origin/mejora/fase5-logros-activos`; **no** fusionados a `main`
 - Verificación: `npm run verify` con **0 errores y 0 advertencias**; smoke DOM 19/19 y la batería completa en verde
 - Copias: raíz, `www/` y Android sincronizadas
@@ -23,6 +23,12 @@ Estado actual:
 - **Verificación:** `npm run sync` y `npm run verify` con 0 errores y 0 advertencias.
 - **Pendiente:** auditoría Android re-dispachada (antes falló por 429), consolidación de la segunda ola y la tercera ola de 10 roles, y decisión sobre el despliegue/APK.
 
+### Bitácora 5.49 — WCAG 2.2 (24-12)
+- **Corregido:** ficha de combate mueve el foco al `.inspect-close-btn` al abrirse; confirmaciones dinámicas con `role="alertdialog"`, `aria-modal`, `aria-labelledby`, foco inicial en “No”, trampa de Tab, Escape, retorno y limpieza; modal de apodo como diálogo con título, etiqueta del campo, `aria-describedby`, error con `aria-invalid`/`role=alert`, trampa, Escape y retorno; Arena como diálogo con cierre nombrado, trampa, Escape y retorno; etiquetado automático de botones solo-glifo (`✕`, cierre de registro de combate, Arena y Overdrive); contraste de estados bloqueados y iconos de equipo.
+- **Verificación:** `npm run verify` con 0 errores y 0 advertencias; `test-phase5-accessibility-targets` 15/15; pruebas CDP de foco inicial, Tab y retorno (confirmación, apodo y Arena) en verde. Se sincronizaron raíz, `www/` y Android.
+- **Documentación:** `DOC_MODALES.md` actualizado con apodo, Arena y tutorial; `PENDIENTES.md` actualizado.
+- **Pendiente:** revisar overlay por overlay los restantes sin `role` (no se convierte en diálogo un panel que no es modal); probar Tab/Shift+Tab real y TalkBack/VoiceOver en dispositivo; reordenar la corrección de etiquetas de pestañas/filtros.
+
 ### Auditoría Android re-dispatch (24-12)
 - **Resultado:** sin errores críticos en manifiesto, permisos, `allowBackup="false"`, orientación vertical, estructura de assets y lógica de firma por entorno. `versionCode 74` / `versionName 4.5.1` coherentes con la última iteración.
 - **Limitación:** no ejecutó Gradle ni emulador; la revisión es estática/CI. Tampoco confirmó que el keystore de release coincida con el certificado ya publicado en Play.
@@ -39,11 +45,11 @@ Leyenda de prioridad:
 | # | P | Pendiente | Qué falta | Criterio de aceptación |
 |---|---|---|---|---|
 | 1 | P0 | Revisar el diff actual antes de commitear | `README.md`, CSS, `js/game.js`, `js/improvements.js`, `package.json` y tests nuevos están modificados o sin commitear | Diff revisado línea por línea; sin archivos basura; mensaje de commit claro y commit solo con tu OK |
-| 2 | P0 | Auditoría de los modales que aún no son diálogos | Había 46 overlays y 4 diálogos; ahora 17. Trece están en el registro común (12 de 5.44/5.45 más Atajos de Teclado); cuatro tienen trampa/retorno propio: ficha, Códice, pausa y overlay de condición de Arena | Cada modal crítico declarado como diálogo, con título accesible y `aria-hidden`/estado correcto cuando está cerrado |
-| 3 | P0 | Trampa de foco y retorno de foco en los modales críticos | 13 modales usan el patrón común y 4 tienen trampa/retorno propio. La ficha de combate ya no depende del selector de equipo | Tab/Shift+Tab se quedan dentro; al cerrar, el foco vuelve al botón que abrió el modal |
+| 2 | P0 | Revisar overlay por overlay los modales que aún no son diálogos | Había 46 overlays y 4 diálogos; ahora el apodo y Arena también son diálogos. Queda revisar los overlays restantes uno por uno: algunos son paneles no modales y no deben llevar `role="dialog"` | Cada modal crítico declarado como diálogo, con título accesible y `aria-hidden`/estado correcto cuando está cerrado; los paneles no modales quedan igual |
+| 3 | P0 | Trampa de foco y retorno de foco en los modales críticos | 13 modales usan el patrón común y 4 tienen trampa/retorno propio. La ficha de combate ya no depende del selector de equipo; 5.49 añadió foco inicial y pruebas CDP de retorno | Tab/Shift+Tab se quedan dentro; al cerrar, el foco vuelve al botón que abrió el modal |
 | 4 | P0 | Probar en dispositivo real con lector de pantalla | Las pruebas son estáticas (texto/CSS), no pruebas con TalkBack ni VoiceOver | Prueba en Android interno con TalkBack; se recorre pausa, Códice, logros y confirmaciones sin perder el foco |
 | 5 | P0 | Probar pantallas pequeñas, modo claro/oscuro y zoom de texto | La app se ha probado con métricas y CSS, pero no con un dispositivo real ni escala de texto extrema | Ningún modal se corta, no hay solapes y los textos siguen legibles con zoom de 200% |
-| 6 | P1 | Etiquetas en botones solo-icono y campos de formulario | Las etiquetas automáticas cubren cerrar, banner, sobre y ayuda de teclado. Quedan auditar pestañas, filtros y campos de nombre/nickname | Cada control solo-icono tiene `aria-label`; cada campo tiene `<label>` o `aria-label` |
+| 6 | P1 | Etiquetas en botones solo-icono y campos de formulario | Las etiquetas automáticas ahora cubren `✕`, cierre de registro de combate, Arena y Overdrive, además de banner, sobre y ayuda. Queda auditar pestañas, filtros y campos de nombre/nickname | Cada control solo-icono tiene `aria-label`; cada campo tiene `<label>` o `aria-label` |
 | 7 | P1 | Anuncios para acciones que no cambian de foco | Sincronización manual y Google ahora usan `aria-status`. Compras y recompensas ya usan toast `role=status`; falta revisar todos los flujos async | La acción lenta dice “procesando” y luego “listo” o “no se pudo completar”, sin interrumpir |
 | 8 | P1 | Teclado: ayudas y atajos consistentes | Añadido `screen-shortcuts` con H/D/R/P/S, Esc y ayuda; accesible desde pausa y con foco/trampa/retorno | Existe una vista/ajuste de “Atajos de teclado” con las teclas reales y sus usos |
 | 9 | P1 | Completar la traducción ES/EN sin texto huérfano | Hay textos en inglés en la interfaz y ajustes; hay que revisar que no queden etiquetas mezcladas | Ningún texto visible en español aparece en inglés sin traducir (o viceversa), salvo nombres propios |
@@ -51,10 +57,10 @@ Leyenda de prioridad:
 | 11 | P1 | Rendimiento en listas grandes (Códice, logros, mercado) | Las listas se renderizan con HTML dinámico; con muchos ítems puede costar en dispositivos modestos | Lista de 100+ ítems abre y filtra sin bloqueos perceptibles; se mide en dispositivo real |
 | 12 | P1 | Audio y ciclo de vida en segundo plano | Hay control de sonido y música, pero conviene verificar pausa/al muteado al salir de la app o cambiar de pantalla | Al ir a segundo plano la música/combate se pausa o se detiene según el diseño; al volver no suena de fondo sin control |
 | 13 | P1 | Sincronización en la nube: estados de error y conflictos | La sincronización existe; falta una experiencia clara de fallo, reintento y conflicto de progreso | El usuario entiende si guardó, falló o tiene dos versiones; hay reintento sin perder progreso visible |
-| 14 | P1 | Pruebas de integración de foco, no solo estáticas | Los tests actuales revisan texto/CSS. Conviene probar el comportamiento real con DOM/JS | Test automatizado que abre, mueve Tab, cierra y comprueba que el foco vuelve al origen |
+| 14 | P1 | Pruebas de integración de foco, no solo estáticas | Los tests actuales revisan texto/CSS. 5.49 añadió un test estático de 15/15 y pruebas CDP reales de foco inicial, Tab y retorno en confirmación, apodo y Arena; falta automatizar Tab/Shift+Tab real y lector de pantalla | Test automatizado que abre, mueve Tab, cierra y comprueba que el foco vuelve al origen |
 | 15 | P2 | Flujo de compra y anuncios: revisión final de ética y estados | La política prohíbe vender poder con dinero real y usar urgencia falsa; conviene revisar pantallas de compra y anuncios recompensados | No hay energía, estamina ni timers agresivos; no hay revivir gratis eliminado; no hay patrones de urgencia falsa |
 | 16 | P2 | Accesibilidad con zoom y contraste en todos los modales | Ya hay movimiento reducido y contraste alto global; falta verificarlos modal por modal | Con contraste alto y zoom 200% todos los modales siguen usables sin recortes |
-| 17 | P2 | Documentación técnica mínima del modalidad de modales | `DOC_MODALES.md` ya registra los 13 del patrón común y los 4 con trampa propia | Documento o tabla con modal, título, foco inicial, trampa y retorno; actualizado al cambiar |
+| 17 | P2 | Documentación técnica mínima del modalidad de modales | `DOC_MODALES.md` registra los modales del patrón común, la ficha de combate, el tutorial, el apodo y Arena con foco, trampa y retorno | Documento o tabla con modal, título, foco inicial, trampa y retorno; actualizado al cambiar |
 | 18 | P2 | Integración continua con `npm run verify` | Añadido `.github/workflows/verify.yml` para push/PR: `npm ci` y `npm run verify` | Un pipeline lance tests, smoke DOM, integridad y sincronización; falla si hay errores o advertencias |
 | 19 | P3 | Dividir `js/game.js` por módulos | `js/game.js` tiene ~27.000 líneas; un refactor grande puede romper comportamiento | Solo después de estabilizar; se divide por responsabilidad con tests verdes antes y después |
 | 20 | P3 | Pipeline de firma y publicación en Play Store | El build interno funciona, pero la firma/release y la publicación necesitan una ruta revisada | APK interno generado y verificado; release firmado con la configuración correcta y sin secretos en el repo |

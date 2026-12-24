@@ -3950,6 +3950,25 @@ input, select, textarea, p, .cac-desc, .hero-book-passive-desc {
   border-color: #ffd166;
   box-shadow: 0 0 0 2px rgba(255, 209, 102, 0.25);
 }
+.nickname-input-field[aria-invalid="true"] {
+  border-color: #ff758f;
+  box-shadow: 0 0 0 2px rgba(230, 57, 70, 0.25);
+}
+.nickname-label {
+  display: block;
+  margin: 10px 0 4px;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 800;
+  color: #94a3b8;
+  letter-spacing: 0.4px;
+}
+.nickname-error {
+  color: #ff758f;
+  font-size: 11px;
+  font-weight: 700;
+  margin: 4px 0 8px;
+}
 .support-store-card {
   max-width: 390px !important;
   max-height: 86dvh;
