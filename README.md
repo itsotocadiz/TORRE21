@@ -78,6 +78,7 @@ El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante G
 * **🔖 Actualización de versión:** se fija v4.5.1 / BUILD 82 / versionCode 74, con la fusión de Fase 3 en `main`.
 * **🧪 Regresión de los flujos de Fase 2:** nueva suite `scripts/test-critical-flows.js` para apuesta (1/5/10/15/25, sin 0 HP), recompensa (“Continuar sin recompensa” guarda y avanza) y salida de crónica (confirmación, guardado y retorno al título).
 * **📱 Objetivo táctil:** el botón “Continuar sin recompensa” pasa a 44 px de alto y texto de 13 px, cumpliendo el mínimo de 44 px del proyecto.
+* **♿ Fase 4B — Accesibilidad de texto:** se subieron a 11 px todos los textos por debajo de ese tamaño (etiquetas, badges, botones, selectores, tablas y avisos), tanto en CSS como en estilos inline, sin modificar la lógica del juego.
 * **✅ Criterio de aceptación:** `npm run verify` con 0 errores/0 advertencias; build generado automáticamente por Actions en `main`.
 
 ### [v4.4.1] — Diciembre 2026 (BUILD 80 / versionCode 72)

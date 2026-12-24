@@ -3666,7 +3666,7 @@ const GAME_VERSION = "v4.5.1";
     if (!toast) {
       toast = document.createElement("div");
       toast.id = "hero-lock-toast";
-      toast.style.cssText = "position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(11,12,16,0.95);border:2px solid #e63946;color:#ff758f;padding:10px 14px;border-radius:6px;font-size: 9px;z-index:999;text-align:center;box-shadow:0 0 16px rgba(230,57,70,0.6);pointer-events:none;animation:totalGlow 0.3s ease-out;";
+      toast.style.cssText = "position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(11,12,16,0.95);border:2px solid #e63946;color:#ff758f;padding:10px 14px;border-radius:6px;font-size: 11px;z-index:999;text-align:center;box-shadow:0 0 16px rgba(230,57,70,0.6);pointer-events:none;animation:totalGlow 0.3s ease-out;";
       container.appendChild(toast);
     }
     toast.innerText = `🔒 ${heroName} bloqueado en esta prueba.\n¡Elige al Caballero!`;
@@ -6586,7 +6586,7 @@ const GAME_VERSION = "v4.5.1";
     const descEl = document.getElementById("difficulty-desc-box");
     if (descEl && DIFFICULTY_CONFIGS[cur]) {
       const cfg = DIFFICULTY_CONFIGS[cur];
-      const loreHtml = cfg.lore ? `<div class="diff-lore-box" style="margin-top:4px;font-size:8.5px;color:#94a3b8;font-style:italic;line-height:1.3;border-left:2px solid #ffd166;padding-left:6px;background:rgba(255,255,255,0.02);border-radius:0 4px 4px 0;"><span style="color:#ffd166;font-style:normal;font-weight:bold;font-family:var(--font-pixel,monospace);font-size:8.5px;">📜 ${cfg.loreTitle || 'CRÓNICA'}:</span> "${cfg.lore}"</div>` : '';
+      const loreHtml = cfg.lore ? `<div class="diff-lore-box" style="margin-top:4px;font-size: 11px;color:#94a3b8;font-style:italic;line-height:1.3;border-left:2px solid #ffd166;padding-left:6px;background:rgba(255,255,255,0.02);border-radius:0 4px 4px 0;"><span style="color:#ffd166;font-style:normal;font-weight:bold;font-family:var(--font-pixel,monospace);font-size: 11px;">📜 ${cfg.loreTitle || 'CRÓNICA'}:</span> "${cfg.lore}"</div>` : '';
       descEl.innerHTML = `<div id="ascension-difficulty-desc" class="ascension-diff-desc ascension-info-text"><span class="ascension-modifier-tag">${cfg.desc}</span>${loreHtml}</div>`;
 
       if (typeof document.querySelector === "function") {
@@ -7239,7 +7239,7 @@ const GAME_VERSION = "v4.5.1";
             <div class="skin-card-info">
               <div class="skin-card-name">${skin.name}</div>
               <div class="skin-card-desc">${skin.desc}</div>
-              ${!isUnlocked ? `<div style="font-size: 9px;color:#ffd166;margin-top:2px;">Requisito: ${skin.req || 'Completar la Torre'}</div>` : ''}
+              ${!isUnlocked ? `<div style="font-size: 11px;color:#ffd166;margin-top:2px;">Requisito: ${skin.req || 'Completar la Torre'}</div>` : ''}
             </div>
             <div>${actionBadge}</div>
           </div>
@@ -7582,7 +7582,7 @@ const GAME_VERSION = "v4.5.1";
     const renderHeroDeckSealsHtml = (seals) => {
       const keys = Object.keys(seals);
       if (keys.length === 0) {
-        return `<div style="font-size:9px;color:#94a3b8;background:rgba(0,0,0,0.3);padding:8px 10px;border-radius:6px;border:1px dashed #475569;">Sin sellos forjados aún. Al subir de maestría o conquistar la Torre podrás sellar un naipe.</div>`;
+        return `<div style="font-size: 11px;color:#94a3b8;background:rgba(0,0,0,0.3);padding:8px 10px;border-radius:6px;border:1px dashed #475569;">Sin sellos forjados aún. Al subir de maestría o conquistar la Torre podrás sellar un naipe.</div>`;
       }
       return `
         <div class="hero-deck-card-grid">
@@ -7596,8 +7596,8 @@ const GAME_VERSION = "v4.5.1";
               <div class="hero-deck-card-item sealed">
                 <div style="font-size:12px;font-weight:bold;color:${isRed ? '#ff758f' : '#f8fafc'};">${rank}${suit}</div>
                 <div style="font-size:20px;margin:2px 0;">${seal.icon}</div>
-                <div style="font-family:var(--font-pixel);font-size:8px;color:#ffd166;font-weight:bold;">${seal.name.toUpperCase()}</div>
-                <div style="font-size:8px;color:#94a3b8;text-align:center;line-height:1.2;margin-top:2px;">${seal.desc}</div>
+                <div style="font-family:var(--font-pixel);font-size: 11px;color:#ffd166;font-weight:bold;">${seal.name.toUpperCase()}</div>
+                <div style="font-size: 11px;color:#94a3b8;text-align:center;line-height:1.2;margin-top:2px;">${seal.desc}</div>
               </div>
             `;
           }).join("")}
@@ -7607,10 +7607,10 @@ const GAME_VERSION = "v4.5.1";
 
         const renderHeroDeckLootHtml = (cards) => {
       if (!Array.isArray(cards) || cards.length === 0) {
-        return `<div style="font-size:9px;color:#94a3b8;background:rgba(0,0,0,0.3);padding:8px 10px;border-radius:6px;border:1px dashed #475569;">Aún no tienes naipes de botín. Derrota a BLACK (Piso 13) para transmutar hasta 12 naipes arcanos dentro de tu baraja oficial de 52 cartas.</div>`;
+        return `<div style="font-size: 11px;color:#94a3b8;background:rgba(0,0,0,0.3);padding:8px 10px;border-radius:6px;border:1px dashed #475569;">Aún no tienes naipes de botín. Derrota a BLACK (Piso 13) para transmutar hasta 12 naipes arcanos dentro de tu baraja oficial de 52 cartas.</div>`;
       }
       return `
-        <div style="font-family:var(--font-pixel);font-size:8.5px;color:#66fcf1;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;">
+        <div style="font-family:var(--font-pixel);font-size: 11px;color:#66fcf1;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;">
           <span>🃏 NAIPES ARCANOS TRANSMUTADOS</span>
           <span style="color:#ffd166;">${cards.length} / 12 EN MAZO (52 MÁX)</span>
         </div>
@@ -7629,12 +7629,12 @@ const GAME_VERSION = "v4.5.1";
               <div class="hero-deck-card-item loot-card ${isRed ? 'suit-red' : 'suit-black'}" style="border:1.5px solid ${badgeBorder};background:rgba(15,23,42,0.85);box-shadow:0 0 10px ${badgeBg};padding:6px;border-radius:6px;text-align:center;">
                 <div style="font-size:12px;font-weight:bold;color:${isRed ? '#ff758f' : '#f8fafc'};">${c.rank}${c.suit}</div>
                 <div style="font-size:20px;margin:2px 0;">${icon}</div>
-                <div style="font-family:var(--font-pixel);font-size:8px;color:#ffd166;font-weight:bold;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${name.toUpperCase()}</div>
-                <div style="display:inline-block;padding:2px 5px;background:${badgeBg};border:1px solid ${badgeBorder};color:${badgeColor};font-size:7px;font-weight:bold;border-radius:4px;margin-bottom:3px;">
+                <div style="font-family:var(--font-pixel);font-size: 11px;color:#ffd166;font-weight:bold;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${name.toUpperCase()}</div>
+                <div style="display:inline-block;padding:2px 5px;background:${badgeBg};border:1px solid ${badgeBorder};color:${badgeColor};font-size: 11px;font-weight:bold;border-radius:4px;margin-bottom:3px;">
                   ${badgeText}
                 </div>
-                <div style="font-size:7.5px;color:#cbd5e1;line-height:1.2;text-align:center;">${desc}</div>
-                <div style="font-size:7px;color:#38bdf8;margin-top:3px;font-style:italic;">✓ Activo en tu mazo de 52</div>
+                <div style="font-size: 11px;color:#cbd5e1;line-height:1.2;text-align:center;">${desc}</div>
+                <div style="font-size: 11px;color:#38bdf8;margin-top:3px;font-style:italic;">✓ Activo en tu mazo de 52</div>
               </div>
             `;
           }).join("")}
@@ -7644,13 +7644,13 @@ const GAME_VERSION = "v4.5.1";
 
     const classPerksHtml = classPerks.map(p => `
       <div style="background:rgba(0,0,0,0.45);border:1px solid rgba(255,255,255,0.08);border-left:3px solid #2a9d8f;border-radius:6px;padding:7px 10px;">
-        <div style="display:flex;align-items:center;gap:6px;font-family:var(--font-pixel,monospace);font-size: 9px;color:#ffd166;font-weight:bold;">
+        <div style="display:flex;align-items:center;gap:6px;font-family:var(--font-pixel,monospace);font-size: 11px;color:#ffd166;font-weight:bold;">
           <span>${p.icon}</span> <span>${p.name}</span>
         </div>
-        <div style="font-size: 9px;color:#cbd5e1;margin-top:3px;">
+        <div style="font-size: 11px;color:#cbd5e1;margin-top:3px;">
           <b>Activación:</b> ${p.cond}
         </div>
-        <div style="font-size: 9px;color:#a8dadc;margin-top:2px;">
+        <div style="font-size: 11px;color:#a8dadc;margin-top:2px;">
           <b>Efecto:</b> ${p.effect}
         </div>
       </div>
@@ -7690,14 +7690,14 @@ const GAME_VERSION = "v4.5.1";
           <!-- SECCIÓN DE LAS 2 MONEDAS DE ECONOMÍA -->
           <div style="display:flex;gap:8px;margin-bottom:12px;">
             <div style="flex:1;background:rgba(255,209,102,0.12);border:1px solid #ffd166;border-radius:8px;padding:6px 10px;text-align:center;">
-              <div style="font-family:var(--font-pixel);font-size:7.5px;color:#ffd166;font-weight:bold;">🪙 ORO DE EXPEDICIÓN</div>
+              <div style="font-family:var(--font-pixel);font-size: 11px;color:#ffd166;font-weight:bold;">🪙 ORO DE EXPEDICIÓN</div>
               <div style="font-size:13px;font-weight:bold;color:#fff;">${currentRunGold} 🪙</div>
-              <div style="font-size:7px;color:#cbd5e1;margin-top:2px;">Compras en tienda del piso</div>
+              <div style="font-size: 11px;color:#cbd5e1;margin-top:2px;">Compras en tienda del piso</div>
             </div>
             <div style="flex:1;background:rgba(230,57,70,0.12);border:1px solid #ff758f;border-radius:8px;padding:6px 10px;text-align:center;">
-              <div style="font-family:var(--font-pixel);font-size:7.5px;color:#ff758f;font-weight:bold;">💀 META-ORO (CRIPTAS)</div>
+              <div style="font-family:var(--font-pixel);font-size: 11px;color:#ff758f;font-weight:bold;">💀 META-ORO (CRIPTAS)</div>
               <div style="font-size:13px;font-weight:bold;color:#fff;">${metaCryptCoins} 💀</div>
-              <div style="font-size:7px;color:#cbd5e1;margin-top:2px;">Mejoras máximas & Mercado</div>
+              <div style="font-size: 11px;color:#cbd5e1;margin-top:2px;">Mejoras máximas & Mercado</div>
             </div>
           </div>
           <!-- SECCIÓN DE APARIENCIA / VESTIDURA (AVATAR) -->
@@ -7708,11 +7708,11 @@ const GAME_VERSION = "v4.5.1";
                 ${equippedSkin.img ? `<img src="${equippedSkin.img}" style="width:44px;height:44px;object-fit:contain;" alt="${equippedSkin.name}" onerror="this.outerHTML='${equippedSkin.icon}'">` : equippedSkin.icon}
               </div>
               <div style="flex:1;">
-                <div style="font-family:var(--font-pixel,monospace);color:#ffd166;font-size:10px;font-weight:bold;">${equippedSkin.name}</div>
-                <div style="font-size: 9px;color:#cbd5e1;margin-top:2px;">${equippedSkin.desc}</div>
-                <div style="font-size: 9px;color:#2a9d8f;margin-top:2px;">✔ Equipado actualmente</div>
+                <div style="font-family:var(--font-pixel,monospace);color:#ffd166;font-size: 11px;font-weight:bold;">${equippedSkin.name}</div>
+                <div style="font-size: 11px;color:#cbd5e1;margin-top:2px;">${equippedSkin.desc}</div>
+                <div style="font-size: 11px;color:#2a9d8f;margin-top:2px;">✔ Equipado actualmente</div>
               </div>
-              <button class="hero-book-action-btn" style="padding:6px 10px;font-size: 9px;background:linear-gradient(135deg,#d97706,#b45309);border-color:#ffd166;color:#fff;cursor:pointer;white-space:nowrap;" onclick="openHeroSkinModal('${heroKey}')">
+              <button class="hero-book-action-btn" style="padding:6px 10px;font-size: 11px;background:linear-gradient(135deg,#d97706,#b45309);border-color:#ffd166;color:#fff;cursor:pointer;white-space:nowrap;" onclick="openHeroSkinModal('${heroKey}')">
                 🎨 CAMBIAR
               </button>
             </div>
@@ -7768,15 +7768,15 @@ const GAME_VERSION = "v4.5.1";
                 <div style="font-family:var(--font-display,inherit);font-weight:900;color:#6ee7b7;font-size:12px;display:flex;align-items:center;gap:6px;">
                   <span>${activeSkillData.icon || "⚡"}</span> <span>${(skillNameText || "").toUpperCase()}</span>
                 </div>
-                <span style="font-size:8.5px;background:#10b981;color:#022c22;font-weight:900;padding:2px 7px;border-radius:4px;letter-spacing:0.5px;">RECARGA: ${activeSkillData.cooldownMax || 3} MANOS</span>
+                <span style="font-size: 11px;background:#10b981;color:#022c22;font-weight:900;padding:2px 7px;border-radius:4px;letter-spacing:0.5px;">RECARGA: ${activeSkillData.cooldownMax || 3} MANOS</span>
               </div>
-              <div style="font-size:9.5px;color:#cbd5e1;line-height:1.4;">${skillDescText || ""}</div>
+              <div style="font-size: 11px;color:#cbd5e1;line-height:1.4;">${skillDescText || ""}</div>
             </div>
           </div>
 
           <div class="hero-sheet-section">
             <div class="hero-sheet-section-title">⚡ PERKS TÁCTICOS Y COMBOS</div>
-            <button class="hero-book-action-btn" style="width:100%;padding:8px;background:rgba(255,209,102,0.12);border:1px solid #ffd166;color:#ffd166;font-size:10px;font-family:var(--font-pixel,monospace);border-radius:6px;cursor:pointer;" onclick="openPerksCodexModal()">
+            <button class="hero-book-action-btn" style="width:100%;padding:8px;background:rgba(255,209,102,0.12);border:1px solid #ffd166;color:#ffd166;font-size: 11px;font-family:var(--font-pixel,monospace);border-radius:6px;cursor:pointer;" onclick="openPerksCodexModal()">
               💡 CONSULTAR COMPENDIO DE PERKS TÁCTICOS (15 COMBOS)
             </button>
           </div>
@@ -7786,28 +7786,28 @@ const GAME_VERSION = "v4.5.1";
         <div class="hero-sheet-tab-panel" id="hst-panel-deck">
           <div class="hero-sheet-section">
             <div class="hero-sheet-section-title">🃏 BARAJA OFICIAL DE ASCENSIÓN (52 CARTAS MÁXIMO)</div>
-            <div style="font-size:9px;color:#cbd5e1;line-height:1.45;margin-bottom:8px;">
+            <div style="font-size: 11px;color:#cbd5e1;line-height:1.45;margin-bottom:8px;">
               Tu baraja oficial reglamentaria consta de un <b>máximo estricto de 52 cartas</b>. Los naipes del Botín de la Torre <b>transmutan y sustituyen</b> naipes estándar de tu mazo con poderes arcanos de Fusión, Multiplicadores x2 y Ajustes (+/-).
             </div>
             <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
               <div style="background:rgba(0,0,0,0.5);border:1px solid #ffd166;border-radius:6px;padding:6px 10px;display:flex;align-items:center;gap:6px;">
                 <span style="font-size:14px;">🎴</span>
                 <div>
-                  <div style="font-family:var(--font-pixel);font-size:8px;color:#ffd166;">BARAJA REGLAMENTARIA</div>
+                  <div style="font-family:var(--font-pixel);font-size: 11px;color:#ffd166;">BARAJA REGLAMENTARIA</div>
                   <div style="font-size:12px;font-weight:bold;color:#fff;">52 CARTAS (FIJO)</div>
                 </div>
               </div>
               <div style="background:rgba(0,0,0,0.5);border:1px solid #2a9d8f;border-radius:6px;padding:6px 10px;display:flex;align-items:center;gap:6px;">
                 <span style="font-size:14px;">⭐</span>
                 <div>
-                  <div style="font-family:var(--font-pixel);font-size:8px;color:#2a9d8f;">BOTÍN TRANSMUTADO</div>
+                  <div style="font-family:var(--font-pixel);font-size: 11px;color:#2a9d8f;">BOTÍN TRANSMUTADO</div>
                   <div style="font-size:12px;font-weight:bold;color:#fff;">${extraCards.length} / 12 ACTIVOS</div>
                 </div>
               </div>
               <div style="background:rgba(0,0,0,0.5);border:1px solid #a8dadc;border-radius:6px;padding:6px 10px;display:flex;align-items:center;gap:6px;">
                 <span style="font-size:14px;">✨</span>
                 <div>
-                  <div style="font-family:var(--font-pixel);font-size:8px;color:#a8dadc;">SELLOS FORJADOS</div>
+                  <div style="font-family:var(--font-pixel);font-size: 11px;color:#a8dadc;">SELLOS FORJADOS</div>
                   <div style="font-size:12px;font-weight:bold;color:#fff;">${Object.keys(persistentSeals).length} SELLOS</div>
                 </div>
               </div>
@@ -7823,7 +7823,7 @@ const GAME_VERSION = "v4.5.1";
 
             <!-- COMPOSICIÓN BASE -->
             <div class="hero-sheet-section-title" style="margin-top:12px;">📊 COMPOSICIÓN BASE (52 CARTAS)</div>
-            <div style="background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.08);border-radius:6px;padding:8px;font-size:9px;color:#cbd5e1;line-height:1.5;">
+            <div style="background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.08);border-radius:6px;padding:8px;font-size: 11px;color:#cbd5e1;line-height:1.5;">
               • <b>4 Ases</b> (♥ ♦ ♣ ♠) — Valor dinámico 1 u 11 puntos.<br>
               • <b>16 Figuras y Dieces</b> (K, Q, J, 10 de cada palo) — Valor 10 puntos fijos.<br>
               • <b>32 Naipes numéricos</b> (2 al 9 de cada palo) — Valor nominal 2..9 puntos.
@@ -7835,12 +7835,12 @@ const GAME_VERSION = "v4.5.1";
         <div class="hero-sheet-tab-panel" id="hst-panel-legacy">
           <div class="hero-sheet-section">
             <div class="hero-sheet-section-title">🌳 ÁRBOL DE TALENTOS ELEMENTALES (${hero.name.toUpperCase()})</div>
-            <div style="font-size: 9px;color:#cbd5e1;line-height:1.45;margin-bottom:8px;">
+            <div style="font-size: 11px;color:#cbd5e1;line-height:1.45;margin-bottom:8px;">
               Especialización permanente de clase en 4 ramas elementales (♠️ Filo, ♦️ Baluarte, ♥️ Vitalidad, ♣️ Fortuna).
             </div>
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-              <span class="talent-points-pill" style="font-size:10px;">✨ ${typeof getHeroAvailableTalentPoints === 'function' ? getHeroAvailableTalentPoints(heroKey) : 0} PUNTOS DISPONIBLES</span>
-              <button class="aoc-confirm-btn" style="padding:6px 12px; font-size:10px; min-height:34px; width:auto;" onclick="openHeroTalentsModal('${heroKey}');">
+              <span class="talent-points-pill" style="font-size: 11px;">✨ ${typeof getHeroAvailableTalentPoints === 'function' ? getHeroAvailableTalentPoints(heroKey) : 0} PUNTOS DISPONIBLES</span>
+              <button class="aoc-confirm-btn" style="padding:6px 12px; font-size: 11px; min-height:34px; width:auto;" onclick="openHeroTalentsModal('${heroKey}');">
                 🌳 ABRIR ÁRBOL DE TALENTOS
               </button>
             </div>
@@ -7961,8 +7961,8 @@ const GAME_VERSION = "v4.5.1";
       contentHtml = `
         <div class="lore-hero-card locked-pane" style="background:rgba(15,23,42,0.7);border:1px dashed #e63946;border-radius:8px;padding:14px;text-align:center;">
           <div style="font-size:24px;margin-bottom:6px;">🔒</div>
-          <div style="font-family:var(--font-pixel,monospace);font-size: 9px;color:#ff758f;margin-bottom:6px;">SELLO DEL OLVIDO: ${selHero.name.toUpperCase()} BLOQUEADO</div>
-          <p style="font-size: 9px;color:#94a3b8;line-height:1.45;margin:0 auto;max-width:320px;">
+          <div style="font-family:var(--font-pixel,monospace);font-size: 11px;color:#ff758f;margin-bottom:6px;">SELLO DEL OLVIDO: ${selHero.name.toUpperCase()} BLOQUEADO</div>
+          <p style="font-size: 11px;color:#94a3b8;line-height:1.45;margin:0 auto;max-width:320px;">
             Este heraldo aún no ha despertado sus recuerdos en la Torre. Desbloquéalo en el Libro de Héroes para develar los secretos de su linaje y sus memorias prohibidas.
           </p>
         </div>
@@ -7977,16 +7977,16 @@ const GAME_VERSION = "v4.5.1";
           return `
             <button type="button" class="lore-chapter-item unlocked" onclick="openLoreChapter(${lvl})" title="Abrir la ventana de la crónica" style="display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.10);border-left:3px solid ${heroColor};border-radius:4px;padding:9px 10px;margin-bottom:6px;cursor:pointer;color:inherit;font-family:inherit;">
               <span style="font-size:11px;">📖</span>
-              <span style="flex:1;font-family:var(--font-pixel,monospace);font-size:9px;color:#ffd166;">MEMORIA ${lvl} · PISO ${lvl}</span>
-              <span style="font-family:var(--font-pixel,monospace);font-size:9px;color:#2a9d8f;">ABRIR ▸</span>
+              <span style="flex:1;font-family:var(--font-pixel,monospace);font-size: 11px;color:#ffd166;">MEMORIA ${lvl} · PISO ${lvl}</span>
+              <span style="font-family:var(--font-pixel,monospace);font-size: 11px;color:#2a9d8f;">ABRIR ▸</span>
             </button>
           `;
         } else {
           return `
             <button type="button" class="lore-chapter-item locked" onclick="openLoreChapter(${lvl})" title="Crónica sellada: toca para ver el requisito" style="display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:rgba(0,0,0,0.35);border:1px dashed rgba(148,163,184,0.35);border-left:3px solid #64748b;border-radius:4px;padding:9px 10px;margin-bottom:6px;cursor:pointer;color:inherit;font-family:inherit;opacity:0.8;">
               <span style="font-size:11px;">🔒</span>
-              <span style="flex:1;font-family:var(--font-pixel,monospace);font-size:9px;color:#94a3b8;">MEMORIA ${lvl} · PISO ${lvl}</span>
-              <span style="font-family:var(--font-pixel,monospace);font-size:9px;color:#f4a261;">NIV. ${lvl}</span>
+              <span style="flex:1;font-family:var(--font-pixel,monospace);font-size: 11px;color:#94a3b8;">MEMORIA ${lvl} · PISO ${lvl}</span>
+              <span style="font-family:var(--font-pixel,monospace);font-size: 11px;color:#f4a261;">NIV. ${lvl}</span>
             </button>
           `;
         }
@@ -7997,8 +7997,8 @@ const GAME_VERSION = "v4.5.1";
           <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,0.08);">
             <img src="${selHero.img}" alt="${selHero.name}" style="width:36px;height:36px;border-radius:6px;border:1.5px solid ${heroColor};object-fit:cover;" onerror="this.outerHTML='<span style=\\'font-size:24px;\\'>${selHero.sprite}</span>'">
             <div style="flex:1;">
-              <div style="font-family:var(--font-pixel,monospace);font-size:9px;color:${heroColor};">${selHero.name.toUpperCase()}</div>
-              <div style="font-size: 9px;color:#94a3b8;">${selHero.title} · <b style="color:#ffd166;">Nivel Permanente ${permLevel}</b></div>
+              <div style="font-family:var(--font-pixel,monospace);font-size: 11px;color:${heroColor};">${selHero.name.toUpperCase()}</div>
+              <div style="font-size: 11px;color:#94a3b8;">${selHero.title} · <b style="color:#ffd166;">Nivel Permanente ${permLevel}</b></div>
             </div>
           </div>
           <div class="lore-chapters-list">
@@ -8039,15 +8039,15 @@ const GAME_VERSION = "v4.5.1";
         ? `
           <div class="hero-sheet-subtitle">${hero.title} · PISO ${lvl}</div>
           <div style="background:rgba(255,255,255,0.04);border-left:3px solid ${color};border-radius:6px;padding:10px 12px;margin-top:6px;">
-            <div style="font-family:var(--font-pixel,monospace);font-size:9px;color:#ffd166;margin-bottom:6px;">📖 MEMORIA REVELADA</div>
-            <div style="font-size:10px;color:#e2e8f0;line-height:1.6;white-space:pre-line;text-align:left;">${text}</div>
+            <div style="font-family:var(--font-pixel,monospace);font-size: 11px;color:#ffd166;margin-bottom:6px;">📖 MEMORIA REVELADA</div>
+            <div style="font-size: 11px;color:#e2e8f0;line-height:1.6;white-space:pre-line;text-align:left;">${text}</div>
           </div>`
         : `
           <div class="hero-sheet-subtitle">${hero.title} · PISO ${lvl}</div>
           <div style="background:rgba(0,0,0,0.35);border:1px dashed #64748b;border-radius:6px;padding:14px 12px;margin-top:6px;text-align:center;">
             <div style="font-size:24px;margin-bottom:6px;">🔒</div>
-            <div style="font-family:var(--font-pixel,monospace);font-size:9px;color:#f4a261;margin-bottom:6px;">CRÓNICA SELLADA</div>
-            <div style="font-size:9px;color:#94a3b8;line-height:1.5;">
+            <div style="font-family:var(--font-pixel,monospace);font-size: 11px;color:#f4a261;margin-bottom:6px;">CRÓNICA SELLADA</div>
+            <div style="font-size: 11px;color:#94a3b8;line-height:1.5;">
               Alcanza el Nivel Permanente ${lvl} con ${hero.name} (actualmente Nivel ${permLevel}) para develar esta memoria del grimorio.
             </div>
           </div>`;
@@ -8686,7 +8686,7 @@ const GAME_VERSION = "v4.5.1";
                 <span style="font-size:1.4rem;">${m.icon}</span>
                 <strong style="color:#66fcf1; font-size:11.5px;">${m.title}</strong>
               </div>
-              <div style="font-size:10.5px; color:#e2e8f0; line-height:1.5;">${m.text}</div>
+              <div style="font-size: 11px; color:#e2e8f0; line-height:1.5;">${m.text}</div>
             </div>
           `;
         } else {
@@ -8696,7 +8696,7 @@ const GAME_VERSION = "v4.5.1";
                 <span style="font-size:1.6rem; font-weight:bold; color:#64748b;">?</span>
                 <div>
                   <strong style="color:#94a3b8; font-size:11.5px;">??? CRÓNICA SELLADA</strong>
-                  <div style="font-size:9.5px; color:#64748b;">Alcanza el Piso ${memoryReqs[idx]} en la Torre para revelar esta memoria.</div>
+                  <div style="font-size: 11px; color:#64748b;">Alcanza el Piso ${memoryReqs[idx]} en la Torre para revelar esta memoria.</div>
                 </div>
               </div>
             </div>
@@ -8728,16 +8728,16 @@ const GAME_VERSION = "v4.5.1";
             return pts.length === 2 ? `${pts[1]}${pts[0]}` : k;
           });
           const assignedBadge = assignedCardKeys.length > 0
-            ? `<div style="font-size:8.5px; color:#ffd166; background:rgba(255,209,102,0.18); border:1px solid #ffd166; border-radius:4px; padding:2px 6px; margin-top:4px; font-weight:bold;">⚔️ En ${assignedCardKeys.join(", ")} · Cambiar</div>`
-            : `<div style="font-size:8.5px; color:#66fcf1; background:rgba(102,252,241,0.12); border:1px solid rgba(102,252,241,0.3); border-radius:4px; padding:2px 6px; margin-top:4px;">🎨 Toca para vestir</div>`;
+            ? `<div style="font-size: 11px; color:#ffd166; background:rgba(255,209,102,0.18); border:1px solid #ffd166; border-radius:4px; padding:2px 6px; margin-top:4px; font-weight:bold;">⚔️ En ${assignedCardKeys.join(", ")} · Cambiar</div>`
+            : `<div style="font-size: 11px; color:#66fcf1; background:rgba(102,252,241,0.12); border:1px solid rgba(102,252,241,0.3); border-radius:4px; padding:2px 6px; margin-top:4px;">🎨 Toca para vestir</div>`;
 
           const bgImg = m.img || (ownedCard && ownedCard.img) || getEnemySvgFallback(m.id);
           return `
             <div class="codex-card buff" onclick="openCosmeticAssignModal('${m.id}')" style="border:2px solid #ffd166; background:radial-gradient(circle at 10% 10%, rgba(255,209,102,0.22), rgba(15,23,42,0.95)); padding:10px; text-align:center; cursor:pointer; position:relative; overflow:hidden;" title="Toca para equipar en tu mazo">
               <div style="font-size:1.1rem; color:#ffd166; margin-bottom:2px;">👑</div>
               <div style="width:48px; height:48px; margin:4px auto; background:url('${bgImg}') center/contain no-repeat; filter:drop-shadow(0 2px 4px rgba(0,0,0,0.8));"></div>
-              <strong style="color:#ffd166; font-size:10.5px; display:block;">${m.name}</strong>
-              <span style="font-size:9px; color:#2a9d8f; font-weight:bold;">Carta Cosmética</span>
+              <strong style="color:#ffd166; font-size: 11px; display:block;">${m.name}</strong>
+              <span style="font-size: 11px; color:#2a9d8f; font-weight:bold;">Carta Cosmética</span>
               ${assignedBadge}
             </div>
           `;
@@ -8745,8 +8745,8 @@ const GAME_VERSION = "v4.5.1";
           return `
             <div class="codex-card silhouette locked" style="border:1.5px dashed #334155; background:rgba(11,15,25,0.85); padding:10px; text-align:center; opacity:0.7;">
               <div style="font-size:2rem; font-weight:bold; color:#64748b; margin:6px 0;">?</div>
-              <strong style="color:#94a3b8; font-size:10px; display:block;">??? Carta Oculta</strong>
-              <span style="font-size:8.5px; color:#64748b; display:block; margin-top:2px;">${m.hint}</span>
+              <strong style="color:#94a3b8; font-size: 11px; display:block;">??? Carta Oculta</strong>
+              <span style="font-size: 11px; color:#64748b; display:block; margin-top:2px;">${m.hint}</span>
             </div>
           `;
         }
@@ -8754,7 +8754,7 @@ const GAME_VERSION = "v4.5.1";
 
       itemsHtml = `
         <div style="grid-column:1/-1; margin-bottom:8px;">
-          <div style="font-size:9.5px; color:#94a3b8; margin-bottom:10px;">Derrota a los monstruos de la Torre (comunes 10%, élites 5%, jefes 2% + Suerte) para coleccionar sus cartas full-art con ilustración de fondo. ¡Los duplicados se convierten automáticamente en Metamonedas (💀)!</div>
+          <div style="font-size: 11px; color:#94a3b8; margin-bottom:10px;">Derrota a los monstruos de la Torre (comunes 10%, élites 5%, jefes 2% + Suerte) para coleccionar sus cartas full-art con ilustración de fondo. ¡Los duplicados se convierten automáticamente en Metamonedas (💀)!</div>
         </div>
         ${cardsGridHtml}
       `;
@@ -8788,11 +8788,11 @@ const GAME_VERSION = "v4.5.1";
                 <span style="font-size:1.6rem;">${b.icon || "✨"}</span>
                 <div>
                   <strong style="color:#ffd166; font-size:11px;">${b.name.toUpperCase()}</strong>
-                  <div style="font-size:9px; color:#2a9d8f;">DESCUBIERTA</div>
+                  <div style="font-size: 11px; color:#2a9d8f;">DESCUBIERTA</div>
                 </div>
               </div>
-              <div style="font-size:10px; color:#cbd5e1; line-height:1.4; margin-top:4px;">${b.desc}</div>
-              <div style="font-size:9px; color:#ffd166; margin-top:4px;">🔍 Toca para inspeccionar</div>
+              <div style="font-size: 11px; color:#cbd5e1; line-height:1.4; margin-top:4px;">${b.desc}</div>
+              <div style="font-size: 11px; color:#ffd166; margin-top:4px;">🔍 Toca para inspeccionar</div>
             </div>
           `;
         } else {
@@ -8802,7 +8802,7 @@ const GAME_VERSION = "v4.5.1";
                 <span style="font-size:1.6rem; color:#64748b; font-weight:bold;">?</span>
                 <div>
                   <strong style="color:#94a3b8; font-size:11px;">??? BENDICIÓN OCULTA</strong>
-                  <div style="font-size:9px; color:#64748b;">Elige esta bendición antes de ascender la Torre para registrarla en el Códice.</div>
+                  <div style="font-size: 11px; color:#64748b;">Elige esta bendición antes de ascender la Torre para registrarla en el Códice.</div>
                 </div>
               </div>
             </div>
@@ -8860,7 +8860,7 @@ const GAME_VERSION = "v4.5.1";
               <div class="codex-card-body">
                 <div class="codex-card-title">${r.name}</div>
                 <div class="codex-card-desc">${r.desc}</div>
-                <div style="font-size: 9px;color:#66fcf1;margin-top:2px;">🔍 Toca para inspeccionar</div>
+                <div style="font-size: 11px;color:#66fcf1;margin-top:2px;">🔍 Toca para inspeccionar</div>
               </div>
             </div>
           `;
@@ -8894,8 +8894,8 @@ const GAME_VERSION = "v4.5.1";
             <div class="codex-card-icon">${renderPixelItemIcon(`${sk.icon || ''} ${k} ${sName}`, false)}</div>
             <div class="codex-card-body">
               <div class="codex-card-title" style="color: #6ee7b7; font-weight: 900;">${sName}</div>
-              <div style="font-size: 8px; font-weight: bold; color: #10b981; margin: 2px 0 4px 0; text-transform: uppercase;">CLASE: ${clsText} • ${cdText}</div>
-              <div class="codex-card-desc" style="color: #cbd5e1; font-size: 9.5px; line-height: 1.35;">${sDesc}</div>
+              <div style="font-size: 11px; font-weight: bold; color: #10b981; margin: 2px 0 4px 0; text-transform: uppercase;">CLASE: ${clsText} • ${cdText}</div>
+              <div class="codex-card-desc" style="color: #cbd5e1; font-size: 11px; line-height: 1.35;">${sDesc}</div>
             </div>
           </div>
         `;
@@ -8915,8 +8915,8 @@ const GAME_VERSION = "v4.5.1";
               <div class="codex-card-body">
                 <div class="codex-card-title">${e.name}</div>
                 <div class="codex-card-desc" style="margin-bottom:4px;">${loreText}</div>
-                <div class="codex-card-desc" style="opacity:0.8;font-size: 9px;color:#ff758f;">${e.traitShort} — HP: ${e.hp} • PWR: ${e.pwr} • DEF: ${e.def}</div>
-                <div style="font-size: 9px;color:#ff758f;margin-top:2px;">🔍 Toca para inspeccionar</div>
+                <div class="codex-card-desc" style="opacity:0.8;font-size: 11px;color:#ff758f;">${e.traitShort} — HP: ${e.hp} • PWR: ${e.pwr} • DEF: ${e.def}</div>
+                <div style="font-size: 11px;color:#ff758f;margin-top:2px;">🔍 Toca para inspeccionar</div>
               </div>
             </div>
           `;
@@ -11349,7 +11349,7 @@ const GAME_VERSION = "v4.5.1";
             <div style="font-family:var(--font-display);font-size:11px;font-weight:bold;color:#ffd166;margin-bottom:3px;">
               🏆 BOTÍN TOTAL DE LA HORDA (${lootData.previousWaves.length + 1} RIVALES DERROTADOS):
             </div>
-            <div style="font-size:10px;font-weight:bold;color:#66fcf1;">
+            <div style="font-size: 11px;font-weight:bold;color:#66fcf1;">
               🪙 +${lootData.totalFloorGold} ORO &nbsp;•&nbsp; ⭐ +${lootData.totalFloorExp} EXP &nbsp;•&nbsp; 💀 +${lootData.totalFloorCrypt} CRIPTA
             </div>
           </div>
@@ -11371,7 +11371,7 @@ const GAME_VERSION = "v4.5.1";
               <div class="loot-cosmetic-name" style="font-size: 13px; font-weight: bold; color: #f8fafc; margin-bottom: 4px;">
                 ${c.name}
               </div>
-              <div class="loot-cosmetic-desc" style="font-size: 10.5px; color: #94a3b8; line-height: 1.4;">
+              <div class="loot-cosmetic-desc" style="font-size: 11px; color: #94a3b8; line-height: 1.4;">
                 ${c.enemyName} ➔ <b style="color: #66fcf1;">Aplicada a tu ${c.assignedLabel}</b>
               </div>
             </div>
@@ -11388,7 +11388,7 @@ const GAME_VERSION = "v4.5.1";
               <div class="loot-cosmetic-name" style="font-size: 13px; font-weight: bold; color: #f8fafc; margin-bottom: 4px;">
                 ${c.name}
               </div>
-              <div class="loot-cosmetic-desc" style="font-size: 10.5px; color: #c084fc; line-height: 1.4;">
+              <div class="loot-cosmetic-desc" style="font-size: 11px; color: #c084fc; line-height: 1.4;">
                 Repetida ➔ <b style="color: #ffd166;">Convertida en +${c.convertedCoins} 💀 Metamonedas</b>
               </div>
             </div>
@@ -12157,7 +12157,7 @@ const GAME_VERSION = "v4.5.1";
       </div>
         <div style="text-align:center;margin-top:14px;">
           <button type="button" onclick="continueAfterReward()" style="display:flex;width:100%;min-height:44px;align-items:center;justify-content:center;padding:12px 14px;border:1px solid #64748b;background:rgba(148,163,184,0.10);color:#cbd5e1;border-radius:8px;font-weight:bold;cursor:pointer;font-size:13px;letter-spacing:0.4px;">⏭ CONTINUAR SIN RECOMPENSA</button>
-          <div style="font-size:9px;color:#8b95a5;margin-top:6px;">Avanza al siguiente piso sin recibir recompensa. La run se guarda.</div>
+          <div style="font-size: 11px;color:#8b95a5;margin-top:6px;">Avanza al siguiente piso sin recibir recompensa. La run se guarda.</div>
         </div>
       `;
     }
@@ -12426,7 +12426,7 @@ const GAME_VERSION = "v4.5.1";
     if (statusEl) {
       statusEl.classList.remove("hidden");
       statusEl.innerHTML = `
-        <div style="color:#ffd166;font-family:var(--font-pixel);font-size: 9px;text-align:center;">
+        <div style="color:#ffd166;font-family:var(--font-pixel);font-size: 11px;text-align:center;">
           🔨 ¡EL MARTILLO IMPACTA EL ACERO ARCANO!...
         </div>
       `;
@@ -14370,7 +14370,7 @@ const GAME_VERSION = "v4.5.1";
 
     showForgeResult({
       title: "✨ ¡" + count + " CARTAS ENCANTADAS EN TU MAZO!",
-      desc: "<b>" + seal.icon + " " + seal.name + "</b> (" + seal.badge + ") ahora marca " + t.hint + ".<br><span style=\"font-size: 9px;color:#94a3b8;\">Se restaura el sello de Maestría de cada carta al iniciar una nueva partida.</span>",
+      desc: "<b>" + seal.icon + " " + seal.name + "</b> (" + seal.badge + ") ahora marca " + t.hint + ".<br><span style=\"font-size: 11px;color:#94a3b8;\">Se restaura el sello de Maestría de cada carta al iniciar una nueva partida.</span>",
       redirect: redirect || "shop"
     });
     return true;
@@ -14739,7 +14739,7 @@ const GAME_VERSION = "v4.5.1";
           </tr>
         </tbody>
       </table>
-      <div style="font-size: 9px;color:#66fcf1;margin-bottom:8px;padding:4px 6px;background:rgba(102,252,241,0.1);border-radius:4px;">
+      <div style="font-size: 11px;color:#66fcf1;margin-bottom:8px;padding:4px 6px;background:rgba(102,252,241,0.1);border-radius:4px;">
         📍 <b>Probabilidades actuales (Piso ${fl}, Héroe Nivel ${lvl}):</b><br>
         Común: ${odds.common}% · Rara: ${odds.rare}% · Épica: ${odds.epic}% · Legendaria: ${odds.legendary}%
       </div>
@@ -14808,7 +14808,7 @@ const GAME_VERSION = "v4.5.1";
             <span class="bspf-icon">${seal.icon || '✨'}</span>
           </div>
           <div class="bci-val-badge">VALOR ${card.value}</div>
-          ${existing ? `<div style="font-size: 9px;color:#ef4444;margin-top:2px;font-weight:bold;">REEMPLAZA ${existing.icon}</div>` : ''}
+          ${existing ? `<div style="font-size: 11px;color:#ef4444;margin-top:2px;font-weight:bold;">REEMPLAZA ${existing.icon}</div>` : ''}
           <button type="button" class="bci-tap-tag" style="width:100%; min-height:44px; min-width:44px; cursor:pointer; pointer-events:auto;" onclick="event.stopPropagation(); applySealToCandidate(${idx})">
             ✨ ENCANTAR
           </button>
@@ -16023,7 +16023,7 @@ const GAME_VERSION = "v4.5.1";
 
       <!-- RESUMEN DE EQUIPAMIENTO ACTIVO, RECICLAJE Y CONJUNTOS (v2.8.0) -->
       <div style="background:rgba(0,0,0,0.38);border:1px solid rgba(102,252,241,0.22);border-radius:10px;padding:10px;text-align:left;">
-        <div style="font-family:var(--font-pixel);font-size: 10px;color:#66fcf1;margin-bottom:6px;display:flex;justify-content:space-between;">
+        <div style="font-family:var(--font-pixel);font-size: 11px;color:#66fcf1;margin-bottom:6px;display:flex;justify-content:space-between;">
           <span>🎴 ARTEFACTOS EQUIPADOS (${shownArtifactCount}/${maxSlots}):</span>
           <span style="color:#ffd166;">♻️ Reciclar = 50% 🪙</span>
         </div>
@@ -16037,18 +16037,18 @@ const GAME_VERSION = "v4.5.1";
                    <div class="shop-owned-art-info">
                      <span style="font-weight:700;color:#f4f0e8;">${a.icon} ${a.name}</span>
                      ${sMeta ? `<span class="shop-set-mini-tag" style="color:${sMeta.color};border-color:${sMeta.color}55;background:${sMeta.color}18;">${sMeta.icon} ${sMeta.name}</span>` : ''}
-                     <div style="font-size:9px;color:#94a3b8;">${a.desc || ''}</div>
+                     <div style="font-size: 11px;color:#94a3b8;">${a.desc || ''}</div>
                    </div>
                    <button class="shop-sell-art-btn" onclick="sellArtifact('${a.id}')" title="Reciclar artefacto y liberar ranura">♻️ +${sellVal} 🪙</button>
                  </div>`;
                }).join("")}
              </div>`
-          : `<div style="font-size: 9.5px;color:#94a3b8;margin-bottom:8px;">Sin artefactos equipados. Compra en la Vitrina o abre un sobre.</div>`
+          : `<div style="font-size: 11px;color:#94a3b8;margin-bottom:8px;">Sin artefactos equipados. Compra en la Vitrina o abre un sobre.</div>`
         }
 
         <!-- CONJUNTOS DE ARTEFACTOS ACTIVOS -->
         <div style="border-top:1px solid rgba(255,255,255,0.1);padding-top:8px;margin-bottom:8px;">
-          <div style="font-family:var(--font-pixel);font-size:9.5px;color:#ffd166;margin-bottom:5px;">⚡ SINERGIAS DE CONJUNTO (2 y 3 PIEZAS)</div>
+          <div style="font-family:var(--font-pixel);font-size: 11px;color:#ffd166;margin-bottom:5px;">⚡ SINERGIAS DE CONJUNTO (2 y 3 PIEZAS)</div>
           <div class="shop-sets-grid">
             ${(() => {
               const activeSets = getActiveArtifactSets(p);
@@ -16065,27 +16065,27 @@ const GAME_VERSION = "v4.5.1";
           </div>
         </div>
 
-        <div style="font-family:var(--font-pixel);font-size: 9px;color:#ff758f;margin-bottom:4px;border-top:1px solid rgba(255,255,255,0.08);padding-top:6px;">
+        <div style="font-family:var(--font-pixel);font-size: 11px;color:#ff758f;margin-bottom:4px;border-top:1px solid rgba(255,255,255,0.08);padding-top:6px;">
           🗡️ ARMA DE COMBATE ACTIVA:
         </div>
         ${(p.weapon && typeof getWeaponById === "function" && getWeaponById(p.weapon))
           ? (() => {
               const cw = getWeaponById(p.weapon);
-              return `<div style="font-size: 9.5px;color:#cbd5e1;background:#0d1420;border:1px solid #ff6b6b;padding:5px 8px;border-radius:6px;margin-bottom:6px;">
+              return `<div style="font-size: 11px;color:#cbd5e1;background:#0d1420;border:1px solid #ff6b6b;padding:5px 8px;border-radius:6px;margin-bottom:6px;">
                 ${cw.icon} <b style="color:#ffd166;">${cw.name}</b>: ${cw.desc}
               </div>`;
             })()
-          : `<div style="font-size: 9px;color:#94a3b8;margin-bottom:6px;">Sin arma equipada. Compra un Arma en la Vitrina del Piso.</div>`
+          : `<div style="font-size: 11px;color:#94a3b8;margin-bottom:6px;">Sin arma equipada. Compra un Arma en la Vitrina del Piso.</div>`
         }
 
-        <div style="font-family:var(--font-pixel);font-size: 9px;color:#c77dff;margin-bottom:4px;border-top:1px solid rgba(255,255,255,0.08);padding-top:6px;">
+        <div style="font-family:var(--font-pixel);font-size: 11px;color:#c77dff;margin-bottom:4px;border-top:1px solid rgba(255,255,255,0.08);padding-top:6px;">
           💍 ACCESORIO DE COMBATE ACTIVO:
         </div>
         ${currentAccInfo 
-          ? `<div style="font-size: 9.5px;color:#cbd5e1;background:#0d1420;border:1px solid #c77dff;padding:5px 8px;border-radius:6px;">
+          ? `<div style="font-size: 11px;color:#cbd5e1;background:#0d1420;border:1px solid #c77dff;padding:5px 8px;border-radius:6px;">
                ${currentAccInfo.icon} <b style="color:#c77dff;">${currentAccInfo.name}</b>: ${currentAccInfo.desc}
              </div>`
-          : `<div style="font-size: 9px;color:#94a3b8;">Sin accesorio equipado actualmente.</div>`
+          : `<div style="font-size: 11px;color:#94a3b8;">Sin accesorio equipado actualmente.</div>`
         }
       </div>
     `;
@@ -16099,7 +16099,7 @@ const GAME_VERSION = "v4.5.1";
     let enchantedCardsSummaryHtml = "";
     if (enchantedList.length === 0) {
       enchantedCardsSummaryHtml = `
-        <div style="font-size:10px;color:#94a3b8;padding:10px;background:rgba(0,0,0,0.4);border-radius:8px;border:1px dashed #374151;text-align:center;">
+        <div style="font-size: 11px;color:#94a3b8;padding:10px;background:rgba(0,0,0,0.4);border-radius:8px;border:1px dashed #374151;text-align:center;">
           Tu baraja aún no posee cartas con sellos individuales.<br>
           ¡Usa el <b>Yunque de los Antiguos</b> para grabar un sello en todo un arquetipo de tu baraja!
         </div>
@@ -16163,7 +16163,7 @@ const GAME_VERSION = "v4.5.1";
     ];
     const deckElementSynergiesHtml = `
       <div style="margin-top:10px;text-align:left;">
-        <div style="font-family:var(--font-pixel);font-size:9.5px;color:#66fcf1;margin-bottom:5px;">⚡ SINERGIAS ELEMENTALES EN TU BARAJA (2+ CARTAS EN MANO = COMBO)</div>
+        <div style="font-family:var(--font-pixel);font-size: 11px;color:#66fcf1;margin-bottom:5px;">⚡ SINERGIAS ELEMENTALES EN TU BARAJA (2+ CARTAS EN MANO = COMBO)</div>
         <div class="shop-element-synergies-grid">
           ${elemMetaList.map(em => {
             const cnt = deckElemCounts[em.key] || 0;
@@ -16211,9 +16211,9 @@ const GAME_VERSION = "v4.5.1";
 
       <!-- COLECCIÓN DE CARTAS ENCANTADAS Y FUSIÓN (Nv.1 -> Nv.3) -->
       <div style="margin-top:12px;text-align:left;">
-        <div style="font-family:var(--font-pixel);font-size: 9px;color:#ffd166;margin-bottom:6px;display:flex;justify-content:space-between;">
+        <div style="font-family:var(--font-pixel);font-size: 11px;color:#ffd166;margin-bottom:6px;display:flex;justify-content:space-between;">
           <span>🃏 CARTAS CON SELLOS ARCANOS (${enchantedList.length})</span>
-          <span style="color:#94a3b8;font-size: 9px;">Baraja de ${52 + 0} cartas (${((typeof getPersistentExtraCards === "function") ? getPersistentExtraCards().length : 0)} arcanas transmutadas en las 52)</span>
+          <span style="color:#94a3b8;font-size: 11px;">Baraja de ${52 + 0} cartas (${((typeof getPersistentExtraCards === "function") ? getPersistentExtraCards().length : 0)} arcanas transmutadas en las 52)</span>
         </div>
         ${enchantedCardsSummaryHtml}
       </div>
@@ -16244,7 +16244,7 @@ const GAME_VERSION = "v4.5.1";
             <div class="shop-wallet-info">
               <span class="shop-wallet-label">ORO DISPONIBLE</span>
               <span class="shop-wallet-val">${gameState.gold} ORO</span>
-              <span id="shop-purchase-badge" style="display:inline-block;margin-top:2px;font-size: 9px;font-weight:bold;color:#ffd166;">${typeof getShopPurchasesRemaining === 'function' ? getShopPurchasesRemaining() + ' compras restantes' : '2 compras'}</span>
+              <span id="shop-purchase-badge" style="display:inline-block;margin-top:2px;font-size: 11px;font-weight:bold;color:#ffd166;">${typeof getShopPurchasesRemaining === 'function' ? getShopPurchasesRemaining() + ' compras restantes' : '2 compras'}</span>
             </div>
           </div>
         </div>
@@ -16378,7 +16378,7 @@ const GAME_VERSION = "v4.5.1";
         <div style="background:rgba(15,23,42,0.95); border:1px solid #ffd166; border-radius:10px; padding:10px; text-align:center;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
             <span style="font-family:var(--font-pixel); font-size:11px; color:#ffd166; font-weight:bold;">👑 ELIGE EL HÉRALDO PARA TRANSMUTAR:</span>
-            <span style="background:rgba(230,57,70,0.18); border:1px solid #e63946; padding:4px 8px; border-radius:6px; font-size:10px; color:#ff758f; font-weight:bold;">
+            <span style="background:rgba(230,57,70,0.18); border:1px solid #e63946; padding:4px 8px; border-radius:6px; font-size: 11px; color:#ff758f; font-weight:bold;">
               💀 ${playerCryptCoins} METAMONEDAS
             </span>
           </div>
@@ -16389,7 +16389,7 @@ const GAME_VERSION = "v4.5.1";
               { id: "monk", name: "Monje", icon: "🧘" },
               { id: "necromancer", name: "Nigromante", icon: "☠️" }
             ].map(h => `
-              <button onclick="setShopSelectedHero('${h.id}')" style="flex:1; min-width:76px; padding:8px 4px; border-radius:6px; font-family:var(--font-pixel); font-size:10px; font-weight:bold; cursor:pointer; min-height:44px; border:1.5px solid ${currentHero === h.id ? '#ffd166' : '#334155'}; background:${currentHero === h.id ? 'rgba(255,209,102,0.25)' : 'rgba(15,23,42,0.6)'}; color:${currentHero === h.id ? '#ffd166' : '#cbd5e1'};">
+              <button onclick="setShopSelectedHero('${h.id}')" style="flex:1; min-width:76px; padding:8px 4px; border-radius:6px; font-family:var(--font-pixel); font-size: 11px; font-weight:bold; cursor:pointer; min-height:44px; border:1.5px solid ${currentHero === h.id ? '#ffd166' : '#334155'}; background:${currentHero === h.id ? 'rgba(255,209,102,0.25)' : 'rgba(15,23,42,0.6)'}; color:${currentHero === h.id ? '#ffd166' : '#cbd5e1'};">
                 ${h.icon} ${h.name}
               </button>
             `).join("")}
@@ -16401,9 +16401,9 @@ const GAME_VERSION = "v4.5.1";
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
             <div>
               <strong style="color:#66fcf1; font-size:11px;">🃏 CARTAS TRANSMUTADAS (${heroCards.length}/${MAX_PERSISTENT_EXTRA_CARDS})</strong>
-              <div style="font-size:9.5px; color:#94a3b8;">Cartas arcanas exclusivas en el mazo de este héroe</div>
+              <div style="font-size: 11px; color:#94a3b8;">Cartas arcanas exclusivas en el mazo de este héroe</div>
             </div>
-            <button class="shop-action-btn buy" onclick="buyHeroTransmutedCard('${currentHero}')" style="padding:8px 12px; min-height:44px; font-size:10px; border-color:#66fcf1; color:#66fcf1; background:rgba(102,252,241,0.15);" ${playerCryptCoins < costNewCard ? 'disabled' : ''}>
+            <button class="shop-action-btn buy" onclick="buyHeroTransmutedCard('${currentHero}')" style="padding:8px 12px; min-height:44px; font-size: 11px; border-color:#66fcf1; color:#66fcf1; background:rgba(102,252,241,0.15);" ${playerCryptCoins < costNewCard ? 'disabled' : ''}>
               + COMPRAR (${costNewCard} 💀)
             </button>
           </div>
@@ -16413,17 +16413,17 @@ const GAME_VERSION = "v4.5.1";
                 <div style="display:flex; justify-content:space-between; align-items:center; background:#0b0f19; border:1px solid #334155; border-radius:6px; padding:8px 10px;">
                   <div>
                     <span style="font-weight:bold; color:#ffd166; font-size:12px;">${c.rank}${c.suit}</span>
-                    <span style="color:#f1faee; font-size:10.5px; margin-left:6px; font-weight:bold;">${c.name}</span>
-                    <div style="font-size:9.5px; color:#94a3b8; margin-top:2px;">${c.desc || 'Efecto arcano activo'}</div>
+                    <span style="color:#f1faee; font-size: 11px; margin-left:6px; font-weight:bold;">${c.name}</span>
+                    <div style="font-size: 11px; color:#94a3b8; margin-top:2px;">${c.desc || 'Efecto arcano activo'}</div>
                   </div>
-                  <button onclick="rerollHeroCardEffect('${currentHero}', ${idx})" style="padding:6px 10px; border-radius:4px; font-size:10px; font-weight:bold; cursor:pointer; min-height:44px; border:1px solid #ffd166; background:rgba(255,209,102,0.15); color:#ffd166;" ${playerCryptCoins < costRerollCard ? 'disabled' : ''}>
+                  <button onclick="rerollHeroCardEffect('${currentHero}', ${idx})" style="padding:6px 10px; border-radius:4px; font-size: 11px; font-weight:bold; cursor:pointer; min-height:44px; border:1px solid #ffd166; background:rgba(255,209,102,0.15); color:#ffd166;" ${playerCryptCoins < costRerollCard ? 'disabled' : ''}>
                     🔄 RE-ROLLEAR (${costRerollCard} 💀)
                   </button>
                 </div>
               `).join("")}
             </div>
           ` : `
-            <div style="font-size:9.5px; color:#94a3b8; text-align:center; padding:10px;">Este héroe aún no tiene cartas transmutadas en su inventario.</div>
+            <div style="font-size: 11px; color:#94a3b8; text-align:center; padding:10px;">Este héroe aún no tiene cartas transmutadas en su inventario.</div>
           `}
         </div>
 
@@ -16432,9 +16432,9 @@ const GAME_VERSION = "v4.5.1";
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
             <div>
               <strong style="color:#ffd166; font-size:11px;">✨ SELLOS DE ALTO NIVEL (${heroSealsList.length})</strong>
-              <div style="font-size:9.5px; color:#94a3b8;">Sellos mágicos permanentes incrustados en sus naipes</div>
+              <div style="font-size: 11px; color:#94a3b8;">Sellos mágicos permanentes incrustados en sus naipes</div>
             </div>
-            <button class="shop-action-btn buy gold-relic" onclick="buyHeroHighLevelSeal('${currentHero}')" style="padding:8px 12px; min-height:44px; font-size:10px;" ${playerCryptCoins < costNewSeal ? 'disabled' : ''}>
+            <button class="shop-action-btn buy gold-relic" onclick="buyHeroHighLevelSeal('${currentHero}')" style="padding:8px 12px; min-height:44px; font-size: 11px;" ${playerCryptCoins < costNewSeal ? 'disabled' : ''}>
               + COMPRAR SELLO (${costNewSeal} 💀)
             </button>
           </div>
@@ -16447,17 +16447,17 @@ const GAME_VERSION = "v4.5.1";
                   <div>
                     <span style="font-size:1.2rem;">${s.icon || '✨'}</span>
                     <span style="font-weight:bold; color:#ffd166; margin-left:4px;">${cid}</span>
-                    <span style="color:#f1faee; font-size:10.5px; margin-left:6px; font-weight:bold;">${s.name}</span>
-                    <div style="font-size:9.5px; color:#94a3b8; margin-top:2px;">${s.desc || 'Efecto de maestría'}</div>
+                    <span style="color:#f1faee; font-size: 11px; margin-left:6px; font-weight:bold;">${s.name}</span>
+                    <div style="font-size: 11px; color:#94a3b8; margin-top:2px;">${s.desc || 'Efecto de maestría'}</div>
                   </div>
-                  <button onclick="transmuteHeroSeal('${currentHero}', '${cid}')" style="padding:6px 10px; border-radius:4px; font-size:10px; font-weight:bold; cursor:pointer; min-height:44px; border:1px solid #2a9d8f; background:rgba(42,157,143,0.15); color:#2a9d8f;" ${playerCryptCoins < costRerollSeal ? 'disabled' : ''}>
+                  <button onclick="transmuteHeroSeal('${currentHero}', '${cid}')" style="padding:6px 10px; border-radius:4px; font-size: 11px; font-weight:bold; cursor:pointer; min-height:44px; border:1px solid #2a9d8f; background:rgba(42,157,143,0.15); color:#2a9d8f;" ${playerCryptCoins < costRerollSeal ? 'disabled' : ''}>
                     ⚗️ TRANSMUTAR (${costRerollSeal} 💀)
                   </button>
                 </div>
               `;}).join("")}
             </div>
           ` : `
-            <div style="font-size:9.5px; color:#94a3b8; text-align:center; padding:10px;">Este héroe no tiene sellos grabados en su baraja actualmente.</div>
+            <div style="font-size: 11px; color:#94a3b8; text-align:center; padding:10px;">Este héroe no tiene sellos grabados en su baraja actualmente.</div>
           `}
         </div>
       </div>
@@ -17056,7 +17056,7 @@ const GAME_VERSION = "v4.5.1";
 
     let cardsHtml = "";
     if (filteredKeys.length === 0) {
-      cardsHtml = `<div style="font-size: 9px;color:#94a3b8;padding:12px;text-align:center;width:100%;">Sin cartas forjadas en este palo aún.</div>`;
+      cardsHtml = `<div style="font-size: 11px;color:#94a3b8;padding:12px;text-align:center;width:100%;">Sin cartas forjadas en este palo aún.</div>`;
     } else {
       cardsHtml = filteredKeys.map((cid) => {
         const seal = enchantedMap[cid] || {};
@@ -18484,7 +18484,7 @@ const GAME_VERSION = "v4.5.1";
           <button class="altar-renounce-btn" onclick="renounceAltarSacrifice(${renounceCost})" style="background:rgba(30,15,25,0.92); border:1.5px solid #ff758f; color:#ffd166; font-family:var(--font-pixel, sans-serif); font-size:11px; font-weight:bold; padding:10px 18px; border-radius:8px; cursor:pointer; min-height:44px; box-shadow:0 0 10px rgba(255,117,143,0.3);">
             🚪 RENUNCIAR AL SACRIFICIO (-${renounceCost} 💀 METAMONEDAS)
           </button>
-          <div style="font-size:10px; color:#94a3b8; margin-top:5px;">
+          <div style="font-size: 11px; color:#94a3b8; margin-top:5px;">
             Paga un 15% de tus metamonedas actuales (mín. 2) para eludir el pacto y marcharte sin maldición.
           </div>
         </div>
@@ -18827,13 +18827,13 @@ const GAME_VERSION = "v4.5.1";
       if (currBox) {
         const cryptCoins = (typeof getPlayerCryptCoins === "function") ? getPlayerCryptCoins() : (parseInt(localStorage.getItem("bj_crypt_coins") || "0", 10));
         currBox.innerHTML = `
-          <div style="background:rgba(255,209,102,0.12);border:1px solid rgba(255,209,102,0.3);border-radius:6px;padding:4px 8px;font-size:10px;font-weight:bold;color:#ffd166;display:flex;align-items:center;gap:4px;">
+          <div style="background:rgba(255,209,102,0.12);border:1px solid rgba(255,209,102,0.3);border-radius:6px;padding:4px 8px;font-size: 11px;font-weight:bold;color:#ffd166;display:flex;align-items:center;gap:4px;">
             🪙 ${gameState.gold || p.gold || 0} ORO
           </div>
-          <div style="background:rgba(102,252,241,0.12);border:1px solid rgba(102,252,241,0.3);border-radius:6px;padding:4px 8px;font-size:10px;font-weight:bold;color:#66fcf1;display:flex;align-items:center;gap:4px;">
+          <div style="background:rgba(102,252,241,0.12);border:1px solid rgba(102,252,241,0.3);border-radius:6px;padding:4px 8px;font-size: 11px;font-weight:bold;color:#66fcf1;display:flex;align-items:center;gap:4px;">
             💀 ${cryptCoins} CRIPTA
           </div>
-          <div style="background:rgba(230,57,70,0.12);border:1px solid rgba(230,57,70,0.3);border-radius:6px;padding:4px 8px;font-size:10px;font-weight:bold;color:#ff758f;display:flex;align-items:center;gap:4px;">
+          <div style="background:rgba(230,57,70,0.12);border:1px solid rgba(230,57,70,0.3);border-radius:6px;padding:4px 8px;font-size: 11px;font-weight:bold;color:#ff758f;display:flex;align-items:center;gap:4px;">
             🧪 ${p.potions || 0} POCIONES
           </div>
         `;
@@ -19118,7 +19118,7 @@ const GAME_VERSION = "v4.5.1";
 
       if (currBox) {
         currBox.innerHTML = `
-          <div style="background:rgba(230,57,70,0.12);border:1px solid rgba(230,57,70,0.3);border-radius:6px;padding:4px 8px;font-size:10px;font-weight:bold;color:#ff758f;display:flex;align-items:center;gap:4px;">
+          <div style="background:rgba(230,57,70,0.12);border:1px solid rgba(230,57,70,0.3);border-radius:6px;padding:4px 8px;font-size: 11px;font-weight:bold;color:#ff758f;display:flex;align-items:center;gap:4px;">
             💀 DROP: CRIPTAS Y CARTAS COSMÉTICAS
           </div>
         `;
@@ -19643,7 +19643,7 @@ const GAME_VERSION = "v4.5.1";
           html += `
             <div class="gear-art-slot locked" onclick="if(typeof showGameToast==='function') showGameToast('🔒 Sube a Nivel ${slotNum} para desbloquear esta ranura.', 'info')" title="Bloqueado: Requiere Nivel ${slotNum}">
               <span class="gear-slot-icon" style="font-size:12px;opacity:0.8;">🔒</span>
-              <span class="gear-art-slot-num" style="font-size:8px;color:#ffd166;">Nvl ${slotNum}</span>
+              <span class="gear-art-slot-num" style="font-size: 11px;color:#ffd166;">Nvl ${slotNum}</span>
             </div>
           `;
         }
@@ -19786,7 +19786,7 @@ const GAME_VERSION = "v4.5.1";
         }
       }
       if (info) {
-        titleEl.innerHTML = `👹 ${(info.name || id).toUpperCase()} <span style="font-size:10px;color:#ff758f;border:1px solid #ff758f;border-radius:4px;padding:1px 5px;margin-left:6px;">RELIQUIA DE JEFE</span>`;
+        titleEl.innerHTML = `👹 ${(info.name || id).toUpperCase()} <span style="font-size: 11px;color:#ff758f;border:1px solid #ff758f;border-radius:4px;padding:1px 5px;margin-left:6px;">RELIQUIA DE JEFE</span>`;
         descEl.innerText = info.desc || "Reliquia demoníaca arrancada a un Líder de Acto tras una victoria cumbre.";
       } else {
         titleEl.innerHTML = "👹 RELIQUIA DEMONÍACA";
@@ -20543,7 +20543,7 @@ const GAME_VERSION = "v4.5.1";
         🎉 ¡PRIMERA CONQUISTA DE ${p.name.toUpperCase()} EN ${(diffConfig.label || diffKey).toUpperCase()}!
       </div>
     ` : `
-      <div style="font-size: 9px;color:#cbd5e1;background:rgba(15,23,42,0.6);border:1px solid #334155;border-radius:4px;padding:4px 8px;margin:6px 0;text-align:center;">
+      <div style="font-size: 11px;color:#cbd5e1;background:rgba(15,23,42,0.6);border:1px solid #334155;border-radius:4px;padding:4px 8px;margin:6px 0;text-align:center;">
         🔄 Victoria repetida (Recompensas al ${Math.round(decayFactor * 100)}%). El Botín de Forja y los Puntos de Legado son exclusivos de tu primera conquista de cada Torre.
       </div>
     `;
@@ -20575,7 +20575,7 @@ const GAME_VERSION = "v4.5.1";
           <span class="dopamine-chip">🔥 Ascensión Nivel ${newAscension} Desbloqueada</span>
           <span class="dopamine-chip">⚔️ Arena Multijugador Desbloqueada</span>
         </div>
-        <div style="font-size: 9px;color:#cbd5e1;margin-top:6px;line-height:1.4;">
+        <div style="font-size: 11px;color:#cbd5e1;margin-top:6px;line-height:1.4;">
           ${isFirstClear 
             ? '¡Has ganado una <b>Bendición Permanente de Forja</b> y <b>3 Naipes Arcanos</b>! Graba 1 sello permanente en tu baraja y transmuta 3 nuevos naipes a tu mazo de 52 cartas.'
             : 'Has superado nuevamente este desafío de la Torre. Tus ganancias se han ajustado según el factor de repetición.'}
@@ -20589,7 +20589,7 @@ const GAME_VERSION = "v4.5.1";
         👑 RECLAMAR BOTÍN: 1 SELLO DE MAESTRÍA & 3 NAIPES ARCANOS
       </button>
     ` : `
-      <div style="font-size:9.5px;color:#94a3b8;background:rgba(0,0,0,0.4);border:1px dashed #475569;border-radius:6px;padding:8px;text-align:center;margin-bottom:6px;">
+      <div style="font-size: 11px;color:#94a3b8;background:rgba(0,0,0,0.4);border:1px dashed #475569;border-radius:6px;padding:8px;text-align:center;margin-bottom:6px;">
         🃏 Botín de Forja y Naipes Arcanos ya reclamado en la primera conquista de esta Torre.
       </div>
     `;
@@ -20674,13 +20674,13 @@ const GAME_VERSION = "v4.5.1";
         <span id="vol-val" style="display:none;">${mastPct}%</span>
 
         <div style="margin-top:10px;display:flex;gap:6px;justify-content:space-between;align-items:center;flex-wrap:wrap;">
-          <button class="toggle-btn ${gameState.audioEnabled ? 'on' : ''}" onclick="toggleSound()" style="font-size: 9px;">${gameState.audioEnabled ? "Audio General: ON" : "Audio General: OFF"}</button>
-          <button class="toggle-btn ${gameState.hapticsEnabled !== false ? 'on' : ''}" onclick="toggleHaptics()" style="font-size: 9px;">${gameState.hapticsEnabled !== false ? "Vibración: ON" : "Vibración: OFF"}</button>
-          <button class="toggle-btn ${(!window.MidwestEmoSynth || window.MidwestEmoSynth.getStyle() === 'midwest_emo') ? 'on' : ''}" onclick="toggleMusicStyle()" style="font-size: 9px;width:100%;margin-top:4px;min-height:44px;">🎸 Banda Sonora: ${(!window.MidwestEmoSynth || window.MidwestEmoSynth.getStyle() === 'midwest_emo') ? "MIDWEST EMO × GÓTICO (8 PISTAS)" : "CLÁSICA (MP3)"}</button>
+          <button class="toggle-btn ${gameState.audioEnabled ? 'on' : ''}" onclick="toggleSound()" style="font-size: 11px;">${gameState.audioEnabled ? "Audio General: ON" : "Audio General: OFF"}</button>
+          <button class="toggle-btn ${gameState.hapticsEnabled !== false ? 'on' : ''}" onclick="toggleHaptics()" style="font-size: 11px;">${gameState.hapticsEnabled !== false ? "Vibración: ON" : "Vibración: OFF"}</button>
+          <button class="toggle-btn ${(!window.MidwestEmoSynth || window.MidwestEmoSynth.getStyle() === 'midwest_emo') ? 'on' : ''}" onclick="toggleMusicStyle()" style="font-size: 11px;width:100%;margin-top:4px;min-height:44px;">🎸 Banda Sonora: ${(!window.MidwestEmoSynth || window.MidwestEmoSynth.getStyle() === 'midwest_emo') ? "MIDWEST EMO × GÓTICO (8 PISTAS)" : "CLÁSICA (MP3)"}</button>
           ${(window.MidwestEmoSynth && window.MidwestEmoSynth.TRACKS) ? `
           <div style="width:100%;margin-top:6px;">
-            <label for="midwest-track-select" style="display:block;font-size:9px;color:#94a3b8;margin-bottom:4px;">💿 Pista Midwest Emo / Gótica:</label>
-            <select id="midwest-track-select" onchange="selectMidwestTrack(this.value)" style="width:100%;min-height:40px;background:#111827;color:#f8fafc;border:1px solid rgba(102,252,241,0.4);padding:6px 8px;border-radius:6px;font-family:inherit;font-size:10px;cursor:pointer;">
+            <label for="midwest-track-select" style="display:block;font-size: 11px;color:#94a3b8;margin-bottom:4px;">💿 Pista Midwest Emo / Gótica:</label>
+            <select id="midwest-track-select" onchange="selectMidwestTrack(this.value)" style="width:100%;min-height:40px;background:#111827;color:#f8fafc;border:1px solid rgba(102,252,241,0.4);padding:6px 8px;border-radius:6px;font-family:inherit;font-size: 11px;cursor:pointer;">
               <option value="auto" ${window.MidwestEmoSynth.getManualTrack() === 'auto' ? 'selected' : ''}>✨ Automática por Escena y Acto (8 pistas)</option>
               ${window.MidwestEmoSynth.TRACKS.map(t => `<option value="${t.id}" ${window.MidwestEmoSynth.getManualTrack() === t.id ? 'selected' : ''}>${t.title} — ${t.mood} (${t.durationSec}s)</option>`).join('')}
             </select>
@@ -20695,47 +20695,47 @@ const GAME_VERSION = "v4.5.1";
           <span style="color:#66fcf1;font-weight:bold;">${gameSpeedMultiplier === 1 ? "1x Normal" : (gameSpeedMultiplier === 1.5 ? "1.5x Rápido" : "2x Turbo")}</span>
         </div>
         <div style="display:flex;gap:6px;margin-bottom:8px;">
-          <button type="button" class="toggle-btn ${gameSpeedMultiplier === 1 ? 'on' : ''}" onclick="setGameSpeed(1); showConfig();" style="flex:1;min-height:44px;font-size:10px;">1x Normal</button>
-          <button type="button" class="toggle-btn ${gameSpeedMultiplier === 1.5 ? 'on' : ''}" onclick="setGameSpeed(1.5); showConfig();" style="flex:1;min-height:44px;font-size:10px;">1.5x Rápido</button>
-          <button type="button" class="toggle-btn ${gameSpeedMultiplier === 2 ? 'on' : ''}" onclick="setGameSpeed(2); showConfig();" style="flex:1;min-height:44px;font-size:10px;">2x Turbo</button>
+          <button type="button" class="toggle-btn ${gameSpeedMultiplier === 1 ? 'on' : ''}" onclick="setGameSpeed(1); showConfig();" style="flex:1;min-height:44px;font-size: 11px;">1x Normal</button>
+          <button type="button" class="toggle-btn ${gameSpeedMultiplier === 1.5 ? 'on' : ''}" onclick="setGameSpeed(1.5); showConfig();" style="flex:1;min-height:44px;font-size: 11px;">1.5x Rápido</button>
+          <button type="button" class="toggle-btn ${gameSpeedMultiplier === 2 ? 'on' : ''}" onclick="setGameSpeed(2); showConfig();" style="flex:1;min-height:44px;font-size: 11px;">2x Turbo</button>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button type="button" class="toggle-btn ${(!window.UIRouter || window.UIRouter.isVfxEnabled()) ? 'on' : ''}" onclick="toggleVfxPref()" style="flex:1;min-height:44px;font-size:9px;">✨ Partículas VFX: ${(!window.UIRouter || window.UIRouter.isVfxEnabled()) ? "ON" : "OFF"}</button>
-          <button type="button" class="toggle-btn ${(window.UIRouter && window.UIRouter.isReducedMotion()) ? 'on' : ''}" onclick="toggleReducedMotionPref()" style="flex:1;min-height:44px;font-size:9px;">🧘 Reducir Mov.: ${(window.UIRouter && window.UIRouter.isReducedMotion()) ? "ON" : "OFF"}</button>
-          <button type="button" class="toggle-btn ${(window.UIRouter && window.UIRouter.isHighContrast()) ? 'on' : ''}" onclick="toggleHighContrastPref()" style="flex:1;min-height:44px;font-size:9px;">🌓 Contraste: ${(window.UIRouter && window.UIRouter.isHighContrast()) ? "ALTO" : "NORMAL"}</button>
+          <button type="button" class="toggle-btn ${(!window.UIRouter || window.UIRouter.isVfxEnabled()) ? 'on' : ''}" onclick="toggleVfxPref()" style="flex:1;min-height:44px;font-size: 11px;">✨ Partículas VFX: ${(!window.UIRouter || window.UIRouter.isVfxEnabled()) ? "ON" : "OFF"}</button>
+          <button type="button" class="toggle-btn ${(window.UIRouter && window.UIRouter.isReducedMotion()) ? 'on' : ''}" onclick="toggleReducedMotionPref()" style="flex:1;min-height:44px;font-size: 11px;">🧘 Reducir Mov.: ${(window.UIRouter && window.UIRouter.isReducedMotion()) ? "ON" : "OFF"}</button>
+          <button type="button" class="toggle-btn ${(window.UIRouter && window.UIRouter.isHighContrast()) ? 'on' : ''}" onclick="toggleHighContrastPref()" style="flex:1;min-height:44px;font-size: 11px;">🌓 Contraste: ${(window.UIRouter && window.UIRouter.isHighContrast()) ? "ALTO" : "NORMAL"}</button>
         </div>
       </div>
 
       <div class="config-group">
         <label>🌐 IDIOMA / LANGUAGE</label>
         <div style="display:flex;gap:8px;margin-top:6px;">
-          <button type="button" class="lang-select-btn ${(typeof getGameLanguage === 'function' ? getGameLanguage() : 'es') === 'es' ? 'active' : ''}" onclick="setGameLanguage('es'); showConfig();" style="flex:1;min-height:38px;padding:6px;border-radius:6px;border:1px solid #ffd166;background:${(typeof getGameLanguage === 'function' ? getGameLanguage() : 'es') === 'es' ? 'rgba(255,209,102,0.2)' : 'rgba(255,255,255,0.05)'};color:#ffd166;font-family:inherit;font-size:9.5px;font-weight:bold;cursor:pointer;">🇪🇸 ESPAÑOL</button>
-          <button type="button" class="lang-select-btn ${(typeof getGameLanguage === 'function' ? getGameLanguage() : 'es') === 'en' ? 'active' : ''}" onclick="setGameLanguage('en'); showConfig();" style="flex:1;min-height:38px;padding:6px;border-radius:6px;border:1px solid #45a29e;background:${(typeof getGameLanguage === 'function' ? getGameLanguage() : 'es') === 'en' ? 'rgba(69,162,158,0.2)' : 'rgba(255,255,255,0.05)'};color:#66fcf1;font-family:inherit;font-size:9.5px;font-weight:bold;cursor:pointer;">🇺🇸 ENGLISH</button>
+          <button type="button" class="lang-select-btn ${(typeof getGameLanguage === 'function' ? getGameLanguage() : 'es') === 'es' ? 'active' : ''}" onclick="setGameLanguage('es'); showConfig();" style="flex:1;min-height:38px;padding:6px;border-radius:6px;border:1px solid #ffd166;background:${(typeof getGameLanguage === 'function' ? getGameLanguage() : 'es') === 'es' ? 'rgba(255,209,102,0.2)' : 'rgba(255,255,255,0.05)'};color:#ffd166;font-family:inherit;font-size: 11px;font-weight:bold;cursor:pointer;">🇪🇸 ESPAÑOL</button>
+          <button type="button" class="lang-select-btn ${(typeof getGameLanguage === 'function' ? getGameLanguage() : 'es') === 'en' ? 'active' : ''}" onclick="setGameLanguage('en'); showConfig();" style="flex:1;min-height:38px;padding:6px;border-radius:6px;border:1px solid #45a29e;background:${(typeof getGameLanguage === 'function' ? getGameLanguage() : 'es') === 'en' ? 'rgba(69,162,158,0.2)' : 'rgba(255,255,255,0.05)'};color:#66fcf1;font-family:inherit;font-size: 11px;font-weight:bold;cursor:pointer;">🇺🇸 ENGLISH</button>
         </div>
       </div>
 
       <div class="config-group">
         <label>🌙 AJUSTE RÁPIDO DE HP DEL RIVAL</label>
         <div class="status-row">
-          <select id="diff-select" onchange="changeDifficulty(this.value)" style="background:#1f2833;color:#66fcf1;border:1px solid #45a29e;padding:2px 6px;border-radius:3px;font-family:inherit;font-size: 9px;cursor:pointer;">
+          <select id="diff-select" onchange="changeDifficulty(this.value)" style="background:#1f2833;color:#66fcf1;border:1px solid #45a29e;padding:2px 6px;border-radius:3px;font-family:inherit;font-size: 11px;cursor:pointer;">
             <option value="normal" ${gameState.difficulty === 'normal' ? 'selected' : ''}>🟢 Normal (Clásica)</option>
             <option value="hard" ${gameState.difficulty === 'hard' ? 'selected' : ''}>🟡 Heroico (Reto mayor)</option>
             <option value="mythic" ${gameState.difficulty === 'mythic' ? 'selected' : ''}>🔴 Mítico (Alta exigencia)</option>
             <option value="nightmare" ${gameState.difficulty === 'nightmare' ? 'selected' : ''}>🟣 Pesadilla (Extremo)</option>
           </select>
         </div>
-        <p style="font-size:9px;color:#c5c6c7;margin-top:4px;">Solo cambia la vida del rival en la partida actual; no cambia la dificultad de la ascensión. Para la dificultad completa, elige en la Torre.</p>
+        <p style="font-size: 11px;color:#c5c6c7;margin-top:4px;">Solo cambia la vida del rival en la partida actual; no cambia la dificultad de la ascensión. Para la dificultad completa, elige en la Torre.</p>
       </div>
 
       <div class="config-group">
         <label>🃏 VISUALIZACIÓN DE CARTAS RIVAL</label>
         <div class="status-row">
-          <select id="card-vis" onchange="changeCardVisibility(this.value)" style="background:#1f2833;color:#66fcf1;border:1px solid #45a29e;padding:2px 6px;border-radius:3px;font-family:inherit;font-size: 9px;cursor:pointer;">
+          <select id="card-vis" onchange="changeCardVisibility(this.value)" style="background:#1f2833;color:#66fcf1;border:1px solid #45a29e;padding:2px 6px;border-radius:3px;font-family:inherit;font-size: 11px;cursor:pointer;">
             <option value="hide">Ocultar cartas del rival</option>
             <option value="show">Mostrar todas las cartas</option>
           </select>
         </div>
-        <p style="font-size: 9px;color:#c5c6c7;margin-top:4px;">Esta configuración anula la regla del Monje de "Desatar".</p>
+        <p style="font-size: 11px;color:#c5c6c7;margin-top:4px;">Esta configuración anula la regla del Monje de "Desatar".</p>
       </div>
 
       <div class="config-group">
@@ -20756,7 +20756,7 @@ const GAME_VERSION = "v4.5.1";
 
       <div class="config-group danger">
         <label style="color:#ff758f;">⚠️ REINICIAR PROGRESO / RUN DESDE CERO</label>
-        <p style="font-size: 9px;color:#c5c6c7;line-height:1.4;margin-bottom:8px;">
+        <p style="font-size: 11px;color:#c5c6c7;line-height:1.4;margin-bottom:8px;">
           Elimina toda la experiencia acumulada y niveles de maestría guardados. Comenzarás una partida totalmente limpia desde el <b>Nivel 1 (0 EXP)</b> con estadísticas base.
         </p>
         <button class="config-danger-btn" onclick="resetCharacterProgress()">
@@ -21053,13 +21053,13 @@ const GAME_VERSION = "v4.5.1";
       const suddenRound = p.handNumber - TURNS_PER_FLOOR + 1;
       const suddenMult = 1 + suddenRound;
       if (desc) desc.innerHTML = `<div class="sudden-death-badge">🔥 MUERTE SÚBITA — ASALTO ${suddenRound} (¡DAÑO x${suddenMult}!)</div><br>` +
-        `<span style="color:#ff758f;font-size: 9px;letter-spacing:0.5px;">⚡ ¡FRENESÍ ESCALABLE! Daño x${suddenMult} para ambos. ¡Cada asalto suma +1 al multiplicador!</span><br><br>` +
+        `<span style="color:#ff758f;font-size: 11px;letter-spacing:0.5px;">⚡ ¡FRENESÍ ESCALABLE! Daño x${suddenMult} para ambos. ¡Cada asalto suma +1 al multiplicador!</span><br><br>` +
         `<span style="color:#2a9d8f;">🧑 Tu HP: ${p.hp}/${p.maxHp}${pShieldStr}</span> &nbsp;|&nbsp; ` +
         `<span style="color:#e63946;">👹 Rival: ${e.hp}/${e.maxHp}${eShieldStr}</span>` +
         `<div style="margin-top:8px;font-size:11px;color:#ffd166;">⚠️ Más apuesta = más ataque para ti y para el rival. No pierdes HP por apostar.</div>`;
     } else {
       document.body.classList.remove("sudden-death-active");
-      if (desc) desc.innerHTML = `<b style="color:#ffd166;font-size: 9px;">MANO ${p.handNumber + 1}/${TURNS_PER_FLOOR}</b><br>` +
+      if (desc) desc.innerHTML = `<b style="color:#ffd166;font-size: 11px;">MANO ${p.handNumber + 1}/${TURNS_PER_FLOOR}</b><br>` +
         `Elige cuánto poder apoyar en el ataque contra ${e.name}:<br><br>` +
         `<span style="color:#2a9d8f;">🧑 Tu HP: ${p.hp}/${p.maxHp}${pShieldStr}</span> &nbsp;|&nbsp; ` +
         `<span style="color:#e63946;">👹 Rival: ${e.hp}/${e.maxHp}${eShieldStr}</span>` +
@@ -21067,7 +21067,7 @@ const GAME_VERSION = "v4.5.1";
         `<div style="margin-top:4px;font-size:11px;color:#94a3b8;">El exceso de la apuesta suma daño adicional a ambos; no se desperdicia.</div>`;
     }
     if (p && p.curse === "gambler_pact" && desc) {
-      desc.innerHTML += `<div style="margin-top:6px;font-size:9px;color:#ffd166;background:rgba(217,119,6,0.15);padding:4px 8px;border-radius:4px;border:1px solid #ffd166;">🎲 Juramento del Tahúr activo: +3 ATQ, +12% Crítico, +15% Suerte. ¡Doblar y ganar restaura +8 HP y da +6 Oro!</div>`;
+      desc.innerHTML += `<div style="margin-top:6px;font-size: 11px;color:#ffd166;background:rgba(217,119,6,0.15);padding:4px 8px;border-radius:4px;border:1px solid #ffd166;">🎲 Juramento del Tahúr activo: +3 ATQ, +12% Crítico, +15% Suerte. ¡Doblar y ganar restaura +8 HP y da +6 Oro!</div>`;
     }
     // update card styles
     const cards = document.querySelectorAll("#screen-bet .card");
@@ -21531,10 +21531,10 @@ const GAME_VERSION = "v4.5.1";
           <div style="font-family:var(--font-display);font-size:11px;font-weight:700;color:#66fcf1;margin-bottom:3px;">
             👑 CRECIMIENTO NATURAL DE ${growth.name.toUpperCase()} (PERMANENTE):
           </div>
-          <div style="font-size:10px;font-weight:bold;color:#ffd166;">
+          <div style="font-size: 11px;font-weight:bold;color:#ffd166;">
             ❤️ +${hpGain} HP &nbsp;•&nbsp; ⚔️ +${pwrGain} PWR &nbsp;•&nbsp; 🛡️ +${defGain} DEF
           </div>
-          <div style="font-size:9px;color:#94a3b8;margin-top:2px;">${growth.desc} (+5 puntos de atributos RPG)</div>
+          <div style="font-size: 11px;color:#94a3b8;margin-top:2px;">${growth.desc} (+5 puntos de atributos RPG)</div>
         </div>
 
         <!-- GANANCIA DE PUNTOS DE TALENTO ELEMENTAL -->
@@ -21542,10 +21542,10 @@ const GAME_VERSION = "v4.5.1";
           <div style="font-family:var(--font-display);font-size:11px;font-weight:700;color:#38bdf8;margin-bottom:4px;">
             🌳 ¡HAS OBTENIDO 1 PUNTO DE TALENTO!
           </div>
-          <div style="font-size:9.5px;color:#cbd5e1;line-height:1.4;margin-bottom:8px;">
+          <div style="font-size: 11px;color:#cbd5e1;line-height:1.4;margin-bottom:8px;">
             Especializa a tu Héroe en las 4 Ramas (♠️ Filo, ♦️ Baluarte, ♥️ Vitalidad, ♣️ Fortuna) en el Árbol de Talentos Permanente.
           </div>
-          <button type="button" class="aoc-confirm-btn" onclick="openHeroTalentsModal('${p.classKey || p.class || 'knight'}')" style="padding:6px 12px; font-size:10px; min-height:32px; width:auto; margin:0 auto; background:linear-gradient(135deg,#0284c7,#0369a1); border-color:#38bdf8;">
+          <button type="button" class="aoc-confirm-btn" onclick="openHeroTalentsModal('${p.classKey || p.class || 'knight'}')" style="padding:6px 12px; font-size: 11px; min-height:32px; width:auto; margin:0 auto; background:linear-gradient(135deg,#0284c7,#0369a1); border-color:#38bdf8;">
             🌳 ABRIR ÁRBOL DE TALENTOS
           </button>
         </div>
@@ -23588,11 +23588,11 @@ const GAME_VERSION = "v4.5.1";
           <div style="font-size:13px;color:#66fcf1;font-weight:bold;">
             Racha actual: <span style="font-size:17px;color:#ffd166;">${streak} / 10 manos ganadas</span>
           </div>
-          <div style="font-size:10.5px;color:#cbd5e1;margin-top:2px;">
+          <div style="font-size: 11px;color:#cbd5e1;margin-top:2px;">
             Multiplicador de asalto activo: <b style="color:#ffd166;">${mult}</b>
           </div>
         </div>
-        <div style="font-size:10.5px;color:#94a3b8;line-height:1.5;text-align:left;background:rgba(0,0,0,0.45);border-radius:8px;padding:10px;border:1px solid rgba(255,255,255,0.08);">
+        <div style="font-size: 11px;color:#94a3b8;line-height:1.5;text-align:left;background:rgba(0,0,0,0.45);border-radius:8px;padding:10px;border:1px solid rgba(255,255,255,0.08);">
           <b style="color:#ffd166;">👑 RECOMPENSA DE RACHA 10:</b><br>
           Al encadenar 10 manos consecutivas victoriosas sin perder ni empatar, obtendrás automáticamente:<br>
           • <b style="color:#ffd166;">+25 Monedas de Oro</b> para el Bazar.<br>
@@ -24578,7 +24578,7 @@ const GAME_VERSION = "v4.5.1";
           try { playVictorySound(); } catch (_) {}
         }
         triggerHaptic("blackjack");
-        result.innerHTML = `✨ <b>¡RAYO DE SALVACIÓN!</b><br><span style="font-size:9px;color:#cbd5e1;">El Destino te otorga un segundo aliento (+${heal} HP).</span>`;
+        result.innerHTML = `✨ <b>¡RAYO DE SALVACIÓN!</b><br><span style="font-size: 11px;color:#cbd5e1;">El Destino te otorga un segundo aliento (+${heal} HP).</span>`;
         result.style.color = "#2a9d8f";
         addLog(`La Rueda del Destino te concedió una segunda oportunidad (+${heal} HP).`, "heal");
         updateHud();
@@ -24601,7 +24601,7 @@ const GAME_VERSION = "v4.5.1";
           try { playHitSound(); } catch (_) {}
         }
         triggerHaptic("heavy");
-        result.innerHTML = `⚡ <b>¡EL RAYO DEL JUICIO TE HA PULVERIZADO!</b><br><span style="font-size:8.5px;color:#fca5a5;font-style:italic;">"Aquí descansa quien desafió a la Torre del 21. El Destino no concede tregua."</span>`;
+        result.innerHTML = `⚡ <b>¡EL RAYO DEL JUICIO TE HA PULVERIZADO!</b><br><span style="font-size: 11px;color:#fca5a5;font-style:italic;">"Aquí descansa quien desafió a la Torre del 21. El Destino no concede tregua."</span>`;
         result.style.color = "#e63946";
         addLog("⚡ Rayo del Juicio: La Rueda del Destino dictó tu final. Game Over.", "damage");
         await sleep(1500);
@@ -27070,9 +27070,9 @@ const GAME_VERSION = "v4.5.1";
         <div class="mastery-card-item ${isRed ? 'suit-red' : 'suit-black'}" onclick="chooseMasteryForgeCard(${idx})">
           <div style="font-size:12px;font-weight:bold;">${cand.card.rank}${cand.card.suit}</div>
           <div style="font-size:26px;margin:4px 0;">${cand.seal.icon}</div>
-          <div style="font-family:var(--font-pixel);font-size: 9px;color:#ffd166;font-weight:bold;text-align:center;">${cand.seal.name.toUpperCase()}</div>
-          <div style="font-size: 9px;color:#64748b;text-align:center;line-height:1.2;margin-top:2px;">${cand.seal.desc}</div>
-          <div style="margin-top:6px;padding:3px 6px;background:#ffd166;color:#0b0c10;font-size: 9px;font-weight:bold;border-radius:4px;">FORJAR</div>
+          <div style="font-family:var(--font-pixel);font-size: 11px;color:#ffd166;font-weight:bold;text-align:center;">${cand.seal.name.toUpperCase()}</div>
+          <div style="font-size: 11px;color:#64748b;text-align:center;line-height:1.2;margin-top:2px;">${cand.seal.desc}</div>
+          <div style="margin-top:6px;padding:3px 6px;background:#ffd166;color:#0b0c10;font-size: 11px;font-weight:bold;border-radius:4px;">FORJAR</div>
         </div>
       `;
     }).join("");
@@ -27280,12 +27280,12 @@ const GAME_VERSION = "v4.5.1";
         <div class="mastery-card-item ${isRed ? 'suit-red' : 'suit-black'} ${isSelected ? 'selected' : ''}" onclick="toggleVictoryCardSelection(${idx})">
           <div style="font-size:12px;font-weight:bold;">${c.rank}${c.suit}</div>
           <div style="font-size:24px;margin:2px 0;">${icon}</div>
-          <div style="font-family:var(--font-pixel);font-size:8.5px;color:#ffd166;font-weight:bold;text-align:center;">${(c.name || '').toUpperCase()}</div>
-          <div style="margin:2px 0;padding:2px 4px;background:${badgeBg};border:1px solid ${badgeBorder};color:${badgeColor};font-size:7.5px;font-weight:bold;border-radius:4px;text-align:center;">
+          <div style="font-family:var(--font-pixel);font-size: 11px;color:#ffd166;font-weight:bold;text-align:center;">${(c.name || '').toUpperCase()}</div>
+          <div style="margin:2px 0;padding:2px 4px;background:${badgeBg};border:1px solid ${badgeBorder};color:${badgeColor};font-size: 11px;font-weight:bold;border-radius:4px;text-align:center;">
             ${c.badgeText || "NAIPE ARCANO"}
           </div>
-          <div style="font-size:8.5px;color:#94a3b8;text-align:center;line-height:1.2;margin-top:2px;">${c.desc || ''}</div>
-          <div style="margin-top:6px;padding:3px 6px;background:${isSelected ? '#2a9d8f' : '#334155'};color:#fff;font-size: 9px;font-weight:bold;border-radius:4px;text-align:center;">
+          <div style="font-size: 11px;color:#94a3b8;text-align:center;line-height:1.2;margin-top:2px;">${c.desc || ''}</div>
+          <div style="margin-top:6px;padding:3px 6px;background:${isSelected ? '#2a9d8f' : '#334155'};color:#fff;font-size: 11px;font-weight:bold;border-radius:4px;text-align:center;">
             ${isSelected ? '✓ ELEGIDA' : '+ SELECCIONAR'}
           </div>
         </div>
@@ -27406,11 +27406,11 @@ const GAME_VERSION = "v4.5.1";
     if (lastForgedMasterySeal) {
       sealHtml = `
         <div style="background:rgba(217,119,6,0.15);border:1px solid #ffd166;border-radius:6px;padding:8px;margin-bottom:8px;">
-          <div style="font-family:var(--font-pixel);font-size:9px;color:#ffd166;font-weight:bold;">✨ SELLO PERMANENTE FORJADO</div>
+          <div style="font-family:var(--font-pixel);font-size: 11px;color:#ffd166;font-weight:bold;">✨ SELLO PERMANENTE FORJADO</div>
           <div style="font-size:11px;color:#f8fafc;margin-top:2px;">
             ${lastForgedMasterySeal.cardRank}${lastForgedMasterySeal.cardSuit} — <b>${lastForgedMasterySeal.sealName}</b> ${lastForgedMasterySeal.sealIcon}
           </div>
-          <div style="font-size:8.5px;color:#94a3b8;margin-top:2px;">${lastForgedMasterySeal.sealDesc}</div>
+          <div style="font-size: 11px;color:#94a3b8;margin-top:2px;">${lastForgedMasterySeal.sealDesc}</div>
         </div>
       `;
     }
@@ -27419,11 +27419,11 @@ const GAME_VERSION = "v4.5.1";
     if (Array.isArray(cardsAdded) && cardsAdded.length > 0) {
       cardsHtml = `
         <div style="background:rgba(42,157,143,0.15);border:1px solid #2a9d8f;border-radius:6px;padding:8px;margin-bottom:8px;">
-          <div style="font-family:var(--font-pixel);font-size:9px;color:#2a9d8f;font-weight:bold;">🃏 3 NAIPES ARCANOS TRANSMUTADOS EN EL MAZO DE 52</div>
+          <div style="font-family:var(--font-pixel);font-size: 11px;color:#2a9d8f;font-weight:bold;">🃏 3 NAIPES ARCANOS TRANSMUTADOS EN EL MAZO DE 52</div>
           <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;">
             ${cardsAdded.map(c => `
-              <div style="background:rgba(15,23,42,0.9);border:1px solid #64748b;border-radius:4px;padding:4px 8px;font-family:var(--font-display);font-size:10px;color:${(c.suit === '♥' || c.suit === '♦') ? '#ff758f' : '#f8fafc'};">
-                ${c.rank}${c.suit} <span style="font-size:8.5px;color:#ffd166;">(${c.isAce ? 'As 1/11' : (c.value === 10 ? 'Valor 10' : 'Val ' + c.value)})</span>
+              <div style="background:rgba(15,23,42,0.9);border:1px solid #64748b;border-radius:4px;padding:4px 8px;font-family:var(--font-display);font-size: 11px;color:${(c.suit === '♥' || c.suit === '♦') ? '#ff758f' : '#f8fafc'};">
+                ${c.rank}${c.suit} <span style="font-size: 11px;color:#ffd166;">(${c.isAce ? 'As 1/11' : (c.value === 10 ? 'Valor 10' : 'Val ' + c.value)})</span>
               </div>
             `).join("")}
           </div>
@@ -27435,11 +27435,11 @@ const GAME_VERSION = "v4.5.1";
       ${sealHtml}
       ${cardsHtml}
       <div style="background:rgba(15,23,42,0.6);border:1px solid rgba(255,255,255,0.08);border-radius:6px;padding:8px;text-align:center;">
-        <span style="font-size:9px;color:#cbd5e1;">Tamaño de tu baraja histórica permanente:</span>
+        <span style="font-size: 11px;color:#cbd5e1;">Tamaño de tu baraja histórica permanente:</span>
         <div style="font-family:var(--font-display);font-size:14px;color:#ffd166;font-weight:bold;margin-top:2px;">
           ${totalDeck} CARTAS (${extraCards.length} arcanas transmutadas)
         </div>
-        <span style="font-size:8px;color:#94a3b8;">(Puedes consultar tu baraja completa en la Ficha del Héroe > Mi Mazo)</span>
+        <span style="font-size: 11px;color:#94a3b8;">(Puedes consultar tu baraja completa en la Ficha del Héroe > Mi Mazo)</span>
       </div>
     `;
 
@@ -30667,8 +30667,8 @@ window.closeArenaSeason = closeArenaSeason;
 
     let html = `
       <div class="market-refresh-bar" style="display:flex;justify-content:space-between;align-items:center;background:rgba(0,0,0,0.4);border:1px solid rgba(102,252,241,0.25);border-radius:8px;padding:6px 10px;margin-bottom:8px;">
-        <span style="font-size:9px;color:#a8dadc;">⏳ Rotación en: <b id="market-countdown-timer" style="color:#66fcf1;">${timeStr}</b></span>
-        <button class="market-refresh-btn" onclick="refreshMarketStockManual()" style="background:#45a29e;color:#0b0c10;border:none;border-radius:4px;font-size:8px;font-weight:bold;padding:4px 8px;cursor:pointer;">
+        <span style="font-size: 11px;color:#a8dadc;">⏳ Rotación en: <b id="market-countdown-timer" style="color:#66fcf1;">${timeStr}</b></span>
+        <button class="market-refresh-btn" onclick="refreshMarketStockManual()" style="background:#45a29e;color:#0b0c10;border:none;border-radius:4px;font-size: 11px;font-weight:bold;padding:4px 8px;cursor:pointer;">
           🔄 REFRESCAR (💀 40)
         </button>
       </div>
@@ -30835,7 +30835,7 @@ window.closeArenaSeason = closeArenaSeason;
       const sourceLabel = (remoteOverride && remoteOverride.source === "cloud") ? "☁️ Nube en vivo" : "📱 Local / Caché";
       let html = authBanner;
       html += `<div class="arena-chase-banner">🏰 Tu posición en la Torre: <b>#${myPos}</b> • Récord: <b>${localScore.toLocaleString()} PTS</b> (Piso ${localFloor})</div>`;
-      html += `<div style="font-family:var(--font-display);font-size:10.5px;font-weight:900;color:#66fcf1;margin:10px 0 6px;">🏰 TOP GLOBAL — LA TORRE DEL 21 (${sourceLabel})</div>`;
+      html += `<div style="font-family:var(--font-display);font-size: 11px;font-weight:900;color:#66fcf1;margin:10px 0 6px;">🏰 TOP GLOBAL — LA TORRE DEL 21 (${sourceLabel})</div>`;
       html += `<div class="arena-ranking-table">`;
       html += merged.slice(0, 50).map((p, idx) => `
         <div class="ranking-row ${p.isPlayer ? 'player-row' : ''}">
@@ -30843,8 +30843,8 @@ window.closeArenaSeason = closeArenaSeason;
             <b style="color:${idx === 0 ? '#ffd166' : (idx < 3 ? '#66fcf1' : '#94a3b8')};width:24px;font-family:var(--font-display);">#${idx + 1}</b>
             ${renderPixelItemIcon(p.icon, false)}
             <div>
-              <div style="font-size:10.5px;font-weight:800;color:${p.isPlayer ? '#66fcf1' : '#f1f5f9'};">${p.name}</div>
-              <div style="font-size:8.5px;color:#94a3b8;">${p.tag}</div>
+              <div style="font-size: 11px;font-weight:800;color:${p.isPlayer ? '#66fcf1' : '#f1f5f9'};">${p.name}</div>
+              <div style="font-size: 11px;color:#94a3b8;">${p.tag}</div>
             </div>
           </div>
           <div style="text-align:right;">
@@ -30921,11 +30921,11 @@ window.closeArenaSeason = closeArenaSeason;
           <div style="display:flex;align-items:center;gap:8px;">
             ${renderPixelItemIcon(t.icon, false)}
             <div>
-              <div style="font-family:var(--font-display);font-size:10.5px;color:${isCurrent ? '#ffd166' : '#f1f5f9'};font-weight:800;">${t.name}</div>
-              <div style="font-size:9.5px;color:#94a3b8;">${t.min}+ PTS • ${t.reward}</div>
+              <div style="font-family:var(--font-display);font-size: 11px;color:${isCurrent ? '#ffd166' : '#f1f5f9'};font-weight:800;">${t.name}</div>
+              <div style="font-size: 11px;color:#94a3b8;">${t.min}+ PTS • ${t.reward}</div>
             </div>
           </div>
-          <div style="font-family:var(--font-display);font-size:9.5px;font-weight:800;color:${isCurrent ? '#ffd166' : (isPassed ? '#2a9d8f' : '#64748b')};">
+          <div style="font-family:var(--font-display);font-size: 11px;font-weight:800;color:${isCurrent ? '#ffd166' : (isPassed ? '#2a9d8f' : '#64748b')};">
             ${isCurrent ? '★ TU LIGA' : (isPassed ? '✓ SUPERADA' : '🔒')}
           </div>
         </div>
@@ -30934,7 +30934,7 @@ window.closeArenaSeason = closeArenaSeason;
     html += `</div>`;
 
     const sourceTag = (remoteOverride && remoteOverride.source === "cloud") ? "☁️ Nube en vivo" : "🏆 Top Gladiadores";
-    html += `<div style="font-family:var(--font-display);font-size:10.5px;font-weight:900;color:#66fcf1;margin:10px 0 6px;">${sourceTag} (${topRankings.length})</div>`;
+    html += `<div style="font-family:var(--font-display);font-size: 11px;font-weight:900;color:#66fcf1;margin:10px 0 6px;">${sourceTag} (${topRankings.length})</div>`;
     html += `<div class="arena-ranking-table">`;
     html += topRankings.slice(0, 50).map((p, idx) => `
       <div class="ranking-row ${p.isPlayer ? 'player-row' : ''}">
@@ -30942,8 +30942,8 @@ window.closeArenaSeason = closeArenaSeason;
           <b style="color:${idx === 0 ? '#ffd166' : (idx < 3 ? '#66fcf1' : '#94a3b8')};width:24px;font-family:var(--font-display);">#${idx + 1}</b>
           ${renderPixelItemIcon(p.icon, false)}
           <div>
-            <div style="font-size:10.5px;font-weight:800;color:${p.isPlayer ? '#66fcf1' : '#f1f5f9'};">${p.name}</div>
-            <div style="font-size:8.5px;color:#94a3b8;">${p.tag}</div>
+            <div style="font-size: 11px;font-weight:800;color:${p.isPlayer ? '#66fcf1' : '#f1f5f9'};">${p.name}</div>
+            <div style="font-size: 11px;color:#94a3b8;">${p.tag}</div>
           </div>
         </div>
         <div style="text-align:right;">
@@ -30956,7 +30956,7 @@ window.closeArenaSeason = closeArenaSeason;
     if (history.length > 0) {
       html += `
         <div style="margin-top:12px;">
-          <div style="font-family:var(--font-display);font-size:10px;font-weight:800;color:#ffd166;margin-bottom:5px;">📜 ÚLTIMOS DUELOS</div>
+          <div style="font-family:var(--font-display);font-size: 11px;font-weight:800;color:#ffd166;margin-bottom:5px;">📜 ÚLTIMOS DUELOS</div>
           ${history.slice(0, 5).map(h => `
             <div class="arena-history-row">
               <span>${h.result === 'win' ? '🟢 Victoria' : '🔴 Derrota'} vs ${h.rival}</span>
@@ -32513,7 +32513,7 @@ function renderArenaLobbyLoadoutSummary() {
       <span>${beastObj ? `👹 <b>${beastObj.name}</b>` : `🧙 <b>${hInfo.name}</b>`} <span style="color:#66fcf1;">Nv.${b.heroLevel}</span></span>
       <span class="pvp-power-pill">⚡ PODER ${b.powerScore}</span>
     </div>
-    <div style="font-size:10px;color:#cbd5e1;margin-top:3px;line-height:1.35;">
+    <div style="font-size: 11px;color:#cbd5e1;margin-top:3px;line-height:1.35;">
       ${powObj.icon} <b>${powObj.short}</b> •
       🃏 <b>${lo.cardKeys.length}/${MAX_PVP_LOADOUT_CARDS}</b> •
       🏺 ${[art1, art2].filter(Boolean).length}/${slots.maxArtifacts} •
@@ -32677,7 +32677,7 @@ function renderArenaLoadoutModal() {
           <div class="ssi-info">
             <div class="ssi-title">${selected ? "★ " : ""}${info.name} <span style="color:#66fcf1;">Nv.${b.heroLevel}</span> ${unlocked ? "" : "🔒"}</div>
             <div class="ssi-desc">⚡ Poder ${b.powerScore} • ❤️ ${(info.maxHp || 90) + b.hp} · ⚔️ ${(info.pwr || 12) + b.pwr} · 🛡️ ${(info.def || 6) + b.def}</div>
-            <div class="ssi-desc" style="color:#94a3b8;font-size:9.5px;">Ranuras PvP: ${sl.weaponUnlocked ? "🗡️" : "🔒4"} ${sl.accessoryUnlocked ? "💍" : "🔒8"} 🏺×${sl.maxArtifacts}${sl.secondArtifactUnlocked ? " (Set 2/2)" : " (🔒12)"} 👹</div>
+            <div class="ssi-desc" style="color:#94a3b8;font-size: 11px;">Ranuras PvP: ${sl.weaponUnlocked ? "🗡️" : "🔒4"} ${sl.accessoryUnlocked ? "💍" : "🔒8"} 🏺×${sl.maxArtifacts}${sl.secondArtifactUnlocked ? " (Set 2/2)" : " (🔒12)"} 👹</div>
           </div>
           <button type="button" class="ssi-btn ${selected ? "owned" : (unlocked ? "ready" : "soon")}" ${unlocked ? `onclick="selectArenaLoadoutHero('${k}')"` : "disabled"}>
             ${selected ? "✔ ELEGIDO" : (unlocked ? "ELEGIR" : "BLOQUEADO")}
@@ -32713,7 +32713,7 @@ function renderArenaLoadoutModal() {
     body.innerHTML = `
       <div class="armory-level-banner">
         <div>⚡ <b>PODER DEFINITIVO DE COMBATE</b></div>
-        <div style="color:#94a3b8;font-size:10px;margin-top:2px;">Se carga con tus ataques efectivos (+35% normal · +50% en 20/21). Al llegar a 100%, se activa en 1 toque.</div>
+        <div style="color:#94a3b8;font-size: 11px;margin-top:2px;">Se carga con tus ataques efectivos (+35% normal · +50% en 20/21). Al llegar a 100%, se activa en 1 toque.</div>
       </div>
       ${Object.values(ARENA_ULTIMATE_POWERS).map(pw => {
         const eq = curPowerId === pw.id;
@@ -32770,7 +32770,7 @@ function renderArenaLoadoutModal() {
   const unlockHeaderHtml = `
     <div class="armory-level-banner">
       <div>⚡ <b>PODER PVP: ${totalB.powerScore}</b> • Héroe <b>Nv.${curHeroLvl}</b></div>
-      ${totalB.activeSetName ? `<div style="color:#ffd166;font-weight:900;margin-top:2px;">✨ ${totalB.activeSetName} ACTIVO</div>` : `<div style="color:#94a3b8;font-size:10px;margin-top:2px;">Sube en Modo Historia: Nv.4 Arma · Nv.8 Accesorio · Nv.12 2.º Artefacto (Set 2/2)</div>`}
+      ${totalB.activeSetName ? `<div style="color:#ffd166;font-weight:900;margin-top:2px;">✨ ${totalB.activeSetName} ACTIVO</div>` : `<div style="color:#94a3b8;font-size: 11px;margin-top:2px;">Sube en Modo Historia: Nv.4 Arma · Nv.8 Accesorio · Nv.12 2.º Artefacto (Set 2/2)</div>`}
     </div>
   `;
 
@@ -32820,7 +32820,7 @@ function renderArenaLoadoutModal() {
         return `
           <div class="support-store-item ${eq ? "owned" : ""}">
             <div class="ssi-info">
-              <div class="ssi-title">${a.icon || "🏺"} ${a.name || id} <span style="color:#ffd166;">[${a.tierLabel || "T1"}]</span> ${setMeta ? `<span style="color:${setMeta.color};font-size:9px;">(${setMeta.icon}${setMeta.name})</span>` : ""}</div>
+              <div class="ssi-title">${a.icon || "🏺"} ${a.name || id} <span style="color:#ffd166;">[${a.tierLabel || "T1"}]</span> ${setMeta ? `<span style="color:${setMeta.color};font-size: 11px;">(${setMeta.icon}${setMeta.name})</span>` : ""}</div>
               <div class="ssi-desc">${_formatArenaPassiveTags(prof)}</div>
             </div>
             <button type="button" class="ssi-btn ${eq ? "owned" : "ready"}" onclick="selectArenaLoadoutGear('artifact','${id}')">${eq ? "✔ ACTIVO" : "EQUIPAR"}</button>

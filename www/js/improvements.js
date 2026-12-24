@@ -33,7 +33,7 @@
         _gameToastEl.id = "game-toast";
         _gameToastEl.setAttribute("role", "status");
         _gameToastEl.setAttribute("aria-live", "polite");
-        _gameToastEl.style.cssText = "position:absolute;left:50%;bottom:15%;transform:translateX(-50%);z-index:500000;background:rgba(11,12,16,0.97);border:1.5px solid #ffd166;border-radius:10px;padding:9px 14px;font-family:var(--font-pixel,monospace);font-size:9px;line-height:1.5;color:#ffd166;box-shadow:0 8px 24px rgba(0,0,0,0.85);text-align:center;max-width:84%;pointer-events:none;display:none;animation:popInModal 0.25s ease;";
+        _gameToastEl.style.cssText = "position:absolute;left:50%;bottom:15%;transform:translateX(-50%);z-index:500000;background:rgba(11,12,16,0.97);border:1.5px solid #ffd166;border-radius:10px;padding:9px 14px;font-family:var(--font-pixel,monospace);font-size: 11px;line-height:1.5;color:#ffd166;box-shadow:0 8px 24px rgba(0,0,0,0.85);text-align:center;max-width:84%;pointer-events:none;display:none;animation:popInModal 0.25s ease;";
         container.appendChild(_gameToastEl);
       }
       const warn = (kind === "warn" || kind === "error");
@@ -83,14 +83,14 @@
     el.setAttribute("role", "alertdialog");
     el.style.cssText = "position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:500000;background:rgba(11,12,16,0.98);border:1.5px solid #ffd166;border-radius:12px;padding:14px 16px;max-width:86%;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,0.9);animation:popInModal 0.2s ease;";
     const buttonsHtml = o.single
-      ? '<button id="game-confirm-ok" style="width:100%;min-height:42px;background:linear-gradient(135deg,#2a9d8f,#1b6b62);border:1px solid #66fcf1;color:#fff;font-family:var(--font-pixel,monospace);font-size: 9px;border-radius:8px;cursor:pointer;">' + (o.okLabel || 'ACEPTAR') + '</button>'
+      ? '<button id="game-confirm-ok" style="width:100%;min-height:42px;background:linear-gradient(135deg,#2a9d8f,#1b6b62);border:1px solid #66fcf1;color:#fff;font-family:var(--font-pixel,monospace);font-size: 11px;border-radius:8px;cursor:pointer;">' + (o.okLabel || 'ACEPTAR') + '</button>'
       : '<div style="display:flex;gap:8px;justify-content:center;">' +
-          '<button id="game-confirm-ok" style="flex:1;min-height:40px;background:linear-gradient(135deg,#2a9d8f,#1b6b62);border:1px solid #66fcf1;color:#fff;font-family:var(--font-pixel,monospace);font-size: 9px;border-radius:8px;cursor:pointer;">' + (o.okLabel || 'SÍ') + '</button>' +
-          '<button id="game-confirm-cancel" style="flex:1;min-height:40px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.2);color:#c5c6c7;font-family:var(--font-pixel,monospace);font-size: 9px;border-radius:8px;cursor:pointer;">' + (o.cancelLabel || 'NO') + '</button>' +
+          '<button id="game-confirm-ok" style="flex:1;min-height:40px;background:linear-gradient(135deg,#2a9d8f,#1b6b62);border:1px solid #66fcf1;color:#fff;font-family:var(--font-pixel,monospace);font-size: 11px;border-radius:8px;cursor:pointer;">' + (o.okLabel || 'SÍ') + '</button>' +
+          '<button id="game-confirm-cancel" style="flex:1;min-height:40px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.2);color:#c5c6c7;font-family:var(--font-pixel,monospace);font-size: 11px;border-radius:8px;cursor:pointer;">' + (o.cancelLabel || 'NO') + '</button>' +
         '</div>';
     el.innerHTML =
-      '<div style="font-family:var(--font-pixel,monospace);font-size:9px;color:#ffd166;margin-bottom:6px;">' + (o.title || 'CONFIRMAR') + '</div>' +
-      '<div style="font-size:9px;color:#c5c6c7;line-height:1.5;margin-bottom:12px;white-space:pre-line;">' + (o.message || '') + '</div>' +
+      '<div style="font-family:var(--font-pixel,monospace);font-size: 11px;color:#ffd166;margin-bottom:6px;">' + (o.title || 'CONFIRMAR') + '</div>' +
+      '<div style="font-size: 11px;color:#c5c6c7;line-height:1.5;margin-bottom:12px;white-space:pre-line;">' + (o.message || '') + '</div>' +
       buttonsHtml;
     container.appendChild(el);
     const okBtn = el.querySelector("#game-confirm-ok");
@@ -2367,7 +2367,7 @@
       ${tokenRows}
       <div class="support-store-section-lbl" style="margin-top:10px;">👑 TESORO REAL (PAGO ÚNICO • PERMANENTE)</div>
       ${perkRows}
-      <div style="font-size:10px;color:#94a3b8;text-align:center;margin-top:8px;">Pagos procesados 100% por Google Play Billing. Los 4 héroes también se desbloquean gratis jugando.</div>
+      <div style="font-size: 11px;color:#94a3b8;text-align:center;margin-top:8px;">Pagos procesados 100% por Google Play Billing. Los 4 héroes también se desbloquean gratis jugando.</div>
     `;
   }
 
