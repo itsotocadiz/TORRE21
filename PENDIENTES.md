@@ -23,6 +23,11 @@ Estado actual:
 - **Verificación:** `npm run sync` y `npm run verify` con 0 errores y 0 advertencias.
 - **Pendiente:** auditoría Android re-dispachada (antes falló por 429), consolidación de la segunda ola y la tercera ola de 10 roles, y decisión sobre el despliegue/APK.
 
+### Auditoría Android re-dispatch (24-12)
+- **Resultado:** sin errores críticos en manifiesto, permisos, `allowBackup="false"`, orientación vertical, estructura de assets y lógica de firma por entorno. `versionCode 74` / `versionName 4.5.1` coherentes con la última iteración.
+- **Limitación:** no ejecutó Gradle ni emulador; la revisión es estática/CI. Tampoco confirmó que el keystore de release coincida con el certificado ya publicado en Play.
+- **Siguiente verificación:** `keytool -list -v` sobre el keystore privado, `./gradlew clean assembleRelease`, `apksigner verify` y comprobar que el `gmpAppId` de `google-services.json` coincide con Firebase. Ojo: Play exige subir un `versionCode` nuevo; 74 no sirve para un segundo upload.
+
 Leyenda de prioridad:
 - **P0:** antes de probar en celular o publicar.
 - **P1:** mejora importante de usabilidad, accesibilidad o estabilidad.
