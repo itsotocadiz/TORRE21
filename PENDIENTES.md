@@ -30,9 +30,10 @@ Estado actual:
 - **Pendiente:** revisar overlay por overlay los restantes sin `role` (no se convierte en diálogo un panel que no es modal); probar Tab/Shift+Tab real y TalkBack/VoiceOver en dispositivo; reordenar la corrección de etiquetas de pestañas/filtros.
 
 ### Bitácora 5.50 — Release CI y recompensa diaria (24-12)
-- **Corregido:** `.github/workflows/build.yml` compila `assembleRelease` + `bundleRelease`, genera `BlackjackTorre21-release.apk` y `.aab`, verifica la firma con `apksigner`, calcula `versionCode` automático y deja el APK debug como artefacto interno (no se publica como release). `android/app/build.gradle` lee `VERSION_CODE`/`VERSION_NAME` y falla si la build release falta keystore o `ADMOB_APP_ID`.
+- **Corregido:** `.github/workflows/build.yml` compila `assembleRelease` + `bundleRelease`, genera `BlackjackTorre21-release.apk` y `.aab`, verifica la firma con `apksigner`, calcula `versionCode` automático y deja el APK debug como artefacto interno (no se publica como release). `android/app/build.gradle` lee `VERSION_CODE` y falla si la build release falta keystore o `ADMOB_APP_ID`.
 - **Recompensa diaria:** `updateDailyLoginQuickbar` reescribe el botón con la etiqueta correcta (`✓ RECLAMADO HOY` / `RECLAMAR RECOMPENSA DE HOY`) según el estado; verificado en navegador en ambos estados. Se añadió regresión en `test-critical-flows.js`.
-- **Pendiente:** sincronizar raíz/`www`/Android, correr `npm run verify` y commitear/pushear. La terminal quedó bloqueada por una aprobación retirada; no se reintentó.
+- **Completado:** sincronizadas raíz/`www`/Android, `npm run verify` en 0 errores y 0 fallos, commit `838f938` pusheado a `mejora/fase5-logros-activos`.
+- **Pendiente:** consolidación de las 4 lentes de la ola 2/3 (ciclo de vida, audio/rendimiento/seguridad, UX/i18n/onboarding y CI/CD) y sus correcciones confirmadas.
 
 ### Auditoría Android re-dispatch (24-12)
 - **Resultado:** sin errores críticos en manifiesto, permisos, `allowBackup="false"`, orientación vertical, estructura de assets y lógica de firma por entorno. `versionCode 74` / `versionName 4.5.1` coherentes con la última iteración.
