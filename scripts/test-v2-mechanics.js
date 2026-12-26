@@ -133,7 +133,11 @@ check(`build.gradle: versionCode por defecto >= 50`,
   gradle.includes('versionCode (System.getenv("VERSION_CODE")') && gradle.includes(': 74)'));
 check(`build.gradle: versionName por defecto "${pkgVer}"`,
   gradle.includes('versionName "4.5.1"'));
-check(`build.yml: título de release v${pkgVer}`, new RegExp(`v${pkgVer.replace(/\\./g, '\\.')}.*Build`).test(fs.readFileSync(path.join(rootDir, '.github', 'workflows', 'build.yml'), 'utf8')));
+check(`build.yml: título de release v${pkgVer}`, new RegExp(`v${pkgVer.replace(/\./g, '\\.')}.*Build`).test(fs.readFileSync(path.join(rootDir, '.github', 'workflows', 'build.yml'), 'utf8')));
+check('build.yml: input publish_release y validación de release', (() => {
+  const yml = fs.readFileSync(path.join(rootDir, '.github', 'workflows', 'build.yml'), 'utf8');
+  return yml.includes('publish_release') && yml.includes('Validar release solicitado');
+})());
 check(`README.md: enlace de descarga v${pkgVer}`, new RegExp(`TORRE21-v${pkgVer.replace(/\\./g, '\\.')}\\.apk|BlackjackTorre21(-release)?\\.apk.*v${pkgVer.replace(/\\./g, '\\.')}|releases/latest/download/BlackjackTorre21(-release)?\\.apk`).test(fs.readFileSync(path.join(rootDir, 'README.md'), 'utf8')));
 
 console.log('\n---------------------------------------');

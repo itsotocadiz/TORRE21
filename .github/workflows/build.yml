@@ -4,6 +4,11 @@ on:
   push:
     branches: [ "main" ]
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Publicar APK/AAB release (requiere keystore y secrets)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -93,6 +98,7 @@ jobs:
 
       - name: Compilar APK y AAB Release firmados
         id: release-build
+        if: github.event_name == 'push' || inputs.publish_release
         env:
           RELEASE_KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
@@ -135,6 +141,14 @@ jobs:
             echo "::warning::bundletool no encontrado; se omitió la validación del AAB."
           fi
           echo "release_ready=true" >> "$GITHUB_OUTPUT"
+
+      - name: Validar release solicitado
+        if: inputs.publish_release
+        run: |
+          if [ "${{ steps.release-build.outputs.release_ready }}" != "true" ]; then
+            echo "::error::Se solicitó publicar release pero no se generó una build release válida (¿falta keystore o secrets?)." >&2
+            exit 1
+          fi
 
       - name: Subir artefactos (debug interno y release)
         uses: actions/upload-artifact@v4
