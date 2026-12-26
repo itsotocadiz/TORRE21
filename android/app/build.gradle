@@ -3,11 +3,20 @@ apply plugin: 'com.android.application'
 android {
     namespace = "com.blacktower.roguelike"
     compileSdk = rootProject.ext.compileSdkVersion
+
+    // Una build release sin keystore o sin app ID de AdMob produciría un APK
+    // inutilizable o con anuncios de prueba. Fallamos rápido y con un mensaje claro.
+    if (System.getenv("RELEASE_KEYSTORE_PATH") && !file(System.getenv("RELEASE_KEYSTORE_PATH")).exists()) {
+        throw new GradleException("No se encontró el keystore de release: ${System.getenv("RELEASE_KEYSTORE_PATH")}")
+    }
+    if (System.getenv("RELEASE_KEYSTORE_PATH") && !System.getenv("ADMOB_APP_ID")) {
+        throw new GradleException("ADMOB_APP_ID es obligatorio para la build release")
+    }
     defaultConfig {
         applicationId "com.blacktower.roguelike"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 74
+        versionCode (System.getenv("VERSION_CODE") ? Integer.parseInt(System.getenv("VERSION_CODE")) : 74)
         versionName "4.5.1"
         manifestPlaceholders = [
             admobAppId: System.getenv("ADMOB_APP_ID") ?: "ca-app-pub-3940256099942544~3347511713"

@@ -13,9 +13,6 @@ jobs:
     name: Compilacion y Generacion de APK
     runs-on: ubuntu-latest
 
-    env:
-      RELEASE_KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
-
     steps:
       - name: Descargar codigo del repositorio
         uses: actions/checkout@v4
@@ -81,14 +78,21 @@ jobs:
       - name: Dar permisos de ejecucion a Gradle Wrapper
         run: chmod +x android/gradlew
 
-      - name: Compilar APK Debug con Gradle
+      - name: Calcular versionCode para CI
+        run: |
+          echo "VERSION_CODE=$((74 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+          echo "VERSION_NAME=4.5.1" >> "$GITHUB_ENV"
+
+      - name: Compilar APK Debug interno (no para Play Store)
         env:
           ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
         run: |
           cd android
           ./gradlew assembleDebug --no-daemon || (echo "Reintentando Gradle tras error transitorio..." && sleep 15 && ./gradlew assembleDebug --no-daemon)
+          cp app/build/outputs/apk/debug/app-debug.apk ../BlackjackTorre21-debug.apk
 
-      - name: Compilar AAB Release firmado para Play Store (si hay Keystore Secret)
+      - name: Compilar APK y AAB Release firmados
+        id: release-build
         env:
           RELEASE_KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
@@ -96,39 +100,56 @@ jobs:
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
           ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
         run: |
-          if [ -n "$RELEASE_KEYSTORE_B64" ]; then
-            echo "$RELEASE_KEYSTORE_B64" | base64 -d > android/app/upload-keystore.jks
-            export RELEASE_KEYSTORE_PATH="$(pwd)/android/app/upload-keystore.jks"
-            cd android
-            ./gradlew bundleRelease --no-daemon
-            cp app/build/outputs/bundle/release/app-release.aab ../BlackjackTorre21-release.aab
+          if [ -z "$RELEASE_KEYSTORE_B64" ]; then
+            echo "::notice::No hay RELEASE_KEYSTORE_B64; se omite la build release."
+            echo "release_ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
+          if [ -z "$RELEASE_STORE_PASSWORD" ] || [ -z "$RELEASE_KEY_ALIAS" ] || [ -z "$RELEASE_KEY_PASSWORD" ]; then
+            echo "Faltan credenciales de firma release (STORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD)" >&2
+            echo "release_ready=false" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+          if [ -z "$ADMOB_APP_ID" ]; then echo "Falta ADMOB_APP_ID para una build release" >&2; echo "release_ready=false" >> "$GITHUB_OUTPUT"; exit 1; fi
+          echo "$RELEASE_KEYSTORE_B64" | base64 -d > android/app/upload-keystore.jks
+          export RELEASE_KEYSTORE_PATH="$(pwd)/android/app/upload-keystore.jks"
+          cd android
+          ./gradlew assembleRelease bundleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk ../BlackjackTorre21-release.apk
+          cp app/build/outputs/bundle/release/app-release.aab ../BlackjackTorre21-release.aab
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | head -1)
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --print-certs ../BlackjackTorre21-release.apk
+          else
+            echo "::warning::apksigner no encontrado; se omitió la verificación de la firma."
+          fi
+          echo "release_ready=true" >> "$GITHUB_OUTPUT"
 
-      - name: Copiar APK generado a la raiz
-        run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk BlackjackTorre21.apk
-
-      - name: Subir APK como Artefacto descargable
+      - name: Subir artefactos (debug interno y release)
         uses: actions/upload-artifact@v4
         with:
           name: BlackjackTorre21-APK
           path: |
-            BlackjackTorre21.apk
+            BlackjackTorre21-debug.apk
+            BlackjackTorre21-release.apk
             BlackjackTorre21-release.aab
           if-no-files-found: ignore
           retention-days: 14
 
-      - name: Publicar Release (Lanzamiento)
-        if: env.RELEASE_KEYSTORE_B64 != ''
+      - name: Publicar Release (solo con firma y artefactos release)
+        if: steps.release-build.outputs.release_ready == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
           name: Black Jack Torre 21 — v4.5.1 (Build #${{ github.run_number }})
           body: |
             ### ♠ Black Jack: La Torre del 21 — v4.5.1 (BUILD 82 • Arena PvP Clash Royale, MI MAZO Nativo, Skins de Bestias y Consola 2×2 Directa)
-            Compilación continua generada automáticamente en GitHub Actions para Android (firma fija + Firebase `torre-del-21` activo).
-            
-            * Toca `BlackjackTorre21.apk` para instalar o actualizar (`versionCode 74`).
+            Compilación continua generada automáticamente en GitHub Actions para Android.
+
+            * **APK release firmado:** `BlackjackTorre21-release.apk` (instalación directa/actualización).
+            * **AAB release:** `BlackjackTorre21-release.aab` (envío a Play Store).
+            * `versionCode` se incrementa automáticamente en cada ejecución de CI para permitir nuevas subidas a Play.
+            * El APK `BlackjackTorre21-debug.apk` solo es una artefacto interno de pruebas y **no** se publica como release.
             * Novedades v4.5.1:
               - **Pestaña nativa `🛡️ MI MAZO` en Arena PvP:** elimina el bug de `z-index` donde el editor se abría detrás de la Arena; ahora editas Héroe, Bestias, Poder Definitivo, Cartas y Equipo en 1 toque arriba.
               - **Lobby y Ruleta de 1 pantalla sin scroll:** interfaz minimalista tipo *Clash Royale* y Ruleta Pre-Batalla compacta sin texto redundante.
@@ -136,7 +157,7 @@ jobs:
               - **8 Aspectos Cosméticos de Bestias (`💀`):** viste a tu héroe en el Coliseo como *Duende Bandido*, *Gárgola*, *Dante*, *Valquiria*, *Archimago*, *Malfas*, *Dragón de Ébano* o *El Mandinga* conservando 100% las habilidades y nivel de tu Héroe.
               - **Consola 2×2 directa (`PEDIR · ATACAR · ⚡ PODER · 🔥 x2 DOBLAR`):** el Poder Definitivo se elige en `MI MAZO` y se carga exclusivamente con ataques efectivos (+35% / +50%); `🔥 x2 DOBLAR` es directo y bloquea la ronda al instante (fix definitivo del doble ataque).
               - **Fase 3 — Regresión y accesibilidad:** suite `test-critical-flows.js` para apuesta/recompensa/crónica; botón “Continuar sin recompensa” a 44 px de alto y texto de 13 px.
-            * APK `BlackjackTorre21.apk` listo para descargar.
+            * APK release listo para descargar.
           files: |
-            BlackjackTorre21.apk
+            BlackjackTorre21-release.apk
             BlackjackTorre21-release.aab

@@ -50,12 +50,12 @@ console.log("=== TEST SUITE #52: v3.0.0 RELEASE CANDIDATE ===");
 
 // 1. Versionado sincronizado >= v3.0.0 / versionCode >= 62
 const vTag = "v" + pkgJson.version;
-const vcM = gradleTxt.match(/versionCode\s+(\d+)/);
+const vcM = gradleTxt.includes('versionCode (System.getenv("VERSION_CODE")');
 assert(/^[3-9]\.\d+\.\d+$/.test(pkgJson.version), `package.json debe estar en >=3.x.x (actual: ${pkgJson.version})`);
 assert(gameJs.includes(`GAME_VERSION = "${vTag}"`), `js/game.js GAME_VERSION debe ser ${vTag}`);
 assert(impJs.includes(`IMPROVEMENTS_VERSION = "${vTag}"`), `js/improvements.js IMPROVEMENTS_VERSION debe ser ${vTag}`);
 assert(indexHtml.includes(`content="${vTag} (BUILD `), `index.html meta version debe reflejar ${vTag}`);
-assert(Boolean(vcM && Number(vcM[1]) >= 62) && gradleTxt.includes(`versionName "${pkgJson.version}"`), "build.gradle debe tener versionCode >= 62 y versionName sincronizado");
+assert(Boolean(vcM && gradleTxt.includes(': 74)')) && gradleTxt.includes(`versionName "${pkgJson.version}"`), "build.gradle debe tener versionCode por defecto >= 62 y versionName sincronizado");
 
 // 2. Fase 1: Dragón de Ébano P.20 y Modo Infinito P.22+
 const dragonMatch = gameJs.match(/Dragón de Ébano[\s\S]{0,160}?hp:\s*(\d+),\s*pwr:\s*(\d+),\s*def:\s*(\d+)/);

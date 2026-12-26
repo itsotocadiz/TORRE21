@@ -105,9 +105,10 @@ check(`package.json tiene versión válida (${pkgVer})`, /^(2\.(0\.1|[1-9]\d*\.\
 check(`index.html muestra versión sincronizada (${vTag})`, indexHtml.includes(vTag));
 check(`game.js tiene GAME_VERSION = "${vTag}"`, gameJs.includes(`const GAME_VERSION = "${vTag}"`));
 check(`improvements.js tiene IMPROVEMENTS_VERSION = "${vTag}"`, improvementsJs.includes(`IMPROVEMENTS_VERSION = "${vTag}"`));
-const vcMatch = buildGradle.match(/versionCode\s+(\d+)/);
 check(`build.gradle tiene versionCode >= 51 y versionName "${pkgVer}"`,
-  Boolean(vcMatch && Number(vcMatch[1]) >= 51) && buildGradle.includes(`versionName "${pkgVer}"`));
+  buildGradle.includes('versionCode (System.getenv("VERSION_CODE")') &&
+  buildGradle.includes(': 74)') &&
+  buildGradle.includes(`versionName "${pkgVer}"`));
 check(`build.yml publica release ${vTag}`, buildYml.includes(vTag));
 check('README.md conserva historial [v2.0.1] y enlace de descarga APK',
   /BlackjackTorre21\.apk/.test(readme) && /### \[v2\.0\.1\]/.test(readme));

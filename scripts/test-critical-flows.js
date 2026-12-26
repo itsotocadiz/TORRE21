@@ -84,6 +84,8 @@ assert(makeShopHelper({ gameState: { player: null, shopPurchasesThisFloor: 2 } }
 const exitMenu = fnSlice('exitToMainMenu', 'toggleSoundFromPause');
 assert(exitMenu.includes('goPlayStep("home")'), 'Salir al menú vuelve al paso Inicio para mostrar la reanudación');
 assert(improvements.includes('✓ RECLAMADO HOY'), 'La recompensa diaria marcada cambia la etiqueta del botón');
+assert(improvements.includes('daily-btn-lbl">✓ RECLAMADO HOY') && improvements.includes('daily-btn-lbl">RECLAMAR RECOMPENSA DE HOY'),
+  'El botón de recompensa diaria se reescribe con la etiqueta correcta según el estado');
 assert(improvements.includes('Ya reclamaste hoy'), 'El modal de recompensa diaria ya reclamada usa el mensaje correcto');
 assert(html.includes('1 Poder') && html.includes('25 Poder'), 'La apuesta de poder muestra etiquetas de poder, no de HP');
 assert(!betBlock.includes('suicida'), 'La apuesta de poder ya no usa la etiqueta "suicida"');

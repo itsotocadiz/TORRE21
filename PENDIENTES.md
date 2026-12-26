@@ -29,6 +29,11 @@ Estado actual:
 - **Documentación:** `DOC_MODALES.md` actualizado con apodo, Arena y tutorial; `PENDIENTES.md` actualizado.
 - **Pendiente:** revisar overlay por overlay los restantes sin `role` (no se convierte en diálogo un panel que no es modal); probar Tab/Shift+Tab real y TalkBack/VoiceOver en dispositivo; reordenar la corrección de etiquetas de pestañas/filtros.
 
+### Bitácora 5.50 — Release CI y recompensa diaria (24-12)
+- **Corregido:** `.github/workflows/build.yml` compila `assembleRelease` + `bundleRelease`, genera `BlackjackTorre21-release.apk` y `.aab`, verifica la firma con `apksigner`, calcula `versionCode` automático y deja el APK debug como artefacto interno (no se publica como release). `android/app/build.gradle` lee `VERSION_CODE`/`VERSION_NAME` y falla si la build release falta keystore o `ADMOB_APP_ID`.
+- **Recompensa diaria:** `updateDailyLoginQuickbar` reescribe el botón con la etiqueta correcta (`✓ RECLAMADO HOY` / `RECLAMAR RECOMPENSA DE HOY`) según el estado; verificado en navegador en ambos estados. Se añadió regresión en `test-critical-flows.js`.
+- **Pendiente:** sincronizar raíz/`www`/Android, correr `npm run verify` y commitear/pushear. La terminal quedó bloqueada por una aprobación retirada; no se reintentó.
+
 ### Auditoría Android re-dispatch (24-12)
 - **Resultado:** sin errores críticos en manifiesto, permisos, `allowBackup="false"`, orientación vertical, estructura de assets y lógica de firma por entorno. `versionCode 74` / `versionName 4.5.1` coherentes con la última iteración.
 - **Limitación:** no ejecutó Gradle ni emulador; la revisión es estática/CI. Tampoco confirmó que el keystore de release coincida con el certificado ya publicado en Play.

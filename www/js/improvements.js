@@ -1174,14 +1174,12 @@
         if (claimedToday) {
           btn.classList.add("daily-btn-claimed");
           btn.classList.remove("daily-btn-ready");
-          const label = btn.querySelector(".daily-btn-lbl");
-          if (label) label.textContent = "✓ RECLAMADO HOY";
+          btn.innerHTML = '<span class="daily-btn-ico">🎁</span> <span class="daily-btn-lbl">✓ RECLAMADO HOY</span>';
           btn.title = "Ver recompensa de hoy";
         } else {
           btn.classList.add("daily-btn-ready");
           btn.classList.remove("daily-btn-claimed");
-          const label = btn.querySelector(".daily-btn-lbl");
-          if (label) label.textContent = "RECLAMAR RECOMPENSA DE HOY";
+          btn.innerHTML = '<span class="daily-btn-ico">🎁</span> <span class="daily-btn-lbl">RECLAMAR RECOMPENSA DE HOY</span>';
           btn.title = "Reclamar Recompensa Diaria";
         }
       }

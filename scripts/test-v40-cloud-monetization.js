@@ -35,8 +35,8 @@ assert(pkgJson.dependencies['@capacitor-firebase/authentication'], 'Debe tener @
 assert(pkgJson.dependencies['@capacitor-community/admob'], 'Debe tener @capacitor-community/admob');
 assert(gameJs.includes(`const GAME_VERSION = "${vTag}"`), `GAME_VERSION debe ser ${vTag}`);
 assert(impJs.includes(`IMPROVEMENTS_VERSION = "${vTag}"`), `IMPROVEMENTS_VERSION debe ser ${vTag}`);
-const vcM = gradleTxt.match(/versionCode\s+(\d+)/);
-assert(vcM && Number(vcM[1]) >= 68, 'versionCode debe ser >= 68');
+const vcM = gradleTxt.includes('versionCode (System.getenv("VERSION_CODE")');
+assert(vcM && gradleTxt.includes(': 74)') && Number(74) >= 68, 'versionCode debe ser >= 68');
 assert(gradleTxt.includes(`versionName "${pkgJson.version}"`), `versionName debe ser ${pkgJson.version}`);
 ok(`Versionado ${pkgJson.version} (versionCode >= 68) y plugins Firebase Auth + AdMob instalados`);
 
