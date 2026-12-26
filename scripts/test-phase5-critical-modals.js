@@ -86,7 +86,7 @@ assert(game.includes('hideModalWithFocus("screen-card-detail")'), "Detalle de ca
 assert(game.includes('showModalWithFocus("screen-shortcuts", ".shortcuts-close-btn")'), "Ayuda de teclado enfoca su botón de cerrar");
 assert(game.includes('hideModalWithFocus("screen-shortcuts")'), "Ayuda de teclado devuelve el foco al cerrar");
 assert(improvements.includes("window.announceStatus = announceStatus"), "Existe un anuncio de estado para acciones asíncronas");
-assert(improvements.includes('announceStatus("Respaldo local guardado."'), "Sincronización manual anuncia que el respaldo local quedó guardado");
+assert(improvements.includes('Respaldo local guardado; la nube no se pudo sincronizar'), "Sincronización manual anuncia que el respaldo local quedó guardado y que la nube falló");
 assert(improvements.includes('announceStatus("No se pudo completar el respaldo.", true)'), "Sincronización manual anuncia error de forma assertiva");
 assert(improvements.includes("function ensureIconButtonLabels"), "Existe etiquetado automático para botones solo-icono");
 assert(game.includes("if (!modal || modal.classList.contains(\"hidden\")) return;") && !/if \(!modal\.querySelector\("#inspect-active-items \.equip-picker-item"\) return;\)/.test(game), "La ficha de combate mantiene trampa de foco sin depender del selector de equipo");

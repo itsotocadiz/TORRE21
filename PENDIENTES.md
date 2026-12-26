@@ -29,7 +29,14 @@ Estado actual:
 - **Documentación:** `DOC_MODALES.md` actualizado con apodo, Arena y tutorial; `PENDIENTES.md` actualizado.
 - **Pendiente:** revisar overlay por overlay los restantes sin `role` (no se convierte en diálogo un panel que no es modal); probar Tab/Shift+Tab real y TalkBack/VoiceOver en dispositivo; reordenar la corrección de etiquetas de pestañas/filtros.
 
-### Bitácora 5.50 — Release CI y recompensa diaria (24-12)
+### Bitácora 5.52 — Persistencia, sync, CSP y release CI (26-12)
+- **Corregido:** el límite de 2 revives por video y el mapa de videos ya usados se guardan/restauran en `saveMidRunState`/`resumeSavedRun`; el guardado ya no ignora una run activa en piso 1. El copy “2 oportunidades” se alinea a 1.
+- **Corregido:** la sincronización manual es ahora async, espera a la nube y avisa si falla sin perder el respaldo local; los logros de la nube se fusionan con los locales.
+- **Seguridad/CSP:** se escapan email/nombre en el diálogo de eliminar cuenta; el CSP quita `unsafe-eval` y añade `object-src 'none'`/`base-uri 'none'` (se mantiene `unsafe-inline` para los handlers inline).
+- **Copy/i18n:** pestaña ES “CÓDICE”, banner “TU DESTINO ES TUYO” y log de apuesta “poder” en lugar de “HP”.
+- **CI/release:** `set -euo pipefail`, falla si `apksigner` no existe o la verificación falla, comprueba que APK/AAB no están vacíos y valida el AAB con `bundletool` si está; README apunta a `BlackjackTorre21-release.apk/.aab`.
+- **Verificación:** sync de 3 copias OK; `npm run verify` 0 errores/0 advertencias; regresiones añadidas en `test-critical-flows.js` y `test-phase5-critical-modals.js`.
+- **Pendiente:** el arreglo está en `mejora/fase5-logros-activos`; `main` sigue con el workflow viejo que publica el APK debug. Para que sea el release vivo hace falta fusionar a `main` y ejecutar CI (requiere tu OK explícito; no lo hago por defecto).
 - **Corregido:** `.github/workflows/build.yml` compila `assembleRelease` + `bundleRelease`, genera `BlackjackTorre21-release.apk` y `.aab`, verifica la firma con `apksigner`, calcula `versionCode` automático y deja el APK debug como artefacto interno (no se publica como release). `android/app/build.gradle` lee `VERSION_CODE` y falla si la build release falta keystore o `ADMOB_APP_ID`.
 - **Recompensa diaria:** `updateDailyLoginQuickbar` reescribe el botón con la etiqueta correcta (`✓ RECLAMADO HOY` / `RECLAMAR RECOMPENSA DE HOY`) según el estado; verificado en navegador en ambos estados. Se añadió regresión en `test-critical-flows.js`.
 - **Completado:** sincronizadas raíz/`www`/Android, `npm run verify` en 0 errores y 0 fallos, commit `838f938` pusheado a `mejora/fase5-logros-activos`.

@@ -98,5 +98,24 @@ assert(game.includes('También tienes POCIÓN, REROLL y HABILIDAD'), 'El tutoria
 assert(game.includes('AJUSTE RÁPIDO DE HP DEL RIVAL'), 'Los ajustes renombra el cambio limitado de HP del rival');
 assert(game.includes('Solo cambia la vida del rival en la partida actual'), 'Los ajustes aclara que no cambia la dificultad de la ascensión');
 
+console.log('== Fase 5: revives por video y sincronización ==');
+assert(game.includes('videoRevivesUsed:'), 'El guardado incluye el contador de revives por video');
+assert(game.includes('adUsedThisRun:'), 'El guardado incluye qué videos se ya usaron en la run');
+assert(game.includes('window._restoreAdUsageThisRun'), 'La reanudación restaura el consumo de videos');
+assert(improvements.includes('_snapshotAdUsageThisRun') && improvements.includes('_restoreAdUsageThisRun') && improvements.includes('_setVideoRevivesUsed'),
+  'Se añadieron helpers de snapshot/restauración del límite de 2 revives por video');
+assert(improvements.includes('remote.achievements') && improvements.includes('bj_achievements_v1'),
+  'Los logros de la nube se fusionan con los locales');
+assert(improvements.includes('syncProgressToCloudAsync') && improvements.includes('No se pudo sincronizar con la nube'),
+  'La sincronización manual espera la nube y avisa si falla sin perder el respaldo local');
+assert(improvements.includes('safeAccountLabel') && improvements.includes('&amp;'),
+  'El diálogo de eliminación escapa email/nombre antes de insertarlos en HTML');
+assert(game.includes('tab_lore: "CÓDICE"'), 'La pestaña CÓDICE en español ya no dice LORE');
+assert(game.includes('Apuesta: ${p.betAmount} poder'), 'El log de apuesta dice poder y no HP');
+assert(game.includes('TU DESTINO ES TUYO') && html.includes('TU DESTINO ES TUYO'),
+  'El banner del Destino está en español en HTML y JS');
+assert(html.includes("object-src 'none'") && !html.includes("'unsafe-eval'"),
+  'El CSP quita unsafe-eval y añade object-src/base-uri');
+
 console.log(`\nResultado: ${pass} pass / ${fail} fail`);
 if (fail > 0) process.exit(1);

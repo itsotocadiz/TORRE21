@@ -9078,7 +9078,7 @@ const GAME_VERSION = "v4.5.1";
     const titleEl = document.getElementById("screen-title");
     // Si el título está visible pero la run sigue activa (p. ej. después de
     // salir a menú), igualmente guardamos para no perder el progreso.
-    if (titleEl && !titleEl.classList.contains("hidden") && (!gameState.inRun || gameState.floor <= 1)) return;
+    if (titleEl && !titleEl.classList.contains("hidden") && !gameState.inRun) return;
     // Una partida ya terminada (Torre superada) no debe re-guardarse
     const maxFloors = (typeof getMaxFloorsForDifficulty === "function") ? getMaxFloorsForDifficulty() : 13;
     if (gameState.floor > maxFloors) return;
@@ -9102,6 +9102,8 @@ const GAME_VERSION = "v4.5.1";
           ? gameState.player.shopPurchasesThisFloor
           : (gameState.shopPurchasesThisFloor || 0),
         revivesUsed: gameState.revivesUsed || 0,
+        adUsedThisRun: (typeof window._snapshotAdUsageThisRun === "function" ? window._snapshotAdUsageThisRun() : {}),
+        videoRevivesUsed: (typeof window.getVideoRevivesUsed === "function" ? window.getVideoRevivesUsed() : 0),
         curseTakenOnFloor: gameState.curseTakenOnFloor || {},
         wheelMode: gameState.wheelMode || "death",
         pityPacksWithoutEpic: gameState.pityPacksWithoutEpic || 0,
@@ -9307,6 +9309,14 @@ const GAME_VERSION = "v4.5.1";
       if (typeof saved.currentEnemyIndex === "number") gameState.currentEnemyIndex = saved.currentEnemyIndex;
       if (Array.isArray(saved.floorEnemies) && saved.floorEnemies.length > 0) gameState.floorEnemies = saved.floorEnemies;
       gameState._phoenixUsedThisCombat = !!saved.phoenixReviveUsed;
+
+      // Restaurar el consumo de videos/revives de esta partida (límite de 2).
+      if (typeof window._restoreAdUsageThisRun === "function") {
+        window._restoreAdUsageThisRun(saved.adUsedThisRun || {});
+      }
+      if (typeof window._setVideoRevivesUsed === "function") {
+        window._setVideoRevivesUsed(Number(saved.videoRevivesUsed) || 0);
+      }
 
       ["screen-title", "screen-intro", "screen-config"].forEach(id => {
         const el = document.getElementById(id);
@@ -20324,7 +20334,7 @@ function openFighterInspect(who = "player") {
     es: {
       tab_tower: "TORRE",
       tab_arena: "ARENA PVP",
-      tab_lore: "LORE",
+      tab_lore: "CÓDICE",
       tab_shops: "TIENDAS",
       tab_config: "AJUSTES",
       btn_hit: "PEDIR CARTA",
@@ -21710,7 +21720,7 @@ function openFighterInspect(who = "player") {
     updateHUDHandNumber();
     if (typeof saveMidRunState === "function") saveMidRunState();
 
-    const betInfo = (p.betAmount && p.betAmount > 0) ? ` — Apuesta: ${p.betAmount} HP` : "";
+    const betInfo = (p.betAmount && p.betAmount > 0) ? ` — Apuesta: ${p.betAmount} poder` : "";
     addLog(`MANO ${p.handNumber + 1}/${TURNS_PER_FLOOR}${betInfo}`, "info");
 
     // Reparto animado: tus 2 primeras cartas y las del rival
@@ -23889,7 +23899,7 @@ function openFighterInspect(who = "player") {
         showFateWheel("death");
         return;
       } else {
-        addLog("💀 Has agotado tus 2 oportunidades del Destino en esta run.", "damage");
+        addLog("💀 Has agotado tu 1 oportunidad del Destino en esta run.", "damage");
         await sleep(800);
         showGameOver();
         return;
@@ -24661,7 +24671,7 @@ function openFighterInspect(who = "player") {
       if (kicker) kicker.innerText = "✦ UMBRAL DE LA MUERTE ✦";
       if (titleEl) titleEl.innerText = "ELIGE TU DESTINO";
       if (mkBanner) {
-        mkBanner.innerText = "⚡ SHOW YOUR DESTINY ⚡";
+        mkBanner.innerText = "⚡ TU DESTINO ES TUYO ⚡";
         mkBanner.classList.remove("hidden");
         mkBanner.classList.remove("mk-announce-pop");
         void mkBanner.offsetWidth;

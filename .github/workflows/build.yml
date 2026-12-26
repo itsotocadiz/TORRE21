@@ -100,6 +100,7 @@ jobs:
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
           ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
         run: |
+          set -euo pipefail
           if [ -z "$RELEASE_KEYSTORE_B64" ]; then
             echo "::notice::No hay RELEASE_KEYSTORE_B64; se omite la build release."
             echo "release_ready=false" >> "$GITHUB_OUTPUT"
@@ -121,7 +122,17 @@ jobs:
           if [ -n "$APKSIGNER" ]; then
             "$APKSIGNER" verify --print-certs ../BlackjackTorre21-release.apk
           else
-            echo "::warning::apksigner no encontrado; se omitió la verificación de la firma."
+            echo "::error::apksigner no encontrado; no se publicará un release sin verificar la firma." >&2
+            echo "release_ready=false" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+          test -s ../BlackjackTorre21-release.apk
+          test -s ../BlackjackTorre21-release.aab
+          BUNDLETOOL=$(find "$ANDROID_HOME" -name bundletool -type f | head -1)
+          if [ -n "$BUNDLETOOL" ]; then
+            "$BUNDLETOOL" validate --bundle ../BlackjackTorre21-release.aab
+          else
+            echo "::warning::bundletool no encontrado; se omitió la validación del AAB."
           fi
           echo "release_ready=true" >> "$GITHUB_OUTPUT"
 

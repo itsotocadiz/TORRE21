@@ -874,6 +874,17 @@
   window.getVideoRevivesUsed = () => _videoRevivesUsed;
   function _resetAdUsageThisRun() { resetAdUsageThisRun(); }
 
+  // Snapshot/restauración para que el límite de 2 revives por video sobreviva
+  // a una reanudación de partida (antes vivían solo en memoria).
+  function _snapshotAdUsageThisRun() { return Object.assign({}, _adUsedThisRun); }
+  function _restoreAdUsageThisRun(obj) {
+    _adUsedThisRun = (obj && typeof obj === "object") ? Object.assign({}, obj) : {};
+  }
+  function _setVideoRevivesUsed(n) { _videoRevivesUsed = Math.max(0, Number(n) || 0); }
+  window._snapshotAdUsageThisRun = _snapshotAdUsageThisRun;
+  window._restoreAdUsageThisRun = _restoreAdUsageThisRun;
+  window._setVideoRevivesUsed = _setVideoRevivesUsed;
+
   function _patchRunStartAdReset() {
     if (typeof window.startGame !== "function" || window.startGame.__adReset) return;
     const _orig = window.startGame;
@@ -1679,6 +1690,33 @@
           localStorage.setItem("bj_arena_loadout_v1", JSON.stringify(remote.arenaLoadout));
         }
       }
+      // v4.5.2: logros también se fusionan (subían antes pero nunca se bajaban).
+      if (remote.achievements && typeof remote.achievements === "object" && !Array.isArray(remote.achievements)) {
+        let curAchievements = {};
+        try { curAchievements = JSON.parse(localStorage.getItem("bj_achievements_v1") || "{}") || {}; } catch (_) { curAchievements = {}; }
+        let achievementsChanged = false;
+        Object.keys(remote.achievements).forEach(key => {
+          const remoteItem = remote.achievements[key];
+          if (!remoteItem || typeof remoteItem !== "object") return;
+          const localItem = curAchievements[key];
+          if (!localItem) {
+            curAchievements[key] = remoteItem;
+            achievementsChanged = true;
+            return;
+          }
+          const remoteUnlocked = !!(remoteItem.unlocked || remoteItem.unlockedAt || remoteItem.earnedAt || remoteItem.date);
+          const localUnlocked = !!(localItem.unlocked || localItem.unlockedAt || localItem.earnedAt || localItem.date);
+          if (remoteUnlocked && !localUnlocked) {
+            curAchievements[key] = Object.assign({}, localItem, remoteItem, { unlocked: true });
+            achievementsChanged = true;
+          } else if (!remoteUnlocked && !localUnlocked &&
+                     (Number(remoteItem.progress) || 0) > (Number(localItem.progress) || 0)) {
+            curAchievements[key] = Object.assign({}, localItem, remoteItem);
+            achievementsChanged = true;
+          }
+        });
+        if (achievementsChanged) localStorage.setItem("bj_achievements_v1", JSON.stringify(curAchievements));
+      }
     } catch (_) {}
   }
 
@@ -1775,10 +1813,12 @@
 
   function confirmDeleteCloudAccount() {
     const prof = getAccountProfile();
+    const safeAccountLabel = String(prof.email || prof.displayName || "")
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     showGameConfirm({
       title: "ELIMINAR CUENTA Y DATOS",
       message: prof.linked
-        ? `Esto borrará permanentemente tu cuenta vinculada (${prof.email || prof.displayName}), tu respaldo en la nube y tus puestos del Ranking Global. Esta acción no se puede deshacer.`
+        ? `Esto borrará permanentemente tu cuenta vinculada (${safeAccountLabel}), tu respaldo en la nube y tus puestos del Ranking Global. Esta acción no se puede deshacer.`
         : "No tienes una cuenta de Google vinculada, pero se eliminarán tu apodo y caché del Ranking en este dispositivo.",
       onConfirm: async () => {
         const prof = getAccountProfile();
@@ -1911,16 +1951,36 @@
   }
   window.syncProgressToCloud = syncProgressToCloud;
 
-  function manualCloudSync() {
-    const prof = getAccountProfile();
-    announceStatus("Sincronizando progreso y respaldo local...");
+  // v4.5.2: la sincronización manual ahora espera la nube y avisa si falla,
+  // sin perder el respaldo local ni decir "enviado" cuando no lo está.
+  async function syncProgressToCloudAsync() {
     const payload = syncProgressToCloud();
+    if (!payload) return { ok: false, cloud: false, error: "backup" };
+    const prof = getAccountProfile();
+    if (!prof.linked || prof.uid === "guest" ||
+        !window.TorreCloudService ||
+        typeof window.TorreCloudService.syncUserProgressCloud !== "function") {
+      return { ok: true, cloud: false, error: "not-linked" };
+    }
+    try {
+      await window.TorreCloudService.syncUserProgressCloud(prof.uid, payload);
+      return { ok: true, cloud: true };
+    } catch (e) {
+      return { ok: true, cloud: false, error: "sync" };
+    }
+  }
+
+  async function manualCloudSync() {
+    announceStatus("Sincronizando progreso y respaldo local...");
+    const result = await syncProgressToCloudAsync();
     syncGlobalRankingsNow();
-    if (payload) {
-      const remotePart = prof.linked ? " Enviando a la nube." : " Inicia con Google para subirlo a la nube.";
-      announceStatus("Respaldo local guardado." + remotePart);
-      showGameToast(prof.linked ? "☁️ Respaldo local listo; enviando a la nube." : "💾 Respaldo local guardado. Inicia con Google para subirlo a la nube.", "heal");
+    if (result.ok && result.cloud) {
+      announceStatus("Respaldo local y nube actualizados.");
+      showGameToast("☁️ Respaldo y sincronización con la nube completados.", "heal");
       try { playWinFanfareSound(); } catch (_) {}
+    } else if (result.ok) {
+      announceStatus("Respaldo local guardado; la nube no se pudo sincronizar. Reintenta cuando tengas conexión.", true);
+      showGameToast("💾 Respaldo local guardado. No se pudo sincronizar con la nube; reintenta más tarde.", "warn");
     } else {
       announceStatus("No se pudo completar el respaldo.", true);
       showGameToast("No se pudo completar el respaldo.", "warn");

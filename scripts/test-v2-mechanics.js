@@ -134,7 +134,7 @@ check(`build.gradle: versionCode por defecto >= 50`,
 check(`build.gradle: versionName por defecto "${pkgVer}"`,
   gradle.includes('versionName "4.5.1"'));
 check(`build.yml: título de release v${pkgVer}`, new RegExp(`v${pkgVer.replace(/\\./g, '\\.')}.*Build`).test(fs.readFileSync(path.join(rootDir, '.github', 'workflows', 'build.yml'), 'utf8')));
-check(`README.md: enlace de descarga v${pkgVer}`, new RegExp(`TORRE21-v${pkgVer.replace(/\\./g, '\\.')}\\.apk|BlackjackTorre21\\.apk.*v${pkgVer.replace(/\\./g, '\\.')}|releases/latest/download/BlackjackTorre21\\.apk`).test(fs.readFileSync(path.join(rootDir, 'README.md'), 'utf8')));
+check(`README.md: enlace de descarga v${pkgVer}`, new RegExp(`TORRE21-v${pkgVer.replace(/\\./g, '\\.')}\\.apk|BlackjackTorre21(-release)?\\.apk.*v${pkgVer.replace(/\\./g, '\\.')}|releases/latest/download/BlackjackTorre21(-release)?\\.apk`).test(fs.readFileSync(path.join(rootDir, 'README.md'), 'utf8')));
 
 console.log('\n---------------------------------------');
 console.log('RESULTADO: ' + passed + ' pass / ' + (total - passed) + ' fail\n');
