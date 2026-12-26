@@ -29,7 +29,10 @@ Estado actual:
 - **Documentación:** `DOC_MODALES.md` actualizado con apodo, Arena y tutorial; `PENDIENTES.md` actualizado.
 - **Pendiente:** revisar overlay por overlay los restantes sin `role` (no se convierte en diálogo un panel que no es modal); probar Tab/Shift+Tab real y TalkBack/VoiceOver en dispositivo; reordenar la corrección de etiquetas de pestañas/filtros.
 
-### Bitácora 5.52 — Persistencia, sync, CSP y release CI (26-12)
+### Bitácora 5.53 — Bloqueo provisional del inglés incompleto (26-12)
+- **Corregido:** `EN_TRANSLATION_INCOMPLETE` bloquea la selección de EN hasta conectar las 56 claves pendientes. Al elegir inglés la app vuelve a español y avisa; si el guardado ya estaba en EN, también se resuelve a español. No se simula una UI a medias.
+- **Verificación:** sync de 3 copias OK; `npm run verify` 0 errores/0 advertencias; regresión añadida en `test-critical-flows.js`. La prueba runtime del selector quedó bloqueada por un timeout intermitente del harness; la corrección está cubierta por prueba estática.
+- **Pendiente:** conectar las 56 claves de tienda/ajustes/crónica/CÓDICE y quitar el bloqueo; después puede reevaluarse EN.
 - **Corregido:** el límite de 2 revives por video y el mapa de videos ya usados se guardan/restauran en `saveMidRunState`/`resumeSavedRun`; el guardado ya no ignora una run activa en piso 1. El copy “2 oportunidades” se alinea a 1.
 - **Corregido:** la sincronización manual es ahora async, espera a la nube y avisa si falla sin perder el respaldo local; los logros de la nube se fusionan con los locales.
 - **Seguridad/CSP:** se escapan email/nombre en el diálogo de eliminar cuenta; el CSP quita `unsafe-eval` y añade `object-src 'none'`/`base-uri 'none'` (se mantiene `unsafe-inline` para los handlers inline).

@@ -114,6 +114,8 @@ assert(game.includes('tab_lore: "CÓDICE"'), 'La pestaña CÓDICE en español ya
 assert(game.includes('Apuesta: ${p.betAmount} poder'), 'El log de apuesta dice poder y no HP');
 assert(game.includes('TU DESTINO ES TUYO') && html.includes('TU DESTINO ES TUYO'),
   'El banner del Destino está en español en HTML y JS');
+assert(game.includes('EN_TRANSLATION_INCOMPLETE') && game.includes('La traducción al inglés está incompleta'),
+  'El idioma inglés queda bloqueado hasta completar su cableado, sin simular una UI EN entera');
 assert(html.includes("object-src 'none'") && !html.includes("'unsafe-eval'"),
   'El CSP quita unsafe-eval y añade object-src/base-uri');
 

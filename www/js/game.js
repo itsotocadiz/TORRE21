@@ -20504,10 +20504,17 @@ function openFighterInspect(who = "player") {
   };
   window.I18N_TRANSLATIONS = I18N_TRANSLATIONS;
 
+  const EN_TRANSLATION_INCOMPLETE = true;
+
+  function resolveGameLanguage(lang) {
+    if (lang === "en" && EN_TRANSLATION_INCOMPLETE) return "es";
+    return lang === "en" ? "en" : "es";
+  }
+
   function getGameLanguage() {
     try {
       const saved = localStorage.getItem("torre21_lang");
-      if (saved === "en" || saved === "es") return saved;
+      if (saved === "en" || saved === "es") return resolveGameLanguage(saved);
     } catch (_) {}
     return "es";
   }
@@ -20515,6 +20522,16 @@ function openFighterInspect(who = "player") {
 
   function setGameLanguage(lang) {
     if (lang !== "es" && lang !== "en") lang = "es";
+    if (lang === "en" && EN_TRANSLATION_INCOMPLETE) {
+      // La base EN está completa, pero el cableado de pantallas no. No
+      // dejamos que el jugador crea que tiene la UI entera en inglés.
+      try { localStorage.setItem("torre21_lang", "es"); } catch (_) {}
+      applyGameLanguage("es");
+      if (typeof showGameToast === "function") {
+        showGameToast("La traducción al inglés está incompleta; se mantiene español. 🇪🇸", "warn");
+      }
+      return;
+    }
     try {
       localStorage.setItem("torre21_lang", lang);
     } catch (_) {}
