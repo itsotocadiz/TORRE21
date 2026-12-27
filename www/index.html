@@ -134,7 +134,7 @@
             </div>
             <div class="comic-caption-box">
               <span class="comic-act-tag">VI • FORJA Y RELIQUIAS</span>
-              <p class="comic-text">Arranca Reliquias Demoníacas a los jefes caídos, graba sellos arcanos en tu baraja y despierta talentos ancestrales para sobrevivir a la ascensión.</p>
+              <p class="comic-text">Arranca Reliquias Demoníacas a los jefes caídos, graba sellos místicos en tu baraja y despierta talentos ancestrales para sobrevivir a la ascensión.</p>
             </div>
           </div>
         </div>
@@ -164,11 +164,11 @@
       <div class="intro-vignette"></div>
 
       <div class="intro-header-box" id="intro-header-box" style="margin-top:22px;">
-        <div class="intro-badge">♠ ROGUELIKE DE CARTAS ARCANAS ♥</div>
+        <div class="intro-badge">♠ DUELO TÁCTICO DE NAIPES ♥</div>
         <h1 class="intro-title" style="letter-spacing:1px;font-size:24px;">TORRE 21</h1>
         <div class="intro-subtitle" style="letter-spacing:1.5px;color:#ffd166;font-size:11px;">EL PACTO DE BLACK JACK</div>
         <div class="intro-sub" style="font-size: 11.5px;max-width:320px;margin:3px auto 0;line-height:1.4;">
-          Cuatro heraldos desafían el Abismo para quebrar el reinado de <b>BLACK</b>.
+          Lanza al heraldo contra los naipes dorados. ¡Activa <b>x2</b> para lluvia rápida!
         </div>
       </div>
 
@@ -236,7 +236,7 @@
     <!-- NAVEGACIÓN POR 5 PESTAÑAS DEL MENÚ -->
     <div class="title-nav-tabs">
       <button class="title-tab-btn active" id="btn-tab-play" onclick="switchTitleTab('play')"><span class="tab-ico">⚔️</span><span>JUGAR</span></button>
-      <button class="title-tab-btn" id="btn-tab-pvp" onclick="switchTitleTab('pvp')"><span class="tab-ico">🏆</span><span>ARENA</span></button>
+      <button class="title-tab-btn" id="btn-tab-endless" onclick="switchTitleTab('endless')"><span class="tab-ico">♾️</span><span>ENDLESS</span></button>
       <button class="title-tab-btn" id="btn-tab-lore" onclick="switchTitleTab('lore')"><span class="tab-ico">📖</span><span>CÓDICE</span></button>
       <button class="title-tab-btn tab-shop" id="btn-tab-shop" onclick="switchTitleTab('shop')"><span class="tab-ico">🏪</span><span>TIENDA</span></button>
       <button class="title-tab-btn" id="btn-tab-config" onclick="switchTitleTab('config')"><span class="tab-ico">⚙️</span><span>AJUSTES</span></button>
@@ -255,7 +255,7 @@
         <div class="pvr-icon">👑</div>
         <div class="pvr-body">
           <div class="pvr-title">¡BOTÍN DE VICTORIA PENDIENTE!</div>
-          <div class="pvr-desc">Derrotaste a Black Jack. Tienes 1 Sello Ancestral y 3 Naipes Arcanos listos para tu baraja permanente.</div>
+          <div class="pvr-desc">Derrotaste a Black Jack. Tienes 1 Sello Ancestral y 3 Naipes Místicos listos para tu baraja permanente.</div>
         </div>
         <button class="pvr-claim-btn" onclick="openPendingTowerReward()">RECLAMAR</button>
       </div>
@@ -341,10 +341,6 @@
               <span class="diff-icon">🟣</span>
               <span class="diff-text">PESADILLA</span>
             </button>
-            <button class="diff-btn" data-diff="hell" onclick="setGameDifficulty('hell')">
-              <span class="diff-icon">♾️</span>
-              <span class="diff-text">ENDLESS</span>
-            </button>
           </div>
           <div class="difficulty-desc-box ascension-diff-desc" id="difficulty-desc-box">
             <div id="ascension-difficulty-desc" class="ascension-info-text">
@@ -370,13 +366,19 @@
 
     </div>
     
-    <!-- PESTAÑA: ARENA MULTIJUGADOR PVP -->
-    <div class="title-tab-pane" id="title-pane-pvp">
-      <div class="menu-clean-card pvp-teaser-card active-arena-card" onclick="openArenaPvpModal()">
-        <div class="pvp-teaser-badge" id="pvp-arena-badge">⚔️ ARENA DEL 21</div>
-        <div class="pvp-teaser-title">🏆 DUELOS DE LA ARENA • K.O.</div>
-        <div class="pvp-teaser-desc" id="pvp-arena-desc">Desafía a otros campeones con tu baraja forjada hasta bajar al rival a 0 HP.</div>
-        <button class="pvp-enter-btn" onclick="event.stopPropagation(); openArenaPvpModal()">ENTRAR A LA ARENA ➔</button>
+    <!-- PESTAÑA: MODO ENDLESS (SE DESBLOQUEA AL COMPLETAR MÍTICO) -->
+    <div class="title-tab-pane" id="title-pane-endless">
+      <div class="menu-clean-card endless-lobby-card" id="endless-lobby-card">
+        <!-- Renderizado dinámicamente por renderEndlessLobby() -->
+      </div>
+    </div>
+
+    <!-- MODAL DE COFRES ENDLESS (EQUIPO INICIAL + MEJORAS CADA 3 PISOS) -->
+    <div id="screen-endless-draft" class="overlay hidden modal-overlay-center" role="dialog" aria-modal="true">
+      <div class="endless-draft-modal" onclick="event.stopPropagation()">
+        <div class="endless-draft-kicker" id="endless-draft-kicker">♾️ COFRE DEL ABISMO</div>
+        <h3 class="endless-draft-title" id="endless-draft-title">ELIGE TU RECOMPENSA</h3>
+        <div class="endless-draft-grid" id="endless-draft-grid"></div>
       </div>
     </div>
 
@@ -571,7 +573,7 @@
             • <b>♠️ PICAS (Fuerza / Filo)</b>: Potencia el daño físico directo y la penetración de defensas.<br>
             • <b>♦️ DIAMANTES (Baluarte / Égida)</b>: Genera Escudo Azul protector al jugar manos diamantinas.<br>
             • <b>♥️ CORAZONES (Vitalidad / Curación)</b>: Restaura puntos de vida y alivia estados alterados.<br>
-            • <b>♣️ TRÉBOLES (Arcano / Fortuna)</b>: Acelera la barra de Overdrive y multiplica las monedas de cripta.
+            • <b>♣️ TRÉBOLES (Místico / Fortuna)</b>: Acelera la barra de Overdrive y multiplica las monedas de cripta.
           </div>
         </div>
         <div class="tut-step">
@@ -611,7 +613,7 @@
             <b style="color:#ffd166;">🧠 ESTRATEGIAS DE COMBATE Y ECONOMÍA</b>:<br>
             • <b>Gestión de Escudos</b>: Acumula cartas de ♦️ Diamantes para construir un colchón de Escudo antes de doblar apuestas o enfrentar turnos de Muerte Súbita.<br>
             • <b>Cuándo Plantarse vs Pedir Carta</b>: La Regla del 16 es clave: si el rival muestra carta débil (4, 5 o 6), plantarse con 14–16 fuerza al enemigo a pedir y arriesgar BUST. Si el rival muestra 9, 10 o As, debes arriesgar para alcanzar al menos 17.<br>
-            • <b>🃏 Cartas Transmutadas y Sellos</b>: Personaliza el mazo único de cada Héroe en la Tienda / Mercado. Puedes comprar nuevas cartas arcanas o re-rollear sus efectos mágicos por menos metamonedas.<br>
+            • <b>🃏 Cartas Transmutadas y Sellos</b>: Personaliza el mazo único de cada Héroe en la Tienda / Mercado. Puedes comprar nuevas cartas místicas o re-rollear sus efectos mágicos por menos metamonedas.<br>
             • <b>🎲 Dado del Campeón (50% de Éxito)</b>: Al abatir a un Jefe de Acto, se activa la tirada del Dado del Campeón con 50% de probabilidad para multiplicar tu botín de oro y ganar reliquias adicionales.<br>
             • <b>👑 Cartas Cosméticas Ragnarok</b>: Al derrotar rivales obtienes cartas coleccionables doradas con coronas y rostros para completar tu Álbum del Códice.
           </div>
@@ -1089,7 +1091,7 @@
       <div class="deck-viewer-header">
         <div>
           <div class="deck-viewer-title" id="deck-viewer-title">🃏 BARAJA DEL JUGADOR (52 CARTAS)</div>
-          <div class="deck-viewer-sub" id="deck-viewer-summary">52 cartas • 0 transmutaciones arcanas</div>
+          <div class="deck-viewer-sub" id="deck-viewer-summary">52 cartas • 0 transmutaciones místicas</div>
         </div>
         <button class="inspect-close-btn" onclick="closeDeckViewerModal()">✕</button>
       </div>
@@ -1099,7 +1101,7 @@
         <button class="deck-filter-btn" data-filter="hearts" onclick="filterDeckViewer('hearts', this)">♥ CORAZONES</button>
         <button class="deck-filter-btn" data-filter="diamonds" onclick="filterDeckViewer('diamonds', this)">♦ DIAMANTES</button>
         <button class="deck-filter-btn" data-filter="clubs" onclick="filterDeckViewer('clubs', this)">♣ TRÉBOLES</button>
-        <button class="deck-filter-btn" data-filter="arcane" onclick="filterDeckViewer('arcane', this)">👑 ARCANAS / JEFES</button>
+        <button class="deck-filter-btn" data-filter="arcane" onclick="filterDeckViewer('arcane', this)">👑 MÍSTICAS / JEFES</button>
       </div>
       <div class="deck-viewer-scroll-wrap">
         <div class="deck-viewer-grid" id="deck-viewer-grid">
@@ -1112,7 +1114,7 @@
     </div>
   </div>
 
-  <!-- MODAL / POPUP DE INSPECCIÓN DETALLADA DE CARTA Y SELLO ARCANO (GIRO 3D FLIP) -->
+  <!-- MODAL / POPUP DE INSPECCIÓN DETALLADA DE CARTA Y SELLO MÍSTICO (GIRO 3D FLIP) -->
   <div id="screen-card-detail" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="card-detail-name" tabindex="-1" onclick="closeCardDetailModal(event)">
     <div class="card-detail-modal card-detail-modal-3d" onclick="event.stopPropagation()">
       <div class="card-detail-header">
@@ -1458,11 +1460,11 @@
     </div>
   </div>
 
-  <!-- MODAL SECUNDARIO: DESTINO DE ENCANTAMIENTO ARCANO -->
+  <!-- MODAL SECUNDARIO: DESTINO DE ENCANTAMIENTO MÍSTICO -->
   <div id="screen-booster-pack" class="overlay hidden">
     <div class="booster-modal-card">
       <div class="booster-header">
-        <div class="booster-pack-badge">📦 FORJA DEL SELLO ARCANO</div>
+        <div class="booster-pack-badge">📦 FORJA DEL SELLO MÍSTICO</div>
         <h2 class="booster-title">¡SELECCIONA LA CARTA!</h2>
         <div class="booster-sub" id="booster-pack-sub">Elige cuál de tus cartas recibirá el encantamiento permanente:</div>
       </div>
@@ -1473,7 +1475,7 @@
       </div>
 
       <div class="booster-prompt">
-        🃏 Toca esta carta para forjarle el sello arcano permanentemente:
+        🃏 Toca esta carta para forjarle el sello místico permanentemente:
       </div>
 
       <!-- LAS 3 CARTAS CANDIDATAS -->
@@ -1493,7 +1495,7 @@
       <div class="starter-blessing-badge">✨ CÁMARA DEL DESTINO • PISO 1</div>
       <h2 id="starter-blessing-title" class="starter-blessing-title">ELOGIO DE LA TORRE</h2>
       <div class="starter-blessing-sub">
-        Los Arcanos Ancestrales te ofrecen su favor. Elige <b>1 Bendición</b> para incrustar en tu medallón durante esta ascensión:
+        Los Místicos Ancestrales te ofrecen su favor. Elige <b>1 Bendición</b> para incrustar en tu medallón durante esta ascensión:
       </div>
 
       <!-- 3 CARTAS DE BENDICIONES OFRECIDAS -->
@@ -1612,6 +1614,7 @@
   <!-- PANTALLA DE RUEDA / ALTAR DE 5 CARTAS DEL DESTINO (SHOW YOUR DESTINY) -->
   <div id="screen-fate-wheel" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="wheel-title" tabindex="-1">
     <div class="floor-transition-inner wheel-theatre-inner" style="max-width:390px;">
+      <button type="button" id="btn-casino-exit-top" class="casino-exit-top-btn hidden" onclick="confirmWheelMilestoneContinue()" aria-label="Salir del Casino de la Cripta">✕ SALIR</button>
       <div id="wheel-kicker" class="destiny-kicker">✦ UMBRAL DE LA MUERTE ✦</div>
       <h2 id="wheel-title" class="destiny-main-title">RUEDA DEL DESTINO</h2>
       <div id="destiny-banner-mk" class="destiny-banner-mk hidden">⚡ TU DESTINO ES TUYO ⚡</div>
@@ -1733,7 +1736,7 @@
     <div class="blessing-modal-icon" id="bmodal-icon">🔮</div>
     <div class="blessing-modal-title" id="bmodal-title">BENDICIÓN DEL DESTINO</div>
     <div class="blessing-modal-tag" id="bmodal-tag">TIER I • PASIVA PERMANENTE</div>
-    <div class="blessing-modal-desc" id="bmodal-desc">Detalles del poder arcano incrustado en el medallón.</div>
+    <div class="blessing-modal-desc" id="bmodal-desc">Detalles del poder místico incrustado en el medallón.</div>
     <button class="blessing-modal-close-btn" onclick="closeBlessingDetailModal()">ENTENDIDO</button>
   </div>
 </div>
@@ -1787,7 +1790,7 @@
         ELIGE 3 NAIPES (0/3)
       </button>
     </div>
-    <div class="mastery-forge-hint" id="mf-hint">✨ Este naipe conservará su Sello Arcano en todas tus futuras runs y en la Arena.</div>
+    <div class="mastery-forge-hint" id="mf-hint">✨ Este naipe conservará su Sello Místico en todas tus futuras runs y en la Arena.</div>
   </div>
 </div>
 
@@ -2057,7 +2060,7 @@
           <!-- CONTENEDORES COMPAT OCULTOS (v4.5.0: consola directa sin submenús) -->
           <div class="pkmn-submenu-wrap hidden" id="pkmn-submenu-powers" aria-hidden="true">
             <div class="arena-overdrive-powers-grid pkmn-sub-grid" id="arena-overdrive-powers">
-              <button type="button" class="aoh-power-btn surge" id="btn-overdrive-surge" onclick="triggerOverdrivePower('surge')" aria-label="Ojo Arcano: revelar las cartas trampa">👁️</button>
+              <button type="button" class="aoh-power-btn surge" id="btn-overdrive-surge" onclick="triggerOverdrivePower('surge')" aria-label="Ojo Místico: revelar las cartas trampa">👁️</button>
               <button type="button" class="aoh-power-btn execute" id="btn-overdrive-execute" onclick="triggerOverdrivePower('execute')" aria-label="Golpe Vorpal: ignorar la armadura del rival">💥</button>
               <button type="button" class="aoh-power-btn drain" id="btn-overdrive-drain" onclick="triggerOverdrivePower('drain')" aria-label="Trance Vampírico: drenar la vida del rival">🩸</button>
             </div>

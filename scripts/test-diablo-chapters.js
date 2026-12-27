@@ -8,10 +8,10 @@ console.log("=== TEST: CAMPAÑA ESTILO DIABLO II (6 CAPÍTULOS Y WAYPOINTS) ==="
 const gameSrc = fs.readFileSync(path.join(__dirname, '..', 'js', 'game.js'), 'utf8');
 const htmlSrc = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 
-// 1. Verificación en HTML de elementos de Campaña y Dificultad Hell
-assert(htmlSrc.includes('data-diff="hell"'), 'index.html debe contener el botón de dificultad Hell (Infierno)');
+// 1. Verificación en HTML de elementos de Campaña y Modo Endless separado
+assert(!htmlSrc.includes('data-diff="hell"') && htmlSrc.includes('id="title-pane-endless"'), 'index.html debe separar Endless a su propia pestaña fuera del selector de Torre');
 assert(htmlSrc.includes('id="campaign-chapters-grid"') || htmlSrc.includes('campaign-chapters'), 'index.html debe contener el contenedor de Capítulos de Campaña');
-console.log("  PASS  index.html: Contenedores de dificultad Hell y Capítulos de Campaña presentes");
+console.log("  PASS  index.html: Modo Endless separado y Capítulos de Campaña presentes");
 
 // 2. Mock environment para cargar game.js
 const domMock = {

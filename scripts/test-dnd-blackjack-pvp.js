@@ -124,14 +124,12 @@ const critPct = window.calculateCritChance(testHand, testDeck);
 assert.strictEqual(critPct, 50, `2 de 4 cartas dan 19-21 (esperado 50%, obtenido ${critPct}%)`);
 console.log(`  PASS  Probabilidades en tiempo real: % Seguro (${safePct}%) y % Crítico (${critPct}%) calculados sobre el mazo`);
 
-// 4. Verificación de Tirada de Salvación
-assert(typeof window.checkSavingThrow === 'function', 'checkSavingThrow debe estar definida');
-window.gameState.player = {
-  attributes: { dex: 16, int: 16 }
-};
-const didSave = typeof window.checkSavingThrow("bust") === "boolean";
-assert.strictEqual(didSave, true, 'checkSavingThrow devuelve un resultado booleano válido');
-console.log("  PASS  Tirada de Salvación (Saving Throw): Mecánica funcional basada en DEX e INT");
+// 4. Verificación de Esquiva basada en stats del héroe (reemplaza Salvación D&D)
+assert(typeof window.recalculatePlayerStats === 'function', 'recalculatePlayerStats debe estar definida');
+const dodgeTestPlayer = { class: "knight", classKey: "knight", level: 1, attributes: { str: 10, dex: 18, vit: 10, int: 10 }, artifacts: [] };
+window.recalculatePlayerStats(dodgeTestPlayer);
+assert(dodgeTestPlayer.dodgeChance >= 4, `DEX 18 debe aportar Esquiva (actual: ${dodgeTestPlayer.dodgeChance}%)`);
+console.log(`  PASS  Esquiva por atributos (DEX): ${dodgeTestPlayer.dodgeChance}% calculado correctamente`);
 
 // 5. Cableado en combate real y HUD de probabilidades
 const htmlSrc = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
@@ -139,9 +137,9 @@ const gameSrc = fs.readFileSync(path.join(__dirname, '..', 'js', 'game.js'), 'ut
 assert(htmlSrc.includes('id="combat-dnd-odds-pill"'), 'index.html debe incluir el indicador táctico #combat-dnd-odds-pill');
 assert(typeof window.updateDnDOddsHUD === 'function', 'updateDnDOddsHUD debe estar exportada en window');
 assert(gameSrc.includes('updateDnDOddsHUD()'), 'updateHud debe invocar updateDnDOddsHUD()');
-assert(gameSrc.includes('checkSavingThrow("bust")'), 'resolveHandResult debe invocar checkSavingThrow("bust") en pifia');
+assert(!gameSrc.includes('checkSavingThrow("bust")'), 'Salvación D&D eliminada; reemplazada por Esquiva');
 assert(gameSrc.includes('resolveDnDBlackjackRound(p.playerScore'), 'resolveHandResult debe integrar resolveDnDBlackjackRound');
-console.log("  PASS  HUD de probabilidades en tiempo real, D&D en combate y Salvación en Bust cableados");
+console.log("  PASS  HUD de probabilidades en tiempo real, D&D en combate y Esquiva cableados");
 
 console.log("\n---------------------------------------");
 console.log("RESULTADO: Todos los tests de Combate D&D + Blackjack pasaron con éxito.\n");

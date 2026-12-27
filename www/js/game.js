@@ -305,7 +305,7 @@ const GAME_VERSION = "v4.5.1";
     },
     arcane_twentyone: {
       id: "arcane_twentyone",
-      name: "🃏 Toque del 21 (Destino Arcano)",
+      name: "🃏 Toque del 21 (Destino Místico)",
       nameEn: "🃏 Touch of 21 (Arcane Destiny)",
       icon: "🃏",
       heroClass: "necromancer",
@@ -409,7 +409,7 @@ const GAME_VERSION = "v4.5.1";
       8: "El Pantano del Trébol pone a prueba mi respiración. Inhalo los vapores ponzoñosos y los transmuto en energía vital mediante la meditación del loto interior.",
       9: "Criaturas de la penumbra intentan ocultar sus naipes. Cierro los ojos carnales y abro el tercer ojo; ningún engaño prospera ante la visión pura del alma.",
       10: "Centuriones atrapados en el ciclo del rencor militar. Con un mantra de tres sílabas, disuelvo sus ataduras espectrales y les permito ascender a la paz.",
-      11: "El Archimago del Trébol se ahoga en su propia soberbia arcana. Sus cartas trampa se desintegran cuando hago vibrar la campana interior de mi disciplina.",
+      11: "El Archimago del Trébol se ahoga en su propia soberbia mística. Sus cartas trampa se desintegran cuando hago vibrar la campana interior de mi disciplina.",
       12: "La Ciudadela del Vacío es una ausencia total de luz espiritual. Enciendo la llama dorada de mis chakras; la oscuridad no puede vencer al fuego de la conciencia.",
       13: "Guardianes de obsidiana cuyas espinas castigan el apego al dolor. No golpeo con ira; golpeo con la precisión del viento que no deja cicatriz.",
       14: "Las bóvedas del abismo resuenan con llantos ancestrales. Rezo por cada apostador que perdió su alma en estas mesas malditas de juego.",
@@ -432,7 +432,7 @@ const GAME_VERSION = "v4.5.1";
       8: "El Pantano del Trébol es un paraíso de toxinas y miasmas cadavéricos. Extraigo el veneno de las víboras para bañar mi baraja en podredumbre nigromántica.",
       9: "Bestias de la noche que se creen dueñas de la oscuridad. Pobres criaturas... yo nací en el corazón del vacío primordial. Mis sombras las devoran vivas.",
       10: "Centuriones pretorianos cuyos espíritus aún buscan la gloria. Les arranco sus juramentos terrenales y los convierto en una falange esquelética sumisa a mi voluntad.",
-      11: "El Archimago del Trébol juega con alquimia barata. Dreno su estamina arcana y transmuto sus cartas trampa en sellos de agonía que consumen su carne.",
+      11: "El Archimago del Trébol juega con alquimia barata. Dreno su estamina mística y transmuto sus cartas trampa en sellos de agonía que consumen su carne.",
       12: "La Ciudadela del Vacío. Aquí el velo entre los mundos es fino como papel. Cada paso que doy en esta obsidiana amplifica el poder de mis maleficios.",
       13: "Guardianes cubiertos de espinas volcánicas. No necesito tocarlos para aniquilarlos; la necrosis corroe la piedra viva desde adentro hacia afuera.",
       14: "Las fosas comunes del abismo. Cientos de almas me suplican que las reclame. Forjo una baraja espectral con sus lamentos más desgarradores.",
@@ -2454,6 +2454,9 @@ const GAME_VERSION = "v4.5.1";
 
   function startProceduralMainMenuMusic() {
     if (!gameState.audioEnabled || !audioCtx) return;
+    if (window.MidwestEmoSynth && typeof window.MidwestEmoSynth.stop === "function") {
+      try { window.MidwestEmoSynth.stop(); } catch (_) {}
+    }
     if (activeProceduralScene === "main_menu" && activeProceduralMusicInterval) return;
     stopProceduralSceneMusic();
     activeProceduralScene = "main_menu";
@@ -2663,7 +2666,7 @@ const GAME_VERSION = "v4.5.1";
     }, stepDuration);
   }
 
-  // 5. RULETA DEL DESTINO: Melodía misteriosa de carnaval arcano
+  // 5. RULETA DEL DESTINO: Melodía misteriosa de carnaval místico
   const FATE_WHEEL_STEPS = [
     329.6, 392.0, 493.9, 587.3, 493.9, 392.0, 440.0, 523.3
   ];
@@ -2772,6 +2775,15 @@ const GAME_VERSION = "v4.5.1";
     if (!audioCtx) return;
     stopIntroMusic();
     stopCombatMusic();
+    stopCampfireMusic();
+    if (window.MidwestEmoSynth && window.MidwestEmoSynth.getStyle() === "midwest_emo") {
+      stopProceduralSceneMusic();
+      const ch = ensureMusicChannel();
+      if (ch && window.MidwestEmoSynth.getCurrentScene() !== "title") {
+        window.MidwestEmoSynth.start("title", audioCtx, ch, { step: "home" });
+      }
+      return;
+    }
     if (startTrackedSceneMusic("main_menu", startProceduralMainMenuMusic)) return;
     startProceduralMainMenuMusic();
   }
@@ -3014,7 +3026,7 @@ const GAME_VERSION = "v4.5.1";
       });
     }
 
-    // 3. Aplicar sellos arcanos persistentes a las cartas del jugador
+    // 3. Aplicar sellos místicos persistentes a las cartas del jugador
     deck.forEach(c => {
       if (!c.enchantment) {
         const sKey = c.specialId || c.id || c.slot || `${c.suit}_${c.rank}`;
@@ -3621,11 +3633,11 @@ const GAME_VERSION = "v4.5.1";
     { specialId: "twin_ace", rank: "A", suit: "♠", value: 11, isAce: true, name: "As Gemelo", icon: "✨", rarity: "rare", cost: 65, cardType: "seal", sealTheme: "gold", sealEffect: "synergy_aces", source: "pvp_market", desc: "Si tienes 2 o más Ases en mano: suma +1 a la puntuación total." },
     { specialId: "cursed_seven", rank: "7", suit: "♦", value: 7, name: "7 Maldito", icon: "🩸", rarity: "rare", cost: 60, cardType: "seal", sealTheme: "crimson", sealEffect: "bonus_damage", source: "pvp_market", desc: "Vale -2 si te pasarías de 21; otorga +8 de daño extra al ganar la mano." },
     { specialId: "joker_party", rank: "★", suit: "★", slot: "♣_K", value: 0, name: "Comodín Festivo", icon: "🎉", rarity: "epic", cost: 90, cardType: "ability", sealTheme: "arcane", abilityAction: "mutate", source: "pvp_market", desc: "Ajuste dinámico: suma +3 o resta -3 según tu conveniencia. Ocupa el lugar del K♣." },
-    { specialId: "wild_eight_mirror", rank: "8", suit: "♠", value: 8, name: "8 Espejo Arcano", icon: "🪞", rarity: "rare", cost: 65, cardType: "ability", sealTheme: "arcane", abilityAction: "mirror_highest", source: "pvp_market", desc: "Clona el valor del naipe más alto que tengas en mano para potenciar la suma." },
+    { specialId: "wild_eight_mirror", rank: "8", suit: "♠", value: 8, name: "8 Espejo Místico", icon: "🪞", rarity: "rare", cost: 65, cardType: "ability", sealTheme: "arcane", abilityAction: "mirror_highest", source: "pvp_market", desc: "Clona el valor del naipe más alto que tengas en mano para potenciar la suma." },
     { specialId: "golden_ace_vault", rank: "A", suit: "♦", value: 11, isAce: true, name: "As Áureo del Tesoro", icon: "🪙", rarity: "legendary", cost: 120, cardType: "seal", sealTheme: "gold", sealEffect: "bonus_gold", source: "pvp_market", desc: "Cuenta como As (1/11) y otorga +15 de Oro al plantarte sin pasarte de 21." },
     { specialId: "crimson_nine_bleed", rank: "9", suit: "♥", value: 9, name: "9 Carmesí Voraz", icon: "🩸", rarity: "rare", cost: 70, cardType: "seal", sealTheme: "crimson", sealEffect: "poison_bleed", source: "pvp_market", desc: "Al jugarla, infunde filo sangriento aplicando +2 de Veneno al contrincante." },
     { specialId: "frozen_six_barrier", rank: "6", suit: "♣", value: 6, name: "6 Glacial Protector", icon: "❄️", rarity: "common", cost: 40, cardType: "seal", sealTheme: "emerald", sealEffect: "auto_shield", source: "pvp_market", desc: "Otorga +6 de Escudo automático si te plantas con 18 o menos." },
-    { specialId: "arcane_five_surge", rank: "5", suit: "♦", value: 5, name: "5 Impulso Arcano", icon: "⚡", rarity: "common", cost: 45, cardType: "seal", sealTheme: "arcane", sealEffect: "odd_bonus", source: "pvp_market", desc: "Si la suma de tu mano es impar, canaliza energía sumando +2 puntos extra." },
+    { specialId: "arcane_five_surge", rank: "5", suit: "♦", value: 5, name: "5 Impulso Místico", icon: "⚡", rarity: "common", cost: 45, cardType: "seal", sealTheme: "arcane", sealEffect: "odd_bonus", source: "pvp_market", desc: "Si la suma de tu mano es impar, canaliza energía sumando +2 puntos extra." },
     { specialId: "phantom_four_dodge", rank: "4", suit: "♠", value: 4, name: "4 Fantasmal Evasivo", icon: "👻", rarity: "common", cost: 50, cardType: "seal", sealTheme: "emerald", sealEffect: "damage_cushion", source: "pvp_market", desc: "Al plantarte con él, amortigua 5 puntos del próximo ataque recibido." },
     { specialId: "overload_three_spark", rank: "3", suit: "♥", value: 3, name: "3 Sobrecarga de Chispas", icon: "💥", rarity: "rare", cost: 65, cardType: "seal", sealTheme: "crimson", sealEffect: "critical_overload", source: "pvp_market", desc: "Desata +12 de daño crítico adicional si logras Blackjack o 21 exacto." },
     { specialId: "balance_two_anchor", rank: "2", suit: "♣", value: 2, name: "2 Ancla de Equilibrio", icon: "⚓", rarity: "common", cost: 40, cardType: "ability", sealTheme: "emerald", abilityAction: "anti_bust", source: "pvp_market", desc: "Si tu mano va a superar 21, muta su valor a 0 anulando el exceso." },
@@ -3777,7 +3789,7 @@ const GAME_VERSION = "v4.5.1";
       }
     }
 
-    // 5 Arcano: suma +2 si la puntuación es impar
+    // 5 Místico: suma +2 si la puntuación es impar
     const hasArcaneFive = hand.some(c => (c.specialId || c.id) === "arcane_five_surge");
     if (hasArcaneFive && (score % 2 !== 0) && score + 2 <= limit) {
       score += 2;
@@ -4254,7 +4266,7 @@ const GAME_VERSION = "v4.5.1";
       }
       p.arcaneBonusPct = after.arcanePct;
       if (attr === "int" && typeof spawnFloatingText === "function") {
-        spawnFloatingText("player-sprite", `+${points * 8}% ARCANO`, "magic");
+        spawnFloatingText("player-sprite", `+${points * 8}% MÍSTICO`, "magic");
       }
 
       try {
@@ -4418,26 +4430,6 @@ const GAME_VERSION = "v4.5.1";
   }
   window.simulateArenaDamage = simulateArenaDamage;
 
-  function checkSavingThrow(reason = "bust") {
-    const p = (window.gameState && window.gameState.player);
-    if (!p) return false;
-    const dex = (p.attributes && p.attributes.dex) || 10;
-    const int = (p.attributes && p.attributes.int) || 10;
-    const chance = Math.min(65, Math.max(10, 20 + Math.floor((dex - 10) * 2) + Math.floor((int - 10) * 1.5)));
-    const roll = Math.random() * 100;
-    if (roll < chance) {
-      if (typeof spawnFloatingText === "function") {
-        spawnFloatingText("player-sprite", `🎲 ¡SALVACIÓN D&D! (${Math.round(chance)}%)`, "heal");
-      }
-      if (typeof addLog === "function") {
-        addLog(`🎲 ¡Tirada de Salvación Exitosa (${Math.round(chance)}%)! Tu Destreza (${dex}) y Arcano (${int}) mitigan el impacto.`, "critical");
-      }
-      return true;
-    }
-    return false;
-  }
-  window.checkSavingThrow = checkSavingThrow;
-
   function calculateSafeHitChance(hand = [], deck = []) {
     if (!deck || deck.length === 0) return 100;
     const curScore = calculateHandScore(hand);
@@ -4552,13 +4544,13 @@ const GAME_VERSION = "v4.5.1";
     }
     const buffMultiplier = Math.max(0.1, 1 + buffPct);
 
-    // 4. Multiplicador Crítico (SOLO si supera la tirada contra player.critChance)
+    // 4. Multiplicador Crítico (21/Blackjack siempre es Crítico; otras manos según critChance)
     let isCrit = false;
     let critMult = 1.0;
     const critChance = (player && typeof player.critChance === "number") ? player.critChance : 0;
-    if (critChance > 0 && Math.random() * 100 < critChance) {
+    const isNatBJ = (score === 21 && (playerHand || []).length === 2);
+    if (score === 21 || (critChance > 0 && Math.random() * 100 < critChance)) {
       isCrit = true;
-      const isNatBJ = (score === 21 && (playerHand || []).length === 2);
       critMult = isNatBJ ? 2.5 : 2.0;
     }
 
@@ -4879,7 +4871,7 @@ const GAME_VERSION = "v4.5.1";
         "¿CÓMO POTENCIAR TU CRÍTICO?\n" +
         "1. 🌳 ÁRBOL DE TALENTOS: Invierte en la 'Rama del Filo' (Picas) para ganar probabilidad crítica y daño vorpal permanente.\n" +
         "2. 🃏 COMBINACIÓN DE CARTAS: Lograr 21 o Blackjack garantiza un 100% de Golpe Crítico.\n" +
-        "3. 🔮 SELLOS ARCANOS: Graba Sellos de Picas y Sobrecarga para forzar impactos vorpales.",
+        "3. 🔮 SELLOS MÍSTICOS: Graba Sellos de Picas y Sobrecarga para forzar impactos vorpales.",
         "TÁCTICA: GOLPE CRÍTICO"
       );
     } else if (type === "dmg") {
@@ -5301,7 +5293,7 @@ const GAME_VERSION = "v4.5.1";
       startFloor: 4,
       endFloor: 7,
       floors: { normal: 4, hard: 4, mythic: 4, nightmare: 4, hell: 4 },
-      desc: "Desierto arcano y fortalezas con centinelas de blindaje diamantino y espinas. Pisos 4 al 7.",
+      desc: "Desierto místico y fortalezas con centinelas de blindaje diamantino y espinas. Pisos 4 al 7.",
       bg: "assets/svg/bg_zone_2_catacombs.svg"
     },
     {
@@ -5394,8 +5386,8 @@ const GAME_VERSION = "v4.5.1";
       pwr: 23,
       def: 5,
       trait: "arcane_burst",
-      traitShort: "★ OJO ARCANO",
-      traitName: "Ojo Arcano (Convoca cartas trampa y drena Overdrive)"
+      traitShort: "★ OJO MÍSTICO",
+      traitName: "Ojo Místico (Convoca cartas trampa y drena Overdrive)"
     },
     necro_void: {
       name: "Malfas del Vacío",
@@ -5508,7 +5500,7 @@ const GAME_VERSION = "v4.5.1";
     { id: "gold_drain", name: "Avaro", icon: "💰", desc: "Drena 5 de oro si gana la mano.", onEnemyWin: () => { gameState.gold = Math.max(0, (gameState.gold || 0) - 5); } },
     { id: "iron_hide", name: "Acorazado", icon: "🛡️", desc: "+3 DEF permanente de armadura.", onInit: (e) => { e.def += 3; } },
     { id: "fast_reflex", name: "Celeridad", icon: "⚡", desc: "Umbral de plantarse +1 más agresivo.", onInit: (e) => { e.standThreshold = (e.standThreshold || 17) + 1; } },
-    { id: "arcane_immunity", name: "Inmune a Sellos", icon: "✨", desc: "Inmune al daño de Sellos Arcanos.", isImmuneToSeals: true }
+    { id: "arcane_immunity", name: "Inmune a Sellos", icon: "✨", desc: "Inmune al daño de Sellos Místicos.", isImmuneToSeals: true }
   ];
   window.ELITE_AFFIXES = ELITE_AFFIXES;
 
@@ -5733,7 +5725,7 @@ const GAME_VERSION = "v4.5.1";
     {
       id: "clubs",
       name: "♣️ Rama de la Fortuna (Tréboles)",
-      desc: "Oro de cripta, economía arcana, rerolls infinitos y soberanía tahúr.",
+      desc: "Oro de cripta, economía mística, rerolls infinitos y soberanía tahúr.",
       tiers: [
         { id: "clubs_1", name: "Afinidad de la Fortuna", desc: "Despierta la Afinidad de Tréboles: +2 Oro extra por carta de Tréboles al ganar (+1 extra por rango). Sin este talento, los Tréboles no dan oro.", maxRank: 3, cost: 1, reqBranch: 0 },
         { id: "clubs_2", name: "Trébol Afortunado", desc: "+6% Suerte en robos de cartas clutch (10 o As cuando necesitas 20 o 21).", maxRank: 2, cost: 1, reqBranch: 2 },
@@ -5833,16 +5825,36 @@ const GAME_VERSION = "v4.5.1";
     clubs:    { short: "FORTUNA",   suit: "♣️", color: "#22c55e", glow: "rgba(34,197,94,0.45)",  icons: ["clover", "dice", "coin", "dice", "potion", "chest", "crown"] }
   };
 
-  // Posiciones de los 7 nodos en el árbol SVG (de Raíz T1 abajo hacia Copa T7 arriba)
-  const TALENT_TREE_COORDS = [
-    { x: 160, y: 298 }, // T1 (raíz)
-    { x: 76,  y: 234 }, // T2 (rama media izquierda)
-    { x: 244, y: 234 }, // T3 (rama media derecha)
-    { x: 160, y: 170 }, // T4 (tronco central)
-    { x: 76,  y: 104 }, // T5 (rama alta izquierda)
-    { x: 244, y: 104 }, // T6 (rama alta derecha)
-    { x: 160, y: 40  }  // T7 (copa suprema)
-  ];
+  // Grafo conectado estilo Path of Exile: Núcleo central (200,180) + 4 ramas radiales + puentes entre ramas
+  const POE_QUADRANT_DIRS = {
+    spades:   { dx: -1, dy: -1 }, // Arriba-Izquierda
+    diamonds: { dx:  1, dy: -1 }, // Arriba-Derecha
+    hearts:   { dx:  1, dy:  1 }, // Abajo-Derecha
+    clubs:    { dx: -1, dy:  1 }  // Abajo-Izquierda
+  };
+
+  function getPoeNodeCoord(branchId, idx) {
+    const dir = POE_QUADRANT_DIRS[branchId] || POE_QUADRANT_DIRS.spades;
+    const cx = 200, cy = 180;
+    const offsets = [
+      { r: 44,  perp: 0   }, // T1
+      { r: 78,  perp: -26 }, // T2
+      { r: 78,  perp: 26  }, // T3
+      { r: 112, perp: 0   }, // T4
+      { r: 144, perp: -26 }, // T5
+      { r: 144, perp: 26  }, // T6
+      { r: 174, perp: 0   }  // T7 (Keystone)
+    ];
+    const o = offsets[idx] || offsets[0];
+    const ux = dir.dx * 0.7071;
+    const uy = dir.dy * 0.7071;
+    const px = -uy;
+    const py = ux;
+    return {
+      x: Math.round(cx + ux * o.r + px * o.perp),
+      y: Math.round(cy + uy * o.r + py * o.perp)
+    };
+  }
 
   const TALENT_TREE_EDGES = [
     [0, 1], [0, 2],
@@ -5851,9 +5863,20 @@ const GAME_VERSION = "v4.5.1";
     [4, 6], [5, 6]
   ];
 
+  // Puentes inter-rama estilo Path of Exile
+  const POE_BRIDGE_LINKS = [
+    ["spades", 2, "diamonds", 1],
+    ["diamonds", 2, "hearts", 1],
+    ["hearts", 2, "clubs", 1],
+    ["clubs", 2, "spades", 1],
+    ["spades", 5, "diamonds", 4],
+    ["hearts", 5, "clubs", 4]
+  ];
+
   function selectTalentBranch(heroKey, branchId) {
     window._selectedTalentBranchId = branchId;
-    window._selectedTalentTierId = null;
+    const b = TALENT_BRANCHES.find(br => br.id === branchId);
+    window._selectedTalentTierId = (b && b.tiers && b.tiers[0]) ? b.tiers[0].id : null;
     try { playButtonClickSound(); } catch (_) {}
     renderHeroTalentsUI(heroKey);
   }
@@ -5861,6 +5884,8 @@ const GAME_VERSION = "v4.5.1";
 
   function selectTalentNode(heroKey, tierId) {
     window._selectedTalentTierId = tierId;
+    const owner = TALENT_BRANCHES.find(b => b.tiers.some(t => t.id === tierId));
+    if (owner) window._selectedTalentBranchId = owner.id;
     try { playButtonClickSound(); } catch (_) {}
     renderHeroTalentsUI(heroKey);
   }
@@ -5873,7 +5898,7 @@ const GAME_VERSION = "v4.5.1";
     const tree = getHeroTalentTree(heroKey);
 
     const subEl = document.getElementById("talents-hero-subtitle");
-    if (subEl) subEl.innerText = `${hero.name} • Árbol de Ramas Elementales`;
+    if (subEl) subEl.innerText = `${hero.name} • Constelación Conectada`;
 
     const ptsEl = document.getElementById("talents-points-available");
     if (ptsEl) ptsEl.innerText = `✨ ${avail} PTS`;
@@ -5898,7 +5923,7 @@ const GAME_VERSION = "v4.5.1";
       : activeBranch.tiers[0].id;
     window._selectedTalentTierId = activeTierId;
 
-    // 1. Pestañas de las 4 ramas elementales
+    // 1. Pestañas de enfoque por rama (todas visibles en el grafo conectado)
     const tabsHtml = `
       <div class="tt-branch-tabs">
         ${TALENT_BRANCHES.map(b => {
@@ -5908,46 +5933,62 @@ const GAME_VERSION = "v4.5.1";
           return `<button type="button" class="tt-branch-tab ${isActive ? 'active' : ''}" style="--branch-col:${m.color};" onclick="selectTalentBranch('${heroKey}', '${b.id}')">
             <span class="tt-tab-suit">${m.suit}</span>
             <span class="tt-tab-name">${m.short}</span>
-            <span class="tt-tab-pts">${spent} pts</span>
+            <span class="tt-tab-pts">${spent}</span>
           </button>`;
         }).join("")}
       </div>
     `;
 
-    // 2. Mapa de Árbol con Ramas SVG luminosas y 7 nodos Pixel Art
-    const edgesSvg = TALENT_TREE_EDGES.map(([fromIdx, toIdx]) => {
-      const a = TALENT_TREE_COORDS[fromIdx];
-      const b = TALENT_TREE_COORDS[toIdx];
-      const targetTier = activeBranch.tiers[toIdx];
-      const targetRank = targetTier ? ((tree.ranks && tree.ranks[targetTier.id]) || 0) : 0;
-      const unlocked = targetTier ? (branchSpent >= (targetTier.reqBranch || 0)) : false;
-      const lit = targetRank > 0;
-      const midY = Math.round((a.y + b.y) / 2);
-      const pathD = `M ${a.x} ${a.y} C ${a.x} ${midY}, ${b.x} ${midY}, ${b.x} ${b.y}`;
-      const strokeCol = lit ? bMeta.color : (unlocked ? "rgba(255,209,102,0.55)" : "rgba(100,116,139,0.35)");
-      const strokeW = lit ? 5 : (unlocked ? 3.5 : 2.5);
-      return `<path d="${pathD}" fill="none" stroke="#06080f" stroke-width="${strokeW + 4}" stroke-linecap="round"/>
-              <path d="${pathD}" fill="none" stroke="${strokeCol}" stroke-width="${strokeW}" stroke-linecap="round" class="${lit ? 'tt-branch-lit' : ''}"/>`;
-    }).join("");
+    // 2. Grafo PoE completo: aristas desde núcleo (200,180) + ramas + puentes inter-rama
+    let edgesSvg = "";
+    TALENT_BRANCHES.forEach(br => {
+      const m = TALENT_BRANCH_META[br.id] || TALENT_BRANCH_META.spades;
+      const bSpent = getBranchPointsSpent(tree, br);
+      const t0Pos = getPoeNodeCoord(br.id, 0);
+      const t0Rank = (tree.ranks && tree.ranks[br.tiers[0].id]) || 0;
+      edgesSvg += `<path d="M 200 180 L ${t0Pos.x} ${t0Pos.y}" fill="none" stroke="${t0Rank > 0 ? m.color : 'rgba(255,209,102,0.45)'}" stroke-width="${t0Rank > 0 ? 4 : 2.5}" stroke-linecap="round"/>`;
+      TALENT_TREE_EDGES.forEach(([fromIdx, toIdx]) => {
+        const a = getPoeNodeCoord(br.id, fromIdx);
+        const b = getPoeNodeCoord(br.id, toIdx);
+        const targetTier = br.tiers[toIdx];
+        const targetRank = targetTier ? ((tree.ranks && tree.ranks[targetTier.id]) || 0) : 0;
+        const unlocked = targetTier ? (bSpent >= (targetTier.reqBranch || 0)) : false;
+        const lit = targetRank > 0;
+        const strokeCol = lit ? m.color : (unlocked ? "rgba(255,209,102,0.48)" : "rgba(100,116,139,0.28)");
+        const strokeW = lit ? 4 : (unlocked ? 2.6 : 1.8);
+        edgesSvg += `<path d="M ${a.x} ${a.y} L ${b.x} ${b.y}" fill="none" stroke="${strokeCol}" stroke-width="${strokeW}" stroke-linecap="round" class="${lit ? 'tt-branch-lit' : ''}"/>`;
+      });
+    });
 
-    const nodesHtml = activeBranch.tiers.map((tier, idx) => {
-      const pos = TALENT_TREE_COORDS[idx] || { x: 160, y: 170 };
-      const curRank = (tree.ranks && tree.ranks[tier.id]) || 0;
-      const isMax = curRank >= tier.maxRank;
-      const meetsReq = branchSpent >= (tier.reqBranch || 0);
-      const isSelected = tier.id === activeTierId;
-      const iconKey = bMeta.icons[idx] || "star";
-      const stateCls = isMax ? "maxed" : (curRank > 0 ? "invested" : (meetsReq ? "available" : "locked"));
-      const leftPct = ((pos.x / 320) * 100).toFixed(2);
-      const topPct = ((pos.y / 340) * 100).toFixed(2);
-      return `
-        <button type="button" class="tt-node ${stateCls} ${isSelected ? 'selected' : ''} ${idx === 6 ? 'apex' : ''}"
-          style="left:${leftPct}%;top:${topPct}%;--branch-col:${bMeta.color};--branch-glow:${bMeta.glow};"
-          onclick="selectTalentNode('${heroKey}', '${tier.id}')" title="${tier.name}">
-          <img src="assets/svg/items/item_${iconKey}.svg" class="pixel-item-icon tt-node-img" alt="" width="26" height="26">
-          <span class="tt-node-rank">${isMax ? "★" : `${curRank}/${tier.maxRank}`}</span>
-        </button>
-      `;
+    POE_BRIDGE_LINKS.forEach(([bA, iA, bB, iB]) => {
+      const a = getPoeNodeCoord(bA, iA);
+      const b = getPoeNodeCoord(bB, iB);
+      edgesSvg += `<path d="M ${a.x} ${a.y} L ${b.x} ${b.y}" fill="none" stroke="rgba(255,209,102,0.25)" stroke-width="1.6" stroke-dasharray="4 3" stroke-linecap="round"/>`;
+    });
+
+    const nodesHtml = TALENT_BRANCHES.map(br => {
+      const m = TALENT_BRANCH_META[br.id] || TALENT_BRANCH_META.spades;
+      const bSpent = getBranchPointsSpent(tree, br);
+      const isBranchFocused = br.id === activeBranch.id;
+      return br.tiers.map((tier, idx) => {
+        const pos = getPoeNodeCoord(br.id, idx);
+        const curRank = (tree.ranks && tree.ranks[tier.id]) || 0;
+        const isMax = curRank >= tier.maxRank;
+        const meetsReq = bSpent >= (tier.reqBranch || 0);
+        const isSelected = tier.id === activeTierId;
+        const iconKey = m.icons[idx] || "star";
+        const stateCls = isMax ? "maxed" : (curRank > 0 ? "invested" : (meetsReq ? "available" : "locked"));
+        const leftPct = ((pos.x / 400) * 100).toFixed(2);
+        const topPct = ((pos.y / 360) * 100).toFixed(2);
+        return `
+          <button type="button" class="tt-node tt-poe-node ${stateCls} ${isSelected ? 'selected' : ''} ${idx === 6 ? 'apex' : ''} ${isBranchFocused ? 'focused' : ''}"
+            style="left:${leftPct}%;top:${topPct}%;--branch-col:${m.color};--branch-glow:${m.glow};"
+            onclick="selectTalentNode('${heroKey}', '${tier.id}')" title="${tier.name}">
+            <img src="assets/svg/items/item_${iconKey}.svg" class="pixel-item-icon tt-node-img" alt="" width="20" height="20">
+            <span class="tt-node-rank">${isMax ? "★" : `${curRank}/${tier.maxRank}`}</span>
+          </button>
+        `;
+      }).join("");
     }).join("");
 
     // 3. Inspector Fijo del Nodo Seleccionado
@@ -5982,13 +6023,14 @@ const GAME_VERSION = "v4.5.1";
     cont.innerHTML = `
       <div class="tt-shell">
         ${tabsHtml}
-        <div class="tt-canvas-wrap" style="--branch-col:${bMeta.color};">
-          <svg class="tt-branches-svg" viewBox="0 0 320 340" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M 160 336 L 160 298" stroke="${bMeta.color}" stroke-width="6" stroke-linecap="round" opacity="0.65"/>
+        <div class="tt-canvas-wrap tt-poe-wrap" style="--branch-col:${bMeta.color};">
+          <svg class="tt-branches-svg" viewBox="0 0 400 360" preserveAspectRatio="none" aria-hidden="true">
+            <circle cx="200" cy="180" r="18" fill="rgba(15,23,42,0.95)" stroke="#ffd166" stroke-width="2.5"/>
+            <text x="200" y="185" text-anchor="middle" fill="#ffd166" font-size="14">⚔️</text>
             ${edgesSvg}
           </svg>
           <div class="tt-nodes-layer">${nodesHtml}</div>
-          <div class="tt-canvas-badge">${bMeta.suit} ${branchSpent} pts invertidos</div>
+          <div class="tt-canvas-badge">${bMeta.suit} ${branchSpent} pts • Total ${tree.pointsSpent || 0}</div>
         </div>
         ${inspectorHtml}
       </div>
@@ -6129,8 +6171,12 @@ const GAME_VERSION = "v4.5.1";
     const heroKey = p.classKey || p.class || "knight";
     const heroCfg = HERO_DATA[heroKey] || HERO_DATA[p.class] || HERO_DATA.knight;
 
-    // 1. STATS RPG BASE DEL HÉROE
+    // 1. STATS RPG BASE DEL HÉROE (incluyendo Esquiva por DEX)
     let baseDodge = (typeof heroCfg.dodgeChance === "number") ? heroCfg.dodgeChance : 0;
+    const dexAttrVal = (p.attributes && typeof p.attributes.dex === "number") ? p.attributes.dex : 10;
+    if (dexAttrVal > 10) {
+      baseDodge += Math.min(20, Math.floor((dexAttrVal - 10) * 0.5));
+    }
     let baseLuck = (typeof heroCfg.luck === "number") ? heroCfg.luck : 0;
     let baseLifesteal = (typeof heroCfg.lifesteal === "number") ? heroCfg.lifesteal : 0;
     let baseThorns = (typeof heroCfg.thorns === "number") ? heroCfg.thorns : 0;
@@ -6613,7 +6659,7 @@ const GAME_VERSION = "v4.5.1";
           <div class="tutorial-step-desc">Con tus 2 cartas iniciales puedes duplicar tu apuesta: recibes exactamente 1 carta final y te plantas. Si ganas asestas <b>Daño x2</b>; pero si pierdes o sufres BUST, ¡el contraataque rival se multiplica x2!</div>
         </div>
         <div class="tutorial-step-box">
-          <div class="tutorial-step-title"><span>✨ 3. Poderes de los 4 Palos Arcanos</span></div>
+          <div class="tutorial-step-title"><span>✨ 3. Poderes de los 4 Palos Místicos</span></div>
           <div class="tutorial-step-desc">
             • <b>♠️ Picas:</b> Daño físico cortante adicional.<br>
             • <b>♦️ Diamantes:</b> Generan Escudo azul protector frente a contraataques.<br>
@@ -6652,7 +6698,7 @@ const GAME_VERSION = "v4.5.1";
           <div class="tutorial-step-desc">Si te plantas con una puntuación media (14 a 16), el rival puede creer que tienes una mano alta e intentará pedir más cartas. Si se pasa de 21, ¡sufrirá <b>Daño de Humillación (+50%)</b>!</div>
         </div>
         <div class="tutorial-step-box">
-          <div class="tutorial-step-title"><span>⚡ 4. Trance Arcano (Overdrive 100%)</span></div>
+          <div class="tutorial-step-title"><span>⚡ 4. Trance Místico (Overdrive 100%)</span></div>
           <div class="tutorial-step-desc">Recibir golpes y jugar tréboles llena tu medidor de Overdrive. Al 100% brilla intensamente y te permite activar poderes definitivos de clase: Extracción Perfecta, Trance Vampírico o Golpe Vorpal que ignora armadura.</div>
         </div>
       `;
@@ -6677,11 +6723,11 @@ const GAME_VERSION = "v4.5.1";
       { id: "relic_valk_core", name: "Núcleo Diamantino", icon: "💎", desc: "+3 DEF permanente y 2 Rerolls adicionales de inmediato.", apply: (p) => { p.def += 3; if (p.levelUpStats) p.levelUpStats.def = (p.levelUpStats.def || 0) + 3; p.rerollsAvailable = (p.rerollsAvailable || 0) + 2; } },
       { id: "relic_valk_thorns", name: "Escudo de Represalia Pétrea", icon: "🗿", desc: "+1 Espina y mitiga 3 de daño en cualquier contraataque rival.", apply: (p) => { p._runBuffs = p._runBuffs || {}; p._runBuffs.thorns = (p._runBuffs.thorns || 0) + 1; p.thorns = (p.thorns || 0) + 1; p._valkCounterMitigate = 3; } },
       { id: "relic_valk_eye", name: "Ojo del Destino Lúcido", icon: "👁️", desc: "+12% Suerte y revela 1 carta oculta del rival en cada mano.", apply: (p) => { p.luck = (p.luck || 0) + 12; p._valkRevealCard = true; } },
-      { id: "relic_arcanum_hourglass", name: "Reloj de Arena Arcano", icon: "⏳", desc: "+1 Dado de Reroll permanente por piso y +8% Esquiva permanente.", apply: (p) => { p._bonusRerollsPerFloor = (p._bonusRerollsPerFloor || 0) + 1; p._arcanumDodge = 8; } },
+      { id: "relic_arcanum_hourglass", name: "Reloj de Arena Místico", icon: "⏳", desc: "+1 Dado de Reroll permanente por piso y +8% Esquiva permanente.", apply: (p) => { p._bonusRerollsPerFloor = (p._bonusRerollsPerFloor || 0) + 1; p._arcanumDodge = 8; } },
       { id: "relic_lead_glove", name: "Guante de Plomo", icon: "🧤", desc: "+3 PWR permanente contra enemigos aturdidos.", apply: (p) => { p._leadGlovePwr = 3; } }
     ],
     3: [
-      { id: "relic_archmage_eye", name: "Ojo Arcano del Archimago", icon: "🔮", desc: "+4 PWR y forja un Sello Cósmico Arcano permanente en tu baraja.", apply: (p) => { p.pwr += 4; if (p.levelUpStats) p.levelUpStats.pwr = (p.levelUpStats.pwr || 0) + 4; if (typeof forgeRandomCosmicSeal === "function") forgeRandomCosmicSeal(); } },
+      { id: "relic_archmage_eye", name: "Ojo Místico del Archimago", icon: "🔮", desc: "+4 PWR y forja un Sello Cósmico Místico permanente en tu baraja.", apply: (p) => { p.pwr += 4; if (p.levelUpStats) p.levelUpStats.pwr = (p.levelUpStats.pwr || 0) + 4; if (typeof forgeRandomCosmicSeal === "function") forgeRandomCosmicSeal(); } },
       { id: "relic_archmage_veil", name: "Manto del Vacío", icon: "🌌", desc: "25% de probabilidad de anular completamente el contraataque rival.", apply: (p) => { p._voidVeilDodge = 0.25; } },
       { id: "relic_archmage_mana", name: "Cáliz de Éter", icon: "⚡", desc: "Comienzas cada piso con Overdrive listo y obtienes +40 Oro.", apply: (p) => { gameState.gold = (gameState.gold || 0) + 40; p._etherCalice = true; } },
       { id: "relic_archmage_heart", name: "Corazón de Obsidiana del 21", icon: "🖤", desc: "+30 HP Máximo y +1 Espina de daño directo al atacante.", apply: (p) => { p.maxHp += 30; p.hp += 30; p.thorns = (p.thorns || 0) + 1; if (p.levelUpStats) { p.levelUpStats.hp = (p.levelUpStats.hp || 0) + 30; p.levelUpStats.thorns = (p.levelUpStats.thorns || 0) + 1; } } },
@@ -7095,7 +7141,7 @@ const GAME_VERSION = "v4.5.1";
         icon: "💀",
         sprite: "💀",
         img: "assets/svg/skin_necro_classic.svg",
-        desc: "Manto fúnebre adornado con cráneos arcanos.",
+        desc: "Manto fúnebre adornado con cráneos místicos.",
         costCrypt: 0,
         synergy: {
           id: "soul_spades",
@@ -7874,11 +7920,11 @@ const GAME_VERSION = "v4.5.1";
 
         const renderHeroDeckLootHtml = (cards) => {
       if (!Array.isArray(cards) || cards.length === 0) {
-        return `<div style="font-size: 11px;color:#94a3b8;background:rgba(0,0,0,0.3);padding:8px 10px;border-radius:6px;border:1px dashed #475569;">Aún no tienes naipes de botín. Derrota a BLACK (Piso 13) para transmutar hasta 12 naipes arcanos dentro de tu baraja oficial de 52 cartas.</div>`;
+        return `<div style="font-size: 11px;color:#94a3b8;background:rgba(0,0,0,0.3);padding:8px 10px;border-radius:6px;border:1px dashed #475569;">Aún no tienes naipes de botín. Derrota a BLACK (Piso 13) para transmutar hasta 12 naipes místicos dentro de tu baraja oficial de 52 cartas.</div>`;
       }
       return `
         <div style="font-family:var(--font-pixel);font-size: 11px;color:#66fcf1;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;">
-          <span>🃏 NAIPES ARCANOS TRANSMUTADOS</span>
+          <span>🃏 NAIPES MÍSTICOS TRANSMUTADOS</span>
           <span style="color:#ffd166;">${cards.length} / 12 EN MAZO (52 MÁX)</span>
         </div>
         <div class="hero-deck-card-grid">
@@ -7888,7 +7934,7 @@ const GAME_VERSION = "v4.5.1";
             const badgeColor = c.badgeClass === "fusion" ? "#38bdf8" : (c.badgeClass === "mult" ? "#fbbf24" : "#c084fc");
             const badgeBorder = c.badgeClass === "fusion" ? "#0284c7" : (c.badgeClass === "mult" ? "#d97706" : "#7e22ce");
             const icon = c.icon || (c.isAce ? '⚡' : (c.fusion ? '⚗️' : (c.operator ? '⚔️' : '⚖️')));
-            const name = c.name || `${c.rank}${c.suit} Arcano`;
+            const name = c.name || `${c.rank}${c.suit} Místico`;
             const badgeText = c.badgeText || (c.fusion ? 'FUSIÓN' : (c.operator ? 'POTENCIADOR x2' : 'AJUSTE'));
             const desc = c.desc || (c.fusion ? 'Fusión flexible de valores para evitar BUST.' : (c.operator ? 'Multiplica el daño x2 al ganar.' : 'Ajusta sumando o restando para 21.'));
 
@@ -8038,7 +8084,7 @@ const GAME_VERSION = "v4.5.1";
                 { key: "str", icon: "💪", label: "STR (Fuerza)", val: sheetAttrs.str, bonus: `+${ab.pwrBonus} PWR` },
                 { key: "dex", icon: "🏹", label: "DEX (Destreza)", val: sheetAttrs.dex, bonus: `+${ab.defBonus} DEF · +${ab.dodgeBonus}% Esq.` },
                 { key: "vit", icon: "❤️", label: "VIT (Vitalidad)", val: sheetAttrs.vit, bonus: `+${ab.hpBonus} HP Máx` },
-                { key: "int", icon: "🔮", label: "INT (Arcano)", val: sheetAttrs.int, bonus: `+${ab.arcanePct}% Arcano` }
+                { key: "int", icon: "🔮", label: "INT (Místico)", val: sheetAttrs.int, bonus: `+${ab.arcanePct}% Místico` }
               ];
               return `
                 <div class="hero-attr-header">
@@ -8090,7 +8136,7 @@ const GAME_VERSION = "v4.5.1";
           <div class="hero-sheet-section">
             <div class="hero-sheet-section-title">🃏 BARAJA OFICIAL DE ASCENSIÓN (52 CARTAS MÁXIMO)</div>
             <div style="font-size: 11px;color:#cbd5e1;line-height:1.45;margin-bottom:8px;">
-              Tu baraja oficial reglamentaria consta de un <b>máximo estricto de 52 cartas</b>. Los naipes del Botín de la Torre <b>transmutan y sustituyen</b> naipes estándar de tu mazo con poderes arcanos de Fusión, Multiplicadores x2 y Ajustes (+/-).
+              Tu baraja oficial reglamentaria consta de un <b>máximo estricto de 52 cartas</b>. Los naipes del Botín de la Torre <b>transmutan y sustituyen</b> naipes estándar de tu mazo con poderes místicos de Fusión, Multiplicadores x2 y Ajustes (+/-).
             </div>
             <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
               <div style="background:rgba(0,0,0,0.5);border:1px solid #ffd166;border-radius:6px;padding:6px 10px;display:flex;align-items:center;gap:6px;">
@@ -8116,8 +8162,8 @@ const GAME_VERSION = "v4.5.1";
               </div>
             </div>
 
-            <!-- SECCIÓN SELLOS ARCANOS -->
-            <div class="hero-sheet-section-title" style="margin-top:10px;">✨ CARTAS CON SELLO ARCANO (${Object.keys(persistentSeals).length})</div>
+            <!-- SECCIÓN SELLOS MÍSTICOS -->
+            <div class="hero-sheet-section-title" style="margin-top:10px;">✨ CARTAS CON SELLO MÍSTICO (${Object.keys(persistentSeals).length})</div>
             ${renderHeroDeckSealsHtml(persistentSeals)}
 
             <!-- SECCIÓN NAIPES DE BOTÍN -->
@@ -8464,13 +8510,13 @@ const GAME_VERSION = "v4.5.1";
      ============================================================ */
   const TOWER_FLOOR_LORE = [
     { floor: 1, title: "Los Umbrales Olvidados", icon: "🚪", desc: "El vestíbulo donde los condenados despiertan sin memoria, empuñando únicamente la baraja de su destino." },
-    { floor: 2, title: "Criptas de la Podredumbre", icon: "💀", desc: "Galerías subterráneas anegadas por cenizas arcanas donde los murciélagos y espectros acechan." },
+    { floor: 2, title: "Criptas de la Podredumbre", icon: "💀", desc: "Galerías subterráneas anegadas por cenizas místicas donde los murciélagos y espectros acechan." },
     { floor: 3, title: "La Primera Cúspide: Baluarte de Dante", icon: "👹", desc: "El trono del Guardián del Umbral. Al derrotarlo, se abren los portales del Acto II." },
     { floor: 4, title: "Los Cuarteles de Hierro", icon: "⚔️", desc: "Armerías de acero oxidado custodiadas por falanges veteranas y ballesteros desalmados." },
     { floor: 5, title: "Las Catacumbas del Desafío", icon: "🛡️", desc: "Pasajes laberínticos donde cada paso resuena con los juramentos rotos de antiguos caballeros." },
     { floor: 6, title: "Salas de Tortura del Croupier", icon: "⛓️", desc: "Potros de castigo donde las almas que bustearon en el 21 pagan su deuda eterna." },
     { floor: 7, title: "El Altar de las Valquirias", icon: "✨", desc: "Santuario de mármol ensangrentado custodiado por centinelas aladas de devoción ciega." },
-    { floor: 8, title: "Joyería Secreta de la Torre", icon: "💍", desc: "Bóveda oculta repleta de gemas arcanas y talismanes forjados en el fuego primordial." },
+    { floor: 8, title: "Joyería Secreta de la Torre", icon: "💍", desc: "Bóveda oculta repleta de gemas místicas y talismanes forjados en el fuego primordial." },
     { floor: 9, title: "Los Salones Dorados de la Nobleza", icon: "👑", desc: "Banquete perpetuo de copas envenenadas y cortesanos corrompidos por el oro negro." },
     { floor: 10, title: "La Galería de los Espejos Deformes", icon: "🎭", desc: "Cristales que reflejan las peores derrotas del jugador, distorsionando la realidad del 21." },
     { floor: 11, title: "Observatorio del Archimago", icon: "🔮", desc: "Cúpula astronómica donde el cosmos se doblega ante los conjuros de los naipes." },
@@ -8863,7 +8909,7 @@ const GAME_VERSION = "v4.5.1";
     modal.style.cssText = "position:fixed;inset:0;width:100%;height:100%;background:rgba(5,7,12,0.88);backdrop-filter:blur(4px);z-index:100050;display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;";
 
     const bgImg = cosmetic.img || getEnemySvgFallback(cosmetic.id || cosmetic.enemyId);
-    const tierName = cosmetic.tier === "boss" ? "JEFE (LEGENDARIA)" : (cosmetic.tier === "elite" ? "ÉLITE (ARCANA)" : "COMÚN");
+    const tierName = cosmetic.tier === "boss" ? "JEFE (LEGENDARIA)" : (cosmetic.tier === "elite" ? "ÉLITE (MÍSTICA)" : "COMÚN");
     const tierColor = cosmetic.tier === "boss" ? "#ffd166" : (cosmetic.tier === "elite" ? "#66fcf1" : "#a8dadc");
     const suits = [
       { sym: "♠", label: "♠ Picas", red: false },
@@ -9623,7 +9669,7 @@ const GAME_VERSION = "v4.5.1";
       if (hasPendingReward && typeof showGameConfirm === "function") {
         showGameConfirm({
           title: "👑 BOTÍN DE VICTORIA PENDIENTE",
-          message: "¡Tienes 1 Sello de Maestría y 3 Naipes Arcanos sin reclamar de tu victoria previa en la Torre! ¿Deseas reclamarlos ahora antes de iniciar una nueva run?",
+          message: "¡Tienes 1 Sello de Maestría y 3 Naipes Místicos sin reclamar de tu victoria previa en la Torre! ¿Deseas reclamarlos ahora antes de iniciar una nueva run?",
           onConfirm: () => {
             if (typeof openPendingTowerReward === "function") openPendingTowerReward();
           },
@@ -9752,7 +9798,7 @@ const GAME_VERSION = "v4.5.1";
       }
       if (p._bonusRerollsPerFloor && p._bonusRerollsPerFloor > 0) {
         p.rerollsAvailable = (p.rerollsAvailable || 0) + p._bonusRerollsPerFloor;
-        addLog(`⏳ Reloj de Arena Arcano: +${p._bonusRerollsPerFloor} Dado de Reroll para el piso.`, "heal");
+        addLog(`⏳ Reloj de Arena Místico: +${p._bonusRerollsPerFloor} Dado de Reroll para el piso.`, "heal");
       }
     }
     // FASE 6: Artefactos por victoria (1 a 3 aleatorios al iniciar ascensión si ya se ha ganado)
@@ -10003,7 +10049,7 @@ const GAME_VERSION = "v4.5.1";
       if (p.bust) el.classList.add("bust");
       if (p.blackjack) el.classList.add("blackjack");
       const isLoot = !!card.isWonCard || !!card.fusion || !!card.modifier || !!card.operator || (Array.isArray(card.dynamicValues) && card.dynamicValues.length > 0);
-      const lootBadge = isLoot ? '<span class="card-loot-badge arcane-sigil" title="Naipe Arcano de Jefe">✦</span>' : '';
+      const lootBadge = isLoot ? '<span class="card-loot-badge arcane-sigil" title="Naipe Místico de Jefe">✦</span>' : '';
       if (isLoot) el.classList.add("won-loot-card", "card-transmuted-arcane");
       if (card.dynamicValues || card.rarity === 'legendary') el.classList.add("card-holographic", "card-holographic-legendary");
       else if (card.rarity === 'epic' || card.rarity === 'rare' || card.specialId || isLoot) el.classList.add("card-holographic");
@@ -10372,7 +10418,7 @@ const GAME_VERSION = "v4.5.1";
         rank: ranks[needed] || "A",
         suit: suit,
         value: (needed === 11) ? 11 : needed,
-        name: `${ranks[needed] || "A"} Arcano del Destino`,
+        name: `${ranks[needed] || "A"} Místico del Destino`,
         isConjured: true
       };
       p.playerHand.push(conjuredCard);
@@ -10602,13 +10648,13 @@ const GAME_VERSION = "v4.5.1";
         spawnFloatingText("player-sprite", "🎭 ¡ESPEJO DE SOMBRAS!", "crit");
         addLog("🎭 Espejo de Sombras del 21: ¡Anula tu primer BUST del piso ajustando la carta a valor 1!", "critical");
         try { playVictorySound(); } catch (_) {}
-      } else if (p.playerScore > BUST_LIMIT && !p._arcaneSetBustUsedThisFloor && typeof getActiveArtifactSets === "function" && (getActiveArtifactSets(p).arcano || 0) >= 3) {
+      } else if (p.playerScore > BUST_LIMIT && !p._arcaneSetBustUsedThisFloor && typeof getActiveArtifactSets === "function" && (getActiveArtifactSets(p).místico || 0) >= 3) {
         p._arcaneSetBustUsedThisFloor = true;
         const excess = p.playerScore - 20;
         newCard.value = Math.max(1, (Number(newCard.value) || 10) - excess);
         p.playerScore = Math.min(20, calculateHandScore(p.playerHand));
-        spawnFloatingText("player-sprite", "🔮 ¡ARCANO 3p: SALVADO A 20!", "crit");
-        addLog("🔮 Conjunto Arcano (3 piezas): ¡Anuló tu primer BUST del piso ajustando tu mano a 20!", "critical");
+        spawnFloatingText("player-sprite", "🔮 ¡MÍSTICO 3p: SALVADO A 20!", "crit");
+        addLog("🔮 Conjunto Místico (3 piezas): ¡Anuló tu primer BUST del piso ajustando tu mano a 20!", "critical");
         try { playVictorySound(); } catch (_) {}
       }
 
@@ -10798,7 +10844,7 @@ const GAME_VERSION = "v4.5.1";
         addLog(`💀 Cosecha de Malfas: Drenas la niebla al pedir carta y recuperas +${healAmt} HP.`, "heal");
       }
 
-      // Salvación de Sello Fénix individual (Sello Arcano) o Bendición de Fénix
+      // Salvación de Sello Fénix individual (Sello Místico) o Bendición de Fénix
       const phoenixCard = p.playerHand.find(c => c.enchantment && (c.enchantment.id === "phoenix" || c.enchantment.type === "phoenix") && c.value > 1);
       if (p.playerScore > BUST_LIMIT && phoenixCard) {
         phoenixCard.value = 1;
@@ -10820,13 +10866,13 @@ const GAME_VERSION = "v4.5.1";
         spawnFloatingText("player-sprite", "🎭 ¡ESPEJO DE SOMBRAS!", "crit");
         addLog("🎭 Espejo de Sombras del 21: ¡Anula tu primer BUST del piso ajustando la carta a valor 1!", "critical");
         try { playVictorySound(); } catch (_) {}
-      } else if (p.playerScore > BUST_LIMIT && !p._arcaneSetBustUsedThisFloor && typeof getActiveArtifactSets === "function" && (getActiveArtifactSets(p).arcano || 0) >= 3) {
+      } else if (p.playerScore > BUST_LIMIT && !p._arcaneSetBustUsedThisFloor && typeof getActiveArtifactSets === "function" && (getActiveArtifactSets(p).místico || 0) >= 3) {
         p._arcaneSetBustUsedThisFloor = true;
         const excess = p.playerScore - 20;
         newCard.value = Math.max(1, (Number(newCard.value) || 10) - excess);
         p.playerScore = Math.min(20, calculateHandScore(p.playerHand));
-        spawnFloatingText("player-sprite", "🔮 ¡ARCANO 3p: SALVADO A 20!", "crit");
-        addLog("🔮 Conjunto Arcano (3 piezas): ¡Anuló tu primer BUST del piso ajustando tu mano a 20!", "critical");
+        spawnFloatingText("player-sprite", "🔮 ¡MÍSTICO 3p: SALVADO A 20!", "crit");
+        addLog("🔮 Conjunto Místico (3 piezas): ¡Anuló tu primer BUST del piso ajustando tu mano a 20!", "critical");
         try { playVictorySound(); } catch (_) {}
       }
       p.bust = p.playerScore > BUST_LIMIT;
@@ -11301,11 +11347,9 @@ const GAME_VERSION = "v4.5.1";
       }
       addLog(`⚔️ ¡Desafío ${riskCfg.name} superado! Recompensa: +${riskCfg.cryptReward} 💀 Criptas y +${riskCfg.expBonusPct}% EXP.`, "gold");
     }
-    gameState.battleRiskLevel = 1;
-    gameState.battleBetPlaced = false;
     if (e.trait === "dragon" || (e.name && /dragón/i.test(e.name))) unlockAchievement("tower_dragon_slayer");
     playVictorySound();
-    await sleep(800);
+    await sleep(1750);
     sprite.classList.remove("flash-kill");
 
     const isBloodAmulet = (p.accessory === "blood_amulet" || p.equippedAccessory === "blood_amulet" || p.activeAccessory === "blood_amulet");
@@ -11405,7 +11449,7 @@ const GAME_VERSION = "v4.5.1";
         localStorage.setItem("bj_crypt_coins", String(curC + coinsDropped));
       }
       spawnFloatingText("enemy-sprite", `+${coinsDropped} 💀 METAMONEDAS`, "gold");
-      addLog(`💀 ¡Drop Arcano! ${e.name} dejó caer ${coinsDropped} Monedas de Cripta.`, "gold");
+      addLog(`💀 ¡Drop Místico! ${e.name} dejó caer ${coinsDropped} Monedas de Cripta.`, "gold");
     }
 
     // 2. Drop de Cartas Cosméticas de Rivales (Curva Inversa: 10% común / 5% élite / 2% jefe + Suerte)
@@ -11531,6 +11575,8 @@ const GAME_VERSION = "v4.5.1";
     }
 
     const proceedAfterLoot = async () => {
+      gameState.battleRiskLevel = 1;
+      gameState.battleBetPlaced = false;
       if (typeof checkTowerCompletionAchievements === "function") checkTowerCompletionAchievements();
       // Desbloqueo de Waypoint de Acto al derrotar a un Jefe de Acto (Campaña y Modo Torre)
       const isActBossEncounter = (typeof isActBossFloor === "function") ? isActBossFloor(gameState.floor) : (gameState.floor === 3 || gameState.floor === 7 || gameState.floor === 11 || gameState.floor === 15 || gameState.floor === 19);
@@ -11596,6 +11642,18 @@ const GAME_VERSION = "v4.5.1";
           showVictory();
           return;
         }
+      }
+
+      // En modo Endless no hay techo de pisos; cada 3 pisos ofrece Cofre de Mejora
+      if (gameState.isEndlessMode) {
+        gameState.killCount++;
+        updateHud();
+        if (gameState.floor % 3 === 0 && typeof openEndlessUpgradeChest === "function") {
+          openEndlessUpgradeChest(() => finishFloor(true));
+        } else {
+          await finishFloor(true);
+        }
+        return;
       }
 
       // Victoria directa en piso cumbre al vencer al rival final (según torre elegida)
@@ -11892,7 +11950,7 @@ const GAME_VERSION = "v4.5.1";
         icon: "🏰",
         title: "BARRANCO CELESTIAL: LOS GUARDIANES DE LA CIMA",
         name: "Los guardianes de la cima",
-        flavor: "Vientos gélidos y abismos de vértigo custodiados por centinelas arcanos."
+        flavor: "Vientos gélidos y abismos de vértigo custodiados por centinelas místicos."
       };
     }
     if (ratio >= 0.6) {
@@ -11972,7 +12030,7 @@ const GAME_VERSION = "v4.5.1";
     }
     if (r < 0.112 && p) {
       p.rerollsAvailable = (p.rerollsAvailable || 0) + 1;
-      return { icon: "🎲", text: "+1 Reroll arcano" };
+      return { icon: "🎲", text: "+1 Reroll místico" };
     }
     // Ultra-raro (~0.8%): accesorio/reliquia o 3 Criptas si ya tiene
     if (p && typeof addPlayerCryptCoins === "function") {
@@ -12150,9 +12208,9 @@ const GAME_VERSION = "v4.5.1";
       bossImg: "assets/svg/enemy_archmage_clubs.svg",
       title: "LA CÚPULA DE LOS MIL TRÉBOLES",
       heroLore: {
-        knight: "«El bastión quedó atrás. El Archimago manipula las líneas del éter para tejer las ilusiones de Mandinga. Mi espada sagrada cortará sus conjuros arcanos.»",
+        knight: "«El bastión quedó atrás. El Archimago manipula las líneas del éter para tejer las ilusiones de Mandinga. Mi espada sagrada cortará sus conjuros místicos.»",
         rogue: "«Un archimago rodeado de oro, reliquias y cartas trampa. Para un tahúr, esto no es solo una batalla: es la mesa de apuestas más suculenta de la Torre.»",
-        monk: "«El éter de los tréboles vibra con magia caótica. Armonizaré mi espíritu para disipar las mentiras arcanas que nublan la cima.»",
+        monk: "«El éter de los tréboles vibra con magia caótica. Armonizaré mi espíritu para disipar las mentiras místicas que nublan la cima.»",
         necromancer: "«El Archimago presume de dominar los secretos cósmicos... pero su carne es mortal. Sus conjuros pasarán a engrosar mi grimorio oscuro.»"
       }
     },
@@ -12438,7 +12496,7 @@ const GAME_VERSION = "v4.5.1";
       icon: "📖",
       type: "buff",
       badge: "🟢 BENDICIÓN",
-      desc: "Sabiduría arcana: +60% de EXP adicional cada vez que elimines a un rival.",
+      desc: "Sabiduría mística: +60% de EXP adicional cada vez que elimines a un rival.",
       apply: (p) => {
         p.expMultiplier = (p.expMultiplier || 1) + 0.60;
         addLog("Obtuviste Tomo del Gran Sabio: +60% de EXP por cada rival eliminado.", "heal");
@@ -13001,7 +13059,7 @@ const GAME_VERSION = "v4.5.1";
       statusEl.classList.remove("hidden");
       statusEl.innerHTML = `
         <div style="color:#ffd166;font-family:var(--font-pixel);font-size: 11px;text-align:center;">
-          🔨 ¡EL MARTILLO IMPACTA EL ACERO ARCANO!...
+          🔨 ¡EL MARTILLO IMPACTA EL ACERO MÍSTICO!...
         </div>
       `;
     }
@@ -13015,7 +13073,7 @@ const GAME_VERSION = "v4.5.1";
       const isSuccess = (roll < tier.prob);
 
       if (isSuccess) {
-        // ÉXITO: Despierta el fuego arcano
+        // ÉXITO: Despierta el fuego místico
         try { playJackpotSound(); } catch (_) {}
         try { playEnchantChimeSound(); } catch (_) {}
         addLog(`🔥 ¡EL YUNQUE TAHÚR DESPERTÓ! (${Math.round(roll)}% < ${tier.prob}%). ¡Apuesta ganada! Forjarás un lote entero de cartas.`, "critical");
@@ -13168,7 +13226,7 @@ const GAME_VERSION = "v4.5.1";
     }
     const unowned = ALL_RELICS.filter(r => r.type === "buff" && !(p.obtainedRelics || []).includes(r.id));
     if (unowned.length === 0) {
-      showGameToast("¡Ya has dominado todas las bendiciones arcanas disponibles!", "warn");
+      showGameToast("¡Ya has dominado todas las bendiciones místicas disponibles!", "warn");
       return;
     }
     gameState.gold -= price;
@@ -13410,7 +13468,7 @@ const GAME_VERSION = "v4.5.1";
       tier: 4,
       tierLabel: "MÍTICA",
       unlockLevel: 9,
-      desc: "Inicias la partida con 2 cartas forjadas con Sellos Arcanos de Nivel 2.",
+      desc: "Inicias la partida con 2 cartas forjadas con Sellos Místicos de Nivel 2.",
       apply: (p) => {
         p.cardEnchantments = p.cardEnchantments || {};
         p.cardEnchantments["♠_K"] = Object.assign({}, (typeof SEAL_ENCHANTMENTS !== "undefined" && SEAL_ENCHANTMENTS.sharp) ? SEAL_ENCHANTMENTS.sharp : { id: "sharp", name: "Sello Afilado", icon: "🗡️" });
@@ -13547,7 +13605,7 @@ const GAME_VERSION = "v4.5.1";
     try { playButtonClickSound(); } catch (_) {}
     const k = (gameState && typeof gameState.killCount === "number") ? (gameState.killCount % 5) : 0;
     if (typeof showGameAlert === "function") {
-      showGameAlert(`💀 [COFRE DE CRIPTA ABISAL]\nProgreso actual: ${k}/5 rivales vencidos.\n\nPor cada 5 enemigos que derrotas en tu ascensión, recibes recompensas especiales (Monedas de Cripta o apertura de Cofre Arcano con tesoros).`, "TRIBUTO DE CRIPTA");
+      showGameAlert(`💀 [COFRE DE CRIPTA ABISAL]\nProgreso actual: ${k}/5 rivales vencidos.\n\nPor cada 5 enemigos que derrotas en tu ascensión, recibes recompensas especiales (Monedas de Cripta o apertura de Cofre Místico con tesoros).`, "TRIBUTO DE CRIPTA");
     }
   }
   window.explainCryptKills = explainCryptKills;
@@ -13608,7 +13666,7 @@ const GAME_VERSION = "v4.5.1";
           if (p.activeHandSynergies["shield"]) synList.push("🛡️ ACERO: +10 Escudo azul protector");
           if (p.activeHandSynergies["blade"]) synList.push("⚔️ HOJAS: +8 Daño de impacto cortante");
           if (p.activeHandSynergies["toxic"]) synList.push("☠️ VENENO: Inocula plaga tóxica virulenta al rival");
-          if (p.activeHandSynergies["arcane"]) synList.push("🔮 ARCANO: Otorga +1 Reroll gratuito en combate");
+          if (p.activeHandSynergies["arcane"]) synList.push("🔮 MÍSTICO: Otorga +1 Reroll gratuito en combate");
         }
         const activeText = synList.length > 0 ? ("\n\nSinergias activas en esta mano:\n• " + synList.join("\n• ")) : "\n\n(No tienes sinergias activas en esta mano. Junta 2 cartas del mismo elemento con sellos para desatarlas).";
         showGameAlert("Al juntar 2 o más cartas con sellos del mismo elemento en tu mano, ¡se desata un efecto de combate inmediato!" + activeText, "SINERGIAS ELEMENTALES");
@@ -13909,7 +13967,7 @@ const GAME_VERSION = "v4.5.1";
     },
     {
       id: "merchant_coin",
-      name: "Moneda del Mercader Arcano",
+      name: "Moneda del Mercader Místico",
       icon: "🪙",
       tier: 2,
       unlockLevel: 4,
@@ -14113,7 +14171,7 @@ const GAME_VERSION = "v4.5.1";
     },
     {
       id: "shop_arcanum_hourglass",
-      name: "Reloj de Arena Arcano",
+      name: "Reloj de Arena Místico",
       icon: "⏳",
       tier: 2,
       unlockLevel: 3,
@@ -14235,7 +14293,7 @@ const GAME_VERSION = "v4.5.1";
     { id: "sentinel_mace", name: "Maza del Centinela", icon: "🔨", tier: 1, unlockLevel: 3, price: 30, pwr: 1, def: 1, shieldStart: 5, desc: "+1 PWR, +1 DEF y +5 Escudo al iniciar combate." },
     { id: "crimson_blade", name: "Hoja Carmesí", icon: "🩸", tier: 2, unlockLevel: 5, price: 42, pwr: 3, vampirism: 10, desc: "+3 PWR y +10% Vampirismo al infligir daño." },
     { id: "spade_lance", name: "Lanza de Picas", icon: "♠️", tier: 2, unlockLevel: 6, price: 44, pwr: 3, crit: 6, spadeDmg: 4, desc: "+3 PWR, +6% Crítico y +4 daño con manos de Picas." },
-    { id: "arcane_staff", name: "Báculo Arcano", icon: "🔮", tier: 2, unlockLevel: 8, price: 48, pwr: 2, tranceBonus: 15, desc: "+2 PWR y +15% velocidad de carga de Trance." },
+    { id: "arcane_staff", name: "Báculo Místico", icon: "🔮", tier: 2, unlockLevel: 8, price: 48, pwr: 2, tranceBonus: 15, desc: "+2 PWR y +15% velocidad de carga de Trance." },
     { id: "executioner_greatsword", name: "Espadón del Verdugo", icon: "⚔️", tier: 3, unlockLevel: 10, price: 62, pwr: 4, crit: 12, desc: "+4 PWR y +12% Probabilidad de Golpe Crítico." },
     { id: "diamond_hammer", name: "Martillo de Diamante", icon: "💎", tier: 3, unlockLevel: 12, price: 65, pwr: 3, def: 2, shieldPerRound: 8, desc: "+3 PWR, +2 DEF y +8 Escudo protector por ronda." },
     { id: "soul_scythe", name: "Guadaña de Almas", icon: "☠️", tier: 3, unlockLevel: 14, price: 72, pwr: 4, vampirism: 18, desc: "+4 PWR y +18% Vampirismo constante." },
@@ -14280,8 +14338,8 @@ const GAME_VERSION = "v4.5.1";
       members: ["golden_purse", "merchant_coin", "midas_gauntlet", "philosophers_stone", "bone_die", "platinum_die", "tower_master_key"]
     },
     arcano: {
-      id: "arcano", name: "Arcano", icon: "🔮", color: "#c77dff",
-      bonus2: "Efectos de Sellos Arcanos amplificados +35%",
+      id: "arcano", name: "Místico", icon: "🔮", color: "#c77dff",
+      bonus2: "Efectos de Sellos Místicos amplificados +35%",
       bonus3: "Anula tu primer BUST (>21) por piso a 20",
       members: ["shadow_cloak", "hourglass_time", "necromancer_orb", "easter_bell", "infinity_ring", "shop_arcanum_hourglass", "relic_arcanum_hourglass", "abyss_pendulum", "astral_veil"]
     }
@@ -14347,7 +14405,7 @@ const GAME_VERSION = "v4.5.1";
       if (foundRelic) return { id: foundRelic.id, name: foundRelic.name, icon: foundRelic.icon, desc: foundRelic.desc || "" };
     }
     const cleanName = id ? id.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase()) : "Artefacto Antiguo";
-    return { id: id || "artifact", name: cleanName, icon: "🎴", desc: "Artefacto arcano de la Torre." };
+    return { id: id || "artifact", name: cleanName, icon: "🎴", desc: "Artefacto místico de la Torre." };
   }
   window.normalizeArtifact = normalizeArtifact;
 
@@ -14384,7 +14442,7 @@ const GAME_VERSION = "v4.5.1";
   window.CARD_UPGRADES = CARD_UPGRADES;
 
   /* ============================================================
-     SISTEMA DE ENCANTAMIENTO ARCANO: SOBRES Y SELLOS INDIVIDUALES
+     SISTEMA DE ENCANTAMIENTO MÍSTICO: SOBRES Y SELLOS INDIVIDUALES
      ============================================================ */
   const SEAL_ENCHANTMENTS = {
     sharp: {
@@ -14646,14 +14704,16 @@ const GAME_VERSION = "v4.5.1";
     } else {
       common = 25; rare = 45; epic = 22; legendary = 8;
     }
-    // Bono por nivel de héroe: a mayor nivel, mejores cartas y menos comunes
+    // Bono por nivel de héroe: a mayor nivel, mejores accesorios, bendiciones y cartas
     if (lvl > 1) {
-      const steps = Math.min(4, lvl - 1);
-      const epicBonus = steps * 1.5;
-      const legBonus = steps * 0.5;
+      const steps = Math.min(14, lvl - 1);
+      const rareBonus = steps * 1.8;
+      const epicBonus = steps * 2.2;
+      const legBonus = steps * 1.0;
+      rare += rareBonus;
       epic += epicBonus;
       legendary += legBonus;
-      common = Math.max(10, common - (epicBonus + legBonus));
+      common = Math.max(8, common - (rareBonus + epicBonus + legBonus));
     }
     const sum = common + rare + epic + legendary;
     return {
@@ -14766,7 +14826,7 @@ const GAME_VERSION = "v4.5.1";
       const archetypes = generateArchetypeBlessings(lvl, fl, forceEpicPity);
       for (const item of archetypes) items.push(item);
     } else {
-      // SOBRE DE SELLOS ARCANOS ORDINARIO: 3 sellos para encantar 1 carta individual
+      // SOBRE DE SELLOS MÍSTICOS ORDINARIO: 3 sellos para encantar 1 carta individual
       const sealKeys = Object.keys(SEAL_ENCHANTMENTS);
       for (let i = 0; i < 3; i++) {
         let targetRarity = rollRarity(lvl, fl);
@@ -15050,11 +15110,11 @@ const GAME_VERSION = "v4.5.1";
       if (foilSub) foilSub.innerText = "CONTIENE 3 HABILIDADES • ELIGE 1";
       if (packInstructions) packInstructions.innerText = "✨ Elige 1 Habilidad de Combate para equipar en tu héroe:";
     } else {
-      if (badgeEl) badgeEl.innerText = isFree ? "✨ FORJA • SOBRE GRATUITO" : "📦 SOBRE DE SELLOS ARCANOS";
+      if (badgeEl) badgeEl.innerText = isFree ? "✨ FORJA • SOBRE GRATUITO" : "📦 SOBRE DE SELLOS MÍSTICOS";
       if (foilArt) foilArt.innerHTML = renderPixelItemIcon("star", false);
-      if (foilTitle) foilTitle.innerText = isFree ? "SOBRE DE SELLOS DE LA TORRE" : "SOBRE DE SELLOS ARCANOS";
+      if (foilTitle) foilTitle.innerText = isFree ? "SOBRE DE SELLOS DE LA TORRE" : "SOBRE DE SELLOS MÍSTICOS";
       if (foilSub) foilSub.innerText = "CONTIENE 3 SELLOS • ELIGE 1 PARA 1 CARTA";
-      if (packInstructions) packInstructions.innerText = "✨ Elige 1 Sello Arcano para imbuir en 1 sola carta de tu mazo:";
+      if (packInstructions) packInstructions.innerText = "✨ Elige 1 Sello Místico para imbuir en 1 sola carta de tu mazo:";
     }
 
     if (refundEl) refundEl.innerText = refundAmt;
@@ -15229,7 +15289,7 @@ const GAME_VERSION = "v4.5.1";
       closePackOpeningModal();
       applyArchetypeBlessing(chosen, isPostCombat ? "postCombat" : "shop");
     } else {
-      // SOBRE DE SELLOS ARCANOS ORDINARIO: aplica a 1 sola carta individual
+      // SOBRE DE SELLOS MÍSTICOS ORDINARIO: aplica a 1 sola carta individual
       const sealToApply = chosen.seal || chosen;
       closePackOpeningModal();
       activeBoosterPack = {
@@ -15436,11 +15496,11 @@ const GAME_VERSION = "v4.5.1";
     if (typeof showGameToast === "function") {
       showGameToast(upgradedLevel > 1 ? `¡${card.rank}${card.suit} subió a ${seal.name} Nv.${upgradedLevel} (${lvlStars})!` : `¡${card.rank}${card.suit} encantada con ${seal.name}!`, "success");
     }
-    addLog(`✨ Sobre Arcano: Has impregnado [${card.rank} de ${card.suit}] con ${seal.name} ${lvlStars} (${seal.icon}). ¡Se activará cada vez que la juegues!`, "critical");
+    addLog(`✨ Sobre Místico: Has impregnado [${card.rank} de ${card.suit}] con ${seal.name} ${lvlStars} (${seal.icon}). ¡Se activará cada vez que la juegues!`, "critical");
 
     const wasPostCombat = (source === "postCombat");
 
-    // Si la forja proviene de Cripta (Forja Arcana de la Cripta), se graba permanente para el Héroe activo
+    // Si la forja proviene de Cripta (Forja Mística de la Cripta), se graba permanente para el Héroe activo
     if (source === "shop_crypt_permanent" || source === "crypt_permanent") {
       if (typeof savePersistentDeckSeal === "function") {
         savePersistentDeckSeal(cid, finalSeal);
@@ -15511,7 +15571,7 @@ const GAME_VERSION = "v4.5.1";
   const TRANSMUTED_CARD_EFFECTS = {
     vorpal_strike:    { effectId: "vorpal_strike",    name: "Impacto Vorpal",    desc: "+8 de daño crítico al jugar esta carta." },
     titan_barrier:    { effectId: "titan_barrier",    name: "Barrera Titánica",  desc: "+6 de Escudo protector al entrar en mano." },
-    arcane_drain:     { effectId: "arcane_drain",     name: "Drenaje Arcano",    desc: "+5 HP drenados del rival al ganar la mano." },
+    arcane_drain:     { effectId: "arcane_drain",     name: "Drenaje Místico",    desc: "+5 HP drenados del rival al ganar la mano." },
     crypt_fortune:    { effectId: "crypt_fortune",    name: "Fortuna de Cripta", desc: "+12 Oro y +1 Metamoneda por victoria con este naipe." },
     spectral_blade:   { effectId: "spectral_blade",   name: "Cuchilla Espectral",desc: "Ignora 4 DEF de armadura rival al golpear." },
     sacred_resonance: { effectId: "sacred_resonance", name: "Resonancia Sagrada",desc: "Cura +8 HP y purga venenos si la mano suma 20 o 21." },
@@ -15543,7 +15603,7 @@ const GAME_VERSION = "v4.5.1";
     const nm = String(card.name || "").toLowerCase();
     if (nm.includes("impacto vorpal")) return "vorpal_strike";
     if (nm.includes("barrera titánica") || nm.includes("barrera titanica")) return "titan_barrier";
-    if (nm.includes("drenaje arcano")) return "arcane_drain";
+    if (nm.includes("drenaje místico")) return "arcane_drain";
     if (nm.includes("fortuna de cripta")) return "crypt_fortune";
     if (nm.includes("cuchilla espectral")) return "spectral_blade";
     if (nm.includes("resonancia sagrada")) return "sacred_resonance";
@@ -15563,7 +15623,7 @@ const GAME_VERSION = "v4.5.1";
     const lvl = getSealLevel(seal);
     const lvlMult = (lvl >= 4) ? 3.0 : (lvl === 3 ? 2.3 : (lvl === 2 ? 1.6 : 1.0));
     const sets = (typeof getActiveArtifactSets === "function") ? getActiveArtifactSets(player) : {};
-    const arcaneBonus = ((sets.arcano || 0) >= 2) ? 1.35 : 1.0;
+    const arcaneBonus = ((sets.místico || 0) >= 2) ? 1.35 : 1.0;
     return lvlMult * arcaneBonus;
   }
   window.getSealPowerMultiplier = getSealPowerMultiplier;
@@ -15606,7 +15666,7 @@ const GAME_VERSION = "v4.5.1";
       case "high_obsidian":  return `[${stars}] +${sc(10)} Escudo y +${sc(4)} espinas reactivas.`;
       case "high_dragon":    return `[${stars}] Daño x${lvl === 3 ? "2.7" : (lvl === 2 ? "2.3" : "2.0")} en 20/21${lvl >= 2 ? ` (+${lvl === 3 ? 8 : 4} Quemadura)` : ""}.`;
       case "high_midas":     return `[${stars}] +${Math.round(20 * mult)} Oro y +${Math.round(2 * mult)} 💀 al ganar la ronda.`;
-      default:               return seal.desc || "Efecto arcano activo al robar.";
+      default:               return seal.desc || "Efecto místico activo al robar.";
     }
   }
   window.getScaledSealDescription = getScaledSealDescription;
@@ -15736,13 +15796,13 @@ const GAME_VERSION = "v4.5.1";
       updateHud();
     }
 
-    // 6. Sinergia Arcana (2+ Cartas Arcanas: malleable, astral, chronos, high_cosmic, high_midas)
+    // 6. Sinergia Mística (2+ Cartas Místicas: malleable, astral, chronos, high_cosmic, high_midas)
     if ((elementCounts["arcane"] || 0) >= 2 && !p.activeHandSynergies["arcane"]) {
       p.activeHandSynergies["arcane"] = true;
       p.rerollsAvailable = (p.rerollsAvailable || 0) + (elementCounts["arcane"] >= 3 ? 2 : 1);
       p.astralCardInHand = true;
       spawnFloatingText("player-sprite", `🔮 +${elementCounts["arcane"] >= 3 ? 2 : 1} REROLL`, "gold");
-      addLog(`🔮⚡ ¡SINERGIA ARCANA! CONVERGENCIA DEL DESTINO: +${elementCounts["arcane"] >= 3 ? 2 : 1} Reroll gratuito y daño cósmico x2 en 21.`, "critical");
+      addLog(`🔮⚡ ¡SINERGIA MÍSTICA! CONVERGENCIA DEL DESTINO: +${elementCounts["arcane"] >= 3 ? 2 : 1} Reroll gratuito y daño cósmico x2 en 21.`, "critical");
       playSynergyComboSound();
       updateHud();
     }
@@ -15778,7 +15838,7 @@ const GAME_VERSION = "v4.5.1";
         }
       }
 
-      // 1. SELLOS INDIVIDUALES ARCANOS + SELLOS DE ALTO NIVEL (escalados por Nivel ★..★★★ y Conjunto Arcano)
+      // 1. SELLOS INDIVIDUALES MÍSTICOS + SELLOS DE ALTO NIVEL (escalados por Nivel ★..★★★ y Conjunto Místico)
       if (card.enchantment) {
         const seal = card.enchantment;
         const sealId = resolveSealCanonicalId(seal);
@@ -16676,7 +16736,7 @@ const GAME_VERSION = "v4.5.1";
       </div>
     `;
 
-    // Pestaña 3: Sobres Arcanos y Cartas Encantadas
+    // Pestaña 3: Sobres Místicos y Cartas Encantadas
     const enchantedMap = p.cardEnchantments || {};
     const enchantedList = Object.keys(enchantedMap);
     const boosterPrice = Math.round(55 * shopDiscount);
@@ -16745,7 +16805,7 @@ const GAME_VERSION = "v4.5.1";
       { key: "shield", ico: "🛡️", label: "Acero",  tip: "2+ en mano: Fortaleza de Escudo" },
       { key: "blade",  ico: "⚔️", label: "Filo",   tip: "2+ en mano: Frenesí de Daño" },
       { key: "toxic",  ico: "☠️", label: "Veneno", tip: "2+ en mano: Peste Virulenta" },
-      { key: "arcane", ico: "🔮", label: "Arcano", tip: "2+ en mano: +1 Reroll + Daño x2 en 21" }
+      { key: "arcane", ico: "🔮", label: "Místico", tip: "2+ en mano: +1 Reroll + Daño x2 en 21" }
     ];
     const deckElementSynergiesHtml = `
       <div style="margin-top:10px;text-align:left;">
@@ -16765,7 +16825,7 @@ const GAME_VERSION = "v4.5.1";
 
     // TAB 3 (v2.8.0 PODADA): FRAGUA DE BARAJA (100% Oro de la Run: Sobre de Sellos + Fusión Nv.1->3 + Sinergias Elementales)
     const cardsBoosterHtml = `
-      <!-- SOBRE DE SELLOS ARCANOS (1 CARTA INDIVIDUAL • SOLO RUN ACTUAL) -->
+      <!-- SOBRE DE SELLOS MÍSTICOS (1 CARTA INDIVIDUAL • SOLO RUN ACTUAL) -->
       <div class="shop-card ${canBuyBooster ? 'affordable' : 'unaffordable'}" style="border: 2px solid #ffd166; background: radial-gradient(circle at 10% 10%, rgba(255,209,102,0.12), rgba(13,18,28,0.95));">
         <div class="shop-card-left">
           <div class="shop-item-icon-box card-forge" style="border-color:#ffd166;font-size:28px;">📦✨</div>
@@ -16774,8 +16834,8 @@ const GAME_VERSION = "v4.5.1";
               <span class="card-tier-badge mythic">SELLO INDIVIDUAL</span>
               <span>SOLO ESTA RUN ACTUAL</span>
             </div>
-            <div class="shop-item-name" style="color:#ffd166;">Sobre de Sellos Arcanos</div>
-            <div class="shop-item-desc">Abre este sobre para revelar 3 <b>Sellos Arcanos</b>. Escoge 1 para imbuirlo en <b>1 sola carta</b> durante esta run (o fusiona un sello repetido a Nv.2/Nv.3).</div>
+            <div class="shop-item-name" style="color:#ffd166;">Sobre de Sellos Místicos</div>
+            <div class="shop-item-desc">Abre este sobre para revelar 3 <b>Sellos Místicos</b>. Escoge 1 para imbuirlo en <b>1 sola carta</b> durante esta run (o fusiona un sello repetido a Nv.2/Nv.3).</div>
             <div class="shop-item-stock" style="color:#66fcf1;">✨ Encantamiento de run • Activa sinergias al combinar elementos</div>
           </div>
         </div>
@@ -16798,8 +16858,8 @@ const GAME_VERSION = "v4.5.1";
       <!-- COLECCIÓN DE CARTAS ENCANTADAS Y FUSIÓN (Nv.1 -> Nv.3) -->
       <div style="margin-top:12px;text-align:left;">
         <div style="font-family:var(--font-pixel);font-size: 11px;color:#ffd166;margin-bottom:6px;display:flex;justify-content:space-between;">
-          <span>🃏 CARTAS CON SELLOS ARCANOS (${enchantedList.length})</span>
-          <span style="color:#94a3b8;font-size: 11px;">Baraja de ${52 + 0} cartas (${((typeof getPersistentExtraCards === "function") ? getPersistentExtraCards().length : 0)} arcanas transmutadas en las 52)</span>
+          <span>🃏 CARTAS CON SELLOS MÍSTICOS (${enchantedList.length})</span>
+          <span style="color:#94a3b8;font-size: 11px;">Baraja de ${52 + 0} cartas (${((typeof getPersistentExtraCards === "function") ? getPersistentExtraCards().length : 0)} místicas transmutadas en las 52)</span>
         </div>
         ${enchantedCardsSummaryHtml}
       </div>
@@ -16987,7 +17047,7 @@ const GAME_VERSION = "v4.5.1";
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
             <div>
               <strong style="color:#66fcf1; font-size:11px;">🃏 CARTAS TRANSMUTADAS (${heroCards.length}/${MAX_PERSISTENT_EXTRA_CARDS})</strong>
-              <div style="font-size: 11px; color:#94a3b8;">Cartas arcanas exclusivas en el mazo de este héroe</div>
+              <div style="font-size: 11px; color:#94a3b8;">Cartas místicas exclusivas en el mazo de este héroe</div>
             </div>
             <button class="shop-action-btn buy" onclick="buyHeroTransmutedCard('${currentHero}')" style="padding:8px 12px; min-height:44px; font-size: 11px; border-color:#66fcf1; color:#66fcf1; background:rgba(102,252,241,0.15);" ${playerCryptCoins < costNewCard ? 'disabled' : ''}>
               + COMPRAR (${costNewCard} 💀)
@@ -17000,7 +17060,7 @@ const GAME_VERSION = "v4.5.1";
                   <div>
                     <span style="font-weight:bold; color:#ffd166; font-size:12px;">${c.rank}${c.suit}</span>
                     <span style="color:#f1faee; font-size: 11px; margin-left:6px; font-weight:bold;">${c.name}</span>
-                    <div style="font-size: 11px; color:#94a3b8; margin-top:2px;">${c.desc || 'Efecto arcano activo'}</div>
+                    <div style="font-size: 11px; color:#94a3b8; margin-top:2px;">${c.desc || 'Efecto místico activo'}</div>
                   </div>
                   <button onclick="rerollHeroCardEffect('${currentHero}', ${idx})" style="padding:6px 10px; border-radius:4px; font-size: 11px; font-weight:bold; cursor:pointer; min-height:44px; border:1px solid #ffd166; background:rgba(255,209,102,0.15); color:#ffd166;" ${playerCryptCoins < costRerollCard ? 'disabled' : ''}>
                     🔄 RE-ROLLEAR (${costRerollCard} 💀)
@@ -17136,7 +17196,7 @@ const GAME_VERSION = "v4.5.1";
     if (typeof saveHeroDeckStore === "function") saveHeroDeckStore(store);
 
     spawnFloatingText("player-sprite", `🔄 EFECTO RE-ROLLEADO (${targetHero})`, "gold");
-    addLog(`🔄 Re-roll arcano: El efecto de la carta de ${targetHero} fue transmutado a ${eff.name}.`, "critical");
+    addLog(`🔄 Re-roll místico: El efecto de la carta de ${targetHero} fue transmutado a ${eff.name}.`, "critical");
     try { playDiceRollSound(); } catch (_) {}
     refreshActiveHeroMarketUI(targetHero);
   }
@@ -17304,7 +17364,7 @@ const GAME_VERSION = "v4.5.1";
     spendPlayerCryptCoins(cryptCost);
     try { playCoinSound(); } catch (_) {}
     spawnFloatingText("screen-shop", "-18 💀 CRIPTAS", "shield");
-    addLog(`💀 Forja de Cripta: Has ofrendado ${cryptCost} Monedas de Cripta para forjar un Sello Arcano Permanente en el mazo de tu Héroe activo.`, "critical");
+    addLog(`💀 Forja de Cripta: Has ofrendado ${cryptCost} Monedas de Cripta para forjar un Sello Místico Permanente en el mazo de tu Héroe activo.`, "critical");
     openBoosterPackBySource("arcane", { free: true, source: "shop_crypt_permanent" });
   }
   window.buyCryptForgeBoosterPack = buyCryptForgeBoosterPack;
@@ -17609,7 +17669,7 @@ const GAME_VERSION = "v4.5.1";
     if (keys.length === 0) {
       return `
         <div class="dossier-empty-enchanted">
-          Baraja sin sellos arcanos aún. ¡Abre <b>Sobres Arcanos</b> en el Bazar para forjar cartas!
+          Baraja sin sellos místicos aún. ¡Abre <b>Sobres Místicos</b> en el Bazar para forjar cartas!
         </div>
       `;
     }
@@ -17838,7 +17898,7 @@ const GAME_VERSION = "v4.5.1";
         sealBadgeEl.style.display = "";
       }
       if (descEl) descEl.innerText = data.desc || "Naipe legendario ganado al conquistar la Torre del 21.";
-      if (synergyEl) synergyEl.innerText = "Habilidad arcana permanente activa en combate.";
+      if (synergyEl) synergyEl.innerText = "Habilidad mística permanente activa en combate.";
     } else if (seal) {
       if (backIconEl) backIconEl.innerHTML = renderPixelItemIcon(`${seal.icon || ''} ${seal.id || ''} ${seal.element || ''}`, false);
       if (sealIconEl) {
@@ -17848,13 +17908,13 @@ const GAME_VERSION = "v4.5.1";
       const sLvlModal = (typeof getSealLevel === "function") ? getSealLevel(seal) : (Number(seal.level) || 1);
       const sStarsModal = "★".repeat(sLvlModal);
       if (sealBadgeEl) {
-        sealBadgeEl.innerText = `${seal.icon || ''} ${seal.name || 'SELLO ARCANO'} • Nv.${sLvlModal} ${sStarsModal}`;
+        sealBadgeEl.innerText = `${seal.icon || ''} ${seal.name || 'SELLO MÍSTICO'} • Nv.${sLvlModal} ${sStarsModal}`;
         sealBadgeEl.style.display = "";
       }
       if (descEl) {
         const liveDesc = (typeof getScaledSealDescription === "function")
           ? getScaledSealDescription(seal, typeof gameState !== "undefined" ? gameState.player : null)
-          : (seal.desc || "Carta forjada con energía arcana.");
+          : (seal.desc || "Carta forjada con energía mística.");
         descEl.innerText = liveDesc;
       }
       
@@ -17864,7 +17924,7 @@ const GAME_VERSION = "v4.5.1";
         shield: "Acero (Baluarte Defensivo)",
         blade: "Filo (Frenesí Cortante)",
         toxic: "Cicuta (Miasma Venenoso)",
-        arcane: "Arcano (Convergencia Astral)",
+        arcane: "Místico (Convergencia Astral)",
         fortune: "Fortuna (Avaricia Dorada)"
       };
       const element = seal.element || "arcane";
@@ -18444,9 +18504,13 @@ const GAME_VERSION = "v4.5.1";
 
     // Cambio musical suave entre Portada y Selección de Héroe/Torre en modo Midwest Emo
     if (gameState && gameState.audioEnabled && window.MidwestEmoSynth && window.MidwestEmoSynth.getStyle() === "midwest_emo") {
+      stopProceduralSceneMusic();
       const channel = ensureMusicChannel();
+      const desiredScene = (valid === "home") ? "title" : "hero";
       if (audioCtx && channel && window.MidwestEmoSynth.getManualTrack && window.MidwestEmoSynth.getManualTrack() === "auto") {
-        window.MidwestEmoSynth.start(valid === "home" ? "title" : "hero", audioCtx, channel, { step: valid });
+        if (window.MidwestEmoSynth.getCurrentScene() !== desiredScene) {
+          window.MidwestEmoSynth.start(desiredScene, audioCtx, channel, { step: valid });
+        }
       }
     }
     return true;
@@ -18597,7 +18661,7 @@ const GAME_VERSION = "v4.5.1";
         }
       }
 
-      // Baraja de mano táctil forjada con sellos arcanos en abanico
+      // Baraja de mano táctil forjada con sellos místicos en abanico
       let enchantedGalleryHtml = renderHandDeckFan(enchantedMap, "chronicle-hand-deck-fan");
       setupHandFanInteractions("chronicle-hand-deck-fan");
 
@@ -18616,7 +18680,7 @@ const GAME_VERSION = "v4.5.1";
       if ((elementCounts.shield || 0) >= 2) synergiesList.push({ icon: "🛡️", name: "Baluarte Acero" });
       if ((elementCounts.blade || 0) >= 2) synergiesList.push({ icon: "⚔️", name: "Frenesí de Filo" });
       if ((elementCounts.toxic || 0) >= 2) synergiesList.push({ icon: "☠️", name: "Miasma Tóxico" });
-      if ((elementCounts.arcane || 0) >= 2) synergiesList.push({ icon: "🔮", name: "Convergencia Arcana" });
+      if ((elementCounts.arcane || 0) >= 2) synergiesList.push({ icon: "🔮", name: "Convergencia Mística" });
 
       let synergiesBannerHtml = "";
       if (synergiesList.length > 0) {
@@ -19277,7 +19341,7 @@ const GAME_VERSION = "v4.5.1";
     if (e.trait === "venom") return "Ponzoña Voraz: Inocula +3 acumulaciones de Veneno residual al ganar la mano o conectar un contragolpe.";
     if (e.trait === "spade_lord") return "Filo Veloz: Si juega cartas de Picas en su mano, amplifica su poder de ataque en un +30%.";
     if (e.trait === "diamond_aegis") return "Égida de Diamante: Despliega +10 de Escudo protector al inicio de cada mano.";
-    if (e.trait === "arcane_burst") return "Ojo Arcano: Drena 15 de Overdrive al jugador y aplica +2 de Quemadura residual al contraatacar.";
+    if (e.trait === "arcane_burst") return "Ojo Místico: Drena 15 de Overdrive al jugador y aplica +2 de Quemadura residual al contraatacar.";
     if (e.trait === "void_drain") return "Cosecha de Almas: Drena 3 HP al héroe y se cura +5 HP cada vez que el jugador pide carta.";
     if (e.trait === "shadow_gamble") return "Ilusión del 21: Juega con cartas ocultas y duplica su daño total (x2) si su mano suma 20 o 21.";
     if (e.trait === "mandinga_abyss") return "Juicio Final: Sus manos de 21 o Blackjack asestan impacto Vorpal (x2.5 daño) ignorando toda armadura.";
@@ -19364,7 +19428,7 @@ const GAME_VERSION = "v4.5.1";
       relic_valk_aegis: "🛡️ Baluarte de Diamantes (+10 Escudo por mano)",
       relic_valk_light: "✨ Relicario de la Luz (+3 PWR, +6 HP en 19/20)",
       relic_valk_core: "💎 Núcleo Diamantino (+3 DEF, +2 Rerolls)",
-      relic_archmage_eye: "🔮 Ojo Arcano del Archimago (+4 PWR, Sello Cósmico)",
+      relic_archmage_eye: "🔮 Ojo Místico del Archimago (+4 PWR, Sello Cósmico)",
       relic_archmage_veil: "🌌 Manto del Vacío (25% Evitar contraataque)",
       relic_archmage_mana: "⚡ Cáliz de Éter (Overdrive inicial, +40 Oro)",
       relic_necro_harvest: "💀 Cosecha de Malfas (35% Curar +4 HP)",
@@ -19937,7 +20001,7 @@ function openFighterInspect(who = "player") {
 
       statusEl.innerHTML = statusList.length ? statusList.join("<br>") : "<div style='color:#94a3b8;'>Sin estados alterados temporales activos.</div>";
 
-      // Cartas Arcanas Forjadas
+      // Cartas Místicas Forjadas
       const encSection = document.getElementById("inspect-enchanted-section");
       const encGrid = document.getElementById("inspect-enchanted-grid");
       const encTitle = document.getElementById("inspect-enchanted-title");
@@ -20672,7 +20736,7 @@ function openFighterInspect(who = "player") {
         descEl.innerText = info.desc || "Reliquia demoníaca arrancada a un Líder de Acto tras una victoria cumbre.";
       } else {
         titleEl.innerHTML = "👹 RELIQUIA DEMONÍACA";
-        descEl.innerText = "Dones arcanos e infernales obtenidos exclusivamente al derrotar jefes supremos de la Torre.";
+        descEl.innerText = "Dones místicos e infernales obtenidos exclusivamente al derrotar jefes supremos de la Torre.";
       }
       return;
     }
@@ -20735,7 +20799,7 @@ function openFighterInspect(who = "player") {
         if (p.activeHandSynergies["shield"]) synList.push("🛡️ Acero (+10 Escudo)");
         if (p.activeHandSynergies["blade"]) synList.push("⚔️ Hojas (+8 Daño)");
         if (p.activeHandSynergies["toxic"]) synList.push("☠️ Veneno (Toxina)");
-        if (p.activeHandSynergies["arcane"]) synList.push("🔮 Arcano (+1 Reroll)");
+        if (p.activeHandSynergies["arcane"]) synList.push("🔮 Místico (+1 Reroll)");
       }
       titleEl.innerHTML = `🔮 SINERGIAS ELEMENTALES (${synList.length})`;
       descEl.innerText = synList.length > 0
@@ -21194,7 +21258,6 @@ function openFighterInspect(who = "player") {
   }
 
   function showGameOver() {
-    clearMidRunState();
     cleanupBattleRuntimeState();
     try {
       stopCombatMusic();
@@ -21265,6 +21328,9 @@ function openFighterInspect(who = "player") {
       if (typeof syncGlobalRankingsNow === "function") {
         syncGlobalRankingsNow({ maxFloor: gameState.floor || 1, bestScore: runScore, heroClass: p.class, difficulty: diffKeyGo, kills: gameState.killCount || 0 });
       }
+      if (gameState.isEndlessMode && typeof recordEndlessRanking === "function") {
+        recordEndlessRanking(gameState.floor || 1, runScore, p.class);
+      }
     } catch (_) {}
 
     const exhaustedFreeRevives = (gameState.revivesUsed || 0) >= MAX_FREE_DESTINY_REVIVES;
@@ -21299,12 +21365,14 @@ function openFighterInspect(who = "player") {
   window.showGameOver = showGameOver;
 
   function confirmRestart() {
+    clearMidRunState();
     const ev = document.getElementById("screen-event");
     if (ev) ev.classList.remove("gameover-cinema-mode");
     startNewAscensionRun();
   }
 
   function confirmLeave() {
+    clearMidRunState();
     const ev = document.getElementById("screen-event");
     if (ev) ev.classList.remove("gameover-cinema-mode");
     returnToMainMenuClean();
@@ -21491,7 +21559,7 @@ function openFighterInspect(who = "player") {
         </div>
         <div style="font-size: 11px;color:#cbd5e1;margin-top:6px;line-height:1.4;">
           ${isFirstClear 
-            ? '¡Has ganado una <b>Bendición Permanente de Forja</b> y <b>3 Naipes Arcanos</b>! Graba 1 sello permanente en tu baraja y transmuta 3 nuevos naipes a tu mazo de 52 cartas.'
+            ? '¡Has ganado una <b>Bendición Permanente de Forja</b> y <b>3 Naipes Místicos</b>! Graba 1 sello permanente en tu baraja y transmuta 3 nuevos naipes a tu mazo de 52 cartas.'
             : 'Has superado nuevamente este desafío de la Torre. Tus ganancias se han ajustado según el factor de repetición.'}
         </div>
       </div>
@@ -21500,11 +21568,11 @@ function openFighterInspect(who = "player") {
 
     const claimBtnHtml = isFirstClear ? `
       <button class="card victory-reward-btn" id="btn-victory-claim-reward" onclick="showMasteryForgeModal(null, true)" style="border-color:#ffd166;color:#ffd166;text-align:center;font-weight:bold;background:rgba(255,209,102,0.22);box-shadow:0 0 16px rgba(255,209,102,0.45);cursor:pointer;padding:12px 10px;width:100%;border-radius:6px;font-family:inherit;display:block;">
-        👑 RECLAMAR BOTÍN: 1 SELLO DE MAESTRÍA & 3 NAIPES ARCANOS
+        👑 RECLAMAR BOTÍN: 1 SELLO DE MAESTRÍA & 3 NAIPES MÍSTICOS
       </button>
     ` : `
       <div style="font-size: 11px;color:#94a3b8;background:rgba(0,0,0,0.4);border:1px dashed #475569;border-radius:6px;padding:8px;text-align:center;margin-bottom:6px;">
-        🃏 Botín de Forja y Naipes Arcanos ya reclamado en la primera conquista de esta Torre.
+        🃏 Botín de Forja y Naipes Místicos ya reclamado en la primera conquista de esta Torre.
       </div>
     `;
 
@@ -22045,6 +22113,17 @@ function openFighterInspect(who = "player") {
       if (cfg.standBoost > 0) {
         e.standThreshold = Math.min(19, (e.standThreshold || 17) + cfg.standBoost);
       }
+      // Desafíos altos (lvl 3-4) pueden sumar oleadas extra (hasta 6) en pisos no-jefe
+      if (lvl >= 3 && gameState.floorEnemies && !e.isActBoss && !e.isBoss && gameState.floor > 1) {
+        const extraWaves = (lvl >= 4) ? 2 : 1;
+        const basePool = gameState.floorEnemies.slice();
+        while (gameState.floorEnemies.length < Math.min(6, basePool.length + extraWaves)) {
+          const cloneSrc = basePool[gameState.floorEnemies.length % basePool.length];
+          gameState.floorEnemies.push(Object.assign({}, cloneSrc, {
+            hp: Math.max(16, Math.round((cloneSrc.hp || 30) * 0.72))
+          }));
+        }
+      }
       addLog(`🔥 Desafío ${cfg.name} activado: ${e.name} sube a ${e.maxHp} HP, ${e.pwr} PWR y +${cfg.startShield} Escudo (+${cfg.cryptReward} 💀 y +${cfg.expBonusPct}% EXP al vencer).`, "critical");
     } else {
       addLog(`⚔️ Batalla en dificultad Estándar.`, "info");
@@ -22454,7 +22533,7 @@ function openFighterInspect(who = "player") {
       ];
 
       const buildOptions = [
-        { id: `relic_${chosenRelic.id}`, icon: chosenRelic.icon || "🔮", title: `RELIQUIA: ${(chosenRelic.name || '').toUpperCase()}`, desc: chosenRelic.desc || "Reliquia arcana bendecida para tu ascensión." },
+        { id: `relic_${chosenRelic.id}`, icon: chosenRelic.icon || "🔮", title: `RELIQUIA: ${(chosenRelic.name || '').toUpperCase()}`, desc: chosenRelic.desc || "Reliquia mística bendecida para tu ascensión." },
         { id: "crit", icon: "⚡", title: "OJO CERTERO", desc: "+5% Probabilidad de Golpe Crítico RPG." },
         { id: "dodge", icon: "💨", title: "PASO FANTASMAL", desc: "+5% Probabilidad de Esquivar contragolpes enemigos." },
         { id: "thorns", icon: "🌵", title: "CORAZÓN ESPINADO", desc: "+1 Daño de Espinas reflejado al recibir impactos." },
@@ -22517,7 +22596,7 @@ function openFighterInspect(who = "player") {
       const relId = type.replace("relic_", "");
       selectRandomRelic(relId);
       spawnFloatingText("player-sprite", "🎁 RELIQUIA", "crit");
-      addLog("⭐ Bendición de Nivel " + p.level + ": Has integrado una reliquia arcana a tu poder.", "critical");
+      addLog("⭐ Bendición de Nivel " + p.level + ": Has integrado una reliquia mística a tu poder.", "critical");
     } else if (type === "hp") {
       p.levelUpStats.hp = (p.levelUpStats.hp || 0) + 20;
       p.maxHp += 20;
@@ -22981,26 +23060,20 @@ function openFighterInspect(who = "player") {
         }
       }
 
-      // Racha "¡ON FIRE! 🔥" (Dopamina pura y ritmo frenético)
+      // Racha Heroica única en HUD superior (#fever-streak-pill); no duplicar junto al sprite
       gameState.playerStreak = (gameState.playerStreak || 0) + 1;
       let streakMult = 1.0;
       const streakBadge = document.getElementById("player-streak-badge");
+      if (streakBadge) {
+        streakBadge.classList.add("hidden");
+        streakBadge.classList.remove("active");
+      }
       if (gameState.playerStreak >= 3) {
         streakMult = 2.0;
-        if (streakBadge) {
-          streakBadge.innerText = `🔥 x2.0`;
-          streakBadge.classList.remove("hidden");
-          streakBadge.classList.add("active");
-        }
         spawnFloatingText("player-sprite", `🔥 ¡ON FIRE x2.0!`, "crit");
         triggerScreenShake("light");
       } else if (gameState.playerStreak >= 2) {
         streakMult = 1.5;
-        if (streakBadge) {
-          streakBadge.innerText = `🔥 x1.5`;
-          streakBadge.classList.remove("hidden");
-          streakBadge.classList.add("active");
-        }
         spawnFloatingText("player-sprite", "🔥 ¡ON FIRE x1.5!", "crit");
       } else {
         if (streakBadge) {
@@ -23211,7 +23284,7 @@ function openFighterInspect(who = "player") {
       const totalTranceAcc = (p._tranceGainBonus || 0) + (p._chaosDeckTrance || 0) + ((p.weapon && typeof getWeaponById === "function" && getWeaponById(p.weapon)?.tranceBonus) || 0);
       if (totalTranceAcc > 0 && p.skillCooldown > 0 && Math.random() * 100 < Math.min(75, totalTranceAcc)) {
         p.skillCooldown = Math.max(0, p.skillCooldown - 1);
-        addLog("🌀 Aceleración Arcana: tu Habilidad Heroica reduce 1 turno de recarga.", "heal");
+        addLog("🌀 Aceleración Mística: tu Habilidad Heroica reduce 1 turno de recarga.", "heal");
       }
       if (hasStarterBlessing("oak_bark")) {
         p.hp = Math.min(p.maxHp, p.hp + 3);
@@ -23424,7 +23497,7 @@ function openFighterInspect(who = "player") {
         const cGold = suitClubs * (clubsRank + 1) * goldMult;
         gameState.gold = (gameState.gold || 0) + cGold;
         spawnFloatingText("player-sprite", `🪙 +${cGold} ORO ♣`, "gold");
-        addLog(`♣️ Afinidad de Tréboles (♣ Nivel ${clubsRank}): +${cGold} Oro de fortuna arcana (${suitClubs} cartas${goldMult > 1 ? ' • x' + goldMult : ''}).`, "gold");
+        addLog(`♣️ Afinidad de Tréboles (♣ Nivel ${clubsRank}): +${cGold} Oro de fortuna mística (${suitClubs} cartas${goldMult > 1 ? ' • x' + goldMult : ''}).`, "gold");
       }
 
       // Sentencia de Muerte (Talento spades_7)
@@ -23480,7 +23553,7 @@ function openFighterInspect(who = "player") {
       if (p.astralCardInHand && isNatural21) {
         const aMult = p._astralMult || 2.0;
         dmg = Math.round(dmg * aMult);
-        addLog(`✨ ¡Sello Astral Arcano! Impacto cósmico multiplica x${aMult} tu daño final.`, "critical");
+        addLog(`✨ ¡Sello Astral Místico! Impacto cósmico multiplica x${aMult} tu daño final.`, "critical");
       }
 
       const isBlackjackImpact = isNatural21 || p.blackjack || (p.playerScore === 21);
@@ -23576,7 +23649,7 @@ function openFighterInspect(who = "player") {
           if (e) e.hp = Math.max(0, e.hp - 5);
           healPlayerWithOverheal(5);
           spawnFloatingText("player-sprite", "🩸 +5 HP DRENAJE", "heal");
-          addLog(`🩸 Carta Transmutada [${c.rank}${c.suit}]: Drenaje Arcano roba 5 HP al rival.`, "heal");
+          addLog(`🩸 Carta Transmutada [${c.rank}${c.suit}]: Drenaje Místico roba 5 HP al rival.`, "heal");
         } else if (te === "crypt_fortune") {
           gameState.gold = (gameState.gold || 0) + 12;
           if (typeof addPlayerCryptCoins === "function") addPlayerCryptCoins(1);
@@ -23677,6 +23750,10 @@ function openFighterInspect(who = "player") {
         setPlayerSpriteState("strike");
         const suddenTag = isSuddenDeath ? ` [🔥FURIA x${suddenMult}]` : "";
         const critTag = isCrit ? ` [⚡CRÍTICO x${critMultiplier}]` : "";
+        const totalAtkMult = Number((buffMultiplier * critMultiplier * (p.turnDoubleDamage ? 2 : 1) * (typeof streakMult === "number" ? streakMult : 1) * (multCard ? 2 : 1)).toFixed(2));
+        if (totalAtkMult > 1.05 && typeof spawnComicBubble === "function") {
+          spawnComicBubble("player-sprite", `⚡ ×${totalAtkMult}`, isCrit ? "crit" : "normal");
+        }
         addLog(`⚔️ ¡${p.name} atacó por ${dmg} de daño${critTag}!`, "heal");
         const multCard = p.playerHand && p.playerHand.find(c => c && c.operator === "mult");
         if (multCard) {
@@ -23865,11 +23942,6 @@ function openFighterInspect(who = "player") {
         rawDmg = Math.ceil(rawDmg / 2);
         addLog("👻 Baraja Espectral del Archimago: El daño de BUST se reduce a la mitad.", "heal");
         spawnFloatingText("player-sprite", "👻 BUST / 2", "shield");
-      }
-
-      // Tirada de Salvación D&D (DEX + INT) en BUST: mitiga 30% del daño de pifia sin anular el riesgo
-      if (p.bust && rawDmg > 0 && typeof checkSavingThrow === "function" && checkSavingThrow("bust")) {
-        rawDmg = Math.max(1, Math.round(rawDmg * 0.7));
       }
 
       // Manto del Vacío (_voidVeilDodge: 25% de probabilidad de anular el contraataque rival)
@@ -24152,7 +24224,7 @@ function openFighterInspect(who = "player") {
         if ((p._immortalThornsRounds || 0) > 0 && e && e.hp > 0) {
           e.hp = Math.max(0, e.hp - 2);
           spawnFloatingText("enemy-sprite", "🛡️ -2 ESPINAS INMORTALES", "crit");
-          addLog("🛡️ Baluarte Inmortal: Espinas arcanas devuelven 2 de daño punzante al rival.", "critical");
+          addLog("🛡️ Baluarte Inmortal: Espinas místicas devuelven 2 de daño punzante al rival.", "critical");
           updateHud();
         }
 
@@ -24213,14 +24285,14 @@ function openFighterInspect(who = "player") {
           updateHud();
         }
 
-        // Rasgo Archimago del Trébol: Ojo Arcano (Drena 15 Overdrive y aplica 2 Quemadura al jugador)
+        // Rasgo Archimago del Trébol: Ojo Místico (Drena 15 Overdrive y aplica 2 Quemadura al jugador)
         if (e.trait === "arcane_burst" && p.hp > 0) {
           if (typeof drainPlayerOverdrive === "function") drainPlayerOverdrive(15);
           else if (p.overdrive) p.overdrive = Math.max(0, p.overdrive - 15);
           if (!gameState.status) gameState.status = {};
           gameState.status.playerBurn = (gameState.status.playerBurn || 0) + 2;
           spawnFloatingText("player-sprite", "🔮 -15 OD / 🔥 +2 QUEMADURA", "poison");
-          addLog("🔮 Archimago del Trébol [Ojo Arcano]: Drena 15 de Overdrive e incinera tu concentración (+2 Quemadura).", "damage");
+          addLog("🔮 Archimago del Trébol [Ojo Místico]: Drena 15 de Overdrive e incinera tu concentración (+2 Quemadura).", "damage");
           updateHud();
         }
       }
@@ -24248,7 +24320,7 @@ function openFighterInspect(who = "player") {
       e.hp = Math.max(0, e.hp - bDmg);
       trackRunStat("damageDealt", bDmg);
       spawnFloatingText("enemy-sprite", `🔥 -${bDmg}`, "burn");
-      addLog(`Llamas arcanas: ${e.name} sufre ${bDmg} de daño por quemadura residual.`, "damage");
+      addLog(`Llamas místicas: ${e.name} sufre ${bDmg} de daño por quemadura residual.`, "damage");
       gameState.status.enemyBurn = Math.max(0, gameState.status.enemyBurn - 1);
       playHitSound();
       updateHud();
@@ -24697,12 +24769,12 @@ function openFighterInspect(who = "player") {
       showCombatBanner(`🔥 ¡MUERTE SÚBITA x${suddenMult}!`, `¡Asalto ${suddenRound}! Daño x${suddenMult} para ambos bandos.`, "enemy-win");
       playHitSound();
       updateHud();
-      showBetScreen(true);
+      showBetScreen(false);
     } else {
       try { stopSuddenDeathTension(); } catch (_) {}
       document.body.classList.remove("sudden-death-active");
       addLog(`Preparando mano ${p.handNumber + 1}/${TURNS_PER_FLOOR}...`, "info");
-      showBetScreen(true);
+      showBetScreen(false);
     }
   }
   window.advanceToNextRound = advanceToNextRound;
@@ -25191,8 +25263,10 @@ function openFighterInspect(who = "player") {
     const extraWrapInit = document.getElementById("wheel-extra-actions");
     if (extraWrapInit) { extraWrapInit.classList.add("hidden"); extraWrapInit.innerHTML = ""; }
     if (gameState) gameState._wheelRespun = false;
+    const topExitBtn = document.getElementById("btn-casino-exit-top");
     const betPicker = document.getElementById("wheel-bet-picker");
     if (mode === "milestone") {
+      if (topExitBtn) topExitBtn.classList.remove("hidden");
       if (kicker) kicker.innerText = "✦ CASINO DE LA CRIPTA ✦";
       if (titleEl) titleEl.innerText = "RULETA DE CASINO";
       if (mkBanner) mkBanner.classList.add("hidden");
@@ -25215,6 +25289,7 @@ function openFighterInspect(who = "player") {
       updateCasinoRouletteUI();
       initWheelCanvas();
     } else {
+      if (topExitBtn) topExitBtn.classList.add("hidden");
       if (betPicker) betPicker.classList.add("hidden");
       // Modo Muerte v4.2.0: Altar de 5 Cartas con huecos vacíos (1ª gratis 60% -> 2ª video 75% -> 3ª video 100%)
       destinyCardsDeck = buildDestinyDeck5();
@@ -25236,8 +25311,8 @@ function openFighterInspect(who = "player") {
       playDestinyVoiceAnnouncer("SHOW YOUR DESTINY");
 
       if (isFreeDestinyAttempt) {
-        if (kicker) kicker.innerText = "✦ 1.ª OPORTUNIDAD GRATIS (60% VIVIR) ✦";
-        desc.innerHTML = `Elige <b style="color:#ffd166;">1 de las 5 cartas</b>: <b style="color:#7ae582;">3 son VIVIR (+40% HP)</b> y <b style="color:#ff4d6d;">2 son MUERTE</b>. Si fallas, esa carta queda <b>VACÍA</b> y subes a 75% / 100% con video.`;
+        if (kicker) kicker.innerText = "✦ 1.ª OPORTUNIDAD GRATIS ✦";
+        desc.innerHTML = `<div class="odds-visual-bar"><span style="color:#7ae582;font-weight:900;">💚 60% VIVIR</span><div class="ovb-track"><div class="ovb-fill-live" style="width:60%"></div></div><span style="color:#ff4d6d;font-weight:900;">💀 40%</span></div>`;
         if (countdownBox) countdownBox.classList.add("hidden");
         renderDestinyCardsStage(false);
         if (btn) {
@@ -25247,7 +25322,7 @@ function openFighterInspect(who = "player") {
       } else {
         // Segunda oportunidad en adelante: DE PAGO (20 Criptas) + Reloj de retroceso 6s a 0s
         const cryptCoins = getPlayerCryptCoins();
-        desc.innerHTML = `Tu HP llegó a 0 nuevamente. <b style="color:#ff758f;">💀 SALVACIÓN EXTRA (20 CRIPTAS)</b> — Tienes <b>${cryptCoins} 💀</b>. ¡Elige una carta o desbloquea antes de que el reloj llegue a 0!`;
+        desc.innerHTML = `<div class="odds-visual-bar"><span style="color:#ff758f;font-weight:900;">💀 20 CRIPTAS</span><span>•</span><span style="color:#ffd166;font-weight:900;">Tienes ${cryptCoins} 💀</span></div>`;
         renderDestinyCardsStage(true);
         if (countdownBox) {
           countdownBox.classList.remove("hidden");
@@ -25440,7 +25515,7 @@ function openFighterInspect(who = "player") {
       ctx.restore();
     }
 
-    // 3. Medallón central de oro y gema arcana facetada
+    // 3. Medallón central de oro y gema mística facetada
     ctx.save();
     ctx.shadowColor = "rgba(255, 209, 102, 0.5)";
     ctx.shadowBlur = 8;
@@ -25754,7 +25829,7 @@ function openFighterInspect(who = "player") {
           openBoosterPackBySource("arcane_group", { free: true, source: "postCombat" });
         }
       }, 500);
-      addLog(`🔨 Rueda del Destino${tagMult}: ¡Abre un Sobre Arcano gratis!`, "heal");
+      addLog(`🔨 Rueda del Destino${tagMult}: ¡Abre un Sobre Místico gratis!`, "heal");
     } else if (sliceIndex === 7) {
       const expVal = Math.round(60 * wMult);
       addLog(`✨ Rueda del Destino${tagMult}: +${expVal} EXP permanente.`, "critical");
@@ -25798,7 +25873,12 @@ function openFighterInspect(who = "player") {
         legacyEnemyMult = 1 + (spent * (cfg.legacyMult - 1));
       }
     }
-    return Math.floor((t.hp * (cfg.multHp || 1.0) + floorHpBonus + levelHpBonus) * legacyEnemyMult);
+    let baseResult = Math.floor((t.hp * (cfg.multHp || 1.0) + floorHpBonus + levelHpBonus) * legacyEnemyMult);
+    if (gameState && gameState.isEndlessMode) {
+      const endlessScale = 1 + Math.max(0, (gameState.floor || 1) - 1) * 0.12;
+      baseResult = Math.round(baseResult * endlessScale);
+    }
+    return baseResult;
   }
   window.enemyHpFor = enemyHpFor;
 
@@ -25939,7 +26019,7 @@ function openFighterInspect(who = "player") {
       }
       if (p._bonusRerollsPerFloor && p._bonusRerollsPerFloor > 0) {
         p.rerollsAvailable = (p.rerollsAvailable || 0) + p._bonusRerollsPerFloor;
-        addLog(`⏳ Reloj de Arena Arcano: +${p._bonusRerollsPerFloor} Dado de Reroll para el piso ${gameState.floor}.`, "heal");
+        addLog(`⏳ Reloj de Arena Místico: +${p._bonusRerollsPerFloor} Dado de Reroll para el piso ${gameState.floor}.`, "heal");
       }
       p._shadowMirrorUsedThisFloor = false;
       p._parcaReviveUsedCombat = false;
@@ -26091,24 +26171,32 @@ function openFighterInspect(who = "player") {
         addLog("🐉 ¡SUB-JEFE SUPREMO! El Dragón de Ébano ruge en el Sagrario.", "critical");
       } else {
         const pool = (typeof ACT_ENEMY_POOLS !== "undefined" && ACT_ENEMY_POOLS[curAct]) ? ACT_ENEMY_POOLS[curAct] : ACT_ENEMY_POOLS[1];
+        const waveCapByDiff = { normal: 2, hard: 4, mythic: 5, nightmare: 6, hell: 6 }[diffKey] || 2;
         if (gameState.floor === 1) {
           // En piso 1, siempre el Duende Pilluelo para consistencia y equilibrio
           floorEnemies = [pool[0]];
-        } else if (gameState.floor === 2) {
-          // Piso 2 (Acto I): ¡EMBOSCADA DE 2 RIVALES! (Alimaña de Cripta + Esqueleto Maldito)
-          floorEnemies = [pool[1] || pool[0], pool[2] || pool[0]];
-        } else if (gameState.floor === 5) {
-          // Piso 5 (Acto II): ¡2 RIVALES! (Escarabajo de Arena + Orco Berserker)
-          floorEnemies = [pool[0], pool[1] || pool[0]];
-        } else if (gameState.floor === 9) {
-          // Piso 9 (Acto III): ¡2 RIVALES! (Víbora del Pantano + Bestia de las Sombras)
-          floorEnemies = [pool[0], pool[1] || pool[0]];
-        } else if (gameState.floor === 13) {
-          // Piso 13 (Acto IV): ¡2 RIVALES! (Guardián de Obsidiana + Centurión Espectral)
-          floorEnemies = [pool[0], pool[1] || pool[0]];
-        } else if (gameState.floor === 17) {
-          // Piso 17 (Acto V): ¡2 RIVALES! (Asesino de la Escarcha + Bestia de las Sombras)
-          floorEnemies = [pool[0], pool[1] || pool[0]];
+        } else if (gameState.floor === 2 || gameState.floor === 5 || gameState.floor === 9 || gameState.floor === 13 || gameState.floor === 17) {
+          // Pisos de emboscada multi-oleada (2 a 6 enemigos según dificultad)
+          const targetWaves = Math.min(waveCapByDiff, Math.max(2, waveCapByDiff));
+          const waveHpScale = targetWaves >= 5 ? 0.55 : (targetWaves >= 3 ? 0.70 : 0.90);
+          floorEnemies = [];
+          for (let wi = 0; wi < targetWaves; wi++) {
+            const baseT = pool[(wi + (gameState.floor === 2 ? 1 : 0)) % pool.length] || pool[0];
+            floorEnemies.push(Object.assign({}, baseT, {
+              hp: Math.max(14, Math.round((baseT.hp || 30) * waveHpScale))
+            }));
+          }
+        } else if (waveCapByDiff >= 3 && Math.random() < 0.35) {
+          // En dificultades altas, otros pisos también pueden tener 3-4 oleadas
+          const targetWaves = Math.min(waveCapByDiff, 3 + (diffKey === "nightmare" ? 1 : 0));
+          const waveHpScale = 0.68;
+          floorEnemies = [];
+          for (let wi = 0; wi < targetWaves; wi++) {
+            const baseT = pool[wi % pool.length] || pool[0];
+            floorEnemies.push(Object.assign({}, baseT, {
+              hp: Math.max(14, Math.round((baseT.hp || 30) * waveHpScale))
+            }));
+          }
         } else {
           const randIdx = Math.floor(Math.random() * pool.length);
           floorEnemies = [pool[randIdx]];
@@ -26576,7 +26664,8 @@ function openFighterInspect(who = "player") {
     // Animación de pop y explosión de la carta
     cardEl.classList.add("card-hit-pop");
 
-    // Respawn de la carta tras 1.3 segundos en una nueva posición aleatoria
+    // Respawn lento por defecto (2.3s); rápido (0.65s) solo al activar botón x2
+    const respawnDelay = (window.introFrenzyMultiplier >= 2) ? 650 : 2300;
     setTimeout(() => {
       const randTop = 16 + Math.floor(Math.random() * 46);
       const randLeft = 8 + Math.floor(Math.random() * 74);
@@ -26586,7 +26675,7 @@ function openFighterInspect(who = "player") {
       cardEl.classList.remove("card-hit-pop");
       cardEl.classList.add("card-respawn");
       setTimeout(() => cardEl.classList.remove("card-respawn"), 450);
-    }, 1300);
+    }, respawnDelay);
   }
 
   function initIntroMinigame() {
@@ -27049,8 +27138,8 @@ function openFighterInspect(who = "player") {
     {
       id: 3,
       image: "assets/comic_panel_3.svg",
-      act: "ACTO III: LOS CUATRO SELLOS ARCANOS",
-      title: "LOS SELLOS ARCANOS",
+      act: "ACTO III: LOS CUATRO SELLOS MÍSTICOS",
+      title: "LOS SELLOS MÍSTICOS",
       text: "«Picas de filo letal, Corazones de vida, Diamantes de égida y Tréboles del azar.»"
     },
     {
@@ -27790,7 +27879,7 @@ function openFighterInspect(who = "player") {
     try { playButtonClickSound(); } catch (_) {}
     const titleEl = document.getElementById("screen-title");
     if (titleEl) titleEl.classList.remove("play-substep");
-    const tabs = ["play", "pvp", "lore", "shop", "config"];
+    const tabs = ["play", "endless", "lore", "shop", "config"];
     tabs.forEach(t => {
       const btn = document.getElementById(`btn-tab-${t}`);
       const pane = document.getElementById(`title-pane-${t}`);
@@ -27803,7 +27892,9 @@ function openFighterInspect(who = "player") {
         else pane.classList.remove("active");
       }
     });
-    if (tab === "lore") {
+    if (tab === "endless") {
+      try { renderEndlessLobby(); } catch (_) {}
+    } else if (tab === "lore") {
       try { renderLoreGrimoire(); } catch (_) {}
     } else if (tab === "play") {
       const campPanel = document.getElementById("campaign-chapters-panel");
@@ -27968,7 +28059,7 @@ function openFighterInspect(who = "player") {
     curse: { icon: "💀", title: "Maldición", text: "Penalización que aceptas a cambio de una gran recompensa. Dura hasta que termina la run." },
     artifact: { icon: "🎴", title: "Artefacto", text: "Reliquia con un poder permanente durante la run. Tienes ranuras limitadas que se desbloquean subiendo de nivel." },
     accessory: { icon: "💍", title: "Accesorio", text: "1 ranura extra para un amuleto o pieza de equipo (casco, cinturón, guante). Se consiguen en el Bazar o en eventos." },
-    seal: { icon: "🔏", title: "Sello Arcano", text: "Encantamiento que se graba en una carta de tu baraja. Cada vez que te salga esa carta, su efecto se activa." },
+    seal: { icon: "🔏", title: "Sello Místico", text: "Encantamiento que se graba en una carta de tu baraja. Cada vez que te salga esa carta, su efecto se activa." },
     reroll: { icon: "🎲", title: "Reroll", text: "Permite volver a sortear las opciones (recompensas o tienda) para buscar algo mejor." },
     potion: { icon: "🧪", title: "Poción", text: "Úsala en combate para recuperar HP. Son limitadas: guárdalas para cuando estés en peligro." },
     gold: { icon: "🪙", title: "Oro", text: "Moneda de la run. Se gasta en el Bazar y se pierde al morir." },
@@ -28272,7 +28363,7 @@ function openFighterInspect(who = "player") {
     const descEl = document.getElementById("mf-desc");
     if (descEl) descEl.innerHTML = "Tu héroe ha alcanzado un nuevo dominio de la Torre. Elige <b>1 de 3 cartas</b> para sellarla para siempre en tu baraja histórica:";
     const hintEl = document.getElementById("mf-hint");
-    if (hintEl) hintEl.innerText = "✨ Este naipe conservará su Sello Arcano en todas tus futuras runs y en la Arena.";
+    if (hintEl) hintEl.innerText = "✨ Este naipe conservará su Sello Místico en todas tus futuras runs y en la Arena.";
     const actionCont = document.getElementById("mf-action-container");
     if (actionCont) actionCont.style.display = "none";
 
@@ -28374,7 +28465,7 @@ function openFighterInspect(who = "player") {
     const crownEl = document.getElementById("mf-crown");
     if (crownEl) {
       crownEl.innerText = isBossReward
-        ? "👑 BOTÍN ARCANO DE JEFE (50% PROBABILIDAD)"
+        ? "👑 BOTÍN MÍSTICO DE JEFE (50% PROBABILIDAD)"
         : "🃏 BOTÍN DE NAIPES DE LA TORRE";
     }
     const titleEl = document.getElementById("mf-title");
@@ -28382,12 +28473,12 @@ function openFighterInspect(who = "player") {
     const descEl = document.getElementById("mf-desc");
     if (descEl) {
       descEl.innerHTML = isBossReward
-        ? `¡Has derrotado al Guardián de la Torre! La fortuna te concede una Transmutación Arcana: elige <b>1 naipe</b> para sustituir su carta ordinaria en tu mazo de 52 cartas (<b id="mf-cards-picked-count" style="color:#ffd166;">0/1</b> elegidos):`
-        : `¡Conquista legendaria! Elige <b>${victoryCardsPickLimit} naipes arcanos de los 6</b> para transmutar y reemplazar sus cartas correspondientes en tu baraja de 52 cartas (<b id="mf-cards-picked-count" style="color:#ffd166;">0/${victoryCardsPickLimit}</b> elegidos):`;
+        ? `¡Has derrotado al Guardián de la Torre! La fortuna te concede una Transmutación Mística: elige <b>1 naipe</b> para sustituir su carta ordinaria en tu mazo de 52 cartas (<b id="mf-cards-picked-count" style="color:#ffd166;">0/1</b> elegidos):`
+        : `¡Conquista legendaria! Elige <b>${victoryCardsPickLimit} naipes místicos de los 6</b> para transmutar y reemplazar sus cartas correspondientes en tu baraja de 52 cartas (<b id="mf-cards-picked-count" style="color:#ffd166;">0/${victoryCardsPickLimit}</b> elegidos):`;
     }
     const hintEl = document.getElementById("mf-hint");
     if (hintEl) {
-      hintEl.innerText = "✨ Este naipe arcano sustituye a su número y palo ordinarios, manteniendo siempre 52 cartas exactas en tu baraja.";
+      hintEl.innerText = "✨ Este naipe místico sustituye a su número y palo ordinarios, manteniendo siempre 52 cartas exactas en tu baraja.";
     }
 
     const highRanks = [
@@ -28509,7 +28600,7 @@ function openFighterInspect(who = "player") {
           <div style="font-size:24px;margin:2px 0;">${icon}</div>
           <div style="font-family:var(--font-pixel);font-size: 11px;color:#ffd166;font-weight:bold;text-align:center;">${(c.name || '').toUpperCase()}</div>
           <div style="margin:2px 0;padding:2px 4px;background:${badgeBg};border:1px solid ${badgeBorder};color:${badgeColor};font-size: 11px;font-weight:bold;border-radius:4px;text-align:center;">
-            ${c.badgeText || "NAIPE ARCANO"}
+            ${c.badgeText || "NAIPE MÍSTICO"}
           </div>
           <div style="font-size: 11px;color:#94a3b8;text-align:center;line-height:1.2;margin-top:2px;">${c.desc || ''}</div>
           <div style="margin-top:6px;padding:3px 6px;background:${isSelected ? '#2a9d8f' : '#334155'};color:#fff;font-size: 11px;font-weight:bold;border-radius:4px;text-align:center;">
@@ -28601,7 +28692,7 @@ function openFighterInspect(who = "player") {
     if (typeof updatePendingTowerRewardBanner === "function") updatePendingTowerRewardBanner();
 
     const cardNames = cardsToAdd.map(c => c.rank + c.suit).join(", ");
-    addLog(`👑 Transmutación Arcana: Has modificado tu baraja de 52 cartas (${cardNames}).`, "critical");
+    addLog(`👑 Transmutación Mística: Has modificado tu baraja de 52 cartas (${cardNames}).`, "critical");
     spawnFloatingText("stage", `🃏 +${cardsToAdd.length} TRANSMUTADA(S) (52 CARTAS)`, "crit");
     try { playWinFanfareSound(); } catch (_) {}
     triggerHaptic("blackjack");
@@ -28647,7 +28738,7 @@ function openFighterInspect(who = "player") {
     if (Array.isArray(cardsAdded) && cardsAdded.length > 0) {
       cardsHtml = `
         <div style="background:rgba(42,157,143,0.15);border:1px solid #2a9d8f;border-radius:6px;padding:8px;margin-bottom:8px;">
-          <div style="font-family:var(--font-pixel);font-size: 11px;color:#2a9d8f;font-weight:bold;">🃏 3 NAIPES ARCANOS TRANSMUTADOS EN EL MAZO DE 52</div>
+          <div style="font-family:var(--font-pixel);font-size: 11px;color:#2a9d8f;font-weight:bold;">🃏 3 NAIPES MÍSTICOS TRANSMUTADOS EN EL MAZO DE 52</div>
           <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;">
             ${cardsAdded.map(c => `
               <div style="background:rgba(15,23,42,0.9);border:1px solid #64748b;border-radius:4px;padding:4px 8px;font-family:var(--font-display);font-size: 11px;color:${(c.suit === '♥' || c.suit === '♦') ? '#ff758f' : '#f8fafc'};">
@@ -28665,7 +28756,7 @@ function openFighterInspect(who = "player") {
       <div style="background:rgba(15,23,42,0.6);border:1px solid rgba(255,255,255,0.08);border-radius:6px;padding:8px;text-align:center;">
         <span style="font-size: 11px;color:#cbd5e1;">Tamaño de tu baraja histórica permanente:</span>
         <div style="font-family:var(--font-display);font-size:14px;color:#ffd166;font-weight:bold;margin-top:2px;">
-          ${totalDeck} CARTAS (${extraCards.length} arcanas transmutadas)
+          ${totalDeck} CARTAS (${extraCards.length} místicas transmutadas)
         </div>
         <span style="font-size: 11px;color:#94a3b8;">(Puedes consultar tu baraja completa en la Ficha del Héroe > Mi Mazo)</span>
       </div>
@@ -28767,7 +28858,7 @@ function openFighterInspect(who = "player") {
       if (typeof showGameConfirm === "function") {
         showGameConfirm({
           title: "👑 BOTÍN DE VICTORIA PENDIENTE",
-          message: "Has derrotado a Black Jack pero aún no has reclamado tu Sello de Maestría y los 3 Naipes Arcanos. ¿Deseas reclamarlos ahora antes de avanzar?",
+          message: "Has derrotado a Black Jack pero aún no has reclamado tu Sello de Maestría y los 3 Naipes Místicos. ¿Deseas reclamarlos ahora antes de avanzar?",
           onConfirm: () => {
             openPendingTowerReward();
           },
@@ -28840,6 +28931,8 @@ function openFighterInspect(who = "player") {
       }
 
       let secsLeft = SLINGSHOT_FRENZY_SECONDS;
+      const introSceneEl = document.getElementById("intro-scene");
+      if (introSceneEl) introSceneEl.classList.add("intro-frenzy-active");
       if (btn) {
         btn.classList.add("active");
         btn.innerText = `⚡ x2 (${secsLeft}s)`;
@@ -28854,6 +28947,7 @@ function openFighterInspect(who = "player") {
           clearInterval(frenzyTimer);
           frenzyTimer = null;
           window.introFrenzyMultiplier = 1;
+          if (introSceneEl) introSceneEl.classList.remove("intro-frenzy-active");
           if (btn) btn.classList.remove("active");
           updateIntroFrenzyButtonLabel();
         }
@@ -28944,7 +29038,7 @@ function openFighterInspect(who = "player") {
       if (typeEl) typeEl.innerText = "RELIQUIA MÍSTICA DE LA TORRE";
       if (iconEl) iconEl.innerText = relic.icon || "🏺";
       if (nameEl) nameEl.innerText = relic.name.toUpperCase();
-      if (metaEl) metaEl.innerText = relic.type === "buff" ? "RELIQUIA BENDITA" : (relic.type === "nerf" ? "MALDICIÓN DEL PACTO" : "RELIQUIA ARCANAS");
+      if (metaEl) metaEl.innerText = relic.type === "buff" ? "RELIQUIA BENDITA" : (relic.type === "nerf" ? "MALDICIÓN DEL PACTO" : "RELIQUIA MÍSTICAS");
       if (loreEl) loreEl.innerText = relic.desc || "Artefacto milenario.";
       if (statsEl) {
         statsEl.innerHTML = `
@@ -29018,7 +29112,7 @@ function openFighterInspect(who = "player") {
     {
       id: "archmage_clubs",
       name: "Archimago del Trébol",
-      title: "El Ojo Arcano",
+      title: "El Ojo Místico",
       avatar: "🔮",
       img: "assets/svg/enemy_shadowbeast.svg",
       elo: 1420,
@@ -29340,7 +29434,7 @@ function openFighterInspect(who = "player") {
   }
 
   /* ============================================================
-     TRANCE ARCANO (OVERDRIVE - PLAN C)
+     TRANCE MÍSTICO (OVERDRIVE - PLAN C)
      ============================================================ */
   function addArenaOverdrive(amount) {
     if (!arenaMatch) return;
@@ -30798,7 +30892,7 @@ document.addEventListener("keydown", handleEscapeKey);
       "♠": { name: "♠ ESTOCADA SOMBRÍA", suit: "♠", fxClass: "fx-pkmn-spade", isSuper: false },
       "♦": { name: "♦ IMPACTO BASTIÓN",  suit: "♦", fxClass: "fx-pkmn-diamond", isSuper: false },
       "♥": { name: "♥ GOLPE CARMESÍ",    suit: "♥", fxClass: "fx-pkmn-heart", isSuper: false },
-      "♣": { name: "♣ DESCARGA ARCANA",  suit: "♣", fxClass: "fx-pkmn-club", isSuper: false }
+      "♣": { name: "♣ DESCARGA MÍSTICA",  suit: "♣", fxClass: "fx-pkmn-club", isSuper: false }
     };
     return map[bestSuit] || map["♠"];
   }
@@ -32387,7 +32481,7 @@ document.addEventListener("keydown", handleEscapeKey);
     { id: "col_all_heroes", family: "collection", icon: "🌟", name: "Los Cuatro Heraldos", desc: "Desbloquea los 4 héroes disponibles." },
     { id: "col_first_loot_card", family: "collection", icon: "🂠", name: "Botín de Victoria", desc: "Transmuta tu primera carta arcaica en tu baraja." },
     { id: "col_full_loot_deck", family: "collection", icon: "🏆", name: "Mazo Legendario", desc: "Acumula 6 o más cartas arcaicas transmutadas en tu baraja." },
-    { id: "col_relic_collector", family: "collection", icon: "🔮", name: "Poder Arcano", desc: "Equipa reliquias arcanas en tu expedición." },
+    { id: "col_relic_collector", family: "collection", icon: "🔮", name: "Poder Místico", desc: "Equipa reliquias místicas en tu expedición." },
 
     // 5. ARENA Y DIARIO
     { id: "arena_first_win", family: "arena", icon: "⚔️", name: "Primer Gladiador", desc: "Gana tu primer duelo al mejor de 3 en la Arena." },
@@ -32735,7 +32829,7 @@ document.addEventListener("keydown", handleEscapeKey);
     const isCardArcane = (c) => !!c.isWonCard || !!c.fusion || !!c.modifier || !!c.operator || (Array.isArray(c.dynamicValues) && c.dynamicValues.length > 0) || !!c.specialId || !!getCardSeal(c);
     const arcaneCount = deck.filter(isCardArcane).length;
     if (summary) {
-      summary.innerHTML = `Baraja Activa: <b>${deck.length} Cartas</b> • <b>${arcaneCount} Arcanas y Selladas</b>`;
+      summary.innerHTML = `Baraja Activa: <b>${deck.length} Cartas</b> • <b>${arcaneCount} Místicas y Selladas</b>`;
     }
 
     let filtered = deck;
@@ -32766,7 +32860,7 @@ document.addEventListener("keydown", handleEscapeKey);
       const colorClass = isRed ? "card-red" : "card-black";
       const arcaneClass = arcane ? "card-transmuted-arcane card-holographic" : "";
       const sealClass = hasSeal ? "card-has-seal" : "";
-      const badge = arcane ? '<span class="card-loot-badge arcane-sigil" title="Naipe Arcano">✦</span>' : '';
+      const badge = arcane ? '<span class="card-loot-badge arcane-sigil" title="Naipe Místico">✦</span>' : '';
 
       const sealTypeLabel = seal ? (seal.isPermanent || seal.permanent ? "♾️ Perm" : "⏳ Run") : "";
       const sealIcon = seal ? (seal.icon || "🔮") : "";
@@ -32797,8 +32891,8 @@ document.addEventListener("keydown", handleEscapeKey);
       }
 
       const bonusDesc = card.desc ? card.desc.slice(0, 22) :
-                        (seal ? `Sello: ${seal.name || seal.id || 'Arcano'}` :
-                        (card.fusion ? `Fusión: ${card.fusion.name || 'Arcana'}` :
+                        (seal ? `Sello: ${seal.name || seal.id || 'Místico'}` :
+                        (card.fusion ? `Fusión: ${card.fusion.name || 'Mística'}` :
                         (modLabel ? `Efecto: ${modLabel}` :
                         (card.operator ? `Op: ${card.operator.label || card.operator.type || '+'}` :
                         (cosmetic ? `👑 ${cosmetic.enemyName}` :
@@ -33546,8 +33640,10 @@ window.maybeInjectTreasureGoblin = maybeInjectTreasureGoblin;
    ARMERÍA DEL GLADIADOR PVP (LOADOUT) Y S3 COFRE DEL COLISEO
    ============================================================ */
 function confirmWheelMilestoneContinue() {
+  wheelAnimating = false;
   const extraWrap = document.getElementById("wheel-extra-actions");
   if (extraWrap) extraWrap.classList.add("hidden");
+  document.getElementById("btn-casino-exit-top")?.classList.add("hidden");
   try { stopFateWheelMusic(); } catch (_) {}
   document.getElementById("screen-fate-wheel")?.classList.add("hidden");
   finishFloor(true);
@@ -34439,3 +34535,239 @@ function requestDoubleArenaReward() {
   }
 }
 window.requestDoubleArenaReward = requestDoubleArenaReward;
+
+/* ============================================================
+   MODO ENDLESS (DESBLOQUEADO AL COMPLETAR MÍTICO)
+   - Sustituye al PvP en la navegación principal
+   - Cofres iniciales por clase (Arma, Accesorio, 10 Cartas Mágicas)
+   - Cofre de mejora cada 3 pisos + Ranking de pisos alcanzados
+   ============================================================ */
+const ENDLESS_RANKING_KEY = "bj_endless_ranking_v1";
+
+function isEndlessModeUnlocked() {
+  try {
+    if (localStorage.getItem("bj_campaign_completed_mythic") === "true") return true;
+    const keys = ["knight", "rogue", "monk", "necromancer", "necro"];
+    for (const k of keys) {
+      if (parseInt(localStorage.getItem(`bj_victory_${k}_mythic`) || "0", 10) > 0) return true;
+    }
+    const curAsc = parseInt(localStorage.getItem("blackjack_ascension_level") || "1", 10);
+    if (curAsc >= 4) return true;
+  } catch (_) {}
+  return false;
+}
+window.isEndlessModeUnlocked = isEndlessModeUnlocked;
+
+function getEndlessRanking() {
+  try {
+    const raw = localStorage.getItem(ENDLESS_RANKING_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    return Array.isArray(list) ? list : [];
+  } catch (_) {
+    return [];
+  }
+}
+window.getEndlessRanking = getEndlessRanking;
+
+function recordEndlessRanking(floor, score, heroClass) {
+  const list = getEndlessRanking();
+  const hObj = (typeof HERO_DATA !== "undefined" && HERO_DATA[heroClass]) ? HERO_DATA[heroClass] : { name: "Caballero" };
+  list.push({
+    floor: Math.max(1, Number(floor) || 1),
+    score: Math.max(0, Math.round(Number(score) || 0)),
+    heroClass: heroClass || "knight",
+    heroName: hObj.name || "Caballero",
+    date: new Date().toISOString().slice(0, 10)
+  });
+  list.sort((a, b) => (b.floor - a.floor) || (b.score - a.score));
+  const top = list.slice(0, 10);
+  try { localStorage.setItem(ENDLESS_RANKING_KEY, JSON.stringify(top)); } catch (_) {}
+  return top;
+}
+window.recordEndlessRanking = recordEndlessRanking;
+
+function selectEndlessHero(heroKey) {
+  window._selectedEndlessHeroKey = heroKey;
+  try { playButtonClickSound(); } catch (_) {}
+  renderEndlessLobby();
+}
+window.selectEndlessHero = selectEndlessHero;
+
+function renderEndlessLobby() {
+  const card = document.getElementById("endless-lobby-card");
+  if (!card) return;
+  const unlocked = isEndlessModeUnlocked();
+  const unlocks = (typeof getHeroUnlocks === "function") ? getHeroUnlocks() : { knight: { unlocked: true } };
+  const allHeroes = (typeof HERO_KEYS !== "undefined" ? HERO_KEYS : ["knight", "rogue", "monk", "necromancer"]);
+  const unlockedHeroes = allHeroes.filter(k => unlocks[k] ? unlocks[k].unlocked : k === "knight");
+  if (!unlockedHeroes.includes(window._selectedEndlessHeroKey)) {
+    window._selectedEndlessHeroKey = unlockedHeroes[0] || "knight";
+  }
+  const selHero = window._selectedEndlessHeroKey;
+  const hIcons = { knight: "🛡️", rogue: "🗡️", monk: "🧘", necromancer: "💀" };
+  const ranking = getEndlessRanking();
+
+  const heroesHtml = unlockedHeroes.map(k => {
+    const hName = (typeof HERO_DATA !== "undefined" && HERO_DATA[k]) ? HERO_DATA[k].name : k;
+    return `<button type="button" class="endless-hero-chip ${k === selHero ? "active" : ""}" onclick="selectEndlessHero('${k}')">${hIcons[k] || "⚔️"} ${hName}</button>`;
+  }).join("");
+
+  const rankHtml = ranking.length === 0
+    ? `<div style="font-size:11.5px;color:#94a3b8;text-align:center;padding:8px 0;">Aún no hay expediciones registradas.</div>`
+    : ranking.slice(0, 5).map((r, i) => `
+      <div class="endless-rank-row">
+        <span><b>#${i + 1}</b> ${hIcons[r.heroClass] || "⚔️"} ${r.heroName}</span>
+        <span style="color:#fde047;font-weight:900;">Piso ${r.floor} · ${r.score} pts</span>
+      </div>`).join("");
+
+  card.innerHTML = `
+    <div class="pvp-teaser-badge">♾️ MODO ENDLESS</div>
+    <div class="pvp-teaser-title">ABISMO SIN FIN</div>
+    <div class="pvp-teaser-desc">${unlocked
+      ? "Elige tu héroe desbloqueado, abre cofres iniciales (arma, accesorio y 10 cartas mágicas) y mejora cada 3 pisos."
+      : "🔒 Completa la Torre en dificultad <b>MÍTICO</b> para desbloquear el Modo Endless."}</div>
+    ${unlocked ? `
+      <div class="endless-hero-row">${heroesHtml}</div>
+      <button type="button" id="btn-start-endless" class="pvp-enter-btn" onclick="startEndlessRun('${selHero}')">♾️ INICIAR ENDLESS ➔</button>
+    ` : `
+      <button type="button" class="pvp-enter-btn" disabled style="opacity:0.5;cursor:not-allowed;">🔒 REQUIERE VENCER MÍTICO</button>
+    `}
+    <div style="font-size:11px;font-weight:900;color:#cbd5e1;margin-top:4px;">🏆 RANKING ENDLESS</div>
+    <div class="endless-ranking-list">${rankHtml}</div>
+  `;
+}
+window.renderEndlessLobby = renderEndlessLobby;
+
+function openEndlessDraftModal(kickerText, titleText, options, onPick) {
+  const modal = document.getElementById("screen-endless-draft");
+  const kicker = document.getElementById("endless-draft-kicker");
+  const title = document.getElementById("endless-draft-title");
+  const grid = document.getElementById("endless-draft-grid");
+  if (!modal || !grid) {
+    if (options[0] && typeof onPick === "function") onPick(options[0]);
+    return;
+  }
+  if (kicker) kicker.innerText = kickerText;
+  if (title) title.innerText = titleText;
+  window._endlessDraftChoices = options;
+  window._endlessDraftOnPick = onPick;
+  grid.innerHTML = options.map((opt, idx) => `
+    <button type="button" class="endless-draft-card" onclick="pickEndlessDraftOption(${idx})">
+      <div style="font-size:24px;flex-shrink:0;">${opt.icon || "🎁"}</div>
+      <div>
+        <div style="font-weight:900;font-size:13px;color:#fde047;">${opt.name}</div>
+        <div style="font-size:11px;color:#cbd5e1;line-height:1.35;">${opt.desc || ""}</div>
+      </div>
+    </button>
+  `).join("");
+  modal.classList.remove("hidden");
+  modal.style.display = "flex";
+}
+
+function pickEndlessDraftOption(idx) {
+  const modal = document.getElementById("screen-endless-draft");
+  if (modal) {
+    modal.classList.add("hidden");
+    modal.style.display = "none";
+  }
+  const list = window._endlessDraftChoices || [];
+  const cb = window._endlessDraftOnPick;
+  window._endlessDraftChoices = null;
+  window._endlessDraftOnPick = null;
+  try { playCoinSound(); } catch (_) {}
+  if (typeof cb === "function" && list[idx]) cb(list[idx]);
+}
+window.pickEndlessDraftOption = pickEndlessDraftOption;
+
+function openEndlessInitialChests(heroKey, onReady) {
+  const p = gameState && gameState.player;
+  if (!p) { if (typeof onReady === "function") onReady(); return; }
+
+  const weaponsByHero = {
+    knight: [
+      { id: "end_blade", name: "Mandoble del Bastión", icon: "⚔️", desc: "+4 PWR y +6 Escudo inicial", apply: pl => { pl.pwr += 4; gameState.status.playerShield = (gameState.status.playerShield || 0) + 6; } },
+      { id: "end_hammer", name: "Martillo Solar", icon: "🔨", desc: "+3 PWR y +2 DEF", apply: pl => { pl.pwr += 3; pl.def += 2; } },
+      { id: "end_halberd", name: "Alabarda Real", icon: "🛡️", desc: "+25 HP Máx y +3 PWR", apply: pl => { pl.maxHp += 25; pl.hp += 25; pl.pwr += 3; } }
+    ],
+    rogue: [
+      { id: "end_daggers", name: "Dagas Gemelas", icon: "🗡️", desc: "+5 PWR y +8% Crítico", apply: pl => { pl.pwr += 5; pl.critChance = (pl.critChance || 0) + 8; } },
+      { id: "end_katana", name: "Filo Espectral", icon: "⚡", desc: "+4 PWR y +8% Esquiva", apply: pl => { pl.pwr += 4; pl.dodgeChance = (pl.dodgeChance || 0) + 8; } },
+      { id: "end_rapier", name: "Estoque Carmesí", icon: "🩸", desc: "+4 PWR y +8% Vampirismo", apply: pl => { pl.pwr += 4; pl.lifesteal = (pl.lifesteal || 0) + 8; } }
+    ],
+    monk: [
+      { id: "end_staff", name: "Báculo del Loto", icon: "🧘", desc: "+4 PWR y +15 HP Máx", apply: pl => { pl.pwr += 4; pl.maxHp += 15; pl.hp += 15; } },
+      { id: "end_cestus", name: "Guanteletes de Jade", icon: "🥊", desc: "+5 PWR y +6% Esquiva", apply: pl => { pl.pwr += 5; pl.dodgeChance = (pl.dodgeChance || 0) + 6; } },
+      { id: "end_beads", name: "Rosario Celestial", icon: "✨", desc: "+3 PWR y +10% Crítico", apply: pl => { pl.pwr += 3; pl.critChance = (pl.critChance || 0) + 10; } }
+    ],
+    necromancer: [
+      { id: "end_scythe", name: "Guadaña de Almas", icon: "💀", desc: "+4 PWR y +10% Vampirismo", apply: pl => { pl.pwr += 4; pl.lifesteal = (pl.lifesteal || 0) + 10; } },
+      { id: "end_grimoire", name: "Códice Umbrío", icon: "📖", desc: "+5 PWR y +6% Crítico", apply: pl => { pl.pwr += 5; pl.critChance = (pl.critChance || 0) + 6; } },
+      { id: "end_staff_necro", name: "Cetro de Cripta", icon: "🔮", desc: "+20 HP Máx y +4 PWR", apply: pl => { pl.maxHp += 20; pl.hp += 20; pl.pwr += 4; } }
+    ]
+  };
+  const weaponChoices = weaponsByHero[heroKey] || weaponsByHero.knight;
+
+  const accKeys = (typeof AMULET_INFO !== "undefined") ? Object.keys(AMULET_INFO) : [];
+  const shuffledAcc = accKeys.slice().sort(() => 0.5 - Math.random()).slice(0, 3);
+  const accChoices = shuffledAcc.map(k => ({
+    id: k,
+    name: AMULET_INFO[k].name,
+    icon: AMULET_INFO[k].icon || "💍",
+    desc: AMULET_INFO[k].desc || "Accesorio místico",
+    apply: pl => { pl.accessory = k; pl.equippedAccessory = k; }
+  }));
+
+  const cardPacks = [
+    { id: "pack_spades", name: "10 Cartas de Asalto", icon: "♠️", desc: "10 cartas aleatorias potenciadas (+2 daño/crítico)", apply: pl => { pl.cardBonusDamage = (pl.cardBonusDamage || 0) + 2; pl.critChance = (pl.critChance || 0) + 5; } },
+    { id: "pack_hearts", name: "10 Cartas de Sangre", icon: "♥️", desc: "10 cartas aleatorias de vitalidad (+18 HP y +5% vampirismo)", apply: pl => { pl.maxHp += 18; pl.hp += 18; pl.lifesteal = (pl.lifesteal || 0) + 5; } },
+    { id: "pack_diamonds", name: "10 Cartas de Bastión", icon: "♦️", desc: "10 cartas aleatorias defensivas (+3 DEF y +8 Escudo)", apply: pl => { pl.def += 3; gameState.status.playerShield = (gameState.status.playerShield || 0) + 8; } }
+  ];
+
+  // Paso 1: Cofre de Arma -> Paso 2: Cofre de Accesorio -> Paso 3: Cofre de 10 Cartas Mágicas
+  openEndlessDraftModal("♾️ COFRE 1 / 3 • ARMA", "ELIGE TU ARMA INICIAL", weaponChoices, (w) => {
+    if (w && w.apply) w.apply(p);
+    openEndlessDraftModal("♾️ COFRE 2 / 3 • ACCESORIO", "ELIGE TU ACCESORIO", accChoices.length ? accChoices : weaponChoices, (a) => {
+      if (a && a.apply) a.apply(p);
+      openEndlessDraftModal("♾️ COFRE 3 / 3 • BARAJA", "ELIGE TUS 10 CARTAS MÁGICAS", cardPacks, (c) => {
+        if (c && c.apply) c.apply(p);
+        if (typeof recalculatePlayerStats === "function") recalculatePlayerStats(p);
+        updateHud();
+        if (typeof onReady === "function") onReady();
+      });
+    });
+  });
+}
+window.openEndlessInitialChests = openEndlessInitialChests;
+
+function openEndlessUpgradeChest(onDone) {
+  const p = gameState && gameState.player;
+  const opts = [
+    { name: "Forja de Arma (+3 PWR)", icon: "⚔️", desc: "Mejora tu arma equipada (+3 Ataque permanente).", apply: pl => { pl.pwr += 3; } },
+    { name: "Templado de Accesorio (+2 DEF / +12 HP)", icon: "💍", desc: "Refuerza tu defensa y salud máxima.", apply: pl => { pl.def += 2; pl.maxHp += 12; pl.hp += 12; } },
+    { name: "Grimorio Mágico (+6% Crít / +5% Esquiva)", icon: "🃏", desc: "Infunde tus 10 cartas con precisión y reflejos.", apply: pl => { pl.critChance = (pl.critChance || 0) + 6; pl.dodgeChance = (pl.dodgeChance || 0) + 5; } }
+  ];
+  openEndlessDraftModal(`♾️ PISO ${gameState.floor} • MEJORA CADA 3 PISOS`, "COFRE DE MEJORA ENDLESS", opts, (picked) => {
+    if (picked && picked.apply && p) picked.apply(p);
+    updateHud();
+    if (typeof onDone === "function") onDone();
+  });
+}
+window.openEndlessUpgradeChest = openEndlessUpgradeChest;
+
+function startEndlessRun(heroKey) {
+  if (!isEndlessModeUnlocked()) {
+    if (typeof showGameToast === "function") showGameToast("🔒 Completa Mítico primero para desbloquear Endless.", "warn");
+    return false;
+  }
+  heroKey = heroKey || window._selectedEndlessHeroKey || "knight";
+  setGameDifficulty("hell");
+  gameState.isEndlessMode = true;
+  gameState.isCampaignMode = false;
+  startGame(heroKey, false, 1, 1);
+  gameState.isEndlessMode = true;
+  openEndlessInitialChests(heroKey, () => {
+    if (typeof updateHud === "function") updateHud();
+  });
+  return true;
+}
+window.startEndlessRun = startEndlessRun;

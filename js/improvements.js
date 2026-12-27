@@ -781,7 +781,7 @@
   const ENEMY_LORE = {
     // Nombres exactos de ENEMIES en game.js
     "Duende Pilluelo":             "Alimaña voraz del fango que sobrevive hurtando oro a los caídos.",
-    "Esqueleto Maldito":           "Guerrero atado por un voto arcano que reensambla sus huesos al caer.",
+    "Esqueleto Maldito":           "Guerrero atado por un juramento antiguo que reensambla sus huesos al caer.",
     "Orco Berserker":              "Belicista implacable cuyo frenesí sanguíneo aumenta con cada herida.",
     "Gárgola Pétrea":              "Centinela de roca encantada que vigila los salientes, deflectando con desdén golpes leves.",
     "Bestia de las Sombras":       "Engendro del vacío que oculta sus naipes entre las tinieblas de la mesa.",

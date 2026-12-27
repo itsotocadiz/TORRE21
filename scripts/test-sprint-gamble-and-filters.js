@@ -72,7 +72,7 @@ test("showShopModal: contiene solo 3 pestañas de Oro (sin Yunque ni Tesoro Real
 
 test("cardsBoosterHtml en tienda describe imbuir 1 carta individual", () => {
   assert(gameJs.includes("1 sola carta"), "cardsBoosterHtml debe indicar que encanta 1 sola carta");
-  assert(gameJs.includes("Sobre de Sellos Arcanos"), "Título debe ser Sobre de Sellos Arcanos");
+  assert(gameJs.includes("Sobre de Sellos Místicos"), "Título debe ser Sobre de Sellos Místicos");
 });
 
 console.log("\n== 4. Sobres ordinarios aplican a 1 sola carta ==");

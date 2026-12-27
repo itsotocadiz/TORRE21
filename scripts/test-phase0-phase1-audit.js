@@ -45,7 +45,9 @@ assert(gameSrc.includes('value="nightmare"'), 'El selector de pausa debe incluir
 // ==========================================
 assert(!htmlSrc.includes('🏆 DUELOS MULTIJUGADOR'), 'index.html no debe publicitar multijugador inexistente');
 assert(!htmlSrc.includes('apuestas ciegas y trofeos'), 'index.html no debe publicitar apuestas ciegas');
-assert(htmlSrc.includes('🏆 DUELOS DE LA ARENA'), 'index.html debe titular apropiadamente DUELOS DE LA ARENA');
+assert(htmlSrc.includes('id="btn-tab-endless"') && htmlSrc.includes('id="title-pane-endless"'), 'index.html debe incluir la pestaña MODO ENDLESS en lugar de PvP');
+assert(!htmlSrc.includes('id="btn-tab-pvp"') && !htmlSrc.includes('id="title-pane-pvp"'), 'index.html no debe incluir pestaña PvP');
+assert(htmlSrc.includes('id="btn-casino-exit-top"'), 'index.html debe incluir botón superior de salida del Casino de la Cripta');
 
 // ==========================================
 // 6. FASE 1: Misiones de Héroes endurecidas
