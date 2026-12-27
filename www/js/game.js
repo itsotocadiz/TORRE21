@@ -3412,11 +3412,98 @@ const GAME_VERSION = "v4.5.1";
   window.cleanupBattleRuntimeState = cleanupBattleRuntimeState;
 
   /* ============================================================
-     EFECTOS VISUALES Y FLOATING COMBAT TEXT (COLA SECUENCIAL v1.9.3)
+     EFECTOS VISUALES Y FLOATING COMBAT TEXT (COLA SECUENCIAL v1.9.3 + F1 MODAL LIFECYCLE)
      ============================================================ */
   const floatingTextQueue = [];
   let isProcessingFloatingQueue = false;
   let floatingDirectionIndex = 0;
+
+  const NON_BLOCKING_OVERLAY_IDS = new Set([
+    "screen-splash-studio",
+    "screen-intro-video",
+    "screen-intro",
+    "screen-title",
+    "screen-floor-transition",
+    "screen-act-cinematic",
+    "screen-arena-loadout"
+  ]);
+
+  function clearActiveCombatFxAndBubbles() {
+    floatingTextQueue.length = 0;
+    isProcessingFloatingQueue = false;
+    if (typeof document === "undefined" || !document) return;
+    try {
+      if (document.querySelectorAll) {
+        document.querySelectorAll(".floating-text, .floating-text.comic-bubble").forEach(el => {
+          if (el && el.parentNode) el.parentNode.removeChild(el);
+        });
+      }
+      const banner = document.getElementById("combat-banner");
+      if (banner && banner.classList) banner.classList.add("hidden");
+      const fxCanvas = document.getElementById("fx-canvas");
+      if (fxCanvas && typeof fxCanvas.getContext === "function") {
+        const ctx = fxCanvas.getContext("2d");
+        if (ctx && typeof ctx.clearRect === "function") ctx.clearRect(0, 0, fxCanvas.width || 0, fxCanvas.height || 0);
+      }
+    } catch (_) {}
+  }
+
+  function hasBlockingModalVisible() {
+    if (typeof document === "undefined" || !document || typeof document.querySelectorAll !== "function") return false;
+    const selector = ".overlay:not(.hidden), .modal-overlay-center:not(.hidden), .abyss-modal-overlay:not(.hidden), .overdrive-picker-overlay:not(.hidden), .achievements-overlay:not(.hidden), .combat-modal-overlay:not(.hidden), .game-modal-fixed-overlay:not(.hidden), .skin-modal-overlay:not(.hidden)";
+    const list = document.querySelectorAll(selector);
+    for (let i = 0; i < list.length; i++) {
+      const el = list[i];
+      if (!el || NON_BLOCKING_OVERLAY_IDS.has(el.id)) continue;
+      if (el.style && el.style.display === "none") continue;
+      if (typeof getComputedStyle === "function") {
+        try {
+          const st = getComputedStyle(el);
+          if (st && (st.display === "none" || st.visibility === "hidden")) continue;
+        } catch (_) {}
+      }
+      return true;
+    }
+    return false;
+  }
+
+  function syncModalFxBlocking() {
+    if (typeof document === "undefined" || !document || !document.body) return false;
+    if (typeof document.body.getAttribute !== "function" || typeof document.body.setAttribute !== "function") return false;
+    const blocked = hasBlockingModalVisible();
+    const wasBlocked = document.body.getAttribute("data-fx-blocked") === "true";
+    if (blocked) {
+      if (!wasBlocked) {
+        document.body.setAttribute("data-fx-blocked", "true");
+        clearActiveCombatFxAndBubbles();
+      }
+    } else if (wasBlocked && typeof document.body.removeAttribute === "function") {
+      document.body.removeAttribute("data-fx-blocked");
+    }
+    return blocked;
+  }
+  window.syncModalFxBlocking = syncModalFxBlocking;
+
+  if (typeof MutationObserver !== "undefined" && typeof document !== "undefined" && !window.__torre21ModalFxObserverBound) {
+    window.__torre21ModalFxObserverBound = true;
+    const _initModalFxObserver = () => {
+      if (!document.body) return;
+      const obs = new MutationObserver(() => {
+        syncModalFxBlocking();
+      });
+      obs.observe(document.body, {
+        attributes: true,
+        attributeFilter: ["class", "style"],
+        childList: true,
+        subtree: true
+      });
+      syncModalFxBlocking();
+    };
+    if (document.body) _initModalFxObserver();
+    else if (typeof document.addEventListener === "function") {
+      document.addEventListener("DOMContentLoaded", _initModalFxObserver);
+    }
+  }
 
   // 5 Direcciones Espaciales Horizontales (Cero Superposición en "X")
   const FLOATING_DIRECTIONS = [
@@ -3429,6 +3516,7 @@ const GAME_VERSION = "v4.5.1";
 
   function spawnFloatingText(targetOrId, text, type = "damage") {
     if (typeof document === "undefined" || !document) return;
+    if (syncModalFxBlocking()) return;
     const targetIdStr = (typeof targetOrId === "string") ? targetOrId : (targetOrId && targetOrId.id ? targetOrId.id : "");
     const txtStr = String(text || "");
     // En combate activo: solo burbujas esenciales (daño, crítico, bloqueo/esquive). Lo secundario queda en la Bitácora.

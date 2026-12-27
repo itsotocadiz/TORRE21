@@ -34,14 +34,15 @@
   --act-glow: rgba(102, 252, 241, 0.22);
   --act-bg-tint: rgba(13, 19, 26, 0.96);
 
-  /* Escala semántica de Z-Index (7 niveles canónicos) */
+  /* Escala semántica de Z-Index (canónica F1: HUD 50, FX 450, Burbujas/Banner 900, Modal 5000, Sub-modal 10000+, Toast 20000) */
   --z-base: 1;
   --z-hud: 50;
   --z-fx: 450;
-  --z-overlay: 1000;
+  --z-overlay: 900;
   --z-modal: 5000;
+  --z-submodal: 10000;
   --z-toast: 20000;
-  --z-critical: 100000;
+  --z-critical: 100500;
 
   /* Ritmo de animaciones y ergonomía */
   --ease-snappy: cubic-bezier(0.22, 1, 0.36, 1);
@@ -110,6 +111,15 @@ header {
   height: 100%;
   pointer-events: none;
   z-index: var(--z-fx);
+}
+/* Ciclo de vida F1: al abrir cualquier modal, se pausan/ocultan FX, burbujas y banners */
+body[data-fx-blocked="true"] #fx-canvas,
+body[data-fx-blocked="true"] .floating-text,
+body[data-fx-blocked="true"] .floating-text.comic-bubble,
+body[data-fx-blocked="true"] .combat-banner {
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
 }
 
 /* Micro-sacudida calibrada de impacto (FXEngine) */
@@ -2708,10 +2718,10 @@ input, select, textarea, p, .cac-desc, .hero-book-passive-desc {
   box-shadow: 0 0 12px rgba(255, 209, 102, 0.28);
 }
 
-/* Modales Altar de Prestigio Infinito y Respaldo JSON (respetando z-index bajo #game-toast) */
+/* Modales Altar de Prestigio Infinito y Respaldo JSON (escala modal F1) */
 .prestige-overlay,
 .backup-overlay {
-  z-index: 950;
+  z-index: var(--z-modal, 5000);
   padding: 12px;
 }
 .prestige-modal-card,
@@ -4105,7 +4115,7 @@ input, select, textarea, p, .cac-desc, .hero-book-passive-desc {
 .arena-condition-overlay {
   position: absolute;
   inset: 0;
-  z-index: 120;
+  z-index: var(--z-modal, 5000);
   display: flex;
   align-items: center;
   justify-content: center;

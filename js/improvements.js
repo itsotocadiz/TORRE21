@@ -33,7 +33,7 @@
         _gameToastEl.id = "game-toast";
         _gameToastEl.setAttribute("role", "status");
         _gameToastEl.setAttribute("aria-live", "polite");
-        _gameToastEl.style.cssText = "position:absolute;left:50%;bottom:15%;transform:translateX(-50%);z-index:500000;background:rgba(11,12,16,0.97);border:1.5px solid #ffd166;border-radius:10px;padding:9px 14px;font-family:var(--font-pixel,monospace);font-size: 11px;line-height:1.5;color:#ffd166;box-shadow:0 8px 24px rgba(0,0,0,0.85);text-align:center;max-width:84%;pointer-events:none;display:none;animation:popInModal 0.25s ease;";
+        _gameToastEl.style.cssText = "position:absolute;left:50%;bottom:15%;transform:translateX(-50%);z-index:20000;background:rgba(11,12,16,0.97);border:1.5px solid #ffd166;border-radius:10px;padding:9px 14px;font-family:var(--font-pixel,monospace);font-size: 11px;line-height:1.5;color:#ffd166;box-shadow:0 8px 24px rgba(0,0,0,0.85);text-align:center;max-width:84%;pointer-events:none;display:none;animation:popInModal 0.25s ease;";
         container.appendChild(_gameToastEl);
       }
       const warn = (kind === "warn" || kind === "error");

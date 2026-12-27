@@ -149,5 +149,18 @@ assert(game.includes('const addEndlessBuff = (pl, key, val) =>') && game.include
 assert(game.includes('case "stun":') && game.includes('explainCombatStatus(\'stun\', true)') && game.includes('case "open_wound":'),
   'updateStatusBadges y explainCombatStatus explican brevemente parálisis/aturdimiento y estados de combate');
 
+console.log('== Fase F1: escala z-index y bloqueo FX/burbujas en modales ==');
+const tokensCss = fs.readFileSync(path.join(root, 'css', 'tokens.css'), 'utf8');
+assert(tokensCss.includes('--z-hud: 50') && tokensCss.includes('--z-fx: 450') && tokensCss.includes('--z-overlay: 900') &&
+  tokensCss.includes('--z-modal: 5000') && tokensCss.includes('--z-toast: 20000') &&
+  tokensCss.includes('body[data-fx-blocked="true"] #fx-canvas'),
+  'tokens.css define escala única de z-index y regla data-fx-blocked');
+assert(styleCss.includes('z-index: 5000 !important;') && styleCss.includes('z-index: 900 !important;') &&
+  improvements.includes('z-index:20000;'),
+  'style.css e improvements.js respetan escala z-index (burbujas 900, modales 5000, toast 20000)');
+assert(game.includes('function syncModalFxBlocking(') && game.includes('MutationObserver') &&
+  game.includes('if (syncModalFxBlocking()) return;'),
+  'game.js pausa/limpia FX y burbujas al abrir cualquier modal mediante MutationObserver y syncModalFxBlocking');
+
 console.log(`\nResultado: ${pass} pass / ${fail} fail`);
 if (fail > 0) process.exit(1);

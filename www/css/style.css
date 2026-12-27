@@ -613,7 +613,7 @@
     .eq-pill.highlight{border-color:#17110c;background:#fff8db;box-shadow:0 0 8px rgba(246,196,69,0.5)}
     .eq-pill b{color:#154e48;font-family:var(--font-display)}
     .eq-pill.highlight b{color:#b45309}
-    .overlay{position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(11,12,16,0.95);display:flex;flex-direction:column;justify-content:center;align-items:center;padding:20px;text-align:center;z-index:100;}
+    .overlay{position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(11,12,16,0.95);display:flex;flex-direction:column;justify-content:center;align-items:center;padding:20px;text-align:center;z-index:5000;}
     /* MENÚ PRINCIPAL: al tener mucho contenido (TORRE/LORE) el centrado vertical
        recortaba las primeras y últimas opciones. Se ancla arriba y se desplaza. */
     #screen-title{background: linear-gradient(180deg, rgba(7, 10, 16, 0.78) 0%, rgba(4, 6, 9, 0.94) 75%), url('../assets/svg/bg_tower.svg') center 15% / cover no-repeat !important;justify-content:flex-start;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-top:max(14px, env(safe-area-inset-top, 14px));padding-bottom:calc(36px + env(safe-area-inset-bottom, 20px)) !important;box-sizing:border-box;}
@@ -1686,7 +1686,7 @@ header {
   border-radius: 10px;
   padding: 10px 14px;
   text-align: center;
-  z-index: 1500;
+  z-index: 900;
   box-shadow: 0 8px 24px rgba(0,0,0,0.9), 0 0 16px rgba(255, 209, 102, 0.4);
   animation: bannerSlideIn 0.35s cubic-bezier(0.18, 0.89, 0.32, 1.28) both;
   pointer-events: none;
@@ -1928,7 +1928,7 @@ header {
     .status-badge.poison{border-color:#9d4edd;color:#c77dff}
     .status-badge.burn{border-color:#e63946;color:#ff758f}
     .status-badge.fury{border-color:#f4a261;color:#ffd166}
-    .floating-text{position:absolute;font-family:var(--font-display);font-size: 15px;font-weight:800;pointer-events:none;animation:floatUpAnim 1.4s cubic-bezier(.2,.8,.3,1) forwards;z-index:40;text-shadow:0 2px 0 #17110c, 0 -1px 0 #17110c, 1px 0 0 #17110c, -1px 0 0 #17110c}
+    .floating-text{position:absolute;font-family:var(--font-display);font-size: 15px;font-weight:800;pointer-events:none;animation:floatUpAnim 1.4s cubic-bezier(.2,.8,.3,1) forwards;z-index:900;text-shadow:0 2px 0 #17110c, 0 -1px 0 #17110c, 1px 0 0 #17110c, -1px 0 0 #17110c}
     .floating-text.damage-weak{font-family:var(--font-ui);font-size:12px;color:#fbf7ee;animation-duration:1.05s}
     .floating-text.damage{color:#f6c445;font-size:17px}
     .floating-text.heal{color:#2a9d8f;font-size:16px}
@@ -8514,7 +8514,7 @@ body.sudden-death-active #stage {
   inset: 0;
   background: rgba(0, 0, 0, 0.85);
   backdrop-filter: blur(4px);
-  z-index: 1200;
+  z-index: 5000;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -9227,7 +9227,7 @@ body.sudden-death-active #stage {
 .abyss-modal-overlay {
   position: fixed;
   inset: 0;
-  z-index: 1050;
+  z-index: 5000;
   background: radial-gradient(circle at bottom, rgba(30, 10, 45, 0.98) 0%, rgba(5, 5, 10, 0.99) 70%, #000000 100%);
   display: flex;
   align-items: center;
@@ -9766,7 +9766,7 @@ body.sudden-death-active #stage {
    MODAL DEL YUNQUE TAHÚR (APUESTA RIESGOSA)
    ============================================================ */
 #screen-gamble-forge.overlay {
-  z-index: 250000 !important;
+  z-index: 6000 !important;
   background: #0a0e17 !important;
   position: fixed !important;
 }
@@ -11160,7 +11160,7 @@ body.sudden-death-active #stage {
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  z-index: 1550;
+  z-index: 900;
   pointer-events: none;
 }
 
@@ -14189,7 +14189,7 @@ body.sudden-death-active #stage {
   background: rgba(11, 12, 16, 0.94);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
-  z-index: 100;
+  z-index: 5000;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -15359,7 +15359,7 @@ body.sudden-death-active #stage {
 }
 
 #screen-card-detail {
-  z-index: 350000 !important;
+  z-index: 15000 !important;
 }
 
 /* ==========================================================================
@@ -15685,11 +15685,11 @@ body.sudden-death-active #stage {
 }
 
 #screen-event.overlay {
-  z-index: 120 !important;
+  z-index: 5000 !important;
 }
 
 #screen-event.bazaar-open:not(.hidden) {
-  z-index: 200000 !important;
+  z-index: 5500 !important;
   display: flex !important;
   visibility: visible !important;
   opacity: 1 !important;
@@ -15940,7 +15940,7 @@ body:has(#screen-event:not(.hidden)) header {
   left: 0 !important;
   width: 100vw !important;
   height: 100vh !important; height: 100dvh !important;
-  z-index: 300000 !important;
+  z-index: 12000 !important;
 }
 
 .booster-card-item {
@@ -16682,11 +16682,11 @@ body:has(#screen-event:not(.hidden)) header {
    v1.9.1 — FIX Z-INDEX CÓDICE DE PERKS (DELANTE DE MOCHILA)
    ============================================================ */
 #modal-perks-codex {
-  z-index: 100050 !important;
+  z-index: 15000 !important;
 }
 
 #modal-perks-codex .perks-codex-card {
-  z-index: 100051 !important;
+  z-index: 15001 !important;
 }
 
 /* ============================================================
@@ -16726,7 +16726,7 @@ body:has(#screen-event:not(.hidden)) header {
   line-height: 1.15 !important;
   text-align: center !important;
   border-radius: 12px !important;
-  z-index: 1200 !important;
+  z-index: 900 !important;
 }
 .floating-text.comic-bubble.comic-bubble-crit {
   font-size: 13.5px !important;
