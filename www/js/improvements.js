@@ -24,8 +24,14 @@
   let _gameToastEl = null;
   let _gameToastTimer = null;
 
-  function showGameToast(message, kind) {
+  function showGameToast(message, kind, durationMs) {
     try {
+      // Podar avisos repetitivos de recordatorio en pisos avanzados sin ocultar alertas/logros/compras
+      const gs = window.gameState;
+      const msgStr = String(message || "");
+      if (gs && (gs.floor || 1) >= 3 && (kind === "info" || !kind) && /CONSEJO|SUGERENCIA|RECUERDA|TOCA\s+PARA/i.test(msgStr)) {
+        return;
+      }
       const container = document.getElementById("game-container") || document.getElementById("stage") || document.body;
       if (!container) return;
       if (!_gameToastEl || !_gameToastEl.isConnected) {
@@ -42,9 +48,10 @@
       _gameToastEl.textContent = message;
       _gameToastEl.style.display = "block";
       clearTimeout(_gameToastTimer);
+      const hideDelay = Math.max(900, Number(durationMs) || 1900);
       _gameToastTimer = setTimeout(function () {
         if (_gameToastEl) _gameToastEl.style.display = "none";
-      }, 1900);
+      }, hideDelay);
     } catch (_) {}
   }
   window.showGameToast = showGameToast;
@@ -2577,6 +2584,8 @@
     if (typeof addLog === "function") addLog(`💎 Ficha de Continuar usada: revives con ${p.hp} HP (te quedan ${count - 1}).`, "heal");
     if (typeof updateHud === "function") updateHud();
     if (typeof spawnFloatingText === "function") spawnFloatingText("player-sprite", `💎 +${p.hp} HP`, "heal");
+    if (typeof window.saveMidRunState === "function") window.saveMidRunState();
+    if (typeof window.checkResumeRunButton === "function") window.checkResumeRunButton();
     if (typeof showBetScreen === "function") showBetScreen(true);
     syncProgressToCloud();
     return true;

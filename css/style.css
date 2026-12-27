@@ -16738,9 +16738,9 @@ body:has(#screen-event:not(.hidden)) header {
 
 .gear-compact-row {
   display: flex !important;
-  gap: 8px !important;
+  gap: 6px !important;
   justify-content: center !important;
-  align-items: center !important;
+  align-items: stretch !important;
   flex-wrap: wrap !important;
   margin-top: 4px !important;
 }
@@ -16750,17 +16750,20 @@ body:has(#screen-event:not(.hidden)) header {
   flex-direction: column !important;
   align-items: center !important;
   justify-content: center !important;
-  width: 58px !important;
-  height: 48px !important;
+  flex: 1 1 82px !important;
+  min-width: 72px !important;
+  max-width: 118px !important;
   min-height: 48px !important;
+  height: auto !important;
   background: rgba(13, 20, 30, 0.85) !important;
   border: 1px solid rgba(255, 255, 255, 0.15) !important;
   border-radius: 8px !important;
   cursor: pointer !important;
   transition: all 0.15s ease !important;
   position: relative !important;
-  padding: 2px !important;
+  padding: 5px 6px !important;
   touch-action: manipulation !important;
+  overflow: visible !important;
 }
 
 .gear-compact-eq-btn:active {
@@ -16768,8 +16771,8 @@ body:has(#screen-event:not(.hidden)) header {
 }
 
 .gear-compact-eq-btn .gce-icon {
-  font-size: 18px !important;
-  line-height: 1 !important;
+  font-size: 17px !important;
+  line-height: 1.05 !important;
 }
 
 .gear-compact-eq-btn .gce-tag {
@@ -16777,7 +16780,11 @@ body:has(#screen-event:not(.hidden)) header {
   font-weight: 800 !important;
   color: #94a3b8 !important;
   margin-top: 2px !important;
-  letter-spacing: 0.3px !important;
+  letter-spacing: 0.2px !important;
+  max-width: 100% !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
 }
 
 .gear-compact-eq-btn .gce-badge {
@@ -17159,4 +17166,59 @@ body:has(#screen-event:not(.hidden)) header {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ============================================================
+   MÓDULO D — UX, CONTINUIDAD, GEMA CENTRAL, INTRO SKIP & MOCHILA
+   ============================================================ */
+#fever-streak-pill {
+  cursor: pointer;
+}
+#fever-streak-pill:active {
+  transform: scale(0.95);
+}
+
+.intro-video-skip-dynamic {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top, 14px));
+  right: 14px;
+  z-index: 30;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 209, 102, 0.72);
+  background: rgba(11, 12, 16, 0.78);
+  color: #ffd166;
+  font-family: var(--font-pixel, monospace);
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+}
+.intro-video-skip-dynamic:active {
+  transform: scale(0.96);
+}
+
+.tt-core-gem-node {
+  border-color: #ffd166 !important;
+  background: radial-gradient(circle, rgba(255, 209, 102, 0.35), rgba(15, 23, 42, 0.96)) !important;
+  box-shadow: 0 0 18px rgba(255, 209, 102, 0.52) !important;
+  font-size: 18px !important;
+}
+.tt-core-gem-node.maxed {
+  box-shadow: 0 0 22px rgba(56, 189, 248, 0.72) !important;
+  border-color: #38bdf8 !important;
+}
+
+.wave-continuity-btn {
+  background: linear-gradient(135deg, #b45309, #e76f51) !important;
+  border-color: #ffd166 !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 16px rgba(231, 111, 81, 0.45) !important;
+}
+
+.gear-perk-item.gear-phantom-item {
+  border-color: rgba(168, 85, 247, 0.55) !important;
+  background: rgba(88, 28, 135, 0.22) !important;
 }

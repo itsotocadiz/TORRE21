@@ -38,6 +38,17 @@ const GAME_VERSION = "v4.5.1";
   }
   window.updateFeverStreakHUD = updateFeverStreakHUD;
 
+  function explainFeverPill() {
+    const p = (typeof gameState !== "undefined" && gameState) ? gameState.player : null;
+    const streak = Math.max(0, Math.floor((p && p.feverStreak) || 0));
+    const mult = getFeverMultiplier(p);
+    const msg = `Racha activa: ${streak} mano(s) ganadora(s) seguida(s).\nMultiplicador actual de daño: x${mult.toFixed(2)}.\n\nCada victoria seguida sube tu Fiebre (x1.15 → x1.30 → x1.50 FIEBRE MÁXIMA). Perder o empatar reinicia la racha.`;
+    if (typeof showGameAlert === "function") {
+      showGameAlert(msg, "🔥 FIEBRE DEL 21");
+    }
+  }
+  window.explainFeverPill = explainFeverPill;
+
   /* ============================================================
      MODALES CRÍTICOS: foco inicial, trampa y retorno al cerrar
      ============================================================ */
@@ -6285,13 +6296,13 @@ const GAME_VERSION = "v4.5.1";
   function getPoeNodeCoord(branchId, idx) {
     const dir = POE_QUADRANT_DIRS[branchId] || POE_QUADRANT_DIRS.spades;
     const offsets = [
-      [56,  58],  // T0 (Entrada)
-      [56,  174], // T1
-      [160, 58],  // T2
-      [160, 174], // T3 (Nexo)
-      [160, 294], // T4
-      [262, 174], // T5
-      [262, 296]  // T6 (Keystone / Apex)
+      [74,  74],  // T0 (Entrada)
+      [74,  178], // T1
+      [174, 74],  // T2
+      [174, 178], // T3 (Nexo)
+      [174, 294], // T4
+      [274, 178], // T5
+      [274, 294]  // T6 (Keystone / Apex)
     ];
     const pair = offsets[idx] || offsets[0];
     return {
@@ -6335,11 +6346,27 @@ const GAME_VERSION = "v4.5.1";
   }
   window.selectTalentNode = selectTalentNode;
 
+  const CORE_GEM_NODE = {
+    id: "core_gem",
+    name: "💎 Gema del Heraldo",
+    desc: "Activa el núcleo central de la Constelación con tu 1.er Punto: +15 HP Máx, +1 PWR y desbloquea las 4 ramas (♠️ ♦️ ♥️ ♣️).",
+    cost: 1,
+    maxRank: 1
+  };
+
+  function isTalentCoreActivated(tree) {
+    const ranks = (tree && tree.ranks) || {};
+    if ((ranks.core_gem || 0) > 0) return true;
+    return Object.keys(ranks).some(k => k !== "core_gem" && (ranks[k] || 0) > 0);
+  }
+  window.isTalentCoreActivated = isTalentCoreActivated;
+
   function renderHeroTalentsUI(heroKey) {
     heroKey = heroKey || window._selectedTalentHeroKey || "knight";
     const hero = (typeof HERO_DATA !== "undefined" && HERO_DATA[heroKey]) ? HERO_DATA[heroKey] : { name: "Caballero" };
     const avail = getHeroAvailableTalentPoints(heroKey);
     const tree = getHeroTalentTree(heroKey);
+    const coreActivated = isTalentCoreActivated(tree);
 
     const subEl = document.getElementById("talents-hero-subtitle");
     if (subEl) subEl.innerText = `${hero.name} • Constelación Conectada`;
@@ -6372,9 +6399,10 @@ const GAME_VERSION = "v4.5.1";
     const bMeta = TALENT_BRANCH_META[activeBranch.id] || TALENT_BRANCH_META.spades;
     const branchSpent = getBranchPointsSpent(tree, activeBranch);
 
-    const activeTierId = (window._selectedTalentTierId && activeBranch.tiers.some(t => t.id === window._selectedTalentTierId))
-      ? window._selectedTalentTierId
-      : activeBranch.tiers[0].id;
+    const hasValidBranchSelection = Boolean(window._selectedTalentTierId && activeBranch.tiers.some(t => t.id === window._selectedTalentTierId));
+    const activeTierId = (window._selectedTalentTierId === "core_gem")
+      ? "core_gem"
+      : (!coreActivated && !hasValidBranchSelection ? "core_gem" : (hasValidBranchSelection ? window._selectedTalentTierId : activeBranch.tiers[0].id));
     window._selectedTalentTierId = activeTierId;
 
     // 1. Pestañas de enfoque por rama (todas visibles en el grafo conectado)
@@ -6406,20 +6434,21 @@ const GAME_VERSION = "v4.5.1";
       </div>
     `;
 
-    // 2. Grafo PoE completo: aristas desde núcleo (320,360) + ramas + puentes inter-rama
+    // 2. Grafo PoE completo: aristas desde núcleo Gema (320,360) + ramas + puentes inter-rama
     let edgesSvg = "";
     TALENT_BRANCHES.forEach(br => {
       const m = TALENT_BRANCH_META[br.id] || TALENT_BRANCH_META.spades;
       const bSpent = getBranchPointsSpent(tree, br);
       const t0Pos = getPoeNodeCoord(br.id, 0);
       const t0Rank = (tree.ranks && tree.ranks[br.tiers[0].id]) || 0;
-      edgesSvg += `<path d="M ${POE_STAGE_CX} ${POE_STAGE_CY} L ${t0Pos.x} ${t0Pos.y}" fill="none" stroke="${t0Rank > 0 ? m.color : 'rgba(255,209,102,0.45)'}" stroke-width="${t0Rank > 0 ? 4.5 : 2.8}" stroke-linecap="round"/>`;
+      const rootStroke = (coreActivated && t0Rank > 0) ? m.color : (coreActivated ? 'rgba(255,209,102,0.55)' : 'rgba(100,116,139,0.34)');
+      edgesSvg += `<path d="M ${POE_STAGE_CX} ${POE_STAGE_CY} L ${t0Pos.x} ${t0Pos.y}" fill="none" stroke="${rootStroke}" stroke-width="${coreActivated && t0Rank > 0 ? 4.5 : 2.8}" stroke-linecap="round"/>`;
       TALENT_TREE_EDGES.forEach(([fromIdx, toIdx]) => {
         const a = getPoeNodeCoord(br.id, fromIdx);
         const b = getPoeNodeCoord(br.id, toIdx);
         const targetTier = br.tiers[toIdx];
         const targetRank = targetTier ? ((tree.ranks && tree.ranks[targetTier.id]) || 0) : 0;
-        const unlocked = targetTier ? (bSpent >= (targetTier.reqBranch || 0)) : false;
+        const unlocked = coreActivated && (targetTier ? (bSpent >= (targetTier.reqBranch || 0)) : false);
         const lit = targetRank > 0;
         const strokeCol = lit ? m.color : (unlocked ? "rgba(255,209,102,0.52)" : "rgba(100,116,139,0.32)");
         const strokeW = lit ? 4.5 : (unlocked ? 3.0 : 2.0);
@@ -6433,6 +6462,17 @@ const GAME_VERSION = "v4.5.1";
       edgesSvg += `<path d="M ${a.x} ${a.y} L ${b.x} ${b.y}" fill="none" stroke="rgba(255,209,102,0.28)" stroke-width="2" stroke-dasharray="6 4" stroke-linecap="round"/>`;
     });
 
+    const coreGemBtnHtml = `
+      <button type="button" class="tt-node tt-poe-node tt-core-gem-node ${coreActivated ? 'maxed' : 'available'} ${activeTierId === 'core_gem' ? 'selected' : ''}"
+        data-node-id="core_gem" aria-pressed="${activeTierId === 'core_gem' ? 'true' : 'false'}"
+        aria-label="${coreActivated ? 'Gema del Heraldo activada, rango 1 de 1' : 'Gema del Heraldo, núcleo central, rango 0 de 1, disponible para activar por 1 punto'}"
+        style="left:50%;top:50%;--branch-col:#ffd166;--branch-glow:rgba(255,209,102,0.65);"
+        onclick="selectTalentNode('${heroKey}', 'core_gem')" title="${CORE_GEM_NODE.name}">
+        <span aria-hidden="true">💎</span>
+        <span class="tt-node-rank" aria-hidden="true">${coreActivated ? "★" : "0/1"}</span>
+      </button>
+    `;
+
     const nodesHtml = TALENT_BRANCHES.map(br => {
       const m = TALENT_BRANCH_META[br.id] || TALENT_BRANCH_META.spades;
       const bSpent = getBranchPointsSpent(tree, br);
@@ -6441,13 +6481,13 @@ const GAME_VERSION = "v4.5.1";
         const pos = getPoeNodeCoord(br.id, idx);
         const curRank = (tree.ranks && tree.ranks[tier.id]) || 0;
         const isMax = curRank >= tier.maxRank;
-        const meetsReq = bSpent >= (tier.reqBranch || 0);
+        const meetsReq = coreActivated && (bSpent >= (tier.reqBranch || 0));
         const isSelected = tier.id === activeTierId;
         const iconKey = m.icons[idx] || "star";
         const stateCls = isMax ? "maxed" : (curRank > 0 ? "invested" : (meetsReq ? "available" : "locked"));
         const stateAria = isMax
           ? "Dominado"
-          : (curRank > 0 ? "Invertido" : (meetsReq ? "Disponible" : `Bloqueado, requiere ${tier.reqBranch} puntos en ${m.short}`));
+          : (curRank > 0 ? "Invertido" : (!coreActivated ? "Bloqueado, activa primero la Gema del Heraldo central" : (meetsReq ? "Disponible" : `Bloqueado, requiere ${tier.reqBranch} puntos en ${m.short}`)));
         const leftPct = ((pos.x / POE_STAGE_W) * 100).toFixed(3);
         const topPct = ((pos.y / POE_STAGE_H) * 100).toFixed(3);
         return `
@@ -6464,27 +6504,43 @@ const GAME_VERSION = "v4.5.1";
     }).join("");
 
     // 3. Inspector Fijo del Nodo Seleccionado (fuera del lienzo cuando exista #tt-inspector-slot)
-    const selIdx = activeBranch.tiers.findIndex(t => t.id === activeTierId);
-    const selTier = activeBranch.tiers[selIdx >= 0 ? selIdx : 0];
-    const selRank = (tree.ranks && tree.ranks[selTier.id]) || 0;
-    const selMax = selRank >= selTier.maxRank;
-    const selCost = selTier.cost || 1;
-    const selMeets = branchSpent >= (selTier.reqBranch || 0);
-    const selCanBuy = avail >= selCost && !selMax && selMeets;
-    const selIcon = bMeta.icons[selIdx >= 0 ? selIdx : 0] || "star";
-
-    let btnLabel = `+ MEJORAR (${selCost} PTS)`;
-    if (selMax) btnLabel = "✔ MAESTRÍA DOMINADA";
-    else if (!selMeets) btnLabel = `🔒 REQUIERE ${selTier.reqBranch} PTS EN RAMA`;
-    else if (avail < selCost) btnLabel = `NECESITAS ${selCost} PTS`;
+    let selTier, selRank, selMax, selCost, selMeets, selCanBuy, selIcon, selSub, selColor, btnLabel;
+    if (activeTierId === "core_gem") {
+      selTier = CORE_GEM_NODE;
+      selRank = coreActivated ? 1 : 0;
+      selMax = true;
+      selCost = 1;
+      selMeets = true;
+      selCanBuy = avail >= 1 && !coreActivated;
+      selIcon = "star";
+      selSub = "Núcleo Central • 1.er Punto Obligatorio";
+      selColor = "#ffd166";
+      btnLabel = coreActivated ? "✔ GEMA ACTIVADA" : (avail >= 1 ? "💎 ACTIVAR GEMA (1 PT)" : "NECESITAS 1 PT");
+    } else {
+      const selIdx = activeBranch.tiers.findIndex(t => t.id === activeTierId);
+      selTier = activeBranch.tiers[selIdx >= 0 ? selIdx : 0];
+      selRank = (tree.ranks && tree.ranks[selTier.id]) || 0;
+      const isTierMax = selRank >= selTier.maxRank;
+      selCost = selTier.cost || 1;
+      selMeets = coreActivated && (branchSpent >= (selTier.reqBranch || 0));
+      selCanBuy = avail >= selCost && !isTierMax && selMeets;
+      selIcon = bMeta.icons[selIdx >= 0 ? selIdx : 0] || "star";
+      selSub = `${activeBranch.name} • Tier ${selIdx + 1}/7`;
+      selColor = bMeta.color;
+      btnLabel = `+ MEJORAR (${selCost} PTS)`;
+      if (isTierMax) btnLabel = "✔ MAESTRÍA DOMINADA";
+      else if (!coreActivated) btnLabel = "💎 ACTIVA PRIMERO LA GEMA CENTRAL";
+      else if (!selMeets) btnLabel = `🔒 REQUIERE ${selTier.reqBranch} PTS EN RAMA`;
+      else if (avail < selCost) btnLabel = `NECESITAS ${selCost} PTS`;
+    }
 
     const inspectorHtml = `
-      <div class="tt-inspector" style="--branch-col:${bMeta.color};">
+      <div class="tt-inspector" style="--branch-col:${selColor};">
         <div class="tt-insp-head">
           <img src="assets/svg/items/item_${selIcon}.svg" class="pixel-item-icon" alt="" width="32" height="32">
           <div class="tt-insp-title-wrap">
             <div class="tt-insp-name">${selTier.name} <span class="tt-insp-rank">(${selRank}/${selTier.maxRank})</span></div>
-            <div class="tt-insp-sub">${activeBranch.name} • Tier ${selIdx + 1}/7</div>
+            <div class="tt-insp-sub">${selSub}</div>
           </div>
         </div>
         <div class="tt-insp-desc">${selTier.desc}</div>
@@ -6502,11 +6558,9 @@ const GAME_VERSION = "v4.5.1";
           <div class="tt-poe-viewport" data-zoomed="false">
             <div class="tt-poe-stage">
               <svg class="tt-branches-svg" viewBox="0 0 ${POE_STAGE_W} ${POE_STAGE_H}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-                <circle cx="${POE_STAGE_CX}" cy="${POE_STAGE_CY}" r="22" fill="rgba(15,23,42,0.95)" stroke="#ffd166" stroke-width="3"/>
-                <text x="${POE_STAGE_CX}" y="${POE_STAGE_CY + 6}" text-anchor="middle" fill="#ffd166" font-size="16">⚔️</text>
                 ${edgesSvg}
               </svg>
-              <div class="tt-nodes-layer">${nodesHtml}</div>
+              <div class="tt-nodes-layer">${coreGemBtnHtml}${nodesHtml}</div>
             </div>
           </div>
         </div>
@@ -6520,6 +6574,16 @@ const GAME_VERSION = "v4.5.1";
     const vpEl = cont.querySelector(".tt-poe-viewport");
     bindTalentTreeViewportHandlers(vpEl);
     applyTalentTreeTransform();
+    if (activeTierId === "core_gem" && cont.scrollHeight > cont.clientHeight && typeof cont.querySelector === "function") {
+      const cEl = cont.querySelector('[data-node-id="core_gem"]');
+      if (cEl && cEl.getBoundingClientRect && cont.getBoundingClientRect) {
+        const contRect = cont.getBoundingClientRect();
+        const cRect = cEl.getBoundingClientRect();
+        if (contRect.height > 0) {
+          cont.scrollTop += (cRect.top - contRect.top) - (contRect.height * 0.5) + (cRect.height * 0.5);
+        }
+      }
+    }
 
     if (restoreSelector) {
       let target = (inspectorSlot && inspectorSlot.querySelector && inspectorSlot.querySelector(restoreSelector))
@@ -6537,6 +6601,32 @@ const GAME_VERSION = "v4.5.1";
 
   function upgradeHeroTalent(heroKey, tierId) {
     const avail = getHeroAvailableTalentPoints(heroKey);
+    const tree = getHeroTalentTree(heroKey);
+    if (tierId === "core_gem") {
+      if (isTalentCoreActivated(tree)) return;
+      if (avail < 1) {
+        if (typeof showGameToast === "function") showGameToast("Necesitas 1 Punto de Talento para activar la Gema del Heraldo.", "warn");
+        return;
+      }
+      tree.ranks = tree.ranks || {};
+      tree.ranks.core_gem = 1;
+      tree.pointsSpent = (tree.pointsSpent || 0) + 1;
+      saveHeroTalentTree(heroKey, tree);
+      try { playSynergyComboSound(); } catch (_) {}
+      if (typeof gameState !== "undefined" && gameState && gameState.player && (gameState.player.classKey === heroKey || gameState.player.class === heroKey)) {
+        applyHeroTalentsToPlayer(gameState.player, heroKey);
+      }
+      renderHeroTalentsUI(heroKey);
+      return;
+    }
+
+    if (!isTalentCoreActivated(tree)) {
+      if (typeof showGameToast === "function") showGameToast("💎 Activa primero la Gema del Heraldo central (1 pt) antes de entrar en las ramas.", "warn");
+      window._selectedTalentTierId = "core_gem";
+      renderHeroTalentsUI(heroKey);
+      return;
+    }
+
     let targetTier = null;
     let targetBranch = null;
     TALENT_BRANCHES.forEach(b => {
@@ -6551,7 +6641,6 @@ const GAME_VERSION = "v4.5.1";
       return;
     }
 
-    const tree = getHeroTalentTree(heroKey);
     const branchSpent = getBranchPointsSpent(tree, targetBranch);
     if (branchSpent < (targetTier.reqBranch || 0)) {
       if (typeof showGameToast === "function") showGameToast(`Requiere haber invertido al menos ${targetTier.reqBranch} puntos en esta rama.`);
@@ -6563,6 +6652,9 @@ const GAME_VERSION = "v4.5.1";
     tree.pointsSpent = (tree.pointsSpent || 0) + cost;
     saveHeroTalentTree(heroKey, tree);
     try { playSynergyComboSound(); } catch (_) {}
+    if (typeof gameState !== "undefined" && gameState && gameState.player && (gameState.player.classKey === heroKey || gameState.player.class === heroKey)) {
+      applyHeroTalentsToPlayer(gameState.player, heroKey);
+    }
     renderHeroTalentsUI(heroKey);
   }
   window.upgradeHeroTalent = upgradeHeroTalent;
@@ -6592,6 +6684,7 @@ const GAME_VERSION = "v4.5.1";
     if (!p) return;
     const tree = getHeroTalentTree(heroKey);
     const ranks = (tree && tree.ranks) || {};
+    p._coreGemActive = isTalentCoreActivated(tree);
 
     // Inicialización estricta: ninguna afinidad de palo activa por defecto sin el nodo Tier 1
     p.affinitySpades = !!(ranks["spades_1"] && ranks["spades_1"] > 0);
@@ -7009,6 +7102,14 @@ const GAME_VERSION = "v4.5.1";
         const lv = Math.max(0, Math.min(2, artUpMap[aid] || 0));
         if (lv > 0) { runPwr += lv; runDef += lv; runMaxHp += lv * 5; }
       });
+    }
+
+    // 10.8. NÚCLEO GEMA DEL HERALDO (Constelación de Talentos)
+    const _coreTree = (typeof getHeroTalentTree === "function") ? getHeroTalentTree(heroKey) : null;
+    const _hasCoreGem = Boolean(p._coreGemActive || (_coreTree && typeof isTalentCoreActivated === "function" && isTalentCoreActivated(_coreTree)));
+    if (_hasCoreGem) {
+      runMaxHp += 15;
+      runPwr += 1;
     }
 
     // 11. BUFFS Y NERFS EN TIEMPO REAL
@@ -10278,6 +10379,7 @@ const GAME_VERSION = "v4.5.1";
     p.shopBoughtItemsThisFloor = {};
     p.gearUpgradeLevels = { weapon: 0, accessory: 0, artifacts: {} };
     p.fullElixirs = 0;
+    p._phantomPurchases = [];
     // BLOQUE 4: Mejoras de ascenso (por pasar de Acto) — solo para la run actual
     p.runAscensionUpgrades = [];
     // HABILIDAD DE COMBATE: Desbloqueo automático al alcanzar Nivel 6+ con habilidad inicial propia; bloqueada en Niveles 1-5
@@ -10915,7 +11017,7 @@ const GAME_VERSION = "v4.5.1";
       gameState.status.playerPoison = 0;
       gameState.status.playerBurn = 0;
       p._immortalThornsRounds = 2;
-      spawnFloatingText("player-sprite", "🛡️ +12 ESCUDO LIMPIO", "shield");
+      spawnFloatingText("player-sprite", "🛡️ +12 ESCUDO · PURIFICA", "shield");
       addLog("🛡️ Habilidad de Héroe: ¡Baluarte Inmortal activado! +12 Escudo, +2 Espinas y estados alterados purificados.", "heal");
     } else if (activeSkillId === "arcane_twentyone") {
       const currentScore = calculateHandScore(p.playerHand);
@@ -12093,7 +12195,10 @@ const GAME_VERSION = "v4.5.1";
 
         initEnemyForCombat(nextT);
         // Heredar escalado de Riesgo activo en oleadas 2+
-        const waveRisk = (typeof BATTLE_RISK_TIERS !== "undefined" && gameState.battleRiskLevel > 1) ? BATTLE_RISK_TIERS[gameState.battleRiskLevel] : null;
+        const waveRiskVal = (typeof gameState.battleRiskRaw === "number") ? gameState.battleRiskRaw : gameState.battleRiskLevel;
+        const waveRisk = (waveRiskVal > 1 && typeof resolveBattleRiskConfig === "function")
+          ? resolveBattleRiskConfig(waveRiskVal)
+          : ((typeof BATTLE_RISK_TIERS !== "undefined" && gameState.battleRiskLevel > 1) ? BATTLE_RISK_TIERS[gameState.battleRiskLevel] : null);
         if (waveRisk && gameState.enemy) {
           gameState.enemy.maxHp = Math.round((gameState.enemy.maxHp || 30) * waveRisk.hpMult);
           gameState.enemy.hp = gameState.enemy.maxHp;
@@ -12177,7 +12282,7 @@ const GAME_VERSION = "v4.5.1";
           return;
         } else if (gameState.floor >= 21) {
           localStorage.setItem("bj_campaign_completed_" + diffKey, "true");
-          // Recompensa permanente al liberar la Torre: desbloquea 1 Reliquia Demoníaca Acto VI en Bóveda PvP
+          // Recompensa permanente al liberar la Torre: desbloquea 1 Reliquia Demoníaca Acto VI en Bóveda del Héroe
           if (typeof unlockArmoryItem === "function" && DEMONIC_RELICS_BY_ACT[6]) {
             const act6Pool = DEMONIC_RELICS_BY_ACT[6];
             const bonusRelic = act6Pool[Math.floor(Math.random() * act6Pool.length)];
@@ -12337,12 +12442,18 @@ const GAME_VERSION = "v4.5.1";
 
     if (lootData.isWaveIntermediate) {
       if (titleEl) titleEl.innerText = "⚔️ ¡OLEADA SUPERADA!";
-      if (subEl) subEl.innerText = `${(lootData.enemyName || "Rival").toUpperCase()} DERROTADO (OLEADA ${lootData.waveText || ""})`;
-      if (contBtn) contBtn.innerText = "⚔️ CONTINUAR A LA SIGUIENTE OLEADA";
+      if (subEl) subEl.innerText = `${(lootData.enemyName || "Rival").toUpperCase()} CAÍDO (${lootData.waveText || ""}) · SIGUES EN LA MISMA MESA`;
+      if (contBtn) {
+        contBtn.innerText = "⚡ SIGUIENTE OLEADA (MISMA BATALLA) ➔";
+        contBtn.classList.add("wave-continuity-btn");
+      }
     } else {
       if (titleEl) titleEl.innerText = "BOTÍN OBTENIDO";
       if (subEl) subEl.innerText = `${(lootData.enemyName || "Rival").toUpperCase()} DERROTADO EN PISO ${lootData.floor || gameState.floor}`;
-      if (contBtn) contBtn.innerText = "✅ ACEPTAR Y CONTINUAR";
+      if (contBtn) {
+        contBtn.innerText = "✅ ACEPTAR Y CONTINUAR";
+        contBtn.classList.remove("wave-continuity-btn");
+      }
     }
 
     if (bodyEl) {
@@ -12620,8 +12731,8 @@ const GAME_VERSION = "v4.5.1";
       ft.classList.add("active");
     }
 
-    // Animación Pixel Art del héroe caminando por un laberinto oscuro hacia la escalera (~2.6s)
-    const durationMs = 2600;
+    // Animación Pixel Art del héroe caminando por un laberinto oscuro hacia la escalera (con pausa festiva si hay cofre)
+    const durationMs = corridorFind ? 3100 : 2600;
     const startTs = Date.now();
     let animStopped = false;
     let lootShown = false;
@@ -12632,6 +12743,18 @@ const GAME_VERSION = "v4.5.1";
       if (!ctx) return;
       const elapsed = Date.now() - startTs;
       const prog = Math.min(1, elapsed / durationMs);
+      let walkProg = prog;
+      let isCelebrating = false;
+      if (corridorFind) {
+        if (elapsed < 1300) {
+          walkProg = (elapsed / 1300) * 0.58;
+        } else if (elapsed < 1850) {
+          walkProg = 0.58;
+          isCelebrating = true;
+        } else {
+          walkProg = 0.58 + ((elapsed - 1850) / (durationMs - 1850)) * 0.42;
+        }
+      }
       const W = canvas.width || 320;
       const H = canvas.height || 140;
 
@@ -12664,18 +12787,26 @@ const GAME_VERSION = "v4.5.1";
         ctx.fillRect(W - 56 + s * 9, H - 38 - s * 8, 56 - s * 9, 8);
       }
 
-      // Cofre brillante si hay hallazgo raro
-      if (corridorFind && prog < 0.72) {
+      // Cofre brillante si hay hallazgo raro (se abre y celebra al llegar el héroe)
+      if (corridorFind && walkProg < 0.78) {
+        const chestOpened = elapsed >= 1300;
         ctx.fillStyle = "#b45309";
         ctx.fillRect(190, H - 46, 18, 14);
         ctx.fillStyle = "#ffd166";
-        ctx.fillRect(190, H - 41, 18, 3);
+        ctx.fillRect(190, chestOpened ? H - 49 : H - 41, 18, 3);
         ctx.fillRect(197, H - 43, 4, 5);
+        if (chestOpened) {
+          ctx.fillStyle = "#fef08a";
+          const sparkOff = Math.floor(elapsed / 90) % 2;
+          ctx.fillRect(186, H - 56 - sparkOff * 2, 3, 3);
+          ctx.fillRect(198, H - 61 + sparkOff * 2, 3, 3);
+          ctx.fillRect(210, H - 55 - sparkOff * 2, 3, 3);
+        }
       }
 
       // Héroe pixel art caminando con antorcha
-      const hx = Math.round(24 + prog * (W - 92));
-      const bob = Math.floor(elapsed / 120) % 2 === 0 ? 0 : -2;
+      const hx = Math.round(24 + walkProg * (W - 92));
+      const bob = isCelebrating ? -4 : (Math.floor(elapsed / 120) % 2 === 0 ? 0 : -2);
       const hy = H - 56 + bob;
 
       // Halo cálido de antorcha
@@ -12700,8 +12831,9 @@ const GAME_VERSION = "v4.5.1";
       ctx.fillStyle = "#f97316"; ctx.fillRect(hx + 14, hy + 1, 5, 5);
       ctx.fillStyle = "#fef08a"; ctx.fillRect(hx + 15, hy + 2, 3, 3);
 
-      if (corridorFind && !lootShown && prog >= 0.62) {
+      if (corridorFind && !lootShown && (elapsed >= 1300 || walkProg >= 0.58)) {
         lootShown = true;
+        try { if (typeof playCoinSound === "function") playCoinSound(); if (typeof playWinFanfareSound === "function") playWinFanfareSound(); } catch (_) {}
         if (lootBanner) {
           lootBanner.innerText = `✨ ¡HALLAZGO! ${corridorFind.icon} ${corridorFind.text}`;
           lootBanner.classList.remove("hidden");
@@ -18058,7 +18190,7 @@ const GAME_VERSION = "v4.5.1";
     if (typeof recalculatePlayerStats === "function") recalculatePlayerStats(p);
     saveMidRunState();
     try { playEnchantChimeSound(); playCoinSound(); } catch (_) {}
-    addLog(`🗡️ Equipaste ${wpn.name} (-${finalPrice} 🪙). ¡Guardada en tu Bóveda PvP!`, "heal");
+    addLog(`🗡️ Equipaste ${wpn.name} (-${finalPrice} 🪙). ¡Guardada en tu Bóveda del Héroe!`, "heal");
     updateHud();
     showShopModal();
   }
@@ -20774,6 +20906,10 @@ function openFighterInspect(who = "player") {
         if (p.curse) {
           extraNotes.push(`<span style="color:#ff758f;">🩸 <b>Maldición:</b> ${CURSE_NAMES[p.curse] || (p.curse === "cursed_deck" ? "Mazo Astillado (-5 HP por cada As)" : p.curse)}</span>`);
         }
+        if (Array.isArray(p._phantomPurchases) && p._phantomPurchases.length > 0) {
+          const phNames = p._phantomPurchases.map(ph => `${ph.icon || "👻"} ${ph.name}`).join(", ");
+          extraNotes.push(`<span style="color:#d8b4fe;">👻 <b>Mercader Fantasma:</b> ${phNames}</span>`);
+        }
 
         activeItemsEl.innerHTML = `
           <div class="eq-slots-block">
@@ -20821,6 +20957,9 @@ function openFighterInspect(who = "player") {
       if (p.duplaDef > 0) statusList.push(`⚡ <b>Dupla de Mano:</b> +${p.duplaDef} DEF activa en esta ronda por pareja de cartas.`);
       if (gameState.status.playerPoison > 0) statusList.push(`☠️ <b>Veneno Activo:</b> ${gameState.status.playerPoison} de daño directo al inicio del siguiente turno.`);
       if (gameState.status.playerBurn > 0) statusList.push(`🔥 <b>Quemadura Ígnea:</b> ${gameState.status.playerBurn} de daño por fuego activo.`);
+      if (Array.isArray(p._phantomPurchases) && p._phantomPurchases.length > 0) {
+        statusList.push(`👻 <b>Mercader Fantasma:</b> ${p._phantomPurchases.map(ph => ph.name).join(", ")}.`);
+      }
 
       statusEl.innerHTML = statusList.length ? statusList.join("<br>") : "<div style='color:#94a3b8;'>Sin estados alterados temporales activos.</div>";
 
@@ -21452,6 +21591,25 @@ function openFighterInspect(who = "player") {
       }
     }
 
+    const wpnBtn = document.getElementById("ui-weapon-pill");
+    const wpnTag = document.getElementById("ui-weapon-tag");
+    const wpnIcon = document.getElementById("ui-weapon-icon");
+    const equippedWpn = (p.weapon && typeof getWeaponById === "function") ? getWeaponById(p.weapon) : ((p.weapon && typeof SHOP_WEAPONS !== "undefined") ? SHOP_WEAPONS.find(w => w.id === p.weapon) : null);
+    if (wpnBtn) {
+      const wLv = (p.gearUpgradeLevels && p.gearUpgradeLevels.weapon) ? p.gearUpgradeLevels.weapon : 0;
+      if (p.weapon) {
+        wpnBtn.classList.add("active");
+        const wRaw = (equippedWpn && equippedWpn.name) ? equippedWpn.name : (typeof getItemSpanishName === "function" ? getItemSpanishName(p.weapon) : String(p.weapon));
+        const wShort = wRaw.length > 10 ? wRaw.slice(0, 9) + "…" : wRaw;
+        if (wpnTag) wpnTag.innerText = wLv > 0 ? `${wShort} Nv.${1 + wLv}` : wShort;
+        if (wpnIcon) wpnIcon.innerText = (equippedWpn && equippedWpn.icon) ? equippedWpn.icon : "🗡️";
+      } else {
+        wpnBtn.classList.remove("active");
+        if (wpnTag) wpnTag.innerText = isEn ? "NO WEAPON" : "SIN ARMA";
+        if (wpnIcon) wpnIcon.innerText = "🗡️";
+      }
+    }
+
     const accEl = document.getElementById("ui-acc");
     if (accEl) {
       accEl.innerText = p.accessory ? (typeof getItemSpanishName === "function" ? getItemSpanishName(p.accessory) : p.accessory.toUpperCase()) : (isEn ? "NONE" : "NINGUNO");
@@ -21489,8 +21647,18 @@ function openFighterInspect(who = "player") {
         if (k && !perkMap.has(k)) perkMap.set(k, pk);
       });
       const activePerks = Array.from(perkMap.values()).sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
-      if (activePerks.length > 0) {
-        perksListEl.innerHTML = activePerks.map(perk => `
+      const phantomList = Array.isArray(p._phantomPurchases) ? p._phantomPurchases : [];
+      const phantomHtml = phantomList.map(ph => `
+        <div class="gear-perk-item gear-phantom-item">
+          <span class="gear-perk-icon">${ph.icon || '👻'}</span>
+          <div class="gear-perk-info">
+            <div class="gear-perk-name">${ph.name} <span style="color:#d8b4fe;font-size:10px;">(Fantasma)</span></div>
+            <div class="gear-perk-desc">${ph.desc || "Don adquirido al Mercader Fantasma."}</div>
+          </div>
+        </div>
+      `).join("");
+      if (activePerks.length > 0 || phantomList.length > 0) {
+        perksListEl.innerHTML = phantomHtml + activePerks.map(perk => `
           <div class="gear-perk-item">
             <span class="gear-perk-icon">${perk.icon || '💡'}</span>
             <div class="gear-perk-info">
@@ -21561,6 +21729,20 @@ function openFighterInspect(who = "player") {
       } else {
         titleEl.innerHTML = "👹 RELIQUIA DEMONÍACA";
         descEl.innerText = "Dones místicos e infernales obtenidos exclusivamente al derrotar jefes supremos de la Torre.";
+      }
+      return;
+    }
+
+    if (type === "weapon") {
+      const wpn = (p && p.weapon && typeof getWeaponById === "function") ? getWeaponById(p.weapon) : ((p && p.weapon && typeof SHOP_WEAPONS !== "undefined") ? SHOP_WEAPONS.find(w => w.id === p.weapon) : null);
+      const wLv = (p && p.gearUpgradeLevels && p.gearUpgradeLevels.weapon) ? p.gearUpgradeLevels.weapon : 0;
+      if (p && p.weapon) {
+        const wName = (wpn && wpn.name) ? wpn.name : (typeof getItemSpanishName === "function" ? getItemSpanishName(p.weapon) : p.weapon);
+        titleEl.innerHTML = `${(wpn && wpn.icon) || '🗡️'} ${String(wName).toUpperCase()}${wLv > 0 ? ` <span style="color:#ffd166;">(Nv.${1 + wLv})</span>` : ""}`;
+        descEl.innerText = (wpn && wpn.desc) ? wpn.desc : "Arma equipada que potencia tus ataques en la Torre.";
+      } else {
+        titleEl.innerHTML = isEn ? "🗡️ WEAPON SLOT" : "🗡️ RANURA DE ARMA";
+        descEl.innerText = isEn ? "No weapon equipped yet. Visit the Bazaar to forge or buy one." : "Sin arma equipada aún. Visita el Bazar para comprar o mejorar un arma.";
       }
       return;
     }
@@ -23444,10 +23626,7 @@ function openFighterInspect(who = "player") {
           <div style="background:rgba(255,209,102,0.1);border:1px solid #ffd166;border-radius:8px;padding:8px;margin-bottom:10px;text-align:center;">
             <div style="font-size:11px;font-weight:900;color:#ffd166;">⚡ NUEVA HABILIDAD DESBLOQUEADA</div>
             <div style="font-size:11.5px;color:#f8fafc;font-weight:800;margin:3px 0;">${HERO_SKILLS[p._justUnlockedSkill].name}</div>
-            <div style="font-size:10.5px;color:#cbd5e1;margin-bottom:6px;">${HERO_SKILLS[p._justUnlockedSkill].desc || ""}</div>
-            <button type="button" class="aoc-confirm-btn" onclick="if(typeof openFighterInspect==='function') openFighterInspect('player');" style="padding:6px 12px;font-size:11px;min-height:36px;width:auto;margin:0 auto;background:linear-gradient(135deg,#b45309,#d97706);border-color:#ffd166;">
-              📖 VER / COMPARAR EN STATS
-            </button>
+            <div style="font-size:10.5px;color:#cbd5e1;">${HERO_SKILLS[p._justUnlockedSkill].desc || ""}</div>
           </div>
         ` : ""}
 
@@ -27242,6 +27421,14 @@ function openFighterInspect(who = "player") {
 
     saveMidRunState();
 
+    // Mensaje de escalada/desafío activo (Dificultad alta, Jefe de Acto o Modo Sin Fin)
+    if ((diffKey !== "normal" || gameState.floor > 21) && (gameState.floor === 1 || gameState.floor % 3 === 0 || gameState.floor === 22)) {
+      const diffName = (cfg && cfg.name) ? cfg.name : String(diffKey).toUpperCase();
+      const chMsg = `⚔️ DESAFÍO ACTIVO (${diffName}) · Piso ${gameState.floor}: rivales escalados`;
+      addLog(chMsg, "critical");
+      if (typeof showGameToast === "function") showGameToast(chMsg, "warn", 2200);
+    }
+
   // Reset siempre los Mutadores del Abismo antes de aplicar el del piso actual (fix acumulación infinita v3.0.0)
   p._spadesEclipseBonus = 0;
   p._heartsTideBonus = 0;
@@ -28197,6 +28384,22 @@ function openFighterInspect(who = "player") {
     }
 
     try { stopIntroMusic(); } catch (_) {}
+    const prologueSeen = (typeof localStorage !== "undefined" && localStorage.getItem("torre21_prologue_seen") === "1");
+    let skipBtn = (typeof screen.querySelector === "function") ? screen.querySelector(".intro-video-skip-dynamic") : null;
+    if (!skipBtn && typeof document !== "undefined" && typeof document.createElement === "function" && typeof screen.appendChild === "function") {
+      skipBtn = document.createElement("button");
+      skipBtn.type = "button";
+      skipBtn.className = "intro-video-skip-dynamic";
+      skipBtn.textContent = "⏩ SALTAR";
+      if (typeof skipBtn.setAttribute === "function") {
+        skipBtn.setAttribute("aria-label", "Saltar video de introducción");
+      }
+      skipBtn.onclick = (ev) => finishIntroVideo(ev);
+      screen.appendChild(skipBtn);
+    }
+    if (skipBtn && skipBtn.style) {
+      skipBtn.style.display = (prologueSeen || _introVideoReplayMode) ? "inline-flex" : "none";
+    }
     screen.classList.remove("hidden");
     video.currentTime = 0;
     video.muted = (gameState && gameState.audioEnabled === false);
@@ -29773,6 +29976,17 @@ function openFighterInspect(who = "player") {
   function closeMasteryForgeModal() {
     const modal = document.getElementById("screen-mastery-forge-modal");
     if (modal) modal.classList.add("hidden");
+    const isMidRun = Boolean(typeof gameState !== "undefined" && gameState && gameState.inRun && gameState.player && gameState.player.hp > 0);
+    if (!isTowerVictoryForge && isMidRun) {
+      if (typeof saveMidRunState === "function") saveMidRunState();
+      if (typeof checkResumeRunButton === "function") checkResumeRunButton();
+      if (typeof onMasteryForgeComplete === "function") {
+        const cb = onMasteryForgeComplete;
+        onMasteryForgeComplete = null;
+        cb();
+      }
+      return;
+    }
     returnToMainMenuClean();
   }
   window.closeMasteryForgeModal = closeMasteryForgeModal;
@@ -34581,6 +34795,13 @@ function buyPhantomMerchantOffer() {
   }
   if (typeof spendPlayerCryptCoins === "function" && !spendPlayerCryptCoins(cost)) return false;
   _currentPhantomOffer.apply(gameState.player);
+  if (!Array.isArray(gameState.player._phantomPurchases)) gameState.player._phantomPurchases = [];
+  gameState.player._phantomPurchases.push({
+    id: _currentPhantomOffer.id,
+    name: _currentPhantomOffer.name,
+    desc: _currentPhantomOffer.desc,
+    icon: _currentPhantomOffer.icon || "👻"
+  });
   if (typeof recalculatePlayerStats === "function") recalculatePlayerStats(gameState.player);
   if (typeof updateHud === "function") updateHud();
   if (typeof saveMidRunState === "function") saveMidRunState();
@@ -34755,9 +34976,9 @@ function unlockArmoryItem(kind, id, diffKey, extraMeta) {
   if (typeof showGameToast === "function") {
     const labelName = (extraMeta && extraMeta.name) || id;
     if (upgraded) {
-      showGameToast(`⬆️ Bóveda PvP: ¡${labelName} mejoró a ${prof.lootLabel}!`, "gold");
+      showGameToast(`⬆️ Bóveda del Héroe: ¡${labelName} mejoró a ${prof.lootLabel}!`, "gold");
     } else if (isNew && kind !== "card") {
-      showGameToast(`🏛️ ¡${labelName} guardado en tu Bóveda PvP (${prof.lootLabel})!`, "gold");
+      showGameToast(`🏛️ ¡${labelName} guardado en tu Bóveda del Héroe (${prof.lootLabel})!`, "gold");
     }
   }
   return true;
@@ -35426,7 +35647,7 @@ function renderArenaLoadoutModal() {
       }).join("");
 
   const demHtml = demIds.length === 0
-    ? `<div class="armory-empty-note">Derrota Jefes de Acto (I–VI) en Modo Historia para guardar sus Reliquias Demoníacas en tu Bóveda PvP.</div>`
+    ? `<div class="armory-empty-note">Derrota Jefes de Acto (I–VI) en Modo Historia para guardar sus Reliquias Demoníacas en tu Bóveda del Héroe.</div>`
     : demIds.map(id => {
         const d = armory.demonicRelics[id];
         const eq = lo.demonicRelicId === id;

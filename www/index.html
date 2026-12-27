@@ -1206,7 +1206,7 @@
       <!-- FRANJA TÁCTICA UNIFICADA EN 1 SOLA FILA (solo Mano + Fiebre; ataque espejado en cada luchador) -->
       <div class="battle-top-hud-row">
         <div id="table-hand-pill" class="table-hand-pill" onclick="explainTableHands()" title="Mano actual de combate. Al llegar al límite inicia la Muerte Súbita (daño x2 y cartas con fuego)">MANO 1/5</div>
-        <span id="fever-streak-pill" class="fever-streak-pill hidden" title="Fiebre del 21: racha consecutiva de manos ganadoras que multiplica tu daño">🔥 x1.00</span>
+        <span id="fever-streak-pill" class="fever-streak-pill hidden" role="button" tabindex="0" onclick="if(typeof explainFeverPill==='function') explainFeverPill()" title="Fiebre del 21: racha consecutiva de manos ganadoras que multiplica tu daño (toca para ver)">🔥 x1.00</span>
         <div id="dnd-tactical-odds-hud" class="dnd-tactical-odds-hud hidden" style="display:none;" aria-hidden="true">
           <span class="dnd-odds-pill crit interactive" id="dnd-crit-odds" style="display:none;" onclick="explainTacticalOdds('crit')">⚡ CRÍTICO: --%</span>
           <span class="dnd-odds-pill dmg interactive" id="dnd-projected-dmg" style="display:none;" onclick="explainTacticalOdds('dmg')">⚔️ ATAQUE: -- HP</span>
@@ -2469,6 +2469,10 @@
           <span class="gear-section-title">⚔️ EQUIPAMIENTO Y BENDICIONES</span>
         </div>
         <div class="gear-compact-row" id="gear-compact-eq-row">
+          <button type="button" class="gear-compact-eq-btn" id="ui-weapon-pill" onclick="inspectGearSlot('weapon')" title="Arma equipada">
+            <span class="gce-icon" id="ui-weapon-icon">🗡️</span>
+            <span class="gce-tag" id="ui-weapon-tag">SIN ARMA</span>
+          </button>
           <button type="button" class="gear-compact-eq-btn" id="ui-gem-pill" onclick="inspectGearSlot('blessing')" title="Bendición del Destino">
             <span class="gce-icon" id="ui-gem-icon">💎</span>
             <span class="gce-tag" id="ui-gem-tag">BENDICIÓN</span>

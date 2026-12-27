@@ -167,8 +167,8 @@ assert(html.includes('Crecimiento automático aplicado (+Atributos y 1 Talento).
   'index.html #screen-levelup alinea copy sin prometer bendición falsa');
 assert(!game.includes('meta[heroKey].talentPoints = (meta[heroKey].talentPoints || 0) + 1;'),
   'gainExp no duplica puntos de talento en heroMeta (1 punto real por nivel)');
-assert(game.includes('VER / COMPARAR EN STATS') && game.includes('_justUnlockedSkill'),
-  'Desbloqueo de habilidad Nv.6 permite abrir detalle en STATS');
+assert(game.includes('_justUnlockedSkill') && !game.includes('VER / COMPARAR EN STATS'),
+  'Desbloqueo de habilidad Nv.6 muestra nombre y descripción sin botón interno redundante');
 assert(game.includes('🏰 PISO ${curFloor} · ACTO ${curAct}') && (game.includes('RIESGO ${lvl} · ${cfg.name}') || game.includes('RIESGO ${cfg.raw.toFixed(1)} · ${cfg.name}')),
   '#screen-bet muestra Piso/Acto y etiqueta RIESGO en lugar de NIVEL');
 assert(game.includes('RASGO · ${') && improvements.includes('las 💀 no cuentan'),
@@ -228,6 +228,22 @@ assert(game.includes('_casinoSpinsUsedThisVisit') && game.includes('requestCasin
 assert(tokensCss.includes('flex-wrap: wrap') && tokensCss.includes('min-height: 118px;') &&
   tokensCss.includes('max-width: 96px;'),
   'Altar de 5 Cartas (revivir gratis) optimizado a tarjetas grandes en móvil sin perder cartas');
+
+console.log('== Módulo D: UX, continuidad de run, gema central de talentos, mochila y skip tras 1.ª intro ==');
+assert(game.includes('function explainFeverPill(') && html.includes('explainFeverPill()'),
+  'Píldora de Fiebre es interactiva y explica su multiplicador al tocarla');
+assert(game.includes('CORE_GEM_NODE') && game.includes('isTalentCoreActivated') && game.includes('core_gem'),
+  'Árbol de talentos requiere activar la Gema del Heraldo central con el 1.er punto');
+assert(!game.includes('ESCUDO LIMPIO') && game.includes('ESCUDO · PURIFICA'),
+  'Habilidad Baluarte Inmortal elimina el texto confuso LIMPIO');
+assert(game.includes('wave-continuity-btn') && game.includes('intro-video-skip-dynamic') &&
+  !html.includes('id="btn-intro-video-skip"'),
+  'Oleadas marcan continuidad en la misma mesa y video intro permite saltar solo desde 2.ª vez');
+assert(html.includes('id="ui-weapon-pill"') && game.includes('_phantomPurchases') &&
+  !game.includes('Bóveda PvP') && game.includes('Bóveda del Héroe'),
+  'Mochila e Inspección muestran Arma + Mercader Fantasma y renombran Bóveda PvP a Bóveda del Héroe');
+assert(game.includes('!isTowerVictoryForge && isMidRun') && improvements.includes('window.saveMidRunState'),
+  'CONTINUAR RUN persiste tras Forja de Maestría intermedia y tras usar Ficha de Continuar');
 
 console.log(`\nResultado: ${pass} pass / ${fail} fail`);
 if (fail > 0) process.exit(1);
