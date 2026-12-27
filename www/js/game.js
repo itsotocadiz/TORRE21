@@ -13988,7 +13988,7 @@ const GAME_VERSION = "v4.5.1";
       tier: 3,
       tierLabel: "ÉPICA",
       unlockLevel: 6,
-      desc: "+3 PWR, +12% Crítico y +15% Suerte. Ganar doblando (¡DOBLAR!) restaura +8 HP y da +6 Oro.",
+      desc: "+3 ATQ · +12% Crítico · +15% Suerte · Si usas ¡DOBLAR! y ganas: +8 HP y +6 🪙.",
       apply: (p) => { p.pwr += 3; p.critChance = (p.critChance || 0) + 12; p.luck = (p.luck || 0) + 15; }
     },
 
@@ -19818,12 +19818,12 @@ const GAME_VERSION = "v4.5.1";
     },
     {
       id: "gambler_pact",
-      badge: "PACTO DEL AZAR",
+      badge: "MESA DEL CRUPIER",
       title: "Juramento del Tahúr",
       icon: "🎲",
-      costText: "La fortuna exige audacia en el tapete de juego.",
-      gainText: "+3 Ataque Base, +12% Probabilidad de Crítico y +15% Suerte permanente. Al Doblar (⚡ ¡DOBLAR!) y ganar la mano: recuperas +8 HP y obtienes +6 de Oro extra.",
-      btnText: "🩸 SELLAR JURAMENTO (+3 ATQ, +12% CRIT, +15% SUERTE)",
+      costText: "Apuesta audaz sobre el tapete de casino.",
+      gainText: "+3 ATQ · +12% Crítico · +15% Suerte · Si usas ¡DOBLAR! y ganas: +8 HP y +6 🪙.",
+      btnText: "🎰 SELLAR JURAMENTO (+3 ATQ · +12% CRIT · +15% SUERTE)",
       onApply: (p, g) => {
         p.curse = "gambler_pact";
         p._sacrificeCrit = (p._sacrificeCrit || 0) + 12;
@@ -19834,14 +19834,14 @@ const GAME_VERSION = "v4.5.1";
           p.levelUpStats.crit = (p.levelUpStats.crit || 0) + 12;
           p.levelUpStats.luck = (p.levelUpStats.luck || 0) + 15;
         }
-        addLog("🩸 Pacto del Altar: Juramento del Tahúr sellado (+3 ATQ, +12% Crítico, +15% Suerte; Doblar restaura +8 HP y otorga +6 Oro).", "critical");
+        addLog("🩸 Pacto del Altar: Juramento del Tahúr sellado (+3 ATQ, +12% Crítico, +15% Suerte; ¡DOBLAR! ganador: +8 HP y +6 🪙).", "critical");
       }
     }
   ];
 
   const CURSE_NAMES = {
     cursed_deck: "Mazo Astillado (-5 HP por cada As)",
-    gambler_pact: "Juramento del Tahúr (+3 ATQ, +12% Crítico, +15% Suerte; Doblar restaura +8 HP y da +6 Oro)",
+    gambler_pact: "Juramento del Tahúr (+3 ATQ, +12% Crítico, +15% Suerte; ¡DOBLAR! ganador: +8 HP y +6 🪙)",
     greed_curse: "Avaricia Sellada (+50% costes en tienda)",
     shadow_veil: "Velo del Silencio (Sin pociones curativas)",
     frail_soul: "Alma Desgarrada (-12 HP Máx)",
@@ -19867,17 +19867,94 @@ const GAME_VERSION = "v4.5.1";
 
   let currentAltarPacts = [];
 
+  function getAltarScaledOffer(pact, p, floor) {
+    const lvl = Math.max(1, (p && p.level) || 1);
+    const fl = Math.max(1, floor || 1);
+    const lvlSteps = Math.floor((lvl - 1) / 2);
+    const scaleMult = 1 + (lvlSteps * 0.28) + (Math.floor((fl - 1) / 4) * 0.18);
+    let costText = pact.costText;
+    let gainText = pact.gainText;
+    let bonusApply = null;
+    if (lvlSteps > 0) {
+      if (pact.id === "blood_tithe") {
+        const extraHpCost = Math.round(8 * lvlSteps);
+        const extraGold = Math.round(14 * scaleMult);
+        costText = `Apuestas ${15 + extraHpCost} HP de vitalidad sobre el paño verde (Nv.${lvl}).`;
+        gainText = `+2 Rerolls, +1 Poción y +${extraGold} 🪙 en fichas de casino.`;
+        bonusApply = (pl, g) => {
+          pl.hp = Math.max(1, pl.hp - extraHpCost);
+          g.gold = (g.gold || 0) + extraGold;
+        };
+      } else if (pact.id === "frail_soul") {
+        const extraMaxLoss = Math.min(18, Math.round(4 * lvlSteps));
+        const extraPwr = Math.min(5, Math.floor(lvlSteps / 2) + 1);
+        costText = `Reduces -${12 + extraMaxLoss} HP Máximo en la mesa del crupier (Nv.${lvl}).`;
+        gainText = `+${3 + extraPwr} PWR permanente (+fichas de ataque Nv.${lvl}).`;
+        bonusApply = (pl) => {
+          pl.maxHp = Math.max(30, pl.maxHp - extraMaxLoss);
+          pl.hp = Math.min(pl.hp, pl.maxHp);
+          pl.pwr = (pl.pwr || 0) + extraPwr;
+        };
+      } else if (pact.id === "greed_curse") {
+        const extraGold = Math.round(25 * lvlSteps);
+        gainText = `+${50 + extraGold} 🪙 al instante en fichas del crupier (+1 💀 si Nv.6+).`;
+        bonusApply = (pl, g) => {
+          g.gold = (g.gold || 0) + extraGold;
+          if ((pl.level || 1) >= 6 && typeof addPlayerCryptCoins === "function") addPlayerCryptCoins(1);
+        };
+      } else if (pact.id === "shadow_veil") {
+        const extraSh = Math.round(5 * lvlSteps);
+        const extraGold = Math.round(10 * lvlSteps);
+        gainText = `+${15 + extraSh} 🛡️ Escudo y +${20 + extraGold} 🪙 sobre la mesa.`;
+        bonusApply = (_pl, g) => {
+          if (!g.status) g.status = {};
+          g.status.playerShield = (g.status.playerShield || 0) + extraSh;
+          g.gold = (g.gold || 0) + extraGold;
+        };
+      } else if (pact.id === "crit_sacrifice" || pact.id === "dodge_sacrifice" || pact.id === "thorns_sacrifice") {
+        const bonusStat = Math.min(8, lvlSteps * 2);
+        const extraHpStake = Math.round(5 * lvlSteps);
+        costText = `${pact.costText} (+${extraHpStake} HP apuesta Nv.${lvl})`;
+        gainText = `${pact.gainText} (+${bonusStat} extra por Nv.${lvl})`;
+        bonusApply = (pl) => {
+          pl.hp = Math.max(1, pl.hp - extraHpStake);
+          if (pact.id === "crit_sacrifice") pl._sacrificeCrit = (pl._sacrificeCrit || 0) + bonusStat;
+          else if (pact.id === "dodge_sacrifice") pl._sacrificeDodge = (pl._sacrificeDodge || 0) + Math.min(6, bonusStat);
+          else pl._sacrificeThorns = (pl._sacrificeThorns || 0) + Math.max(1, Math.floor(lvlSteps / 2));
+        };
+      } else if (pact.id === "gambler_pact") {
+        const bonusGold = Math.round(10 * lvlSteps);
+        gainText = `+3 ATQ · +12% Crítico · +15% Suerte · +${bonusGold} 🪙 fichas Nv.${lvl} · Si usas ¡DOBLAR! y ganas: +8 HP y +6 🪙.`;
+        bonusApply = (_pl, g) => { g.gold = (g.gold || 0) + bonusGold; };
+      } else {
+        const bonusGold = Math.round(10 * lvlSteps);
+        gainText = `${pact.gainText} (+${bonusGold} 🪙 bono Nv.${lvl})`;
+        bonusApply = (_pl, g) => { g.gold = (g.gold || 0) + bonusGold; };
+      }
+    }
+    return {
+      costText,
+      gainText,
+      btnText: lvlSteps > 0 ? `🎰 SELLAR JUGADA (NV.${lvl})` : pact.btnText,
+      bonusApply,
+      level: lvl
+    };
+  }
+  window.getAltarScaledOffer = getAltarScaledOffer;
+
   function showCurseAltar() {
     try { playAltarSummonSound(); } catch (_) {}
+    const p = gameState.player || { level: 1 };
+    const heroLvl = Math.max(1, p.level || 1);
     const titleEl = document.getElementById("event-title");
     const descEl = document.getElementById("event-desc");
     if (titleEl) {
       titleEl.style.display = "";
-      titleEl.innerText = "🩸 CÁMARA DEL ALTAR OSCURO";
+      titleEl.innerText = `🎰 LA MANO DEL CRUPIER OSCURO (NV.${heroLvl})`;
     }
     if (descEl) {
       descEl.style.display = "";
-      descEl.innerText = "La Torre exige un tributo de sangre a cambio de franquear el paso. Elige cuál de los 3 pactos oscuros sellarás con tu alma:";
+      descEl.innerText = `El Crupier del Infierno ajusta las apuestas de casino a tu Nivel ${heroLvl}. Elige una jugada sobre el paño o paga ficha de retirada:`;
     }
 
     const poolCopy = [...SACRIFICE_PACTS_POOL];
@@ -19885,54 +19962,56 @@ const GAME_VERSION = "v4.5.1";
     currentAltarPacts = poolCopy.slice(0, 3);
 
     const curMetacoins = (typeof getPlayerCryptCoins === "function") ? getPlayerCryptCoins() : parseInt(localStorage.getItem("bj_crypt_coins") || "0", 10);
-    const renounceCost = Math.max(2, Math.ceil(curMetacoins * 0.15));
+    const renounceCost = Math.max(3, Math.ceil(curMetacoins * 0.15) + Math.floor((heroLvl - 1) / 3));
 
     document.getElementById("event-options").innerHTML = `
       <div class="altar-ritual-chamber">
-        <!-- ESCENA VISUAL DEL ALTAR -->
-        <div class="altar-scene-container">
-          <div class="altar-occult-runes">✦ 🜏 🜍 🜎 ✦</div>
+        <!-- ESCENA CASINO OSCURO -->
+        <div class="altar-scene-container casino-altar-scene">
+          <div class="casino-altar-suits">♠ ♥ 🎰 ♦ ♣</div>
           <div class="altar-table-scene">
-            <span class="altar-candle">🕯️</span>
+            <span class="altar-candle">🪙</span>
             <div class="altar-monolith">
-              <span>💀</span>
-              <span style="font-size:18px;color:#ff758f;font-weight:bold;letter-spacing:1px;">MESA SACRIFICIAL</span>
-              <span>🍷</span>
+              <span>🃏</span>
+              <span style="font-size:15px;color:#ffd166;font-weight:900;letter-spacing:1px;">MESA SACRIFICIAL DEL CASINO</span>
+              <span>🎲</span>
             </div>
-            <span class="altar-candle">🕯️</span>
+            <span class="altar-candle">💀</span>
           </div>
-          <div class="altar-narrative-box">
-            Velas negras gotean cera ardiente sobre la piedra agrietada. Un cáliz de sangre oscura aguarda tu firma ritual.
+          <div class="altar-narrative-box" style="color:#d8f3dc;">
+            Paño verde manchado de sangre y fichas doradas. "En Nivel ${heroLvl}, la casa exige apuestas más altas… y paga mejor."
           </div>
         </div>
 
-        <!-- 3 PACTOS OSCUROS ALEATORIOS DEL POOL DE SACRIFICIOS -->
+        <!-- 3 JUGADAS DEL CRUPIER ESCALADAS AL NIVEL DEL HÉROE -->
         <div class="altar-pact-grid">
-          ${currentAltarPacts.map(pact => `
+          ${currentAltarPacts.map(pact => {
+            const scaled = getAltarScaledOffer(pact, p, gameState.floor);
+            return `
             <div class="altar-pact-card" onclick="selectCurse('${pact.id}')">
               <div class="altar-pact-header">
                 <div class="altar-pact-icon">${pact.icon}</div>
                 <div class="altar-pact-meta">
-                  <div class="altar-pact-badge">${pact.badge}</div>
+                  <div class="altar-pact-badge">${pact.badge} · NV.${heroLvl}</div>
                   <div class="altar-pact-title">${pact.title}</div>
                 </div>
               </div>
               <div class="altar-pact-desc">
-                <span class="altar-pact-cost">☠️ Maldición:</span> ${pact.costText}<br>
-                <span class="altar-pact-gain">✨ Tributo:</span> <b>${pact.gainText}</b>
+                <span class="altar-pact-cost">🎲 Apuesta:</span> ${scaled.costText}<br>
+                <span class="altar-pact-gain">🏆 Premio:</span> <b>${scaled.gainText}</b>
               </div>
-              <button class="altar-pact-btn" onclick="event.stopPropagation(); selectCurse('${pact.id}');">${pact.btnText}</button>
-            </div>
-          `).join("")}
+              <button class="altar-pact-btn" onclick="event.stopPropagation(); selectCurse('${pact.id}');">${scaled.btnText}</button>
+            </div>`;
+          }).join("")}
         </div>
 
         <!-- BOTÓN DE RENUNCIA PROPORCIONAL -->
         <div class="altar-renounce-container" style="margin-top:16px; text-align:center;">
           <button class="altar-renounce-btn" onclick="renounceAltarSacrifice(${renounceCost})" style="background:rgba(30,15,25,0.92); border:1.5px solid #ff758f; color:#ffd166; font-family:var(--font-pixel, sans-serif); font-size:11px; font-weight:bold; padding:10px 18px; border-radius:8px; cursor:pointer; min-height:44px; box-shadow:0 0 10px rgba(255,117,143,0.3);">
-            🚪 RENUNCIAR AL SACRIFICIO (-${renounceCost} 💀 METAMONEDAS)
+            🚪 RETIRARSE DE LA MESA (-${renounceCost} 💀 CRIPTAS)
           </button>
           <div style="font-size: 11px; color:#94a3b8; margin-top:5px;">
-            Paga un 15% de tus metamonedas actuales (mín. 2) para eludir el pacto y marcharte sin maldición.
+            Paga tu ficha de salida (15% + escala Nv.${heroLvl}, mín. 3 💀) para seguir sin maldición.
           </div>
         </div>
       </div>
@@ -19971,16 +20050,20 @@ const GAME_VERSION = "v4.5.1";
 
     const pact = SACRIFICE_PACTS_POOL.find(item => item.id === curseType);
     if (pact) {
+      const scaled = (typeof getAltarScaledOffer === "function") ? getAltarScaledOffer(pact, p, gameState.floor) : { gainText: pact.gainText, costText: pact.costText, bonusApply: null };
       if (!p.activePacts) p.activePacts = [];
       p.activePacts.push({
         id: pact.id,
         name: pact.title || pact.name,
         tier: "altar",
-        reward: pact.gainText,
-        curse: pact.costText
+        reward: scaled.gainText,
+        curse: scaled.costText
       });
       if (typeof pact.onApply === "function") {
         pact.onApply(p, gameState);
+      }
+      if (typeof scaled.bonusApply === "function") {
+        scaled.bonusApply(p, gameState);
       }
     }
     if (typeof recalculatePlayerStats === "function") recalculatePlayerStats(p);
@@ -26117,19 +26200,28 @@ function openFighterInspect(who = "player") {
     if (gameState) gameState._wheelRespun = false;
     const topExitBtn = document.getElementById("btn-casino-exit-top");
     const betPicker = document.getElementById("wheel-bet-picker");
+    const actorsAltar = document.getElementById("wheel-actors-altar");
     if (mode === "milestone") {
+      gameState._casinoSpinsUsedThisVisit = 0;
+      gameState._casinoAdRetryUsedThisVisit = false;
+      gameState._casinoAdX3Active = false;
       if (topExitBtn) topExitBtn.classList.remove("hidden");
-      if (kicker) kicker.innerText = "✦ CASINO DE LA CRIPTA ✦";
+      if (actorsAltar) actorsAltar.classList.add("hidden");
+      if (kicker) kicker.innerText = "🎰 CASINO DE LA CRIPTA · 1 TIRO ✦";
       if (titleEl) titleEl.innerText = "RULETA DE CASINO";
       if (mkBanner) mkBanner.classList.add("hidden");
-      if (wheelContainer) wheelContainer.classList.remove("hidden");
+      if (wheelContainer) {
+        wheelContainer.classList.remove("hidden");
+        wheelContainer.classList.add("wheel-casino-marquee");
+      }
       if (destinyStage) destinyStage.classList.add("hidden");
       if (betPicker) betPicker.classList.remove("hidden");
-      desc.innerHTML = `Apuesta tus <b style="color:#66fcf1;">Monedas de Cripta (💀)</b> al <b>Color (×2)</b> o al <b>Número / 0 Verde (×12)</b>.`;
+      desc.innerHTML = `1 tiro por visita: apuesta <b style="color:#66fcf1;">💀 Criptas</b> al <b>Color (×2)</b> o <b>Número / 0 Verde (×12)</b>.`;
       if (countdownBox) countdownBox.classList.add("hidden");
       if (btn) {
         btn.classList.remove("hidden");
         btn.disabled = false;
+        btn.innerText = "🎲 GIRAR RULETA (1 TIRO)";
         btn.style.opacity = "1";
         btn.style.pointerEvents = "auto";
         btn.onclick = () => spinFateWheel();
@@ -26142,7 +26234,9 @@ function openFighterInspect(who = "player") {
       initWheelCanvas();
     } else {
       if (topExitBtn) topExitBtn.classList.add("hidden");
+      if (actorsAltar) actorsAltar.classList.remove("hidden");
       if (betPicker) betPicker.classList.add("hidden");
+      if (wheelContainer) wheelContainer.classList.remove("wheel-casino-marquee");
       // Modo Muerte v4.2.0: Altar de 5 Cartas con huecos vacíos (1ª gratis 60% -> 2ª video 75% -> 3ª video 100%)
       destinyCardsDeck = buildDestinyDeck5();
       destinyDeckEliminated = [];
@@ -26433,10 +26527,16 @@ function openFighterInspect(who = "player") {
   async function spinFateWheel() {
     if (wheelAnimating) return;
 
-    // Ruleta de Casino (modo milestone): apuesta con Monedas de Cripta (💀) al color o número
+    // Ruleta de Casino (modo milestone): 1 tiro por visita + repetición opcional x3 por anuncio
     const milestoneNow = (gameState.wheelMode === "milestone");
     const wagerCrypt = Math.max(1, _casinoBetState.wager || 1);
     if (milestoneNow) {
+      if ((gameState._casinoSpinsUsedThisVisit || 0) >= 1 && !gameState._casinoAdX3Active) {
+        if (typeof showGameToast === "function") {
+          showGameToast("🎰 Solo 1 tiro por visita. Usa la repetición ×3 (video) o continúa.", "info");
+        }
+        return;
+      }
       const curCrypt = (typeof getPlayerCryptCoins === "function") ? getPlayerCryptCoins() : (parseInt(localStorage.getItem("bj_crypt_coins") || "0", 10) || 0);
       if (curCrypt < wagerCrypt) {
         if (typeof showGameToast === "function") {
@@ -26449,6 +26549,7 @@ function openFighterInspect(who = "player") {
       } else {
         try { localStorage.setItem("bj_crypt_coins", String(Math.max(0, curCrypt - wagerCrypt))); } catch (_) {}
       }
+      gameState._casinoSpinsUsedThisVisit = (gameState._casinoSpinsUsedThisVisit || 0) + 1;
       updateCasinoRouletteUI();
     }
 
@@ -26512,20 +26613,23 @@ function openFighterInspect(who = "player") {
       else if (_casinoBetState.type === "number" && landed.num === _casinoBetState.number) { won = true; mult = 12; }
 
       const colorBadge = landed.color === "green" ? "🟢" : (landed.color === "red" ? "🔴" : "⚫");
+      const adX3Boost = gameState._casinoAdX3Active ? 3 : 1;
+      gameState._casinoAdX3Active = false;
+      const finalMult = mult * adX3Boost;
       if (beam) beam.className = won ? "wheel-light-beam beam-salvation" : "wheel-light-beam beam-annihilation";
       if (kneeling) kneeling.classList.remove("kneeling-tremble");
 
       if (won) {
-        const payout = wagerCrypt * mult;
+        const payout = wagerCrypt * finalMult;
         if (typeof addPlayerCryptCoins === "function") addPlayerCryptCoins(payout);
         else {
           const curC = parseInt(localStorage.getItem("bj_crypt_coins") || "0", 10) || 0;
           try { localStorage.setItem("bj_crypt_coins", String(curC + payout)); } catch (_) {}
         }
-        result.innerText = `🎉 ¡Cayó ${colorBadge} ${landed.num}! Ganas +${payout} 💀 Criptas (×${mult})`;
+        result.innerText = `🎉 ¡Cayó ${colorBadge} ${landed.num}! Ganas +${payout} 💀 Criptas (×${finalMult}${adX3Boost > 1 ? " · PREMIO ×3" : ""})`;
         result.style.color = "#2a9d8f";
         try { playJackpotCoinsSound(); } catch (_) { try { playVictorySound(); } catch (_) {} }
-        addLog(`🎰 Ruleta de Casino: cayó ${colorBadge} ${landed.num} — ¡Ganas +${payout} 💀 Criptas!`, "gold");
+        addLog(`🎰 Ruleta de Casino: cayó ${colorBadge} ${landed.num} — ¡Ganas +${payout} 💀 Criptas (×${finalMult})!`, "gold");
       } else {
         result.innerText = `💀 Cayó ${colorBadge} ${landed.num}. Pierdes ${wagerCrypt} 💀 Criptas.`;
         result.style.color = "#e63946";
@@ -26536,12 +26640,15 @@ function openFighterInspect(who = "player") {
       updateCasinoRouletteUI();
       updateHud();
       wheelAnimating = false;
-      btn.disabled = false;
-      btn.style.opacity = "1";
-      btn.style.pointerEvents = "auto";
+      btn.disabled = true;
+      btn.classList.add("hidden");
       const extraWrap = document.getElementById("wheel-extra-actions");
       if (extraWrap) {
-        extraWrap.innerHTML = `<button type="button" class="go-btn go-btn-primary" onclick="confirmWheelMilestoneContinue()">✔ CONTINUAR ASCENSO</button>`;
+        const canRetryAd = !gameState._casinoAdRetryUsedThisVisit;
+        extraWrap.innerHTML = `
+          ${canRetryAd ? `<button type="button" class="go-btn go-btn-revive" onclick="requestCasinoAdRetryTriple()">🎬 REPETIR TIRO CON PREMIO ×3 (VIDEO)</button>` : ""}
+          <button type="button" class="go-btn go-btn-primary" onclick="confirmWheelMilestoneContinue()">✔ CONTINUAR ASCENSO</button>
+        `;
         extraWrap.classList.remove("hidden");
       }
       return;
@@ -26631,6 +26738,37 @@ function openFighterInspect(who = "player") {
 
     wheelAnimating = false;
   }
+
+  function requestCasinoAdRetryTriple() {
+    if (!gameState || gameState._casinoAdRetryUsedThisVisit) return;
+    const activateTripleSpin = () => {
+      gameState._casinoAdRetryUsedThisVisit = true;
+      gameState._casinoAdX3Active = true;
+      const btn = document.getElementById("btn-spin-wheel");
+      const result = document.getElementById("wheel-result");
+      const extraWrap = document.getElementById("wheel-extra-actions");
+      if (btn) {
+        btn.classList.remove("hidden");
+        btn.disabled = false;
+        btn.innerText = "🔥 GIRAR RULETA CON PREMIO ×3";
+        btn.style.opacity = "1";
+        btn.style.pointerEvents = "auto";
+      }
+      if (result) {
+        result.innerText = "✨ ¡BONO ×3 ACTIVO! Elige color/número y haz tu tiro multiplicado.";
+        result.style.color = "#ffd166";
+      }
+      if (extraWrap) {
+        extraWrap.innerHTML = `<button type="button" class="go-btn go-btn-primary" onclick="confirmWheelMilestoneContinue()">🚪 SALIR SIN APOSTAR</button>`;
+        extraWrap.classList.remove("hidden");
+      }
+      updateCasinoRouletteUI();
+    };
+    if (typeof showRewardedAdModal === "function") {
+      showRewardedAdModal("ad_wheel_respin", activateTripleSpin);
+    }
+  }
+  window.requestCasinoAdRetryTriple = requestCasinoAdRetryTriple;
 
   function applyWheelOutcome(sliceIndex) {
     const p = gameState.player;

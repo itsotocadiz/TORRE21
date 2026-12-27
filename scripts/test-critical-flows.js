@@ -218,5 +218,16 @@ assert(game.includes('getCardTierMinFloor') && game.includes('if (rarity === "ra
   game.includes('if (rarity === "epic") return 10;') && game.includes('if (rarity === "legendary") return 15;'),
   'Tiers de cartas y sellos escalan estrictamente cada 5 pisos (P.5 / P.10 / P.15)');
 
+console.log('== Módulo C: Mesa del Crupier Oscuro escalada por nivel, Juramento claro, Ruleta 1 tiro + x3 y Altar 5 cartas grande ==');
+assert(game.includes('getAltarScaledOffer') && game.includes('LA MANO DEL CRUPIER OSCURO'),
+  'Mesa Sacrificial usa temática de casino y escala apuestas/premios por nivel del héroe');
+assert(game.includes('Si usas ¡DOBLAR! y ganas: +8 HP y +6 🪙.'),
+  'Juramento del Tahúr tiene explicación breve y clara de 1 línea');
+assert(game.includes('_casinoSpinsUsedThisVisit') && game.includes('requestCasinoAdRetryTriple') && game.includes('adX3Boost'),
+  'Ruleta de Casino permite 1 tiro base y repetición opcional ×3 tras ver video');
+assert(tokensCss.includes('flex-wrap: wrap') && tokensCss.includes('min-height: 118px;') &&
+  tokensCss.includes('max-width: 96px;'),
+  'Altar de 5 Cartas (revivir gratis) optimizado a tarjetas grandes en móvil sin perder cartas');
+
 console.log(`\nResultado: ${pass} pass / ${fail} fail`);
 if (fail > 0) process.exit(1);
