@@ -3768,8 +3768,9 @@ const GAME_VERSION = "v4.5.1";
 
     const traitTag = document.getElementById("enemy-trait-tag");
     if (traitTag) {
-      traitTag.innerText = e.traitShort || (e.traitName ? `★ ${e.traitName.split(' ')[0]}` : "");
-      traitTag.title = e.traitName ? `Rasgo: ${e.traitName} (Toca para ver)` : "";
+      const rawTrait = e.traitShort || (e.traitName ? `★ ${e.traitName.split(' ')[0]}` : "");
+      traitTag.innerText = rawTrait ? `RASGO · ${rawTrait.replace(/^★\s*/, "")}` : "";
+      traitTag.title = e.traitName ? `Rasgo del rival: ${e.traitName} (Toca para ver)` : "";
       traitTag.onclick = explainEnemyTrait;
       traitTag.style.cursor = "pointer";
     }
@@ -9652,8 +9653,9 @@ const GAME_VERSION = "v4.5.1";
     if (nameTag) nameTag.innerText = e.name.toUpperCase();
     const traitTag = document.getElementById("enemy-trait-tag");
     if (traitTag) {
-      traitTag.innerText = e.traitShort || (e.traitName ? `★ ${e.traitName.split(" ")[0]}` : "");
-      traitTag.title = e.traitName ? `Rasgo: ${e.traitName} (Toca para ver)` : "";
+      const rawTrait = e.traitShort || (e.traitName ? `★ ${e.traitName.split(" ")[0]}` : "");
+      traitTag.innerText = rawTrait ? `RASGO · ${rawTrait.replace(/^★\s*/, "")}` : "";
+      traitTag.title = e.traitName ? `Rasgo del rival: ${e.traitName} (Toca para ver)` : "";
       traitTag.onclick = explainEnemyTrait;
       traitTag.style.cursor = "pointer";
     }
@@ -17089,7 +17091,7 @@ const GAME_VERSION = "v4.5.1";
             <div class="shop-wallet-info">
               <span class="shop-wallet-label">ORO DISPONIBLE</span>
               <span class="shop-wallet-val">${gameState.gold} ORO</span>
-              <span id="shop-purchase-badge" style="display:inline-block;margin-top:2px;font-size: 11px;font-weight:bold;color:#ffd166;">${typeof getShopPurchasesRemaining === 'function' ? getShopPurchasesRemaining() + ' compras restantes' : '2 compras'}</span>
+              <span id="shop-purchase-badge" style="display:inline-block;margin-top:2px;font-size: 11px;font-weight:bold;color:#ffd166;">${typeof getShopPurchasesRemaining === 'function' ? getShopPurchasesRemaining() + '/2 compras con 🪙 (💀 libre)' : '2/2 compras con 🪙'}</span>
             </div>
           </div>
         </div>
@@ -22238,7 +22240,7 @@ function openFighterInspect(who = "player") {
     const slider = document.getElementById("bet-risk-slider");
     if (slider && String(slider.value) !== String(lvl)) slider.value = String(lvl);
     const titleEl = document.getElementById("bet-gold-amount-val");
-    if (titleEl) titleEl.innerText = `NIVEL ${lvl} · ${cfg.name}`;
+    if (titleEl) titleEl.innerText = `RIESGO ${lvl} · ${cfg.name}`;
     const rewEl = document.getElementById("bet-gold-reward-val");
     if (rewEl) rewEl.innerText = cfg.desc;
     document.querySelectorAll(".bet-risk-tick").forEach(btn => {
@@ -22278,8 +22280,13 @@ function openFighterInspect(who = "player") {
 
     const desc = document.getElementById("bet-desc");
     if (desc) {
-      desc.innerHTML = `Enfrentas a <b>${e ? e.name : "tu rival"}</b> (❤️ ${e ? e.maxHp : 0} HP · ⚔️ ${e ? e.pwr : 0} PWR).<br>` +
-        `<span style="color:#ffd166;font-size:11.5px;">Sube la barra de dificultad para mejorar la recompensa al vencer.</span>`;
+      const curFloor = (gameState && gameState.floor) || 1;
+      const curAct = (typeof getActForFloor === "function") ? getActForFloor(curFloor) : 1;
+      const waveLen = (gameState && Array.isArray(gameState.floorEnemies)) ? gameState.floorEnemies.length : 1;
+      const waveTxt = waveLen > 1 ? ` · OLEADAS: ${waveLen}` : "";
+      desc.innerHTML = `<div style="color:#66fcf1;font-weight:900;font-size:11px;margin-bottom:4px;">🏰 PISO ${curFloor} · ACTO ${curAct}${waveTxt}</div>` +
+        `Enfrentas a <b>${e ? e.name : "tu rival"}</b> (❤️ ${e ? e.maxHp : 0} HP · ⚔️ ${e ? e.pwr : 0} PWR).<br>` +
+        `<span style="color:#ffd166;font-size:11px;">Elige el nivel de riesgo de combate para mejorar tu botín.</span>`;
     }
     updateBattleRiskPreview(1);
 
@@ -22628,7 +22635,7 @@ function openFighterInspect(who = "player") {
         const meta = (typeof getHeroMeta === "function") ? getHeroMeta() : {};
         const heroKey = p.classKey || p.class || "knight";
         if (meta[heroKey]) {
-          meta[heroKey].talentPoints = (meta[heroKey].talentPoints || 0) + 1;
+          // F2: 1 punto por nivel vía getHeroAvailableTalentPoints (heroLevel - 1), sin duplicar aquí en meta.talentPoints
           meta[heroKey].attributes = Object.assign({}, p.attributes);
           saveHeroMeta(meta);
         }
@@ -22666,12 +22673,13 @@ function openFighterInspect(who = "player") {
           : (HERO_DATA[p.class]?.startingSkill || "immortal_bulwark");
         p.skillUnlocked = true;
         p.skillCooldown = 0;
+        p._justUnlockedSkill = p.activeSkill;
         const unlockedSkillData = (typeof HERO_SKILLS !== "undefined" && HERO_SKILLS[p.activeSkill]) ? HERO_SKILLS[p.activeSkill] : null;
         const skillNameShow = unlockedSkillData ? unlockedSkillData.name : p.activeSkill;
         spawnFloatingText("player-sprite", `⚡ ¡HABILIDAD DESBLOQUEADA!`, "heal");
         addLog(`⚡ ¡HABILIDAD DE COMBATE DESBLOQUEADA: Has alcanzado el Nivel 6! Se ha equipado automáticamente tu habilidad inicial [${skillNameShow}].`, "critical");
         if (typeof showGameToast === "function") {
-          showGameToast(`⚡ ¡Habilidad Desbloqueada! Nivel 6 alcanzado: ${skillNameShow} equipada.`, "success", 4000);
+          showGameToast(`⚡ ¡Habilidad Desbloqueada (Nv. 6): ${skillNameShow}! Revísala en STATS.`, "success", 4000);
         }
       }
 
@@ -22769,6 +22777,16 @@ function openFighterInspect(who = "player") {
             🌳 ABRIR ÁRBOL DE TALENTOS
           </button>
         </div>
+        ${(p._justUnlockedSkill && typeof HERO_SKILLS !== "undefined" && HERO_SKILLS[p._justUnlockedSkill]) ? `
+          <div style="background:rgba(255,209,102,0.1);border:1px solid #ffd166;border-radius:8px;padding:8px;margin-bottom:10px;text-align:center;">
+            <div style="font-size:11px;font-weight:900;color:#ffd166;">⚡ NUEVA HABILIDAD DESBLOQUEADA</div>
+            <div style="font-size:11.5px;color:#f8fafc;font-weight:800;margin:3px 0;">${HERO_SKILLS[p._justUnlockedSkill].name}</div>
+            <div style="font-size:10.5px;color:#cbd5e1;margin-bottom:6px;">${HERO_SKILLS[p._justUnlockedSkill].desc || ""}</div>
+            <button type="button" class="aoc-confirm-btn" onclick="if(typeof openFighterInspect==='function') openFighterInspect('player');" style="padding:6px 12px;font-size:11px;min-height:36px;width:auto;margin:0 auto;background:linear-gradient(135deg,#b45309,#d97706);border-color:#ffd166;">
+              📖 VER / COMPARAR EN STATS
+            </button>
+          </div>
+        ` : ""}
 
         <!-- CONTINUAR ASCENSO -->
         <div style="text-align:center;padding-top:6px;">
@@ -26157,7 +26175,9 @@ function openFighterInspect(who = "player") {
     const eNameEl = document.getElementById("enemy-name-tag");
     if (eNameEl) eNameEl.innerText = e.name.toUpperCase();
     const eTraitEl = document.getElementById("enemy-trait-tag");
-    if (eTraitEl) eTraitEl.innerText = e.traitShort || "";
+    if (eTraitEl) {
+      eTraitEl.innerText = e.traitShort ? `RASGO · ${String(e.traitShort).replace(/^★\s*/, "")}` : "";
+    }
   }
   window.initEnemyForCombat = initEnemyForCombat;
 
@@ -26376,23 +26396,25 @@ function openFighterInspect(who = "player") {
           // En piso 1, siempre el Duende Pilluelo para consistencia y equilibrio
           floorEnemies = [pool[0]];
         } else if (gameState.floor === 2 || gameState.floor === 5 || gameState.floor === 9 || gameState.floor === 13 || gameState.floor === 17) {
-          // Pisos de emboscada multi-oleada (2 a 6 enemigos según dificultad)
+          // Pisos de emboscada multi-oleada (2 a 6 enemigos; sin repetir rivales mientras el pool alcance)
           const targetWaves = Math.min(waveCapByDiff, Math.max(2, waveCapByDiff));
           const waveHpScale = targetWaves >= 5 ? 0.55 : (targetWaves >= 3 ? 0.70 : 0.90);
+          const orderedPool = (gameState.floor === 2 && pool.length > 1) ? [...pool.slice(1), pool[0]] : [...pool];
           floorEnemies = [];
           for (let wi = 0; wi < targetWaves; wi++) {
-            const baseT = pool[(wi + (gameState.floor === 2 ? 1 : 0)) % pool.length] || pool[0];
+            const baseT = orderedPool[wi % orderedPool.length] || pool[0];
             floorEnemies.push(Object.assign({}, baseT, {
               hp: Math.max(14, Math.round((baseT.hp || 30) * waveHpScale))
             }));
           }
         } else if (waveCapByDiff >= 3 && Math.random() < 0.35) {
-          // En dificultades altas, otros pisos también pueden tener 3-4 oleadas
+          // En dificultades altas, otros pisos también pueden tener 3-4 oleadas sin repetir enemigos innecesariamente
           const targetWaves = Math.min(waveCapByDiff, 3 + (diffKey === "nightmare" ? 1 : 0));
           const waveHpScale = 0.68;
+          const shuffledPool = [...pool].sort(() => Math.random() - 0.5);
           floorEnemies = [];
           for (let wi = 0; wi < targetWaves; wi++) {
-            const baseT = pool[wi % pool.length] || pool[0];
+            const baseT = shuffledPool[wi % shuffledPool.length] || pool[0];
             floorEnemies.push(Object.assign({}, baseT, {
               hp: Math.max(14, Math.round((baseT.hp || 30) * waveHpScale))
             }));
@@ -26505,8 +26527,9 @@ function openFighterInspect(who = "player") {
     document.getElementById("enemy-name-tag").innerText = e.name.toUpperCase();
     const traitTag = document.getElementById("enemy-trait-tag");
     if (traitTag) {
-      traitTag.innerText = e.traitShort || (e.traitName ? `★ ${e.traitName.split(' ')[0]}` : "");
-      traitTag.title = e.traitName ? `Rasgo: ${e.traitName} (Toca para ver)` : "";
+      const rawTrait = e.traitShort || (e.traitName ? `★ ${e.traitName.split(' ')[0]}` : "");
+      traitTag.innerText = rawTrait ? `RASGO · ${rawTrait.replace(/^★\s*/, "")}` : "";
+      traitTag.title = e.traitName ? `Rasgo del rival: ${e.traitName} (Toca para ver)` : "";
       traitTag.onclick = explainEnemyTrait;
       traitTag.style.cursor = "pointer";
     }

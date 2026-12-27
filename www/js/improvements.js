@@ -433,7 +433,7 @@
     _setShopPurchases(_getShopPurchases() + 1);
     updateShopPurchaseBadge();
     if (_getShopPurchases() >= SHOP_MAX_PURCHASES && typeof addLog === "function") {
-      addLog("Límite de compras alcanzado para esta visita.", "warning");
+      addLog("Límite de compras con oro alcanzado en este piso (las 💀 no cuentan).", "warning");
     }
   }
   window.recordShopPurchase = recordShopPurchase;
@@ -2059,7 +2059,7 @@
       const wrapped = function () {
         const isFree = arguments && arguments[1] && arguments[1].free === true;
         if (!isFree && !canMakeShopPurchase()) {
-          showGameToast("LÍMITE DE COMPRAS DE ORO: " + SHOP_MAX_PURCHASES + " POR VISITA", "warn");
+          showGameToast("LÍMITE DE COMPRAS CON 🪙: " + SHOP_MAX_PURCHASES + " POR PISO (las 💀 no cuentan)", "warn");
           return;
         }
         const gs = window.gameState;
@@ -2077,16 +2077,13 @@
       wrapped.__originalName = fnName;
       window[fnName] = wrapped;
     });
+    // No reiniciar shopPurchasesThisFloor al abrir el Bazar (lo gestiona startGame / initFloor / saveMidRunState)
     if (typeof window.showShopModal === "function" && !window.showShopModal.__shopReset) {
       const _origShop = window.showShopModal;
-      let _lastShopFloor = null;
       const wrappedShop = function () {
-        const curFloor = (window.gameState && window.gameState.floor);
-        if (_lastShopFloor !== curFloor) {
-          _lastShopFloor = curFloor;
-          resetShopPurchaseCount();
-        }
-        return _origShop.apply(this, arguments);
+        const res = _origShop.apply(this, arguments);
+        if (typeof updateShopPurchaseBadge === "function") updateShopPurchaseBadge();
+        return res;
       };
       wrappedShop.__shopReset = true;
       window.showShopModal = wrappedShop;

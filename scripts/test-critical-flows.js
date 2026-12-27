@@ -103,7 +103,7 @@ assert(improvements.includes('daily-btn-lbl">✓ RECLAMADO HOY') && improvements
 assert(improvements.includes('Ya reclamaste hoy'), 'El modal de recompensa diaria ya reclamada usa el mensaje correcto');
 assert(html.includes('DESAFÍO DE BATALLA') && betBlock.includes('bet-risk-slider'), 'La pantalla previa muestra el selector horizontal de dificultad de batalla');
 assert(!betBlock.includes('suicida'), 'La pantalla de desafío ya no usa la etiqueta "suicida"');
-assert(game.includes('Sube la barra de dificultad para mejorar la recompensa al vencer.'), 'La pantalla explica el riesgo-recompensa sin regalar oro');
+assert(game.includes('Elige el nivel de riesgo de combate para mejorar tu botín.'), 'La pantalla explica el riesgo-recompensa sin regalar oro');
 assert(html.includes('El juego no muestra anuncios interesantes'), 'La política de privacidad corrige la contradicción de anuncios');
 assert(html.includes('Sin iniciar sesión no se envía nada a servidores'), 'La política aclara el envío solo con Google/Firebase');
 assert(game.includes('Tus jugadas principales'), 'El tutorial ya no dice "Tus 3 Jugadas" como si fuera el total');
@@ -161,6 +161,18 @@ assert(styleCss.includes('z-index: 5000 !important;') && styleCss.includes('z-in
 assert(game.includes('function syncModalFxBlocking(') && game.includes('MutationObserver') &&
   game.includes('if (syncModalFxBlocking()) return;'),
   'game.js pausa/limpia FX y burbujas al abrir cualquier modal mediante MutationObserver y syncModalFxBlocking');
+
+console.log('== Fase F2: copy y flujos (Nivel, Talento, Bazar, Habilidad Nv.6, Piso/Acto, Caparazón) ==');
+assert(html.includes('Crecimiento automático aplicado (+Atributos y 1 Talento).') && !html.includes('¡Elige una bendición permanente!'),
+  'index.html #screen-levelup alinea copy sin prometer bendición falsa');
+assert(!game.includes('meta[heroKey].talentPoints = (meta[heroKey].talentPoints || 0) + 1;'),
+  'gainExp no duplica puntos de talento en heroMeta (1 punto real por nivel)');
+assert(game.includes('VER / COMPARAR EN STATS') && game.includes('_justUnlockedSkill'),
+  'Desbloqueo de habilidad Nv.6 permite abrir detalle en STATS');
+assert(game.includes('🏰 PISO ${curFloor} · ACTO ${curAct}') && game.includes('RIESGO ${lvl} · ${cfg.name}'),
+  '#screen-bet muestra Piso/Acto y etiqueta RIESGO en lugar de NIVEL');
+assert(game.includes('RASGO · ${') && improvements.includes('las 💀 no cuentan'),
+  'Caparazón se etiqueta con RASGO y el Bazar aclara límite de oro vs Criptas');
 
 console.log(`\nResultado: ${pass} pass / ${fail} fail`);
 if (fail > 0) process.exit(1);
