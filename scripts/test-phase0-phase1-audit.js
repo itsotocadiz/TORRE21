@@ -10,11 +10,11 @@ const htmlSrc = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'
 const cssSrc = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
 
 // ==========================================
-// 1. FASE 0.1 (evolucionado): Apuesta de Monedas horizontal al inicio de batalla
+// 1. FASE 0.1 (evolucionado): Barra de Dificultad/Riesgo de Batalla
 // ==========================================
-assert(htmlSrc.includes('id="bet-gold-slider"'), 'index.html debe ofrecer la barra horizontal de apuesta de monedas');
+assert(htmlSrc.includes('id="bet-risk-slider"'), 'index.html debe ofrecer la barra horizontal de dificultad de batalla');
 assert(!gameSrc.includes('0 HP (gratis)'), 'BET_LABELS no debe incluir "0 HP (gratis)"');
-assert(gameSrc.includes('gameState.battleGoldBet = amount;'), 'placeBet debe registrar la apuesta de monedas de batalla');
+assert(gameSrc.includes('gameState.battleRiskLevel = lvl;'), 'placeBet debe registrar el nivel de riesgo de batalla');
 assert(!htmlSrc.includes('onclick="placeBet(0)"'), 'index.html no debe ofrecer botón legacy de 0 HP');
 
 // ==========================================

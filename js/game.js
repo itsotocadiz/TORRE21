@@ -9303,7 +9303,7 @@ const GAME_VERSION = "v4.5.1";
         floor: gameState.floor,
         enemyFloor: gameState.enemyFloor || gameState.floor,
         gold: gameState.gold,
-        battleGoldBet: gameState.battleGoldBet || 0,
+        battleRiskLevel: gameState.battleRiskLevel || 1,
         battleBetPlaced: !!gameState.battleBetPlaced,
         killCount: gameState.killCount,
         runStats: gameState.runStats || null,
@@ -9427,7 +9427,7 @@ const GAME_VERSION = "v4.5.1";
       gameState.floor = saved.floor;
       gameState.enemyFloor = saved.enemyFloor || saved.floor;
       gameState.gold = saved.gold || 0;
-      gameState.battleGoldBet = saved.battleGoldBet || 0;
+      gameState.battleRiskLevel = saved.battleRiskLevel || 1;
       gameState.battleBetPlaced = !!saved.battleBetPlaced;
       gameState.killCount = saved.killCount || 0;
       gameState.runStats = saved.runStats || gameState.runStats || null;
@@ -11279,20 +11279,23 @@ const GAME_VERSION = "v4.5.1";
       }
 
     addLog(`¡${e.name} ha sido derrotado!`, "kill");
-    if (gameState.battleGoldBet && gameState.battleGoldBet > 0) {
-      const wager = gameState.battleGoldBet;
-      const isBossBattle = Boolean(e && (e.isBoss || e.isFinalBoss || e.tier === "boss"));
-      const mult = isBossBattle ? 2.5 : 2;
-      const payout = Math.round(wager * mult);
-      gameState.gold = (gameState.gold || 0) + payout;
-      gameState.battleGoldBet = 0;
-      gameState.battleBetPlaced = false;
-      spawnFloatingText("player-sprite", `🪙 +${payout} APUESTA`, "gold");
-      addLog(`🪙 ¡Apuesta ganada! Apostaste ${wager} y cobras +${payout} monedas (×${mult}).`, "gold");
-    } else {
-      gameState.battleGoldBet = 0;
-      gameState.battleBetPlaced = false;
+    const riskLvl = gameState.battleRiskLevel || 1;
+    const riskCfg = (typeof BATTLE_RISK_TIERS !== "undefined" && BATTLE_RISK_TIERS[riskLvl]) ? BATTLE_RISK_TIERS[riskLvl] : null;
+    if (riskCfg && riskLvl > 1) {
+      if (riskCfg.cryptReward > 0) {
+        if (typeof addPlayerCryptCoins === "function") addPlayerCryptCoins(riskCfg.cryptReward);
+        else {
+          const curC = parseInt(localStorage.getItem("bj_crypt_coins") || "0", 10) || 0;
+          try { localStorage.setItem("bj_crypt_coins", String(curC + riskCfg.cryptReward)); } catch (_) {}
+        }
+      }
+      const bonusGold = riskCfg.goldBonusFlat || 0;
+      if (bonusGold > 0) gameState.gold = (gameState.gold || 0) + bonusGold;
+      spawnFloatingText("player-sprite", `🏆 +${riskCfg.cryptReward} 💀`, "gold");
+      addLog(`⚔️ ¡Desafío ${riskCfg.name} superado! Recompensa: +${riskCfg.cryptReward} 💀 Criptas${bonusGold > 0 ? ` y +${bonusGold} 🪙` : ""}.`, "gold");
     }
+    gameState.battleRiskLevel = 1;
+    gameState.battleBetPlaced = false;
     if (e.trait === "dragon" || (e.name && /dragón/i.test(e.name))) unlockAchievement("tower_dragon_slayer");
     playVictorySound();
     await sleep(800);
@@ -20159,9 +20162,7 @@ function openFighterInspect(who = "player") {
       if (activeSyns.length > 0) {
         synShelf.classList.remove("hidden");
         synShelf.innerHTML = activeSyns.map(s => `
-          <div class="synergy-chip" onclick="explainEquipmentPill('synergies')" title="${s.desc}">
-            <span>${s.icon}</span> <b>${s.name}</b>
-          </div>
+          <button type="button" class="mini-perk-badge" onclick="event.stopPropagation(); explainEquipmentPill('synergies')" title="${s.name}: ${s.desc}" aria-label="${s.name}: ${s.desc}">${s.icon}</button>
         `).join("");
       } else {
         synShelf.classList.add("hidden");
@@ -21808,68 +21809,46 @@ function openFighterInspect(who = "player") {
   const BET_LABELS = ["1 poder (prudente)", "5 poder (poco riesgo)", "10 poder (riesgo medio)", "15 poder (arriesgado)", "25 poder (máximo ataque)"];
   const BET_COLORS = ["#45a29e", "#e63946", "#f4a261", "#a8dadc", "#ff6b6b"];
 
-  function _getBattleBetMultiplier(enemy) {
-    return Boolean(enemy && (enemy.isBoss || enemy.isFinalBoss || enemy.tier === "boss")) ? 2.5 : 2;
-  }
+  const BATTLE_RISK_TIERS = {
+    1: { level: 1, name: "ESTÁNDAR",   hpMult: 1.00, pwrBonus: 0, cryptReward: 0, goldBonusFlat: 0,  desc: "Rival normal (×1.0) · Botín base" },
+    2: { level: 2, name: "DESAFIANTE", hpMult: 1.20, pwrBonus: 1, cryptReward: 2, goldBonusFlat: 5,  desc: "Rival +20% HP, +1 PWR → +2 💀 Criptas y +5 🪙" },
+    3: { level: 3, name: "BRUTAL",     hpMult: 1.40, pwrBonus: 2, cryptReward: 4, goldBonusFlat: 10, desc: "Rival +40% HP, +2 PWR → +4 💀 Criptas y +10 🪙" },
+    4: { level: 4, name: "ABISAL",     hpMult: 1.65, pwrBonus: 3, cryptReward: 8, goldBonusFlat: 15, desc: "Rival +65% HP, +3 PWR → +8 💀 Criptas y +15 🪙" }
+  };
+  window.BATTLE_RISK_TIERS = BATTLE_RISK_TIERS;
 
-  function updateGoldBetPreview(val) {
-    const maxGold = Math.max(0, Math.floor(gameState.gold || 0));
-    const amount = Math.max(0, Math.min(maxGold, Math.floor(Number(val) || 0)));
-    const slider = document.getElementById("bet-gold-slider");
-    if (slider && String(slider.value) !== String(amount)) slider.value = String(amount);
-    const amtEl = document.getElementById("bet-gold-amount-val");
-    if (amtEl) amtEl.innerText = `${amount} 🪙`;
-    const mult = _getBattleBetMultiplier(gameState && gameState.enemy);
-    const reward = amount > 0 ? Math.round(amount * mult) : 0;
+  function updateBattleRiskPreview(levelVal) {
+    const lvl = Math.max(1, Math.min(4, Math.floor(Number(levelVal) || 1)));
+    const cfg = BATTLE_RISK_TIERS[lvl] || BATTLE_RISK_TIERS[1];
+    const slider = document.getElementById("bet-risk-slider");
+    if (slider && String(slider.value) !== String(lvl)) slider.value = String(lvl);
+    const titleEl = document.getElementById("bet-gold-amount-val");
+    if (titleEl) titleEl.innerText = `NIVEL ${lvl} · ${cfg.name}`;
     const rewEl = document.getElementById("bet-gold-reward-val");
-    if (rewEl) {
-      rewEl.innerText = amount > 0
-        ? `Premio si vences: +${reward} 🪙 (×${mult})`
-        : "Toca las fichas para tirar monedas a la mesa";
-    }
-    const potChipsEl = document.getElementById("bet-poker-pot-chips");
-    if (potChipsEl) {
-      const stacks = amount <= 0 ? 0 : Math.min(8, Math.max(1, Math.ceil(amount / 10)));
-      potChipsEl.innerText = stacks > 0 ? "🪙".repeat(stacks) : "—";
-    }
+    if (rewEl) rewEl.innerText = cfg.desc;
+    document.querySelectorAll(".bet-risk-tick").forEach(btn => {
+      btn.classList.toggle("active", parseInt(btn.getAttribute("data-risk"), 10) === lvl);
+    });
     const confirmBtn = document.getElementById("btn-confirm-gold-bet");
     if (confirmBtn) {
-      confirmBtn.innerText = amount > 0 ? `🪙 APOSTAR ${amount} Y COMBATIR` : "⚔️ COMBATIR SIN APOSTAR";
+      confirmBtn.innerText = lvl === 1 ? "⚔️ COMBATIR (ESTÁNDAR)" : `🔥 ACEPTAR DESAFÍO ${cfg.name}`;
     }
   }
-  window.updateGoldBetPreview = updateGoldBetPreview;
+  window.updateBattleRiskPreview = updateBattleRiskPreview;
 
-  function addPokerBetChip(delta) {
-    const slider = document.getElementById("bet-gold-slider");
-    const cur = slider ? Math.floor(Number(slider.value) || 0) : 0;
-    const maxGold = Math.max(0, Math.floor(gameState.gold || 0));
-    const next = Math.min(maxGold, cur + Math.max(1, Math.floor(Number(delta) || 1)));
-    updateGoldBetPreview(next);
-    try { playButtonClickSound(); } catch (_) {}
+  function confirmBattleRisk() {
+    const slider = document.getElementById("bet-risk-slider");
+    const lvl = slider ? Math.floor(Number(slider.value) || 1) : 1;
+    placeBet(lvl);
   }
-  window.addPokerBetChip = addPokerBetChip;
-
-  function setGoldBetPreset(ratio) {
-    const maxGold = Math.max(0, Math.floor(gameState.gold || 0));
-    const target = ratio <= 0 ? 0 : Math.min(maxGold, Math.round(maxGold * ratio));
-    updateGoldBetPreview(target);
-    try { playButtonClickSound(); } catch (_) {}
-  }
-  window.setGoldBetPreset = setGoldBetPreset;
-
-  function confirmGoldBet() {
-    const slider = document.getElementById("bet-gold-slider");
-    const amount = slider ? Math.floor(Number(slider.value) || 0) : 0;
-    placeBet(amount);
-  }
-  window.confirmGoldBet = confirmGoldBet;
+  window.confirmBattleRisk = confirmBattleRisk;
 
   function showBetScreen(forceModal = false) {
     if (typeof ensureBattleStateInitialized === "function") ensureBattleStateInitialized();
     const p = gameState.player;
     const e = gameState.enemy;
 
-    // La apuesta de monedas SOLO aparece una vez al inicio de la batalla (no entre manos)
+    // La barra de dificultad SOLO aparece una vez al inicio de la batalla (no entre manos)
     if (!forceModal || gameState.battleBetPlaced) {
       p.betAmount = 0;
       p.turnDoubleDamage = false;
@@ -21882,56 +21861,39 @@ function openFighterInspect(who = "player") {
       return;
     }
 
-    const maxGold = Math.max(0, Math.floor(gameState.gold || 0));
-    const mult = _getBattleBetMultiplier(e);
     const desc = document.getElementById("bet-desc");
     if (desc) {
-      desc.innerHTML = `Elige cuántas monedas apostar al iniciar la batalla contra <b>${e ? e.name : "el rival"}</b>.<br>` +
-        `<span style="color:#ffd166;font-size:11.5px;">Saldo actual: <b>${maxGold} 🪙</b> • Si vences cobras <b>×${mult}</b>.</span>` +
-        `<div style="margin-top:4px;font-size:11px;color:#94a3b8;">No afecta tu daño ni tu vida; solo arriesgas las monedas elegidas.</div>`;
+      desc.innerHTML = `Enfrentas a <b>${e ? e.name : "tu rival"}</b> (❤️ ${e ? e.maxHp : 0} HP · ⚔️ ${e ? e.pwr : 0} PWR).<br>` +
+        `<span style="color:#ffd166;font-size:11.5px;">Sube la barra de dificultad para mejorar la recompensa al vencer.</span>`;
     }
-
-    const slider = document.getElementById("bet-gold-slider");
-    if (slider) {
-      slider.min = "0";
-      slider.max = String(maxGold);
-      slider.step = "1";
-      slider.value = "0";
-      slider.disabled = (maxGold <= 0);
-    }
-    const maxLbl = document.getElementById("bet-gold-max-label");
-    if (maxLbl) maxLbl.innerText = `${maxGold} 🪙`;
-    updateGoldBetPreview(0);
+    updateBattleRiskPreview(1);
 
     gameState.phase = "bet";
     rememberModalFocus("screen-bet");
-    showModalWithFocus("screen-bet", "#bet-gold-slider");
+    showModalWithFocus("screen-bet", "#bet-risk-slider");
     const ctrl = document.getElementById("controls");
     if (ctrl) ctrl.style.display = "none";
   }
 
   let _isPlacingBet = false;
-  function placeBet(amount) {
+  function placeBet(riskLevel) {
     if (_isPlacingBet) return;
     const p = gameState.player;
-    if (!p || !gameState.enemy) return;
-    const maxGold = Math.max(0, Math.floor(gameState.gold || 0));
-    amount = Math.floor(Number(amount) || 0);
-    if (amount < 0 || amount > maxGold) {
-      addLog(`Apuesta de monedas no válida. Tienes ${maxGold} 🪙 disponibles.`, "warning");
-      return;
-    }
+    const e = gameState.enemy;
+    if (!p || !e) return;
+    const lvl = Math.max(1, Math.min(4, Math.floor(Number(riskLevel) || 1)));
+    const cfg = BATTLE_RISK_TIERS[lvl] || BATTLE_RISK_TIERS[1];
     _isPlacingBet = true;
-    // Desacoplado del daño: betAmount queda en 0; solo apuesta económica de monedas
     p.betAmount = 0;
-    gameState.battleGoldBet = amount;
+    gameState.battleRiskLevel = lvl;
     gameState.battleBetPlaced = true;
-    if (amount > 0) {
-      gameState.gold = Math.max(0, maxGold - amount);
-      const mult = _getBattleBetMultiplier(gameState.enemy);
-      addLog(`🪙 Apuesta de batalla: ${amount} monedas (Premio si vences: +${Math.round(amount * mult)} 🪙).`, "gold");
+    if (lvl > 1) {
+      e.maxHp = Math.round((e.maxHp || 30) * cfg.hpMult);
+      e.hp = e.maxHp;
+      e.pwr = (e.pwr || 5) + cfg.pwrBonus;
+      addLog(`🔥 Desafío ${cfg.name} activado: ${e.name} sube a ${e.maxHp} HP y ${e.pwr} PWR (+${cfg.cryptReward} 💀 al vencer).`, "critical");
     } else {
-      addLog(`⚔️ Batalla iniciada sin apuesta de monedas.`, "info");
+      addLog(`⚔️ Batalla en dificultad Estándar.`, "info");
     }
     gameState.phase = "hand";
     hideModalWithFocus("screen-bet");
@@ -22930,10 +22892,7 @@ function openFighterInspect(who = "player") {
 
       // SPRINT 4 — Perks Tácticos: evaluar y aplicar los combos de condición
       if (typeof evaluateSynergies === "function") {
-        const perkActivated = evaluateSynergies(p, e, gameState);
-        if (perkActivated.length > 0) {
-          if (typeof showSynergyPopups === "function") showSynergyPopups(perkActivated);
-        }
+        evaluateSynergies(p, e, gameState);
       }
 
       // Perk Táctico [Toque de Midas]: +2 de Oro por ganar la mano
@@ -23534,7 +23493,6 @@ function openFighterInspect(who = "player") {
 
       if (dmg === 0) {
         addLog(`🛡️ Armadura de ${e.name} bloqueó tu golpe (0 daño).`, "warning");
-        showCombatBanner("🛡️ ¡GOLPE RESISTIDO!", `${e.name} resistió tu impacto con su armadura (DEF ${effectiveEnemyDef})`, "tie");
         spawnFloatingText("enemy-sprite", "🛡️ BLOQUEADO (0)", "shield");
         playShieldSound();
         await sleep(340);
@@ -23845,7 +23803,6 @@ function openFighterInspect(who = "player") {
         // BLOQUEO TOTAL POR ARMADURA (DEF)
         const suddenNote = isSuddenDeath ? ` [EN MUERTE SÚBITA x${suddenMult}]` : "";
         addLog(`🛡️ Tu armadura bloqueó el contraataque de ${e.name} (0 daño recibido).`, "heal");
-        showCombatBanner("🛡️ ¡GOLPE BLOQUEADO!", `Tu armadura (DEF ${totalDef}) neutralizó el ataque x${suddenMult} de ${e.name} (0 daño)`, "player-win");
         spawnFloatingText("player-sprite", "🛡️ BLOQUEADO (0)", "shield");
         playShieldSound();
         const pShieldWrap = document.getElementById("player-shield-wrapper");
@@ -23889,7 +23846,6 @@ function openFighterInspect(who = "player") {
           showCombatBanner(`🔥 ¡GOLPE DE FURIA (x${suddenMult})!`, `Ataque x${suddenMult} (${rawDmg}) - DEF (${totalDef}) = ${incomingDmg} daño`, "enemy-win");
         } else {
           addLog(`👹 ${e.name} contraataca por ${incomingDmg} de daño.`, "damage");
-          showCombatBanner("🛡️ ¡CONTRAGOLPE RIVAL!", `Ataque (${rawDmg}) - DEF (${totalDef}) = ${incomingDmg} daño`, "enemy-win");
         }
         await sleep(50);
 
@@ -26252,9 +26208,8 @@ function openFighterInspect(who = "player") {
       }
     }
 
-    const screen = document.getElementById("screen-combat-start");
-    if (screen) screen.classList.remove("hidden");
-    try { playCombatEncounterTerrorSound(); } catch (_) {}
+    // Fusión anti-ventanas: ir directo al selector de Desafío de Batalla (1 sola pantalla previa en vez de 2)
+    confirmStartCombat();
   }
   window.showCombatStartPrompt = showCombatStartPrompt;
 
@@ -26271,7 +26226,7 @@ function openFighterInspect(who = "player") {
     const screen = document.getElementById("screen-combat-start");
     if (screen) screen.classList.add("hidden");
     gameState.battleBetPlaced = false;
-    gameState.battleGoldBet = 0;
+    gameState.battleRiskLevel = 1;
     if (gameState.player) gameState.player.betAmount = 0;
     showBetScreen(true);
   }

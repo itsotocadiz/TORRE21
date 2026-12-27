@@ -1250,6 +1250,8 @@
             <span id="player-sprite-icon"><img src="assets/svg/knight_idle.svg" class="sprite-img player-sprite-img" alt="" onerror="if(!this.getAttribute('data-retried')){this.setAttribute('data-retried','1');this.src='assets/svg/knight_idle.svg';}"></span>
             <div id="player-streak-badge" class="player-streak-badge hidden" onclick="event.stopPropagation(); showStreakInfoModal();" title="Racha de victorias (Toca para ver bonificación)">🔥 x1.5</div>
             <div id="player-acc-slot" class="player-acc-slot" onclick="inspectActiveBlessing(event)" title="Medallón de Bendición del Destino (Toca para ver)"></div>
+            <!-- PERKS TÁCTICOS MINI JUNTO AL PERSONAJE -->
+            <div id="active-synergies-shelf" class="active-synergies-shelf player-side-perks hidden" onclick="event.stopPropagation()"></div>
           </div>
           <div class="fighter-meta">
             <div class="fighter-title-row" style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
@@ -1591,32 +1593,27 @@
     </div>
   </div>
 
-  <!-- PANTALLA DE APUESTA DE MONEDAS ESTILO BET DE PÓKER (SOLO AL INICIO DE LA BATALLA) -->
+  <!-- PANTALLA DE RIESGO / DIFICULTAD DE BATALLA (SOLO AL INICIO DE LA BATALLA) -->
   <div id="screen-bet" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="bet-title" tabindex="-1">
-    <div class="floor-transition-inner bet-gold-box bet-poker-table">
-      <div class="floor-icon">🪙</div>
-      <h2 id="bet-title">MESA DE APUESTA (BET)</h2>
+    <div class="floor-transition-inner bet-gold-box bet-risk-box">
+      <div class="floor-icon">⚔️</div>
+      <h2 id="bet-title">DESAFÍO DE BATALLA</h2>
       <p id="bet-desc"></p>
-      <div class="bet-poker-felt">
-        <div class="bet-poker-pot-chips" id="bet-poker-pot-chips" aria-hidden="true">🪙</div>
-        <div class="bet-gold-amount-val" id="bet-gold-amount-val">0 🪙</div>
-        <div class="bet-gold-reward-val" id="bet-gold-reward-val">Toca las fichas para apostar en la mesa</div>
+      <div class="bet-risk-card" id="bet-risk-card">
+        <div class="bet-risk-tier-name" id="bet-gold-amount-val">NIVEL 1 · ESTÁNDAR</div>
+        <div class="bet-gold-reward-val" id="bet-gold-reward-val">Rival normal (×1.0) · Recompensa estándar</div>
       </div>
-      <input type="range" id="bet-gold-slider" class="bet-gold-slider hidden" min="0" max="0" step="1" value="0" aria-label="Cantidad de monedas a apostar en esta batalla" oninput="updateGoldBetPreview(this.value)">
-      <div class="bet-poker-chips-row">
-        <button type="button" class="poker-chip-btn chip-1" onclick="addPokerBetChip(1)">+1</button>
-        <button type="button" class="poker-chip-btn chip-5" onclick="addPokerBetChip(5)">+5</button>
-        <button type="button" class="poker-chip-btn chip-10" onclick="addPokerBetChip(10)">+10</button>
-        <button type="button" class="poker-chip-btn chip-25" onclick="addPokerBetChip(25)">+25</button>
+      <div class="bet-slider-wrap">
+        <input type="range" id="bet-risk-slider" class="bet-gold-slider bet-risk-slider" min="1" max="4" step="1" value="1" aria-label="Nivel de dificultad y recompensa para esta batalla" oninput="updateBattleRiskPreview(this.value)">
+        <div class="bet-risk-ticks">
+          <button type="button" class="bet-risk-tick active" data-risk="1" onclick="updateBattleRiskPreview(1)">1·Normal</button>
+          <button type="button" class="bet-risk-tick" data-risk="2" onclick="updateBattleRiskPreview(2)">2·Osado</button>
+          <button type="button" class="bet-risk-tick" data-risk="3" onclick="updateBattleRiskPreview(3)">3·Brutal</button>
+          <button type="button" class="bet-risk-tick" data-risk="4" onclick="updateBattleRiskPreview(4)">4·Abisal</button>
+        </div>
       </div>
-      <div class="bet-gold-presets bet-poker-utils">
-        <button type="button" class="bet-preset-btn" onclick="setGoldBetPreset(0)">↺ LIMPIAR</button>
-        <button type="button" class="bet-preset-btn" onclick="setGoldBetPreset(0.5)">50%</button>
-        <button type="button" class="bet-preset-btn" onclick="setGoldBetPreset(1)">🔥 ALL-IN</button>
-      </div>
-      <span id="bet-gold-max-label" class="hidden">0 🪙</span>
-      <button type="button" id="btn-confirm-gold-bet" class="cs-start-btn" onclick="confirmGoldBet()">
-        ⚔️ COMBATIR SIN APOSTAR
+      <button type="button" id="btn-confirm-gold-bet" class="cs-start-btn" onclick="confirmBattleRisk()">
+        ⚔️ INICIAR BATALLA
       </button>
     </div>
   </div>
@@ -1720,8 +1717,6 @@
   </div>
 
   <div id="controls">
-    <!-- BANNER DISCRETO DE SINERGIAS ACTIVAS -->
-    <div id="active-synergies-shelf" class="active-synergies-shelf hidden"></div>
     <!-- INDICADOR TÁCTICO D&D EN TIEMPO REAL (% SEGURO / % CRÍTICO 19-21) -->
     <div id="combat-dnd-odds-pill" class="combat-dnd-odds-pill hidden" aria-live="polite"></div>
 

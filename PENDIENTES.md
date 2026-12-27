@@ -33,6 +33,11 @@ Estado actual:
 - **Corregido:** `EN_TRANSLATION_INCOMPLETE` bloquea la selección de EN hasta conectar las 56 claves pendientes. Al elegir inglés la app vuelve a español y avisa; si el guardado ya estaba en EN, también se resuelve a español. No se simula una UI a medias.
 - **Verificación:** sync de 3 copias OK; `npm run verify` 0 errores/0 advertencias; regresión añadida en `test-critical-flows.js`. La prueba runtime del selector quedó bloqueada por un timeout intermitente del harness; la corrección está cubierta por prueba estática.
 - **Pendiente:** conectar las 56 claves de tienda/ajustes/crónica/CÓDICE y quitar el bloqueo; después puede reevaluarse EN.
+### Bitácora 5.59 — Perks mini junto al héroe, Barra de Desafío de Batalla y reducción radical de ventanas (26-12)
+- **Perks tácticos mini:** `#active-synergies-shelf` movido al costado de `#player-sprite` como micro-insignias (`22×22 px`) que no ocupan espacio de la mesa; silenciados los popups intrusivos de `showSynergyPopups` en cada mano.
+- **Barra Selectora de Desafío de Batalla (`#screen-bet`):** reemplaza la apuesta de monedas (evitando inflación de oro) por 4 niveles de riesgo (`Estándar / Desafiante / Brutal / Abisal`) que escalan al rival a cambio de mejores recompensas (`+2/+4/+8 💀 Criptas` y oro moderado). Fusionado el paso `VS` para mostrar 1 sola pantalla previa antes de combatir.
+- **Limpieza de banners en batalla:** eliminados los banners rutinarios (`¡GOLPE RESISTIDO!`, `¡GOLPE BLOQUEADO!`, `¡CONTRAGOLPE RIVAL!`) dejando solo los globos cómic y banners para momentos verdaderamente épicos.
+
 ### Bitácora 5.58 — Fixes reales de dispositivo (STATS, Tier 4, BET Póker, Mini Casino, Clamping y Galería) (26-12)
 - **STATS (`openFighterInspect`):** eliminado el bloque duplicado de `enemyAbilityBox` que pisaba la habilidad del jugador con la del rival.
 - **Tier 4 de cartas:** elevado `#screen-rewarded-ad` a `z-index: 100500` para que aparezca siempre delante de Tienda/Forja/Detalle.

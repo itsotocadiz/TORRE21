@@ -35,15 +35,15 @@ function sliceFn(source, name, nextName) {
   return source.slice(start, end > start ? end : start + 12000);
 }
 
-console.log('== Fase 3: apuesta de monedas al inicio de batalla ==');
+console.log('== Fase 3: barra de dificultad/riesgo al inicio de batalla ==');
 const betBlock = html.slice(html.indexOf('id="screen-bet"'), html.indexOf('id="screen-fate-wheel"'));
 
-assert(betBlock.includes('id="bet-gold-slider"') && betBlock.includes('addPokerBetChip(5)'), '#screen-bet ofrece mesa de apuesta BET de póker con fichas táctiles');
-assert(betBlock.includes('confirmGoldBet()') && betBlock.includes('setGoldBetPreset('), '#screen-bet incluye confirmación y atajos rápidos de monedas');
+assert(betBlock.includes('id="bet-risk-slider"') && betBlock.includes('confirmBattleRisk()'), '#screen-bet ofrece barra selectora de dificultad y recompensa de batalla');
+assert(betBlock.includes('updateBattleRiskPreview(1)') && betBlock.includes('updateBattleRiskPreview(4)'), '#screen-bet incluye los 4 niveles de riesgo táctico');
 assert(!betBlock.includes('placeBet(1)') && !betBlock.includes('1 Poder'), '#screen-bet ya no usa tarjetas de Apuesta de Poder');
-assert(game.includes('if (!forceModal || gameState.battleBetPlaced)'), 'La apuesta de monedas solo aparece una vez al inicio de la batalla');
-assert(game.includes('p.betAmount = 0;') && game.includes('gameState.battleGoldBet = amount;'), 'placeBet desacopla la apuesta del daño y registra las monedas apostadas');
-assert(game.includes('if (amount < 0 || amount > maxGold)'), 'placeBet rechaza apuestas mayores que el oro disponible');
+assert(game.includes('if (!forceModal || gameState.battleBetPlaced)'), 'El selector de dificultad solo aparece una vez al inicio de la batalla');
+assert(game.includes('p.betAmount = 0;') && game.includes('gameState.battleRiskLevel = lvl;'), 'placeBet aplica el nivel de riesgo sin inflar oro infinito ni romper daño');
+assert(html.includes('class="active-synergies-shelf player-side-perks hidden"'), 'Los perks tácticos se ubican en miniatura al lado del personaje');
 
 console.log('== Fase 3B: video de introducción y tirachinas único sin regreso ==');
 assert(html.includes('id="screen-intro-video"') && html.includes('assets/video/intro_torre21.mp4'), 'index.html incluye el reproductor del video de introducción');
@@ -100,9 +100,9 @@ assert(improvements.includes('✓ RECLAMADO HOY'), 'La recompensa diaria marcada
 assert(improvements.includes('daily-btn-lbl">✓ RECLAMADO HOY') && improvements.includes('daily-btn-lbl">RECLAMAR RECOMPENSA DE HOY'),
   'El botón de recompensa diaria se reescribe con la etiqueta correcta según el estado');
 assert(improvements.includes('Ya reclamaste hoy'), 'El modal de recompensa diaria ya reclamada usa el mensaje correcto');
-assert(html.includes('MESA DE APUESTA (BET)') && betBlock.includes('addPokerBetChip'), 'La pantalla de apuesta muestra la mesa BET de póker con fichas');
-assert(!betBlock.includes('suicida'), 'La apuesta ya no usa la etiqueta "suicida"');
-assert(game.includes('No afecta tu daño ni tu vida; solo arriesgas las monedas elegidas.'), 'La pantalla de apuesta explica que solo arriesga monedas');
+assert(html.includes('DESAFÍO DE BATALLA') && betBlock.includes('bet-risk-slider'), 'La pantalla previa muestra el selector horizontal de dificultad de batalla');
+assert(!betBlock.includes('suicida'), 'La pantalla de desafío ya no usa la etiqueta "suicida"');
+assert(game.includes('Sube la barra de dificultad para mejorar la recompensa al vencer.'), 'La pantalla explica el riesgo-recompensa sin regalar oro');
 assert(html.includes('El juego no muestra anuncios interesantes'), 'La política de privacidad corrige la contradicción de anuncios');
 assert(html.includes('Sin iniciar sesión no se envía nada a servidores'), 'La política aclara el envío solo con Google/Firebase');
 assert(game.includes('Tus jugadas principales'), 'El tutorial ya no dice "Tus 3 Jugadas" como si fuera el total');
