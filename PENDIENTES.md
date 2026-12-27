@@ -33,6 +33,14 @@ Estado actual:
 - **Corregido:** `EN_TRANSLATION_INCOMPLETE` bloquea la selección de EN hasta conectar las 56 claves pendientes. Al elegir inglés la app vuelve a español y avisa; si el guardado ya estaba en EN, también se resuelve a español. No se simula una UI a medias.
 - **Verificación:** sync de 3 copias OK; `npm run verify` 0 errores/0 advertencias; regresión añadida en `test-critical-flows.js`. La prueba runtime del selector quedó bloqueada por un timeout intermitente del harness; la corrección está cubierta por prueba estática.
 - **Pendiente:** conectar las 56 claves de tienda/ajustes/crónica/CÓDICE y quitar el bloqueo; después puede reevaluarse EN.
+### Bitácora 5.58 — Fixes reales de dispositivo (STATS, Tier 4, BET Póker, Mini Casino, Clamping y Galería) (26-12)
+- **STATS (`openFighterInspect`):** eliminado el bloque duplicado de `enemyAbilityBox` que pisaba la habilidad del jugador con la del rival.
+- **Tier 4 de cartas:** elevado `#screen-rewarded-ad` a `z-index: 100500` para que aparezca siempre delante de Tienda/Forja/Detalle.
+- **Mensajes y combate minimalista:** clamping estricto horizontal/vertical de globos cómic dentro de `#stage` (`max-width: min(230px, 78vw)`), límite de 2 globos en cola para evitar ruido visual, y retirados los micro-bonos pasivos extra de curación/escudo por mano ganada para recuperar el ritmo real de la Torre.
+- **Mesa de Apuesta estilo BET de Póker:** fondo mínimo inicial de `15 🪙` en Piso 1 y fichas táctiles (`+1/+5/+10/+25/ALL-IN/LIMPIAR`) con bote visual de monedas.
+- **Mini tablero táctil de Ruleta de Casino:** paño directo con `0` verde, grilla `1–12` rojo/negro y botones `ROJO/NEGRO` tocables directo en el tablero (Altar de 5 Cartas gratis al morir intacto).
+- **Galería de cartas en STATS/EQUIPO:** grilla limpia de 3 columnas con cartas más grandes y sin solapes dentro de `#screen-inspect`.
+
 ### Bitácora 5.57 — Globos cómic, habilidades en STATS, Ruleta de Casino y Video con Voz Épica ES (26-12)
 - **Globos de combate estilo cómic:** `spawnComicBubble` y `_renderFloatingTextImmediate` muestran globos entintados distintos para impacto normal (`.comic-bubble-normal`), bloqueo/escudo (`.comic-bubble-block`) y crítico/21 (`.comic-bubble-crit`) tanto al atacar como al recibir daño.
 - **Habilidades en menú STATS (`#screen-inspect`):** añadido `#inspect-ability-box` mostrando Habilidad Activa + Pasiva de Clase del jugador y Rasgo/Habilidad especial + afijos del rival.

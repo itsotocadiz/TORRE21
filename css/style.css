@@ -1678,6 +1678,9 @@ header {
   top: clamp(60px, 18%, 140px);
   left: 12px;
   right: 12px;
+  max-width: calc(100% - 24px);
+  box-sizing: border-box;
+  overflow-wrap: break-word;
   background: rgba(13,20,30,0.96);
   border: 2px solid #ffd166;
   border-radius: 10px;
@@ -10300,9 +10303,12 @@ body.sudden-death-active #stage {
   border: 2.5px solid #0b0e14;
   box-shadow: 3px 3px 0 #0b0e14;
   font-weight: 900 !important;
-  letter-spacing: 0.4px;
+  letter-spacing: 0.3px;
   text-shadow: none !important;
-  white-space: nowrap;
+  max-width: min(230px, 78vw);
+  white-space: normal;
+  text-align: center;
+  line-height: 1.2;
 }
 .comic-bubble::after {
   content: "";
@@ -10473,6 +10479,103 @@ body.sudden-death-active #stage {
   border-color: #ffd166;
   background: rgba(255, 209, 102, 0.22);
   color: #ffd166;
+}
+/* === MESA DE APUESTA BET DE PÓKER === */
+.bet-poker-felt {
+  margin: 10px 0;
+  padding: 12px;
+  border-radius: 14px;
+  background: radial-gradient(circle at center, rgba(22, 101, 52, 0.55), rgba(15, 23, 42, 0.92));
+  border: 2px solid rgba(255, 209, 102, 0.55);
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.6);
+}
+.bet-poker-pot-chips {
+  font-size: 20px;
+  min-height: 28px;
+  letter-spacing: 2px;
+  margin-bottom: 4px;
+}
+.bet-poker-chips-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 10px 0 8px;
+}
+.poker-chip-btn {
+  min-height: 48px;
+  border-radius: 999px;
+  border: 3px dashed rgba(255, 255, 255, 0.75);
+  color: #fff;
+  font-weight: 900;
+  font-size: 13px;
+  cursor: pointer;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.55);
+}
+.poker-chip-btn.chip-1 { background: #2563eb; }
+.poker-chip-btn.chip-5 { background: #dc2626; }
+.poker-chip-btn.chip-10 { background: #059669; }
+.poker-chip-btn.chip-25 { background: #7c3aed; }
+.bet-poker-utils {
+  grid-template-columns: repeat(3, 1fr);
+}
+/* === MINI TABLERO TÁCTIL DE RULETA DE CASINO === */
+.casino-felt-board {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+.casino-num-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+.casino-color-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+.casino-cell {
+  min-height: 36px;
+  border-radius: 6px;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+  font-weight: 900;
+  font-size: 12px;
+  cursor: pointer;
+}
+.casino-cell.cell-green { background: #15803d; width: 100%; }
+.casino-cell.cell-red, .casino-type-btn.cell-red { background: #b91c1c; }
+.casino-cell.cell-black, .casino-type-btn.cell-black { background: #111827; }
+.casino-cell.active, .casino-type-btn.active {
+  border: 2.5px solid #ffd166 !important;
+  box-shadow: 0 0 10px rgba(255, 209, 102, 0.75);
+  color: #fef08a !important;
+}
+/* === GALERÍA DE CARTAS GRANDE Y LEGIBLE EN STATS / EQUIPO === */
+#screen-inspect .dossier-enchanted-grid,
+#screen-inspect #inspect-hand-deck-fan {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  max-height: 240px !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  padding: 6px 4px !important;
+}
+#screen-inspect .fan-card-v33 {
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 102px !important;
+  margin: 0 !important;
+  transform: none !important;
+  padding: 6px 4px !important;
+  box-sizing: border-box !important;
+}
+#screen-inspect .fan-card-v33 .fan-card-bottom {
+  font-size: 10.5px !important;
+  white-space: normal !important;
+  line-height: 1.15 !important;
 }
 .campaign-chapter-card:hover {
   background: rgba(255, 209, 102, 0.08);

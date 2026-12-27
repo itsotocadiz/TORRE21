@@ -1591,31 +1591,32 @@
     </div>
   </div>
 
-  <!-- PANTALLA DE APUESTA DE MONEDAS (SOLO AL INICIO DE LA BATALLA) -->
+  <!-- PANTALLA DE APUESTA DE MONEDAS ESTILO BET DE PÓKER (SOLO AL INICIO DE LA BATALLA) -->
   <div id="screen-bet" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="bet-title" tabindex="-1">
-    <div class="floor-transition-inner bet-gold-box">
+    <div class="floor-transition-inner bet-gold-box bet-poker-table">
       <div class="floor-icon">🪙</div>
-      <h2 id="bet-title">APUESTA DE MONEDAS</h2>
+      <h2 id="bet-title">MESA DE APUESTA (BET)</h2>
       <p id="bet-desc"></p>
-      <div class="bet-gold-readout">
+      <div class="bet-poker-felt">
+        <div class="bet-poker-pot-chips" id="bet-poker-pot-chips" aria-hidden="true">🪙</div>
         <div class="bet-gold-amount-val" id="bet-gold-amount-val">0 🪙</div>
-        <div class="bet-gold-reward-val" id="bet-gold-reward-val">Premio si vences: +0 🪙</div>
+        <div class="bet-gold-reward-val" id="bet-gold-reward-val">Toca las fichas para apostar en la mesa</div>
       </div>
-      <div class="bet-slider-wrap">
-        <input type="range" id="bet-gold-slider" class="bet-gold-slider" min="0" max="0" step="1" value="0" aria-label="Cantidad de monedas a apostar en esta batalla" oninput="updateGoldBetPreview(this.value)">
-        <div class="bet-slider-bounds">
-          <span>0 🪙</span>
-          <span id="bet-gold-max-label">0 🪙</span>
-        </div>
+      <input type="range" id="bet-gold-slider" class="bet-gold-slider hidden" min="0" max="0" step="1" value="0" aria-label="Cantidad de monedas a apostar en esta batalla" oninput="updateGoldBetPreview(this.value)">
+      <div class="bet-poker-chips-row">
+        <button type="button" class="poker-chip-btn chip-1" onclick="addPokerBetChip(1)">+1</button>
+        <button type="button" class="poker-chip-btn chip-5" onclick="addPokerBetChip(5)">+5</button>
+        <button type="button" class="poker-chip-btn chip-10" onclick="addPokerBetChip(10)">+10</button>
+        <button type="button" class="poker-chip-btn chip-25" onclick="addPokerBetChip(25)">+25</button>
       </div>
-      <div class="bet-gold-presets">
-        <button type="button" class="bet-preset-btn" onclick="setGoldBetPreset(0)">0</button>
-        <button type="button" class="bet-preset-btn" onclick="setGoldBetPreset(0.25)">25%</button>
+      <div class="bet-gold-presets bet-poker-utils">
+        <button type="button" class="bet-preset-btn" onclick="setGoldBetPreset(0)">↺ LIMPIAR</button>
         <button type="button" class="bet-preset-btn" onclick="setGoldBetPreset(0.5)">50%</button>
-        <button type="button" class="bet-preset-btn" onclick="setGoldBetPreset(1)">MÁX</button>
+        <button type="button" class="bet-preset-btn" onclick="setGoldBetPreset(1)">🔥 ALL-IN</button>
       </div>
+      <span id="bet-gold-max-label" class="hidden">0 🪙</span>
       <button type="button" id="btn-confirm-gold-bet" class="cs-start-btn" onclick="confirmGoldBet()">
-        ⚔️ APOSTAR Y COMBATIR
+        ⚔️ COMBATIR SIN APOSTAR
       </button>
     </div>
   </div>
@@ -1657,38 +1658,35 @@
         <span id="wheel-countdown-val" class="wheel-timer-val">6</span>
       </div>
 
-      <!-- SELECTOR DE RULETA DE CASINO CON MONEDAS DE METAJUEGO (💀 CRIPTAS) -->
+      <!-- MINI TABLERO TÁCTIL DE RULETA DE CASINO (MONEDAS DE CRIPTA 💀) -->
       <div id="wheel-bet-picker" class="casino-bet-picker hidden">
         <div class="casino-balance-row">
-          <span>🎰 RULETA DE CRIPTA</span>
+          <span>🎰 TOCA EL PAÑO PARA APOSTAR</span>
           <span id="casino-crypt-balance" class="casino-crypt-balance">💀 0</span>
         </div>
-        <div class="casino-type-row">
-          <button type="button" class="casino-type-btn active" data-ctype="red" onclick="selectCasinoBetType('red')">🔴 ROJO ×2</button>
-          <button type="button" class="casino-type-btn" data-ctype="black" onclick="selectCasinoBetType('black')">⚫ NEGRO ×2</button>
-          <button type="button" class="casino-type-btn" data-ctype="green" onclick="selectCasinoBetType('green')">🟢 0 ×12</button>
-          <button type="button" class="casino-type-btn" data-ctype="number" onclick="selectCasinoBetType('number')">🔢 NÚM ×12</button>
-        </div>
-        <div id="casino-number-wrap" class="casino-number-wrap hidden">
-          <label for="casino-number-select" class="casino-num-label">Número (0–12):</label>
-          <select id="casino-number-select" class="casino-number-select" onchange="selectCasinoBetNumber(this.value)">
-            <option value="0">0 (Verde)</option>
-            <option value="1">1 (Rojo)</option>
-            <option value="2">2 (Negro)</option>
-            <option value="3">3 (Rojo)</option>
-            <option value="4">4 (Negro)</option>
-            <option value="5">5 (Rojo)</option>
-            <option value="6">6 (Negro)</option>
-            <option value="7">7 (Rojo)</option>
-            <option value="8">8 (Negro)</option>
-            <option value="9">9 (Rojo)</option>
-            <option value="10">10 (Negro)</option>
-            <option value="11">11 (Rojo)</option>
-            <option value="12">12 (Negro)</option>
-          </select>
+        <div class="casino-felt-board" id="casino-felt-board">
+          <button type="button" class="casino-cell cell-green" data-cnum="0" onclick="selectCasinoDirectNumber(0)">0 · VERDE (×12)</button>
+          <div class="casino-num-grid">
+            <button type="button" class="casino-cell cell-red" data-cnum="1" onclick="selectCasinoDirectNumber(1)">1</button>
+            <button type="button" class="casino-cell cell-black" data-cnum="2" onclick="selectCasinoDirectNumber(2)">2</button>
+            <button type="button" class="casino-cell cell-red" data-cnum="3" onclick="selectCasinoDirectNumber(3)">3</button>
+            <button type="button" class="casino-cell cell-black" data-cnum="4" onclick="selectCasinoDirectNumber(4)">4</button>
+            <button type="button" class="casino-cell cell-red" data-cnum="5" onclick="selectCasinoDirectNumber(5)">5</button>
+            <button type="button" class="casino-cell cell-black" data-cnum="6" onclick="selectCasinoDirectNumber(6)">6</button>
+            <button type="button" class="casino-cell cell-red" data-cnum="7" onclick="selectCasinoDirectNumber(7)">7</button>
+            <button type="button" class="casino-cell cell-black" data-cnum="8" onclick="selectCasinoDirectNumber(8)">8</button>
+            <button type="button" class="casino-cell cell-red" data-cnum="9" onclick="selectCasinoDirectNumber(9)">9</button>
+            <button type="button" class="casino-cell cell-black" data-cnum="10" onclick="selectCasinoDirectNumber(10)">10</button>
+            <button type="button" class="casino-cell cell-red" data-cnum="11" onclick="selectCasinoDirectNumber(11)">11</button>
+            <button type="button" class="casino-cell cell-black" data-cnum="12" onclick="selectCasinoDirectNumber(12)">12</button>
+          </div>
+          <div class="casino-color-row">
+            <button type="button" class="casino-type-btn cell-red active" data-ctype="red" onclick="selectCasinoBetType('red')">🔴 ROJO (×2)</button>
+            <button type="button" class="casino-type-btn cell-black" data-ctype="black" onclick="selectCasinoBetType('black')">⚫ NEGRO (×2)</button>
+          </div>
         </div>
         <div class="casino-wager-row">
-          <span class="casino-wager-label">Apuesta: <b id="casino-wager-val">5 💀</b></span>
+          <span class="casino-wager-label">Ficha: <b id="casino-wager-val">5 💀</b></span>
           <div class="casino-wager-btns">
             <button type="button" class="casino-chip-btn" onclick="setCasinoCryptWager(1)">1💀</button>
             <button type="button" class="casino-chip-btn active" onclick="setCasinoCryptWager(5)">5💀</button>
@@ -2279,7 +2277,7 @@
 <script src="js/core/midwest-emo-synth.js"></script>
 <script src="js/core/cloud-service.js"></script>
 <!-- ===== ANUNCIO RECOMPENSADO MODAL ===== -->
-<div id="screen-rewarded-ad" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="rewarded-ad-title" tabindex="-1" style="z-index:10000;align-items:center;justify-content:center;display:flex;background:rgba(0,0,0,0.92);">
+<div id="screen-rewarded-ad" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="rewarded-ad-title" tabindex="-1" style="z-index:100500;align-items:center;justify-content:center;display:flex;background:rgba(0,0,0,0.92);">
   <div style="background:linear-gradient(160deg,#1a1f2e,#0d1117);border:1.5px solid rgba(255,209,102,0.45);border-radius:16px;padding:24px 20px 20px;max-width:320px;width:90vw;text-align:center;">
     <div class="rad-icon" style="font-size:40px;margin-bottom:8px;">X</div>
     <div id="rewarded-ad-title" class="rad-label" style="font-family:var(--font-display);font-size:17px;font-weight:800;color:#ffd166;margin-bottom:6px;">RECOMPENSA</div>

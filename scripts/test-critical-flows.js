@@ -38,7 +38,7 @@ function sliceFn(source, name, nextName) {
 console.log('== Fase 3: apuesta de monedas al inicio de batalla ==');
 const betBlock = html.slice(html.indexOf('id="screen-bet"'), html.indexOf('id="screen-fate-wheel"'));
 
-assert(betBlock.includes('id="bet-gold-slider"') && betBlock.includes('type="range"'), '#screen-bet usa una barra horizontal de elección de monedas');
+assert(betBlock.includes('id="bet-gold-slider"') && betBlock.includes('addPokerBetChip(5)'), '#screen-bet ofrece mesa de apuesta BET de póker con fichas táctiles');
 assert(betBlock.includes('confirmGoldBet()') && betBlock.includes('setGoldBetPreset('), '#screen-bet incluye confirmación y atajos rápidos de monedas');
 assert(!betBlock.includes('placeBet(1)') && !betBlock.includes('1 Poder'), '#screen-bet ya no usa tarjetas de Apuesta de Poder');
 assert(game.includes('if (!forceModal || gameState.battleBetPlaced)'), 'La apuesta de monedas solo aparece una vez al inicio de la batalla');
@@ -55,7 +55,9 @@ console.log('== Fase 3C: globos cómic, habilidades en STATS y Ruleta de Casino 
 const styleCss = fs.readFileSync(path.join(root, 'css', 'style.css'), 'utf8');
 assert(game.includes('window.spawnComicBubble = spawnComicBubble') && game.includes('comic-bubble-${bubbleVariant}') && styleCss.includes('.comic-bubble-normal') && styleCss.includes('.comic-bubble-block') && styleCss.includes('.comic-bubble-crit'), 'Globos estilo cómic diferenciados para normal, bloqueo y crítico');
 assert(html.includes('id="inspect-ability-box"') && game.includes('HABILIDAD ACTIVA:') && game.includes('HABILIDAD DEL RIVAL:'), 'El menú STATS explica la habilidad del héroe y la del rival');
-assert(html.includes('id="casino-crypt-balance"') && html.includes('selectCasinoBetType') && game.includes('CASINO_ROULETTE_SLOTS'), 'La Ruleta del Destino (hito) funciona como Ruleta de Casino con Criptas');
+assert(html.includes('id="casino-crypt-balance"') && html.includes('selectCasinoDirectNumber(0)') && html.includes('selectCasinoBetType') && game.includes('CASINO_ROULETTE_SLOTS'), 'La Ruleta del Destino (hito) ofrece mini tablero táctil de Casino con Criptas');
+assert(html.includes('id="screen-rewarded-ad"') && html.includes('z-index:100500'), 'El modal de anuncio recompensado (Tier 4) queda siempre encima de los demás modales');
+assert(game.split('HABILIDAD DEL RIVAL:').length === 2, 'openFighterInspect solo renderiza HABILIDAD DEL RIVAL en el bloque del enemigo y no pisa la del jugador');
 
 console.log('== Fase 3: recompensa post-combate ==');
 const reward = fnSlice('showRewardModal', 'continueAfterReward');
@@ -98,7 +100,7 @@ assert(improvements.includes('✓ RECLAMADO HOY'), 'La recompensa diaria marcada
 assert(improvements.includes('daily-btn-lbl">✓ RECLAMADO HOY') && improvements.includes('daily-btn-lbl">RECLAMAR RECOMPENSA DE HOY'),
   'El botón de recompensa diaria se reescribe con la etiqueta correcta según el estado');
 assert(improvements.includes('Ya reclamaste hoy'), 'El modal de recompensa diaria ya reclamada usa el mensaje correcto');
-assert(html.includes('APUESTA DE MONEDAS') && betBlock.includes('bet-gold-slider'), 'La pantalla de apuesta muestra el selector horizontal de monedas');
+assert(html.includes('MESA DE APUESTA (BET)') && betBlock.includes('addPokerBetChip'), 'La pantalla de apuesta muestra la mesa BET de póker con fichas');
 assert(!betBlock.includes('suicida'), 'La apuesta ya no usa la etiqueta "suicida"');
 assert(game.includes('No afecta tu daño ni tu vida; solo arriesgas las monedas elegidas.'), 'La pantalla de apuesta explica que solo arriesga monedas');
 assert(html.includes('El juego no muestra anuncios interesantes'), 'La política de privacidad corrige la contradicción de anuncios');

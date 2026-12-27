@@ -3384,6 +3384,14 @@ const GAME_VERSION = "v4.5.1";
 
   function spawnFloatingText(targetOrId, text, type = "damage") {
     if (typeof document === "undefined" || !document) return;
+    // Combate minimalista: máximo 2 globos en cola para evitar saturación visual
+    if (floatingTextQueue.length >= 2) {
+      if (type === "crit" || type === "damage" || type === "shield") {
+        floatingTextQueue.shift();
+      } else {
+        return;
+      }
+    }
     floatingTextQueue.push({ targetOrId, text, type });
     if (!isProcessingFloatingQueue) {
       processNextFloatingText();
@@ -3451,33 +3459,33 @@ const GAME_VERSION = "v4.5.1";
         el.innerText = txtStr;
       }
       if (el.style) {
+        const safeDx = Math.round(pattern.dx * 0.25);
         if (typeof el.style.setProperty === "function") {
-          el.style.setProperty("--fly-dx", `${pattern.dx}px`);
-          el.style.setProperty("--fly-dy", `${pattern.dy}px`);
+          el.style.setProperty("--fly-dx", `${safeDx}px`);
+          el.style.setProperty("--fly-dy", `${Math.max(-44, pattern.dy)}px`);
           el.style.setProperty("--fly-rot", "0deg");
         } else {
-          el.style["--fly-dx"] = `${pattern.dx}px`;
-          el.style["--fly-dy"] = `${pattern.dy}px`;
+          el.style["--fly-dx"] = `${safeDx}px`;
+          el.style["--fly-dy"] = `${Math.max(-44, pattern.dy)}px`;
           el.style["--fly-rot"] = "0deg";
         }
       }
 
-      const isPlayer = (target.id && target.id.includes("player")) || (target.classList && target.classList.contains("player-fighter"));
-      const isEnemy = (target.id && target.id.includes("enemy")) || (target.classList && target.classList.contains("enemy-fighter"));
-      let xOffset = (rect.width / 2) - 24;
-      if (isPlayer) xOffset -= 8;
-      else if (isEnemy) xOffset += 8;
+      const stageW = Math.max(280, stageRect.width || 360);
+      const stageH = Math.max(400, stageRect.height || 640);
+      const centerX = (rect.left - stageRect.left) + (rect.width / 2);
+      const clampedX = Math.max(90, Math.min(stageW - 90, centerX));
+      const laneIdx = (floatingDirectionIndex - 1) % 3;
+      const yStagger = laneIdx * -22;
+      const clampedY = Math.max(48, Math.min(stageH - 120, (rect.top - stageRect.top) + (rect.height * 0.28) + yStagger));
 
-      // Escalonamiento vertical anti-solapamiento (v3.3.0): hasta 4 carriles verticales limpios
-      const laneIdx = (floatingDirectionIndex - 1) % 4;
-      const yStagger = laneIdx * -18;
-
-      el.style.left = `${Math.max(10, rect.left - stageRect.left + xOffset)}px`;
-      el.style.top = `${Math.max(10, rect.top - stageRect.top + (rect.height * 0.35) + yStagger)}px`;
+      el.style.left = `${Math.round(clampedX)}px`;
+      el.style.top = `${Math.round(clampedY)}px`;
+      el.style.transform = "translateX(-50%)";
       stage.appendChild(el);
       setTimeout(() => {
         if (el.parentNode) el.parentNode.removeChild(el);
-      }, 1700);
+      }, 1350);
     } catch (_) {}
   }
 
@@ -9649,7 +9657,9 @@ const GAME_VERSION = "v4.5.1";
     const frenzyBonus = (window.introFrenzyMultiplier > 1 || window._frenzyTowerBenefit) ? 50 : 0;
     const actGoldBonus = (gameState.chapter > 1) ? (gameState.chapter - 1) * 60 : 0;
   const prestigeGoldBonus = (typeof getPrestigeBonuses === "function") ? (getPrestigeBonuses(heroKey).startGold || 0) : 0;
-  gameState.gold = (masteryBonuses.gold || 0) + minigameGold + frenzyBonus + actGoldBonus + prestigeGoldBonus;
+  const rawStartGold = (masteryBonuses.gold || 0) + minigameGold + frenzyBonus + actGoldBonus + prestigeGoldBonus;
+  // Fondo mínimo de 15 monedas en Piso 1 para poder participar en la mesa BET desde la primera batalla
+  gameState.gold = Math.max(15, rawStartGold);
     gameState.isRolling = false;
     gameState.inRun = true;
     gameState.killCount = 0;
@@ -19644,24 +19654,6 @@ function openFighterInspect(who = "player") {
       }
 
       // Elementos Activos en la Run (v4.3.0: grilla visual clara de ranuras llenas y vacías)
-      const enemyAbilityBox = document.getElementById("inspect-ability-box");
-      if (enemyAbilityBox) {
-        const traitTitle = e.traitName || e.traitShort || (e.trait ? e.trait.toUpperCase() : "Sin rasgo especial");
-        const traitDesc = (typeof getEnemyTraitDescription === "function")
-          ? getEnemyTraitDescription(e)
-          : (e.traitDesc || e.desc || "Combate con reglas clásicas de la Torre.");
-        const affixesHtml = (Array.isArray(e.affixes) && e.affixes.length > 0)
-          ? `<div class="inspect-ability-affixes">${e.affixes.map(a => `<span>${a.icon || "★"} <b>${a.name}:</b> ${a.desc}</span>`).join("<br>")}</div>`
-          : "";
-        enemyAbilityBox.innerHTML = `
-          <div class="inspect-ability-card enemy">
-            <div class="inspect-ability-head"><span>👹 HABILIDAD DEL RIVAL: <b>${traitTitle}</b></span></div>
-            <div class="inspect-ability-desc">${traitDesc}</div>
-            ${affixesHtml}
-          </div>
-        `;
-      }
-
       if (activeItemsSec) activeItemsSec.style.display = "block";
       if (activeItemsEl) {
         const maxSlots = (typeof getMaxArtifactSlots === "function") ? getMaxArtifactSlots() : 5;
@@ -21833,7 +21825,12 @@ function openFighterInspect(who = "player") {
     if (rewEl) {
       rewEl.innerText = amount > 0
         ? `Premio si vences: +${reward} 🪙 (×${mult})`
-        : "Combate sin apuesta de monedas (0 riesgo)";
+        : "Toca las fichas para tirar monedas a la mesa";
+    }
+    const potChipsEl = document.getElementById("bet-poker-pot-chips");
+    if (potChipsEl) {
+      const stacks = amount <= 0 ? 0 : Math.min(8, Math.max(1, Math.ceil(amount / 10)));
+      potChipsEl.innerText = stacks > 0 ? "🪙".repeat(stacks) : "—";
     }
     const confirmBtn = document.getElementById("btn-confirm-gold-bet");
     if (confirmBtn) {
@@ -21841,6 +21838,16 @@ function openFighterInspect(who = "player") {
     }
   }
   window.updateGoldBetPreview = updateGoldBetPreview;
+
+  function addPokerBetChip(delta) {
+    const slider = document.getElementById("bet-gold-slider");
+    const cur = slider ? Math.floor(Number(slider.value) || 0) : 0;
+    const maxGold = Math.max(0, Math.floor(gameState.gold || 0));
+    const next = Math.min(maxGold, cur + Math.max(1, Math.floor(Number(delta) || 1)));
+    updateGoldBetPreview(next);
+    try { playButtonClickSound(); } catch (_) {}
+  }
+  window.addPokerBetChip = addPokerBetChip;
 
   function setGoldBetPreset(ratio) {
     const maxGold = Math.max(0, Math.floor(gameState.gold || 0));
@@ -22974,13 +22981,7 @@ function openFighterInspect(who = "player") {
           glance: "ROCE (<15)"
         };
         const tierTxt = tierNames[dndInfo.tier] || "IMPACTO";
-        if (dndInfo.diamondShield > 0 && gameState.status) {
-          gameState.status.playerShield = (gameState.status.playerShield || 0) + Math.min(6, dndInfo.diamondShield);
-        }
-        if (dndInfo.heartHeal > 0) {
-          p.hp = Math.min(p.maxHp, p.hp + Math.min(6, dndInfo.heartHeal));
-        }
-        addLog(`🎲 D&D [${tierTxt}] • ♠+${dndInfo.spadeBonus} ♦+${Math.min(6, dndInfo.diamondShield)} ♥+${Math.min(6, dndInfo.heartHeal)} ♣+${dndInfo.clubOverdrive}%`, "info");
+        addLog(`🎲 D&D [${tierTxt}] • ♠+${dndInfo.spadeBonus} ♦+${dndInfo.diamondShield} ♥+${dndInfo.heartHeal} ♣+${dndInfo.clubOverdrive}%`, "info");
       }
 
       // HABILIDAD SUPREMA DE CLASE: ÚNICAMENTE CON 21 EN LA PRIMERA MANO
@@ -24980,10 +24981,13 @@ function openFighterInspect(who = "player") {
     if (balEl) balEl.innerText = `💀 ${bal} CRIPTAS`;
     const wagerEl = document.getElementById("casino-wager-val");
     if (wagerEl) wagerEl.innerText = `${_casinoBetState.wager} 💀`;
-    const numWrap = document.getElementById("casino-number-wrap");
-    if (numWrap) numWrap.classList.toggle("hidden", _casinoBetState.type !== "number");
     document.querySelectorAll(".casino-type-btn").forEach(b => {
       b.classList.toggle("active", b.getAttribute("data-ctype") === _casinoBetState.type);
+    });
+    document.querySelectorAll(".casino-cell").forEach(c => {
+      const cNum = parseInt(c.getAttribute("data-cnum"), 10);
+      const isSelected = (_casinoBetState.type === "green" && cNum === 0) || (_casinoBetState.type === "number" && cNum === _casinoBetState.number);
+      c.classList.toggle("active", isSelected);
     });
     document.querySelectorAll(".casino-chip-btn").forEach(b => {
       const v = parseInt(b.innerText, 10);
@@ -24998,6 +25002,15 @@ function openFighterInspect(who = "player") {
     }
   }
   window.updateCasinoRouletteUI = updateCasinoRouletteUI;
+
+  function selectCasinoDirectNumber(num) {
+    const n = Math.max(0, Math.min(12, parseInt(num, 10) || 0));
+    _casinoBetState.number = n;
+    _casinoBetState.type = (n === 0) ? "green" : "number";
+    updateCasinoRouletteUI();
+    try { playButtonClickSound(); } catch (_) {}
+  }
+  window.selectCasinoDirectNumber = selectCasinoDirectNumber;
 
   function selectCasinoBetType(type) {
     if (!["red", "black", "green", "number"].includes(type)) return;
