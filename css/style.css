@@ -10577,15 +10577,16 @@ body.sudden-death-active #stage {
   white-space: normal !important;
   line-height: 1.15 !important;
 }
-/* === PERKS TÁCTICOS MINI AL LADO DEL PERSONAJE === */
+/* === PERKS TÁCTICOS MINI ARRIBA-DERECHA DEL PERSONAJE === */
 .player-side-perks {
   position: absolute;
-  left: -26px;
-  top: 4px;
+  left: auto;
+  right: -30px;
+  top: -6px;
   display: flex;
   flex-direction: column;
   gap: 3px;
-  z-index: 25;
+  z-index: 30;
   padding: 0;
   margin: 0;
   background: transparent;
@@ -16540,6 +16541,49 @@ body:has(#screen-event:not(.hidden)) header {
   color: #f8fafc !important;
   transition: all 0.15s ease !important;
   touch-action: manipulation !important;
+}
+/* === OVERRIDE FINAL ANTI-DESBORDE PARA GLOBOS CÓMIC Y LABERINTO DE PISO === */
+.floating-text.comic-bubble {
+  font-size: 12.5px !important;
+  padding: 4px 8px !important;
+  max-width: 155px !important;
+  white-space: normal !important;
+  line-height: 1.15 !important;
+  text-align: center !important;
+  border-radius: 12px !important;
+  z-index: 1200 !important;
+}
+.floating-text.comic-bubble.comic-bubble-crit {
+  font-size: 13.5px !important;
+  transform: translateX(-50%) !important;
+}
+.ft-dungeon-inner {
+  max-width: 340px;
+  width: 92vw;
+}
+.ft-dungeon-canvas {
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+  border-radius: 10px;
+  border: 2px solid rgba(255, 209, 102, 0.45);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.75);
+  image-rendering: pixelated;
+  margin: 10px auto 6px;
+  display: block;
+}
+.ft-loot-banner {
+  margin: 6px auto 4px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(255, 209, 102, 0.18);
+  border: 1px solid #ffd166;
+  color: #fef08a;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+.ft-loot-banner.hidden {
+  display: none !important;
 }
 
 .pause-grid-btn:active {

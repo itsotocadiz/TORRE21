@@ -3384,14 +3384,17 @@ const GAME_VERSION = "v4.5.1";
 
   function spawnFloatingText(targetOrId, text, type = "damage") {
     if (typeof document === "undefined" || !document) return;
-    // Combate minimalista: máximo 2 globos en cola para evitar saturación visual
-    if (floatingTextQueue.length >= 2) {
-      if (type === "crit" || type === "damage" || type === "shield") {
-        floatingTextQueue.shift();
-      } else {
-        return;
-      }
+    const targetIdStr = (typeof targetOrId === "string") ? targetOrId : (targetOrId && targetOrId.id ? targetOrId.id : "");
+    const txtStr = String(text || "");
+    // En combate activo: solo burbujas esenciales (daño, crítico, bloqueo/esquive). Lo secundario queda en la Bitácora.
+    if (typeof gameState !== "undefined" && gameState && gameState.inCombat && (targetIdStr === "player-sprite" || targetIdStr === "enemy-sprite")) {
+      const isPrimaryCombat = (type === "damage" || type === "crit" || type === "shield") &&
+        !/FIEBRE|RACHA|BOTÍN|ORO|CRIPTA|DESCANSO|MIDAS|HABILIDAD|NIVEL/i.test(txtStr);
+      if (!isPrimaryCombat) return;
+      _renderFloatingTextImmediate(targetOrId, txtStr, type);
+      return;
     }
+    if (floatingTextQueue.length >= 2) floatingTextQueue.shift();
     floatingTextQueue.push({ targetOrId, text, type });
     if (!isProcessingFloatingQueue) {
       processNextFloatingText();
@@ -3433,9 +3436,16 @@ const GAME_VERSION = "v4.5.1";
       const el = document.createElement("div");
       const targetIdStr = (typeof targetOrId === "string") ? targetOrId : (target.id || "");
       const isCombatActor = (targetIdStr === "player-sprite" || targetIdStr === "enemy-sprite");
+      // Máximo 1 burbuja activa a la vez por personaje para evitar apilamiento
+      if (isCombatActor && stage.querySelectorAll) {
+        stage.querySelectorAll(`.comic-bubble[data-actor="${targetIdStr}"]`).forEach(old => {
+          if (old.parentNode) old.parentNode.removeChild(old);
+        });
+      }
       const txtStr = String(text || "");
       let bubbleVariant = null;
       if (isCombatActor) {
+        el.setAttribute("data-actor", targetIdStr);
         if (type === "crit" || /CR[ÍI]T|VORPAL|21|BLACKJACK|x2/i.test(txtStr)) {
           bubbleVariant = "crit";
         } else if (type === "shield" || /BLOQ|ABSORB|ESCUDO|ESQUIV|ANULAD/i.test(txtStr)) {
@@ -3448,8 +3458,8 @@ const GAME_VERSION = "v4.5.1";
         el.className = `floating-text radial-fan ${type} comic-bubble comic-bubble-${bubbleVariant}`;
         const hasComicPrefix = /^[¡!💥🛡️⚡🎲]/u.test(txtStr.trim());
         if (!hasComicPrefix) {
-          if (bubbleVariant === "crit") el.innerText = `💥 ¡CRÍTICO! ${txtStr}`;
-          else if (bubbleVariant === "block") el.innerText = `🛡️ ¡CLANG! ${txtStr}`;
+          if (bubbleVariant === "crit") el.innerText = `💥 ${txtStr}`;
+          else if (bubbleVariant === "block") el.innerText = `🛡️ ${txtStr}`;
           else el.innerText = `¡ZAS! ${txtStr}`;
         } else {
           el.innerText = txtStr;
@@ -3459,14 +3469,13 @@ const GAME_VERSION = "v4.5.1";
         el.innerText = txtStr;
       }
       if (el.style) {
-        const safeDx = Math.round(pattern.dx * 0.25);
         if (typeof el.style.setProperty === "function") {
-          el.style.setProperty("--fly-dx", `${safeDx}px`);
-          el.style.setProperty("--fly-dy", `${Math.max(-44, pattern.dy)}px`);
+          el.style.setProperty("--fly-dx", "0px");
+          el.style.setProperty("--fly-dy", "-28px");
           el.style.setProperty("--fly-rot", "0deg");
         } else {
-          el.style["--fly-dx"] = `${safeDx}px`;
-          el.style["--fly-dy"] = `${Math.max(-44, pattern.dy)}px`;
+          el.style["--fly-dx"] = "0px";
+          el.style["--fly-dy"] = "-28px";
           el.style["--fly-rot"] = "0deg";
         }
       }
@@ -3474,10 +3483,8 @@ const GAME_VERSION = "v4.5.1";
       const stageW = Math.max(280, stageRect.width || 360);
       const stageH = Math.max(400, stageRect.height || 640);
       const centerX = (rect.left - stageRect.left) + (rect.width / 2);
-      const clampedX = Math.max(90, Math.min(stageW - 90, centerX));
-      const laneIdx = (floatingDirectionIndex - 1) % 3;
-      const yStagger = laneIdx * -22;
-      const clampedY = Math.max(48, Math.min(stageH - 120, (rect.top - stageRect.top) + (rect.height * 0.28) + yStagger));
+      const clampedX = Math.max(88, Math.min(stageW - 88, centerX));
+      const clampedY = Math.max(54, Math.min(stageH - 130, (rect.top - stageRect.top) - 6));
 
       el.style.left = `${Math.round(clampedX)}px`;
       el.style.top = `${Math.round(clampedY)}px`;
@@ -3485,7 +3492,7 @@ const GAME_VERSION = "v4.5.1";
       stage.appendChild(el);
       setTimeout(() => {
         if (el.parentNode) el.parentNode.removeChild(el);
-      }, 1350);
+      }, 1150);
     } catch (_) {}
   }
 
@@ -9654,12 +9661,11 @@ const GAME_VERSION = "v4.5.1";
       Number(window.introMinigameGold) || 0,
       Number(typeof sessionStorage !== "undefined" ? sessionStorage.getItem("torre21_minigame_gold") : 0) || 0
     );
-    const frenzyBonus = (window.introFrenzyMultiplier > 1 || window._frenzyTowerBenefit) ? 50 : 0;
-    const actGoldBonus = (gameState.chapter > 1) ? (gameState.chapter - 1) * 60 : 0;
+    const frenzyBonus = (window.introFrenzyMultiplier > 1 || window._frenzyTowerBenefit) ? 25 : 0;
+    const actGoldBonus = (gameState.chapter > 1) ? (gameState.chapter - 1) * 30 : 0;
   const prestigeGoldBonus = (typeof getPrestigeBonuses === "function") ? (getPrestigeBonuses(heroKey).startGold || 0) : 0;
-  const rawStartGold = (masteryBonuses.gold || 0) + minigameGold + frenzyBonus + actGoldBonus + prestigeGoldBonus;
-  // Fondo mínimo de 15 monedas en Piso 1 para poder participar en la mesa BET desde la primera batalla
-  gameState.gold = Math.max(15, rawStartGold);
+  // Economía equilibrada: el oro se gana combatiendo, sin inflación artificial inicial
+  gameState.gold = (masteryBonuses.gold || 0) + minigameGold + frenzyBonus + actGoldBonus + prestigeGoldBonus;
     gameState.isRolling = false;
     gameState.inRun = true;
     gameState.killCount = 0;
@@ -11289,10 +11295,11 @@ const GAME_VERSION = "v4.5.1";
           try { localStorage.setItem("bj_crypt_coins", String(curC + riskCfg.cryptReward)); } catch (_) {}
         }
       }
-      const bonusGold = riskCfg.goldBonusFlat || 0;
-      if (bonusGold > 0) gameState.gold = (gameState.gold || 0) + bonusGold;
-      spawnFloatingText("player-sprite", `🏆 +${riskCfg.cryptReward} 💀`, "gold");
-      addLog(`⚔️ ¡Desafío ${riskCfg.name} superado! Recompensa: +${riskCfg.cryptReward} 💀 Criptas${bonusGold > 0 ? ` y +${bonusGold} 🪙` : ""}.`, "gold");
+      if (riskCfg.expBonusPct > 0 && typeof gainExp === "function") {
+        const extraExp = Math.round((40 + gameState.floor * 10) * (riskCfg.expBonusPct / 100));
+        if (extraExp > 0) await gainExp(extraExp, { deferLevelUp: true });
+      }
+      addLog(`⚔️ ¡Desafío ${riskCfg.name} superado! Recompensa: +${riskCfg.cryptReward} 💀 Criptas y +${riskCfg.expBonusPct}% EXP.`, "gold");
     }
     gameState.battleRiskLevel = 1;
     gameState.battleBetPlaced = false;
@@ -11371,10 +11378,10 @@ const GAME_VERSION = "v4.5.1";
     addLog(`🎓 ¡Eliminaste a ${e.name}! Ganaste +${finalKillExp} EXP${boostNote}.`, "critical");
     await gainExp(finalKillExp, { deferLevelUp: true });
 
-    // Recompensas de Oro por baja de rival
-    const killGold = 12 + Math.min(30, gameState.floor * 2);
+    // Recompensas de Oro por baja de rival (economía ajustada para decisiones tácticas reales en el Bazar)
+    const killGold = 6 + Math.min(18, Math.floor(gameState.floor * 1.5));
     gameState.gold = (gameState.gold || 0) + killGold;
-    spawnFloatingText("player-sprite", `+${killGold} 🪙 BOTÍN`, "gold");
+    addLog(`🪙 Botín de combate: +${killGold} monedas de oro.`, "gold");
 
     // Recuperación de oro robado por el Duende Pilluelo
     if (gameState._duendeStolenGold > 0) {
@@ -11940,6 +11947,42 @@ const GAME_VERSION = "v4.5.1";
   }
   window.updateBattleZoneAtmosphere = updateBattleZoneAtmosphere;
 
+  function rollDungeonCorridorFind() {
+    // Probabilidad baja (~12% total, nunca imposible) de encontrar botín al caminar entre pisos
+    const r = Math.random();
+    if (r >= 0.12) return null;
+    const p = gameState && gameState.player;
+    if (r < 0.055) {
+      const goldFound = 6 + Math.floor(Math.random() * 7);
+      gameState.gold = (gameState.gold || 0) + goldFound;
+      return { icon: "🪙", text: `+${goldFound} Oro oculto entre las piedras` };
+    }
+    if (r < 0.080) {
+      const crypts = Math.random() < 0.7 ? 1 : 2;
+      if (typeof addPlayerCryptCoins === "function") addPlayerCryptCoins(crypts);
+      else {
+        const c = parseInt(localStorage.getItem("bj_crypt_coins") || "0", 10) || 0;
+        try { localStorage.setItem("bj_crypt_coins", String(c + crypts)); } catch (_) {}
+      }
+      return { icon: "💀", text: `+${crypts} Moneda${crypts > 1 ? "s" : ""} de Cripta` };
+    }
+    if (r < 0.100 && p) {
+      p.potions = (p.potions || 0) + 1;
+      return { icon: "🧪", text: "+1 Poción olvidada" };
+    }
+    if (r < 0.112 && p) {
+      p.rerollsAvailable = (p.rerollsAvailable || 0) + 1;
+      return { icon: "🎲", text: "+1 Reroll arcano" };
+    }
+    // Ultra-raro (~0.8%): accesorio/reliquia o 3 Criptas si ya tiene
+    if (p && typeof addPlayerCryptCoins === "function") {
+      addPlayerCryptCoins(3);
+      return { icon: "💍", text: "¡Reliquia del pasillo! (+3 💀 Criptas)" };
+    }
+    return null;
+  }
+  window.rollDungeonCorridorFind = rollDungeonCorridorFind;
+
   function showFloorTransition(callback) {
     try { playFloorAscentSound(); } catch (_) {}
     const ft = document.getElementById("screen-floor-transition");
@@ -11947,26 +11990,131 @@ const GAME_VERSION = "v4.5.1";
     const title = document.getElementById("ft-title");
     const sub = document.getElementById("ft-sub");
     const flavor = document.getElementById("ft-flavor");
+    const lootBanner = document.getElementById("ft-loot-banner");
+    const canvas = document.getElementById("ft-dungeon-canvas");
 
     const floorNum = gameState.floor;
     const maxFloors = getMaxFloorsForDifficulty();
     const zoneInfo = getFloorZoneInfo(floorNum, maxFloors);
+    const corridorFind = rollDungeonCorridorFind();
 
     if (icon) icon.innerText = zoneInfo.icon;
     if (title) title.innerText = `PISO ${floorNum} / ${maxFloors}`;
     if (sub) sub.innerText = zoneInfo.name;
-    if (flavor) flavor.innerText = zoneInfo.flavor || `Ascendiendo peldaños de piedra al Piso ${floorNum}...`;
+    if (flavor) flavor.innerText = zoneInfo.flavor || `Recorriendo el pasillo hacia el Piso ${floorNum}...`;
+    if (lootBanner) {
+      lootBanner.classList.add("hidden");
+      lootBanner.innerText = "";
+    }
     if (ft) {
       ft.classList.remove("hidden");
       ft.classList.add("active");
     }
+
+    // Animación Pixel Art del héroe caminando por un laberinto oscuro hacia la escalera (~2.6s)
+    const durationMs = 2600;
+    const startTs = Date.now();
+    let animStopped = false;
+    let lootShown = false;
+
+    const drawDungeonFrame = () => {
+      if (animStopped || !canvas || typeof canvas.getContext !== "function") return;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      const elapsed = Date.now() - startTs;
+      const prog = Math.min(1, elapsed / durationMs);
+      const W = canvas.width || 320;
+      const H = canvas.height || 140;
+
+      // Fondo piedra oscura de mazmorra
+      ctx.fillStyle = "#0b0f19";
+      ctx.fillRect(0, 0, W, H);
+      // Ladrillos pixel art
+      ctx.fillStyle = "#182032";
+      for (let y = 14; y < H - 30; y += 16) {
+        const off = ((y / 16) % 2) * 14;
+        for (let x = -14; x < W; x += 28) {
+          ctx.fillRect(x + off, y, 25, 13);
+        }
+      }
+      // Arcos oscuros del laberinto
+      ctx.fillStyle = "#070a12";
+      [48, 128, 208].forEach(ax => {
+        ctx.fillRect(ax, 38, 26, 62);
+        ctx.fillRect(ax + 4, 32, 18, 8);
+      });
+      // Suelo de piedra
+      ctx.fillStyle = "#263248";
+      ctx.fillRect(0, H - 32, W, 32);
+      ctx.fillStyle = "#3b4b68";
+      ctx.fillRect(0, H - 32, W, 4);
+
+      // Escaleras pixel art al final del pasillo
+      for (let s = 0; s < 5; s++) {
+        ctx.fillStyle = s % 2 === 0 ? "#475569" : "#64748b";
+        ctx.fillRect(W - 56 + s * 9, H - 38 - s * 8, 56 - s * 9, 8);
+      }
+
+      // Cofre brillante si hay hallazgo raro
+      if (corridorFind && prog < 0.72) {
+        ctx.fillStyle = "#b45309";
+        ctx.fillRect(190, H - 46, 18, 14);
+        ctx.fillStyle = "#ffd166";
+        ctx.fillRect(190, H - 41, 18, 3);
+        ctx.fillRect(197, H - 43, 4, 5);
+      }
+
+      // Héroe pixel art caminando con antorcha
+      const hx = Math.round(24 + prog * (W - 92));
+      const bob = Math.floor(elapsed / 120) % 2 === 0 ? 0 : -2;
+      const hy = H - 56 + bob;
+
+      // Halo cálido de antorcha
+      const flicker = 34 + Math.sin(elapsed * 0.02) * 4;
+      const glow = ctx.createRadialGradient(hx + 16, hy + 6, 2, hx + 16, hy + 6, flicker);
+      glow.addColorStop(0, "rgba(255, 209, 102, 0.55)");
+      glow.addColorStop(1, "rgba(255, 209, 102, 0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(hx + 16, hy + 6, flicker, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Silueta pixel art del héroe (casco, capa, cuerpo, antorcha)
+      ctx.fillStyle = "#cbd5e1"; ctx.fillRect(hx + 4, hy, 10, 8);      // cabeza/casco
+      ctx.fillStyle = "#38bdf8"; ctx.fillRect(hx + 6, hy + 2, 6, 3);   // visor
+      ctx.fillStyle = "#1e293b"; ctx.fillRect(hx + 3, hy + 8, 12, 12); // armadura
+      ctx.fillStyle = "#e63946"; ctx.fillRect(hx, hy + 9, 4, 10);      // capa
+      ctx.fillStyle = "#94a3b8"; ctx.fillRect(hx + 4, hy + 20, 4, 6);  // pierna izq
+      ctx.fillStyle = "#94a3b8"; ctx.fillRect(hx + 10, hy + 20 + (bob ? 0 : 1), 4, 6); // pierna der
+      // Antorcha
+      ctx.fillStyle = "#78350f"; ctx.fillRect(hx + 15, hy + 6, 3, 10);
+      ctx.fillStyle = "#f97316"; ctx.fillRect(hx + 14, hy + 1, 5, 5);
+      ctx.fillStyle = "#fef08a"; ctx.fillRect(hx + 15, hy + 2, 3, 3);
+
+      if (corridorFind && !lootShown && prog >= 0.62) {
+        lootShown = true;
+        if (lootBanner) {
+          lootBanner.innerText = `✨ ¡HALLAZGO! ${corridorFind.icon} ${corridorFind.text}`;
+          lootBanner.classList.remove("hidden");
+        }
+        addLog(`🗺️ Pasillo al Piso ${floorNum}: ${corridorFind.icon} ${corridorFind.text}.`, "gold");
+      }
+
+      if (prog < 1 && typeof requestAnimationFrame === "function") {
+        requestAnimationFrame(drawDungeonFrame);
+      }
+    };
+
+    if (typeof requestAnimationFrame === "function") requestAnimationFrame(drawDungeonFrame);
+
     setTimeout(() => {
+      animStopped = true;
       if (ft) {
         ft.classList.remove("active");
         ft.classList.add("hidden");
       }
       if (callback) callback();
-    }, 1500);
+    }, durationMs);
   }
 
   /* ============================================================
@@ -21810,10 +21958,10 @@ function openFighterInspect(who = "player") {
   const BET_COLORS = ["#45a29e", "#e63946", "#f4a261", "#a8dadc", "#ff6b6b"];
 
   const BATTLE_RISK_TIERS = {
-    1: { level: 1, name: "ESTÁNDAR",   hpMult: 1.00, pwrBonus: 0, cryptReward: 0, goldBonusFlat: 0,  desc: "Rival normal (×1.0) · Botín base" },
-    2: { level: 2, name: "DESAFIANTE", hpMult: 1.20, pwrBonus: 1, cryptReward: 2, goldBonusFlat: 5,  desc: "Rival +20% HP, +1 PWR → +2 💀 Criptas y +5 🪙" },
-    3: { level: 3, name: "BRUTAL",     hpMult: 1.40, pwrBonus: 2, cryptReward: 4, goldBonusFlat: 10, desc: "Rival +40% HP, +2 PWR → +4 💀 Criptas y +10 🪙" },
-    4: { level: 4, name: "ABISAL",     hpMult: 1.65, pwrBonus: 3, cryptReward: 8, goldBonusFlat: 15, desc: "Rival +65% HP, +3 PWR → +8 💀 Criptas y +15 🪙" }
+    1: { level: 1, name: "ESTÁNDAR",   hpMult: 1.00, pwrBonus: 0, startShield: 0,  standBoost: 0, cryptReward: 0, expBonusPct: 0,  desc: "Rival normal (×1.0) · Recompensa base" },
+    2: { level: 2, name: "DESAFIANTE", hpMult: 1.25, pwrBonus: 2, startShield: 4,  standBoost: 0, cryptReward: 2, expBonusPct: 15, desc: "Rival +25% HP, +2 PWR, +4 Escudo → +2 💀 y +15% EXP" },
+    3: { level: 3, name: "BRUTAL",     hpMult: 1.50, pwrBonus: 3, startShield: 8,  standBoost: 1, cryptReward: 4, expBonusPct: 30, desc: "Rival +50% HP, +3 PWR, +8 Escudo, IA agresiva → +4 💀 y +30% EXP" },
+    4: { level: 4, name: "ABISAL",     hpMult: 1.85, pwrBonus: 5, startShield: 14, standBoost: 1, cryptReward: 8, expBonusPct: 50, desc: "Rival +85% HP, +5 PWR, +14 Escudo, habilidad potenciada → +8 💀 y +50% EXP" }
   };
   window.BATTLE_RISK_TIERS = BATTLE_RISK_TIERS;
 
@@ -21891,7 +22039,13 @@ function openFighterInspect(who = "player") {
       e.maxHp = Math.round((e.maxHp || 30) * cfg.hpMult);
       e.hp = e.maxHp;
       e.pwr = (e.pwr || 5) + cfg.pwrBonus;
-      addLog(`🔥 Desafío ${cfg.name} activado: ${e.name} sube a ${e.maxHp} HP y ${e.pwr} PWR (+${cfg.cryptReward} 💀 al vencer).`, "critical");
+      if (cfg.startShield > 0 && gameState.status) {
+        gameState.status.enemyShield = (gameState.status.enemyShield || 0) + cfg.startShield;
+      }
+      if (cfg.standBoost > 0) {
+        e.standThreshold = Math.min(19, (e.standThreshold || 17) + cfg.standBoost);
+      }
+      addLog(`🔥 Desafío ${cfg.name} activado: ${e.name} sube a ${e.maxHp} HP, ${e.pwr} PWR y +${cfg.startShield} Escudo (+${cfg.cryptReward} 💀 y +${cfg.expBonusPct}% EXP al vencer).`, "critical");
     } else {
       addLog(`⚔️ Batalla en dificultad Estándar.`, "info");
     }
@@ -26945,7 +27099,6 @@ function openFighterInspect(who = "player") {
 
     const screen = document.getElementById("screen-intro-video");
     const video = document.getElementById("intro-video-player");
-    const muteBtn = document.getElementById("btn-intro-video-mute");
     if (!screen || !video) {
       finishIntroVideo();
       return;
@@ -26955,7 +27108,6 @@ function openFighterInspect(who = "player") {
     screen.classList.remove("hidden");
     video.currentTime = 0;
     video.muted = (gameState && gameState.audioEnabled === false);
-    if (muteBtn) muteBtn.textContent = video.muted ? "🔇" : "🔊";
     video.onended = () => finishIntroVideo();
     video.onerror = () => finishIntroVideo();
 
@@ -26963,20 +27115,26 @@ function openFighterInspect(who = "player") {
     if (playPromise && typeof playPromise.catch === "function") {
       playPromise.catch(() => {
         video.muted = true;
-        if (muteBtn) muteBtn.textContent = "🔇";
         try { video.play().catch(() => {}); } catch (_) {}
       });
     }
   }
   window.openIntroVideo = openIntroVideo;
 
+  function unmuteIntroVideoOnTap() {
+    const video = document.getElementById("intro-video-player");
+    if (video && video.muted) {
+      video.muted = false;
+      try { video.play().catch(() => {}); } catch (_) {}
+    }
+  }
+  window.unmuteIntroVideoOnTap = unmuteIntroVideoOnTap;
+
   function toggleIntroVideoMute(e) {
     if (e && e.stopPropagation) e.stopPropagation();
     const video = document.getElementById("intro-video-player");
-    const muteBtn = document.getElementById("btn-intro-video-mute");
     if (!video) return;
     video.muted = !video.muted;
-    if (muteBtn) muteBtn.textContent = video.muted ? "🔇" : "🔊";
   }
   window.toggleIntroVideoMute = toggleIntroVideoMute;
 

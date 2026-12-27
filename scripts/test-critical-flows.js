@@ -46,7 +46,8 @@ assert(game.includes('p.betAmount = 0;') && game.includes('gameState.battleRiskL
 assert(html.includes('class="active-synergies-shelf player-side-perks hidden"'), 'Los perks tácticos se ubican en miniatura al lado del personaje');
 
 console.log('== Fase 3B: video de introducción y tirachinas único sin regreso ==');
-assert(html.includes('id="screen-intro-video"') && html.includes('assets/video/intro_torre21.mp4'), 'index.html incluye el reproductor del video de introducción');
+assert(html.includes('id="screen-intro-video"') && html.includes('assets/video/intro_torre21.mp4') && !html.includes('id="btn-intro-video-skip"') && !html.includes('id="btn-quick-story"'), 'index.html reproduce el video intro sin botones de saltar/silenciar ni botón Historia en inicio');
+assert(html.includes('id="ft-dungeon-canvas"') && game.includes('function rollDungeonCorridorFind'), 'La transición de piso incluye animación de laberinto Pixel Art con hallazgo raro');
 assert(!html.includes('id="btn-quick-minigame"'), 'El menú principal ya no permite regresar al minijuego del Tirachinas');
 assert(game.includes('_introMinigameConsumed = true') && game.includes('if (_introMinigameConsumed)'), 'El Tirachinas se bloquea tras el arranque inicial sin posibilidad de regreso');
 assert(game.includes('openIntroVideo(false)') && game.includes('function finishIntroVideo'), 'El splash arranca el video de introducción y al terminar abre el Tirachinas');

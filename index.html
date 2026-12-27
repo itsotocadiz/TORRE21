@@ -35,14 +35,10 @@
   </div>
 
   <!-- ===== VIDEO ÉPICO DE INTRODUCCIÓN (PIXEL ART + FONDOS EN ACUARELA) ===== -->
-  <div id="screen-intro-video" class="intro-video-screen hidden" role="dialog" aria-modal="true" aria-label="Video de introducción de La Torre del 21" tabindex="-1">
+  <div id="screen-intro-video" class="intro-video-screen hidden" role="dialog" aria-modal="true" aria-label="Video de introducción de La Torre del 21" tabindex="-1" onclick="unmuteIntroVideoOnTap()">
     <video id="intro-video-player" class="intro-video-player" playsinline preload="metadata" poster="assets/video/intro_poster.jpg">
       <source src="assets/video/intro_torre21.mp4" type="video/mp4">
     </video>
-    <div class="intro-video-controls">
-      <button type="button" id="btn-intro-video-mute" class="intro-video-btn" onclick="toggleIntroVideoMute(event)" aria-label="Activar o silenciar sonido del video">🔊</button>
-      <button type="button" id="btn-intro-video-skip" class="intro-video-btn intro-video-skip-btn" onclick="finishIntroVideo(event)" aria-label="Saltar video de introducción">SALTAR ▸</button>
-    </div>
   </div>
 
   <!-- ===== PRÓLOGO NARRATIVO TIPO CÓMIC DINÁMICO ===== -->
@@ -283,11 +279,6 @@
           <button type="button" id="btn-home-play" class="btn-home-play" onclick="goPlayStep('hero')">
             <span>⚔️</span> <span>JUGAR</span>
           </button>
-
-          <!-- Accesos secundarios equilibrados -->
-          <div class="home-secondary-row">
-            <button type="button" id="btn-quick-story" class="home-sec-btn" onclick="openIntroVideo(true)" title="Ver video de introducción épico"><span>🎬</span> <span>HISTORIA</span></button>
-          </div>
         </div>
       </div>
 
@@ -1701,13 +1692,15 @@
     </div>
   </div>
 
-  <!-- PANTALLA DE TRANSICIÓN DE PISO -->
+  <!-- PANTALLA DE TRANSICIÓN DE PISO (LABERINTO PIXEL ART ≤ 3s) -->
   <div id="screen-floor-transition" class="hidden">
-    <div class="floor-transition-inner">
+    <div class="floor-transition-inner ft-dungeon-inner">
       <div class="floor-icon" id="ft-icon">🏰</div>
       <h2 id="ft-title">SUBIENDO A LA TORRE</h2>
       <p class="floor-sub" id="ft-sub">Piso 2</p>
-      <div class="ascent-stairs-container">
+      <canvas id="ft-dungeon-canvas" class="ft-dungeon-canvas" width="320" height="140" aria-label="Recorriendo el pasillo hacia el siguiente piso"></canvas>
+      <div id="ft-loot-banner" class="ft-loot-banner hidden"></div>
+      <div class="ascent-stairs-container hidden">
         <div class="ascent-stair s1"></div>
         <div class="ascent-stair s2"></div>
         <div class="ascent-stair s3"></div>

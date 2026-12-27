@@ -33,6 +33,12 @@ Estado actual:
 - **Corregido:** `EN_TRANSLATION_INCOMPLETE` bloquea la selección de EN hasta conectar las 56 claves pendientes. Al elegir inglés la app vuelve a español y avisa; si el guardado ya estaba en EN, también se resuelve a español. No se simula una UI a medias.
 - **Verificación:** sync de 3 copias OK; `npm run verify` 0 errores/0 advertencias; regresión añadida en `test-critical-flows.js`. La prueba runtime del selector quedó bloqueada por un timeout intermitente del harness; la corrección está cubierta por prueba estática.
 - **Pendiente:** conectar las 56 claves de tienda/ajustes/crónica/CÓDICE y quitar el bloqueo; después puede reevaluarse EN.
+### Bitácora 5.60 — Inicio limpio, Laberinto Pixel Art ≤3s, Burbujas anti-desborde, Perks derecha y Balance (27-12)
+- **Inicio y video:** eliminado `#btn-quick-story` de la pantalla inicial y quitados los botones de silenciar/saltar de `#screen-intro-video` (tocar la pantalla desmutea si WebView inició en silencio).
+- **Transición de piso estilo mazmorra Pixel Art (`#ft-dungeon-canvas`):** animación Canvas 2D de 2.6 s con héroe caminando con antorcha hacia las escaleras y ~12% de probabilidad de hallazgo sorpresa (oro, Criptas, poción, reroll o reliquia menor).
+- **Combate limpio y Perks arriba-derecha:** máximo 1 burbuja esencial activa por personaje (sin apilamiento; tamaño compacto `12.5–13.5 px` y `max-width: 155px` sin desborde; lo secundario va al Libro de Bitácora). Perks mini ubicados a la derecha-arriba del personaje (`right: -30px; top: -6px`).
+- **Balance de Desafío y Economía de Oro:** retirada la inflación inicial de oro y reducido `killGold` para dar valor real al Bazar; los 4 niveles de `BATTLE_RISK_TIERS` ahora escalan HP, PWR, escudo inicial y agresividad de IA rival a cambio de Criptas `💀` y EXP.
+
 ### Bitácora 5.59 — Perks mini junto al héroe, Barra de Desafío de Batalla y reducción radical de ventanas (26-12)
 - **Perks tácticos mini:** `#active-synergies-shelf` movido al costado de `#player-sprite` como micro-insignias (`22×22 px`) que no ocupan espacio de la mesa; silenciados los popups intrusivos de `showSynergyPopups` en cada mano.
 - **Barra Selectora de Desafío de Batalla (`#screen-bet`):** reemplaza la apuesta de monedas (evitando inflación de oro) por 4 niveles de riesgo (`Estándar / Desafiante / Brutal / Abisal`) que escalan al rival a cambio de mejores recompensas (`+2/+4/+8 💀 Criptas` y oro moderado). Fusionado el paso `VS` para mostrar 1 sola pantalla previa antes de combatir.

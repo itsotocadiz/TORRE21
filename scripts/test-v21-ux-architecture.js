@@ -202,7 +202,7 @@ ok(!htmlSrc.includes('📖 HISTORIA DEL 21') && !htmlSrc.includes('comic-footer'
 ok(!htmlSrc.includes('id="btn-quick-minigame"') && htmlSrc.includes('id="intro-goal-val"') && htmlSrc.includes('id="screen-intro-video"') && gameSrc.includes('window.openIntroMinigame = openIntroMinigame'), 'Video de introducción seguido de Tirachinas único al inicio sin botón de regreso en el menú');
 ok(tokensCss.includes('image-rendering: pixelated') && tokensCss.includes('#score-meter-21-wrap') && tokensCss.includes('data-hint'), 'CSS aplica UI Pixel Art, oculta el termómetro y muestra sugerencias sutiles en botones');
 ok(htmlSrc.includes('id="score-meter-21-fill"') && htmlSrc.includes('id="score-risk-pill"') && htmlSrc.includes('id="enemy-intent-badge"'), 'index.html preserva compatibilidad de IDs de combate');
-ok(htmlSrc.includes('id="btn-quick-story"'), 'index.html expone botón Historia opcional en Inicio Rápido');
+ok(!htmlSrc.includes('id="btn-quick-story"'), 'index.html ya no muestra botón Historia en Inicio Rápido (solo al iniciar el juego)');
 ok(gameSrc.includes('window.updateVisualCombatHints = updateVisualCombatHints') && gameSrc.includes('window.renderPixelItemIcon = renderPixelItemIcon'), 'game.js expone updateVisualCombatHints y renderPixelItemIcon');
 ok(gameSrc.includes('localStorage.setItem("torre21_prologue_seen", "1")'), 'Prólogo se guarda como visto para no bloquear arranques posteriores');
 ok(gameSrc.includes('pixel-hit-flash'), 'Hit-flash blanco arcade integrado en impactos');
