@@ -239,7 +239,7 @@ assert(ovIdx > 0 && outIdx > ovIdx && /<\/div>\s*<\/div>/.test(indexHtml.slice(o
 assert(indexHtml.includes('id="inspect-tabs-nav"') && indexHtml.includes('id="chronicle-tabs-nav"') && indexHtml.includes('id="chronicle-cards-panel"'), "Pestañas limpias presentes en Inspección y Crónica");
 assert(gameJs.includes("window.switchInspectTab = switchInspectTab") && gameJs.includes("window.switchChronicleTab = switchChronicleTab"), "Funciones switchInspectTab y switchChronicleTab exportadas");
 assert(gameJs.includes("window.waitForCombatMessagesToFinish = waitForCombatMessagesToFinish") && gameJs.includes("await waitForCombatMessagesToFinish();"), "Timing sincronizado espera a terminar todos los mensajes de ataque");
-assert(gameJs.includes("const isCrit = isNatural21 || p.blackjack || p.playerScore === 21"), "Crítico 100% garantizado en 21 exacto y Blackjack");
+assert(gameJs.includes("const isCrit = isNaturalBJ || Boolean(p.skillActive_vorpal)"), "Crítico 100% garantizado en Blackjack Natural y Ejecución Vorpal");
 assert(gameJs.includes("const effectiveDodge = Math.min(50, Math.max(0, (p.dodgeChance || 0) + bonusTempDodge));"), "Esquivar unificado en 1 sola tirada honesta (cap 50%)");
 assert(gameJs.includes("window.PHANTOM_MERCHANT_OFFERS = PHANTOM_MERCHANT_OFFERS") && indexHtml.includes('id="screen-phantom-merchant"'), "Mercader Fantasma integrado reemplazando Pacto del Abismo en la run");
 assert(gameJs.includes("window.maybeInjectTreasureGoblin = maybeInjectTreasureGoblin") && gameJs.includes("if (e && e.isTreasureGoblin)"), "Duende Ladrón bonus sin riesgo de muerte integrado");

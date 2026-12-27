@@ -533,6 +533,7 @@ const GAME_VERSION = "v4.5.1";
       stand: false,
       enemyRevealed: false,
     },
+    inCombat: false,
     phase: "bet",
     fateWheelSpinning: false,
     killCount: 0,
@@ -3108,16 +3109,17 @@ const GAME_VERSION = "v4.5.1";
     }
 
     // 2. Escalado por Acto/Piso, Élite, Jefe y Dificultad de Ascensión
-    const isBoss = enemy && (enemy.isBoss || enemy.boss || (floor % 4 === 0) || floor === 12);
+    const isBoss = enemy && (enemy.isBoss || enemy.boss || enemy.isActBoss || (floor % 3 === 0 && floor <= 21));
     const isElite = enemy && (enemy.isElite || enemy.elite);
-    const isHardDiff = (difficulty === "heroic" || difficulty === "mythic" || difficulty === "nightmare" || difficulty === "endless");
+    const isHardDiff = (difficulty === "hard" || difficulty === "heroic" || difficulty === "mythic" || difficulty === "nightmare" || difficulty === "hell" || difficulty === "endless");
 
     let darkCardsCount = 0;
     if (floor >= 8) darkCardsCount = 4;
     else if (floor >= 4) darkCardsCount = 2;
+    else if (floor >= 3 && (isBoss || isElite)) darkCardsCount = 1;
     if (isElite) darkCardsCount += 2;
-    if (isBoss) darkCardsCount += 3;
-    if (isHardDiff) darkCardsCount += (difficulty === "nightmare" || difficulty === "endless" ? 3 : 2);
+    if (isBoss) darkCardsCount += 2;
+    if (isHardDiff) darkCardsCount += (difficulty === "nightmare" || difficulty === "hell" || difficulty === "endless" ? 3 : 2);
 
     if (darkCardsCount > 0) {
       const darkPool = [
@@ -3373,6 +3375,9 @@ const GAME_VERSION = "v4.5.1";
   window.applyHitStop = applyHitStop;
 
   function cleanupBattleRuntimeState() {
+    if (typeof gameState !== "undefined" && gameState) {
+      gameState.inCombat = false;
+    }
     if (screenShakeTimer) {
       clearTimeout(screenShakeTimer);
       screenShakeTimer = null;
@@ -3526,9 +3531,9 @@ const GAME_VERSION = "v4.5.1";
     if (syncModalFxBlocking()) return;
     const targetIdStr = (typeof targetOrId === "string") ? targetOrId : (targetOrId && targetOrId.id ? targetOrId.id : "");
     const txtStr = String(text || "");
-    // En combate activo: solo burbujas esenciales (daño, crítico, bloqueo/esquive). Lo secundario queda en la Bitácora.
+    // En combate activo: solo burbujas esenciales (daño, crítico, bloqueo/esquive, bust). Lo secundario queda en la Bitácora.
     if (typeof gameState !== "undefined" && gameState && gameState.inCombat && (targetIdStr === "player-sprite" || targetIdStr === "enemy-sprite")) {
-      const isPrimaryCombat = (type === "damage" || type === "crit" || type === "shield") &&
+      const isPrimaryCombat = (type === "damage" || type === "crit" || type === "shield" || type === "bust" || type === "poison" || type === "burn" || type === "sudden-descend") &&
         !/FIEBRE|RACHA|BOTÍN|ORO|CRIPTA|DESCANSO|MIDAS|HABILIDAD|NIVEL/i.test(txtStr);
       if (!isPrimaryCombat) return;
       _renderFloatingTextImmediate(targetOrId, txtStr, type);
@@ -3584,22 +3589,29 @@ const GAME_VERSION = "v4.5.1";
       }
       const txtStr = String(text || "");
       let bubbleVariant = null;
-      if (isCombatActor) {
+      const isSuddenWarn = type === "sudden-descend";
+      if (isCombatActor && !isSuddenWarn) {
         el.setAttribute("data-actor", targetIdStr);
-        if (type === "crit" || /CR[ÍI]T|VORPAL|21|BLACKJACK|x2/i.test(txtStr)) {
+        if (type === "bust" || /BUST/i.test(txtStr)) {
+          bubbleVariant = "bust";
+        } else if (type === "crit" || (!/BUST/i.test(txtStr) && (/CR[ÍI]T|VORPAL|BLACKJACK|x2|\b21\b/i.test(txtStr)))) {
           bubbleVariant = "crit";
-        } else if (type === "shield" || /BLOQ|ABSORB|ESCUDO|ESQUIV|ANULAD/i.test(txtStr)) {
+        } else if (type === "shield" || /BLOQ|ABSORB|ESCUDO|ESQUIV|ANULAD|PARRY/i.test(txtStr)) {
           bubbleVariant = "block";
-        } else if (type === "damage" || /^-\d+/.test(txtStr.trim())) {
+        } else if (type === "damage" || type === "poison" || type === "burn" || /^-\d+/.test(txtStr.trim())) {
           bubbleVariant = "normal";
         }
       }
-      if (bubbleVariant) {
+      if (isSuddenWarn) {
+        el.className = "floating-text sudden-descend";
+        el.innerText = txtStr;
+      } else if (bubbleVariant) {
         el.className = `floating-text radial-fan ${type} comic-bubble comic-bubble-${bubbleVariant}`;
-        const hasComicPrefix = /^[¡!💥🛡️⚡🎲]/u.test(txtStr.trim());
+        const hasComicPrefix = /^[¡!💥🛡️⚡🎲☠️🔥🕳️💀]/u.test(txtStr.trim());
         if (!hasComicPrefix) {
           if (bubbleVariant === "crit") el.innerText = `💥 ${txtStr}`;
           else if (bubbleVariant === "block") el.innerText = `🛡️ ${txtStr}`;
+          else if (bubbleVariant === "bust") el.innerText = `💥 ${txtStr}`;
           else el.innerText = `¡ZAS! ${txtStr}`;
         } else {
           el.innerText = txtStr;
@@ -4722,14 +4734,21 @@ const GAME_VERSION = "v4.5.1";
     const buffMultiplier = Math.max(0.1, 1 + buffPct);
     const streakMult = (gs && gs.playerStreak >= 3) ? 2.0 : ((gs && gs.playerStreak === 2) ? 1.5 : 1.0);
 
-    // 4. Multiplicador Crítico (21/Blackjack siempre es Crítico; otras manos según critChance)
+    // 4. Multiplicador Crítico balanceado (Blackjack Natural o Vorpal garantizan Crítico; 21 de 3+ cartas aporta +35% prob.)
     let isCrit = false;
     let critMult = 1.0;
     const critChance = (player && typeof player.critChance === "number") ? player.critChance : 0;
     const isNatBJ = (score === 21 && (playerHand || []).length === 2);
-    if (score === 21 || (critChance > 0 && Math.random() * 100 < critChance)) {
+    const vorpalActive = Boolean(player && player.skillActive_vorpal);
+    if (isNatBJ || vorpalActive) {
       isCrit = true;
-      critMult = isNatBJ ? 2.5 : 2.0;
+      critMult = vorpalActive ? 2.0 : 1.75;
+    } else if (score === 21 || critChance > 0) {
+      const totalC = critChance + (score === 21 ? 35 : 0);
+      if (Math.random() * 100 < totalC) {
+        isCrit = true;
+        critMult = 1.50;
+      }
     }
 
     // 5. Doblar, naipe multiplicador y Muerte Súbita (simétrica con el rival antes de DEF)
@@ -4741,8 +4760,8 @@ const GAME_VERSION = "v4.5.1";
     // Daño Total antes de armadura
     const totalAttack = Math.round(rawAtk * buffMultiplier * streakMult * doubleMult * cardMult * suddenMult * (isCrit ? critMult : 1.0));
 
-    // Mitigación por Defensa Rival
-    const effectiveEnemyDef = enemy ? Math.max(0, (enemy.def || 0) - (player.sharpArmorPierce || 0)) : 0;
+    // Mitigación por Defensa Rival (Vorpal ignora Defensa)
+    const effectiveEnemyDef = vorpalActive ? 0 : (enemy ? Math.max(0, (enemy.def || 0) - (player.sharpArmorPierce || 0)) : 0);
     const dmg = Math.max(0, totalAttack - effectiveEnemyDef);
 
     return {
@@ -5003,15 +5022,18 @@ const GAME_VERSION = "v4.5.1";
     const { isSuddenDeath, suddenRound, suddenMult } = getSuddenDeathContext(player);
 
     // Mitigación por Defensa Rival
-    const effectiveEnemyDef = enemy ? Math.max(0, (enemy.def || 0) - (player.sharpArmorPierce || 0)) : 0;
+    const vorpalPreview = Boolean(player && player.skillActive_vorpal);
+    const effectiveEnemyDef = vorpalPreview ? 0 : (enemy ? Math.max(0, (enemy.def || 0) - (player.sharpArmorPierce || 0)) : 0);
 
-    // Ataque Normal (Crítico x1.0) y Crítico (x2.0 o x2.5 BJ natural)
+    // Ataque Normal (Crítico x1.0) y Crítico balanceado (x1.75 BJ natural, x1.50 estándar, x2.0 Vorpal)
     const baseScaled = rawAtk * buffMultiplier * streakMult * doubleMult * cardMult * suddenMult;
-    const minDmg = (score === 21)
-      ? Math.max(0, Math.round(baseScaled * ((playerHand || []).length === 2 ? 2.5 : 2.0)) - effectiveEnemyDef)
+    const isNatBJPreview = ((playerHand || []).length === 2 && score === 21);
+    const guaranteedCrit = isNatBJPreview || vorpalPreview;
+    const critMult = vorpalPreview ? 2.0 : (isNatBJPreview ? 1.75 : 1.50);
+    const minDmg = guaranteedCrit
+      ? Math.max(0, Math.round(baseScaled * critMult) - effectiveEnemyDef)
       : Math.max(0, Math.round(baseScaled) - effectiveEnemyDef);
 
-    const critMult = ((playerHand || []).length === 2 && score === 21) ? 2.5 : 2.0;
     const maxDmg = Math.max(0, Math.round(baseScaled * critMult) - effectiveEnemyDef);
 
     if (typeof recalculatePlayerStats === "function") recalculatePlayerStats(player);
@@ -5129,8 +5151,8 @@ const GAME_VERSION = "v4.5.1";
         }
         if (pIntentEl) {
           if (curScore > 21) {
-            pIntentEl.className = "player-intent-badge bust";
-            pIntentEl.innerText = "💀 BUST";
+            pIntentEl.className = "player-intent-badge hidden";
+            pIntentEl.innerText = "";
           } else if (rangeData.isSuddenDeath) {
             pIntentEl.className = "player-intent-badge doubled";
             pIntentEl.innerText = `🔥 x${rangeData.suddenMult} • ⚔️ ${rangeData.minDmg}`;
@@ -11142,7 +11164,7 @@ const GAME_VERSION = "v4.5.1";
         spawnFloatingText("player-sprite", "¡BLACKJACK 21!", "crit");
       } else if (p.bust) {
         setPlayerSpriteState("bust");
-        spawnFloatingText("player-sprite", "¡BUST! > 21", "damage-weak");
+        spawnFloatingText("player-sprite", "💥 ¡BUST!", "bust");
       }
 
       detectClassPassives();
@@ -11368,7 +11390,7 @@ const GAME_VERSION = "v4.5.1";
         spawnFloatingText("player-sprite", "¡BLACKJACK 21!", "crit");
       } else if (p.bust) {
         setPlayerSpriteState("bust");
-        spawnFloatingText("player-sprite", "¡BUST! > 21", "damage-weak");
+        spawnFloatingText("player-sprite", "💥 ¡BUST!", "bust");
       }
 
       if (p.playerHand.length >= 2 && p.playerHand[0].rank === p.playerHand[1].rank) {
@@ -12008,9 +12030,6 @@ const GAME_VERSION = "v4.5.1";
         gameState.currentEnemyIndex++;
         const nextT = gameState.floorEnemies[gameState.currentEnemyIndex];
         addLog(`⚔️ ¡Oleada superada! Entra ${nextT.name} (Oleada ${gameState.currentEnemyIndex + 1}/${gameState.floorEnemies.length}).`, "critical");
-        if (typeof showCombatBanner === "function") {
-          showCombatBanner(`⚔️ ¡OLEADA ${gameState.currentEnemyIndex + 1}/${gameState.floorEnemies.length}!`, `¡${nextT.name} desciende al combate!`, "crit");
-        }
         p.hp = Math.min(p.maxHp, p.hp + 6);
         if (!gameState.status) gameState.status = {};
         gameState.status.playerShield = (gameState.status.playerShield || 0) + 4;
@@ -12035,9 +12054,22 @@ const GAME_VERSION = "v4.5.1";
         if (actionGrid) actionGrid.classList.remove("hidden");
 
         initEnemyForCombat(nextT);
+        // Heredar escalado de Riesgo activo en oleadas 2+
+        const waveRisk = (typeof BATTLE_RISK_TIERS !== "undefined" && gameState.battleRiskLevel > 1) ? BATTLE_RISK_TIERS[gameState.battleRiskLevel] : null;
+        if (waveRisk && gameState.enemy) {
+          gameState.enemy.maxHp = Math.round((gameState.enemy.maxHp || 30) * waveRisk.hpMult);
+          gameState.enemy.hp = gameState.enemy.maxHp;
+          gameState.enemy.pwr = (gameState.enemy.pwr || 5) + waveRisk.pwrBonus;
+          if (waveRisk.startShield > 0 && gameState.status) {
+            gameState.status.enemyShield = (gameState.status.enemyShield || 0) + waveRisk.startShield;
+          }
+          if (waveRisk.standBoost > 0) {
+            gameState.enemy.standThreshold = Math.min(19, (gameState.enemy.standThreshold || 17) + waveRisk.standBoost);
+          }
+        }
         updateHud();
         p.handNumber = 0;
-        await sleep(700);
+        await sleep(550);
         await startNewHand();
       });
       return;
@@ -12051,6 +12083,7 @@ const GAME_VERSION = "v4.5.1";
     }
 
     const proceedAfterLoot = async () => {
+      gameState.inCombat = false;
       gameState.battleRiskLevel = 1;
       gameState.battleBetPlaced = false;
       if (typeof checkTowerCompletionAchievements === "function") checkTowerCompletionAchievements();
@@ -12225,11 +12258,15 @@ const GAME_VERSION = "v4.5.1";
       // v4.4.1 (C1): Corazón de Fénix (_phoenixRevive / phoenix_heart) revive 1 vez por combate en Modo Historia
       if ((p._phoenixRevive || (typeof hasArtifact === "function" && hasArtifact("phoenix_heart"))) && !gameState._phoenixUsedThisCombat) {
         gameState._phoenixUsedThisCombat = true;
+        setPlayerSpriteState("dead");
+        updateHud();
+        await sleep(650);
         const reviveHp = Math.max(15, Math.round((p.maxHp || 90) * 0.2));
         p.hp = reviveHp;
         if (!gameState.status) gameState.status = {};
         gameState.status.playerShield = (gameState.status.playerShield || 0) + 10;
-        if (typeof spawnFloatingText === "function") spawnFloatingText("player-sprite", `🔥 ¡FÉNIX +${reviveHp} HP!`, "heal");
+        setPlayerSpriteState("idle");
+        if (typeof spawnFloatingText === "function") spawnFloatingText("player-sprite", `🔥 ¡DESPIERTAS! (+${reviveHp} HP)`, "heal");
         if (typeof addLog === "function") addLog(`🔥 Corazón de Fénix: ¡Sobrevives al golpe letal con +${reviveHp} HP y +10 Escudo!`, "critical");
         try { if (typeof playResurrectionSound === "function") playResurrectionSound(); } catch (_) {}
         updateHud();
@@ -22584,6 +22621,7 @@ function openFighterInspect(who = "player") {
     p.betAmount = 0;
     gameState.battleRiskLevel = lvl;
     gameState.battleBetPlaced = true;
+    gameState.inCombat = true;
     if (lvl > 1) {
       e.maxHp = Math.round((e.maxHp || 30) * cfg.hpMult);
       e.hp = e.maxHp;
@@ -22626,6 +22664,7 @@ function openFighterInspect(who = "player") {
      ============================================================ */
   async function startNewHand() {
     if (typeof ensureBattleStateInitialized === "function") ensureBattleStateInitialized();
+    gameState.inCombat = true;
     const p = gameState.player;
     const e = gameState.enemy;
 
@@ -22748,23 +22787,25 @@ function openFighterInspect(who = "player") {
     if (p.blackjack && e.blackjack) {
       // MECÁNICA DE PARRY ÉPICO (21 vs 21 en 1ra Mano)
       setButtonsDisabled(true);
-      showCombatBanner("⚔️ ¡PARRY CELESTIAL! DESTINOS CRUZADOS", "¡CHOQUE DE 21 NATURAL! (21 vs 21)", "tie");
       triggerScreenShake("heavy");
       try { playWeaponClashPushSound(); playVictorySound(); } catch (_) {}
       try { triggerHaptic("blackjack"); } catch (_) {}
-      spawnFloatingText("player-sprite", "🛡️ ¡PARRY CELESTIAL!", "shield");
 
       const pLvl = p.level || 1;
       const reflectPct = 0.15 + (0.05 * pLvl);
       const enemyBaseAtk = e.pwr + (p.betAmount || 0);
       const reflectedDmg = Math.max(1, Math.round(enemyBaseAtk * reflectPct));
 
+      showCombatBanner("⚔️ ¡PARRY CELESTIAL! (21 vs 21)", `Choque perfecto · 0 daño recibido · Devuelves ${reflectedDmg}`, "player-win", 2200);
+      if (typeof spawnComicBubble === "function") spawnComicBubble("player-sprite", "🛡️ ¡PARRY CELESTIAL!", "block");
+
       e.hp = Math.max(0, e.hp - reflectedDmg);
       if (typeof trackRunStat === "function") trackRunStat("damageDealt", reflectedDmg);
-      spawnFloatingText("enemy-sprite", `⚡ -${reflectedDmg} PARRY REFLEJADO`, "crit");
       addLog(`⚔️ ¡PARRY CELESTIAL! Ambos obtienen 21 natural en primera mano. Recibes 0 daño y devuelves ${Math.round(reflectPct * 100)}% del ataque enemigo (${reflectedDmg} daño reflejado al rival).`, "critical");
       updateHud();
-      await sleep(1300);
+      await sleep(360);
+      if (typeof spawnComicBubble === "function") spawnComicBubble("enemy-sprite", `⚡ -${reflectedDmg} PARRY`, "crit");
+      await sleep(1550);
       if (e.hp <= 0) {
         await enemyDefeated();
       } else {
@@ -22817,7 +22858,7 @@ function openFighterInspect(who = "player") {
      BANNER DINÁMICO DE RESOLUCIÓN DE COMBATE
      ============================================================ */
   let bannerTimeout = null;
-  function showCombatBanner(title, detail, type = "player-win") {
+  function showCombatBanner(title, detail, type = "player-win", durationMs = 2100) {
     const banner = document.getElementById("combat-banner");
     const titleEl = document.getElementById("combat-banner-title");
     const detailEl = document.getElementById("combat-banner-detail");
@@ -22831,7 +22872,7 @@ function openFighterInspect(who = "player") {
 
     bannerTimeout = setTimeout(() => {
       banner.classList.add("hidden");
-    }, 3400);
+    }, Math.max(900, durationMs || 2100));
   }
 
   /* ============================================================
@@ -23344,6 +23385,25 @@ function openFighterInspect(who = "player") {
   }
   window.applyAscensionUpgradeLocal = applyAscensionUpgradeLocal;
 
+  async function triggerMysteriousEnemyResurrection(e) {
+    e._resurrected = true;
+    if (!gameState.status) gameState.status = {};
+    gameState.status.enemyRevived = true;
+    e.hp = 0;
+    setEnemySpriteState("dead");
+    updateHud();
+    addLog(`🕯️ ${e.name} yace inmóvil... pero algo oscuro palpita entre sus restos.`, "info");
+    await sleep(950);
+    e.hp = Math.max(15, Math.round(e.maxHp * 0.35));
+    setEnemySpriteState("idle");
+    try { if (typeof playResurrectionSound === "function") playResurrectionSound(); } catch (_) {}
+    updateHud();
+    spawnFloatingText("enemy-sprite", `💀 ¡VUELVE DE LA MUERTE! (+${e.hp} HP)`, "crit");
+    addLog(`💀 ¡RESURRECCIÓN MISTERIOSA! ${e.name} se alza de nuevo de las sombras (+${e.hp} HP).`, "warning");
+    await sleep(1100);
+    showNextRoundButton();
+  }
+
   async function resolveHandResult(result) {
     gameState.isRolling = true;
     const actionGrid = document.getElementById("action-grid");
@@ -23428,21 +23488,21 @@ function openFighterInspect(who = "player") {
           } else if (ec.darkSigil === "abyssal_vortex" || (ec.name && ec.name.includes("Abisal"))) {
             p.hp = Math.max(1, p.hp - 4);
             e.hp = Math.min(e.maxHp, e.hp + 4);
-            spawnFloatingText("player-sprite", "🩸 -4 DRENADO", "damage");
+            spawnFloatingText("player-sprite", "🩸 -4 DRENADO [IGNORA ESCUDO]", "damage");
             spawnFloatingText("enemy-sprite", "🩸 +4 ABSORBIDO", "heal");
-            addLog(`🌀 ${ec.name || 'Vórtice Abisal'} (${ec.rank}${ec.suit}): ${e.name} drena 4 puntos de tu vida.`, "damage");
+            addLog(`🌀 ${ec.name || 'Vórtice Abisal'} (${ec.rank}${ec.suit}): ${e.name} drena 4 puntos de tu vida [IGNORA ESCUDO].`, "damage");
           } else if (ec.darkSigil === "tower_sentinel" || (ec.name && ec.name.includes("Sentencia"))) {
             p.hp = Math.max(1, p.hp - 4);
             if (!gameState.status) gameState.status = {};
             gameState.status.playerPoison = (gameState.status.playerPoison || 0) + 3;
-            spawnFloatingText("player-sprite", "⚔️ -4 SENTENCIA", "damage");
+            spawnFloatingText("player-sprite", "⚔️ -4 SENTENCIA [IGNORA ESCUDO]", "damage");
             spawnFloatingText("player-sprite", "💀 +3 VENENO", "poison");
-            addLog(`👑 ${ec.name || 'Sentencia del Rey de la Torre'} (${ec.rank}${ec.suit}): El veredicto te asesta 4 de daño directo y aplica +3 de Veneno.`, "critical");
+            addLog(`👑 ${ec.name || 'Sentencia del Rey de la Torre'} (${ec.rank}${ec.suit}): El veredicto te asesta 4 de daño directo [IGNORA ESCUDO] y aplica +3 de Veneno.`, "critical");
             try { playHitSound(); playPoisonSound(); } catch (_) {}
           } else if (ec.darkSigil === "shadow_slash" || (ec.name && ec.name.includes("Umbría"))) {
             p.hp = Math.max(1, p.hp - 3);
-            spawnFloatingText("player-sprite", "🗡️ -3 CORTE SOMBRÍO", "damage");
-            addLog(`🗡️ ${ec.name || 'Hoja Umbría'} (${ec.rank}${ec.suit}): Asalto sombrío perforante (-3 daño directo).`, "damage");
+            spawnFloatingText("player-sprite", "🗡️ -3 CORTE SOMBRÍO [IGNORA ESCUDO]", "damage");
+            addLog(`🗡️ ${ec.name || 'Hoja Umbría'} (${ec.rank}${ec.suit}): Asalto sombrío perforante (-3 daño directo [IGNORA ESCUDO]).`, "damage");
             try { playHitSound(); } catch (_) {}
           } else if (ec.darkSigil === "blind_curse" || (ec.name && ec.name.includes("Ciego"))) {
             p._tempCritPenalty = (p._tempCritPenalty || 0) + 10;
@@ -23465,7 +23525,6 @@ function openFighterInspect(who = "player") {
       }
       if (window.FXEngine) window.FXEngine.burst("diamonds", { xRatio: 0.5, yRatio: 0.58 });
       triggerScreenShake("light");
-      showCombatBanner("🤝 ¡CHOQUE DE ARMAS!", `Empate a ${p.playerScore} puntos. Los ataques se neutralizan.`, "tie");
       spawnFloatingText("player-sprite", "🛡️ CHOQUE (0)", "shield");
       spawnFloatingText("enemy-sprite", "🛡️ CHOQUE (0)", "shield");
       try { playWeaponClashPushSound(); } catch (_) {}
@@ -23890,30 +23949,43 @@ function openFighterInspect(who = "player") {
       }
       const buffMultiplier = Math.max(0.1, 1 + buffPct);
 
-      // 3. Sistema de Golpe Crítico RPG Dinámico en cualquier mano (Estrictamente basado en p.critChance)
+      // 3. Sistema de Golpe Crítico RPG Dinámico y Balanceado (NatBJ o Vorpal = 100%, 21 de 3+ cartas = +35%)
       if (typeof recalculatePlayerStats === "function") recalculatePlayerStats(p);
       const totalCritChance = ((typeof p.critChance === "number") ? p.critChance : 0) + (p._handBonusCritChance || 0);
       const diamondHeartCrit = p._synergyDiamondHeartCrit || 0;
       if (diamondHeartCrit > 0) {
         addLog("💎 Perk [Corazón de Diamante]: +" + Math.round(diamondHeartCrit * 100) + "% Crítico esta mano.", "critical");
       }
-      const effectiveCritChance = isNatural21 ? 100 : (totalCritChance + (diamondHeartCrit * 100));
-      const isCrit = isNatural21 || p.blackjack || p.playerScore === 21 || (effectiveCritChance > 0 && Math.random() * 100 < effectiveCritChance);
+      const isNaturalBJ = isNatural21 || Boolean(p.blackjack);
+      const isThreeCard21 = !isNaturalBJ && p.playerScore === 21;
+      const nonNatCritChance = totalCritChance + (diamondHeartCrit * 100) + (isThreeCard21 ? 35 : 0);
+      const effectiveCritChance = (isNaturalBJ || p.skillActive_vorpal) ? 100 : Math.min(85, nonNatCritChance);
+      const isCrit = isNaturalBJ || Boolean(p.skillActive_vorpal) || (effectiveCritChance > 0 && Math.random() * 100 < effectiveCritChance);
+
+      if (p.skillActive_vorpal) {
+        effectiveEnemyDef = 0;
+        if (!gameState.status) gameState.status = {};
+        gameState.status.enemyShield = 0;
+        e.shield = 0;
+      }
 
       let critMultiplier = 1.0;
       if (isCrit) {
         const handSpadesTotal = (p.playerHand || []).filter(c => c && (c.suit === "♠" || c.suit === "spades")).length;
-        if (p._spadesTwinBlades && handSpadesTotal >= 2) {
-          critMultiplier = 2.2;
-        } else {
+        if (p.skillActive_vorpal) {
           critMultiplier = 2.0;
+        } else if (isNaturalBJ) {
+          critMultiplier = (p._spadesTwinBlades && handSpadesTotal >= 2) ? 1.90 : 1.75;
+        } else {
+          critMultiplier = (p._spadesTwinBlades && handSpadesTotal >= 2) ? 1.65 : 1.50;
         }
-        if ((activeSets.verdugo || 0) >= 2) critMultiplier += 0.20;
+        if ((activeSets.verdugo || 0) >= 2) critMultiplier += 0.15;
         if ((activeSets.verdugo || 0) >= 3) {
           effectiveEnemyDef = Math.max(0, effectiveEnemyDef - 4);
-          critMultiplier += 0.25;
-          addLog("⚔️ Conjunto Verdugo (3p): ¡Crítico perfora 4 DEF y amplifica +25%!", "critical");
+          critMultiplier += 0.20;
+          addLog("⚔️ Conjunto Verdugo (3p): ¡Crítico perfora 4 DEF y amplifica +20%!", "critical");
         }
+        critMultiplier = Number(critMultiplier.toFixed(2));
         spawnFloatingText("player-sprite", `⚡ x${critMultiplier.toFixed(2)} ¡CRÍTICO!`, "crit");
         addLog(`⚡ ¡Impacto Crítico (${Math.min(100, Math.round(effectiveCritChance))}%)! Ataque multiplicado x${critMultiplier.toFixed(2)}.`, "critical");
         if (typeof showCombatCritSignal === "function") {
@@ -24022,19 +24094,17 @@ function openFighterInspect(who = "player") {
         spawnFloatingText("player-sprite", "♣️ +25 🪙 +1 DADO", "gold");
         addLog("♣️ Soberanía Tahúr (Maestría ♣️): +25 Oro y +1 Dado de Reroll por Blackjack con Tréboles.", "gold");
       }
-      if (hasStarterBlessing("berserker_rage") && (p.playerScore === 20 || p.playerScore === 21)) {
-        dmg = Math.round(dmg * 1.30);
-        addLog("⚡ Ira del Berserker: ¡Daño amplificado +30% por puntuación 20/21!", "critical");
-      }
+      let _gloryExecuted = false;
       if (hasStarterBlessing("blackjack_transcendence") && isNatural21) {
-        dmg = Math.round(dmg * 2.5);
+        dmg = Math.round(dmg * 1.85);
         p.hp = Math.min(p.maxHp, p.hp + 15);
         spawnFloatingText("player-sprite", "+15 HP TRANSCENDENCIA", "heal");
-        addLog("🃏 Trascendencia del 21: ¡Daño crítico x2.5 y +15 HP restaurados!", "critical");
+        addLog("🃏 Trascendencia del 21: ¡Impacto potenciado x1.85 y +15 HP restaurados!", "critical");
       }
       if (hasArtifact("glory_hand") && isNatural21 && (p.playerHand.some(c => (c.suit === "♠" || c.suit === "♦") && (c.value === 11 || c.rank === "A")))) {
         if (e.hp / e.maxHp <= 0.30) {
           dmg = e.hp;
+          _gloryExecuted = true;
           spawnFloatingText("enemy-sprite", "💀 EJECUCIÓN", "crit");
           addLog("🕯️ Mano de Gloria: ¡Ejecución fulminante del rival con Blackjack!", "critical");
         }
@@ -24084,14 +24154,13 @@ function openFighterInspect(who = "player") {
         }
       }
 
-      // Habilidad Vorpal Execution: Ignora defensas y crítico x2.0
+      // Habilidad Vorpal Execution: penetración total ya aplicada antes de DEF + crítico x2.0 único
       if (p.skillActive_vorpal && dmg > 0) {
         if (!gameState.status) gameState.status = {};
         gameState.status.enemyShield = 0;
         e.shield = 0;
-        dmg = Math.round(dmg * 2.0);
-        spawnFloatingText("enemy-sprite", "🗡️ CRÍTICO VORPAL x2.0", "crit");
-        addLog("🗡️ Habilidad [Ejecución Vorpal]: ¡El ataque penetra toda defensa y escudo rival con Crítico x2.0!", "critical");
+        spawnFloatingText("enemy-sprite", "🗡️ EJECUCIÓN VORPAL", "crit");
+        addLog("🗡️ Habilidad [Ejecución Vorpal]: ¡El ataque ignora toda armadura y escudo rival con Crítico x2.0!", "critical");
       }
 
       // Habilidad Toque del 21: Bono de ataque
@@ -24247,6 +24316,12 @@ function openFighterInspect(who = "player") {
           addLog(`⚡ ${multCard.name || 'Naipe Multiplicador'}: ¡Impacto x2 potenciado! Daño = ${dmg}.`, "critical");
           spawnFloatingText("player-sprite", "⚡ x2 DAÑO", "crit");
         }
+        const floorNow = Math.max(1, gameState.floor || 1);
+        const floorSoftCap = Math.round(32 + floorNow * 14 + (e && e.isActBoss ? 22 : 0));
+        const capDamage = (val) => (val <= floorSoftCap)
+          ? Math.round(val)
+          : Math.round(floorSoftCap + (val - floorSoftCap) * 0.35);
+        if (!_gloryExecuted) dmg = capDamage(dmg);
         const suddenTag = isSuddenDeath ? ` [🔥FURIA x${suddenMult}]` : "";
         const critTag = isCrit ? ` [⚡CRÍTICO x${critMultiplier}]` : "";
         const totalAtkMult = Number((buffMultiplier * critMultiplier * (p.turnDoubleDamage ? 2 : 1) * (typeof streakMult === "number" ? streakMult : 1) * (multCard ? 2 : 1) * (isSuddenDeath ? suddenMult : 1)).toFixed(2));
@@ -24424,7 +24499,7 @@ function openFighterInspect(who = "player") {
         } else {
           rawDmg *= suddenMult; // Daño rival se multiplica por x2, x3, x4...
           totalDef = Math.max(0, totalDef - (1 + suddenRound)); // Perforación de armadura creciente
-          spawnFloatingText("enemy-sprite", `🔥 ATAQUE x${suddenMult}`, "crit");
+          spawnFloatingText("enemy-sprite", `🔥 FURIA x${suddenMult}`, "sudden-descend");
         }
       }
       // Reset de racha de brazal de furia al perder mano
@@ -24521,8 +24596,8 @@ function openFighterInspect(who = "player") {
       if (incomingDmg === 0) {
         // BLOQUEO TOTAL POR ARMADURA (DEF)
         const suddenNote = isSuddenDeath ? ` [EN MUERTE SÚBITA x${suddenMult}]` : "";
-        addLog(`🛡️ Tu armadura bloqueó el contraataque de ${e.name} (0 daño recibido).`, "heal");
-        spawnFloatingText("player-sprite", "🛡️ BLOQUEADO (0)", "shield");
+        addLog(`🛡️ Tu armadura bloqueó el contraataque de ${e.name}${suddenNote} (0 daño recibido).`, "heal");
+        spawnFloatingText("player-sprite", "🛡️ BLOQUEO ARMADURA (0)", "shield");
         playShieldSound();
         const pShieldWrap = document.getElementById("player-shield-wrapper");
         if (pShieldWrap) {
@@ -24539,17 +24614,7 @@ function openFighterInspect(who = "player") {
           updateHud();
           if (e.hp <= 0) {
             if (e.trait === "undead" && !e._resurrected && (!gameState.status || !gameState.status.enemyRevived)) {
-              e._resurrected = true;
-              if (!gameState.status) gameState.status = {};
-              gameState.status.enemyRevived = true;
-              e.hp = Math.max(15, Math.round(e.maxHp * 0.35));
-              setEnemySpriteState("idle");
-              spawnFloatingText("enemy-sprite", `💀 ¡RESURRECCIÓN! (+${e.hp} HP)`, "crit");
-              addLog(`💀 ¡RESURRECCIÓN! El ${e.name} vuelve a levantarse recomponiendo sus huesos (+${e.hp} HP).`, "warning");
-              try { if (typeof playResurrectionSound === "function") playResurrectionSound(); } catch (_) {}
-              updateHud();
-              await sleep(1500);
-              showNextRoundButton();
+              await triggerMysteriousEnemyResurrection(e);
               return;
             }
             await sleep(350);
@@ -24561,8 +24626,7 @@ function openFighterInspect(who = "player") {
         setEnemySpriteState("idle");
       } else {
         if (isSuddenDeath) {
-          addLog(`🔥 ¡Furia Asalto ${suddenRound}! ${e.name} ataca por ${incomingDmg} de daño.`, "damage");
-          showCombatBanner(`🔥 ¡GOLPE DE FURIA (x${suddenMult})!`, `Ataque x${suddenMult} (${rawDmg}) - DEF (${totalDef}) = ${incomingDmg} daño`, "enemy-win");
+          addLog(`🔥 ¡Furia Asalto ${suddenRound} (x${suddenMult})! ${e.name} ataca por ${incomingDmg} de daño.`, "damage");
         } else {
           addLog(`👹 ${e.name} contraataca por ${incomingDmg} de daño.`, "damage");
         }
@@ -24577,17 +24641,7 @@ function openFighterInspect(who = "player") {
           updateHud();
           if (e.hp <= 0) {
             if (e.trait === "undead" && !e._resurrected && (!gameState.status || !gameState.status.enemyRevived)) {
-              e._resurrected = true;
-              if (!gameState.status) gameState.status = {};
-              gameState.status.enemyRevived = true;
-              e.hp = Math.max(15, Math.round(e.maxHp * 0.35));
-              setEnemySpriteState("idle");
-              spawnFloatingText("enemy-sprite", `💀 ¡RESURRECCIÓN! (+${e.hp} HP)`, "crit");
-              addLog(`💀 ¡RESURRECCIÓN! El ${e.name} vuelve a levantarse recomponiendo sus huesos (+${e.hp} HP).`, "warning");
-              try { if (typeof playResurrectionSound === "function") playResurrectionSound(); } catch (_) {}
-              updateHud();
-              await sleep(1500);
-              showNextRoundButton();
+              await triggerMysteriousEnemyResurrection(e);
               return;
             }
             await sleep(350);
@@ -24611,6 +24665,26 @@ function openFighterInspect(who = "player") {
           p._phantomCushion = 0;
           spawnFloatingText("player-sprite", `👻 -${cushioned} FANTASMAL`, "shield");
           addLog(`👻 4 Fantasmal Evasivo: Amortiguó ${cushioned} puntos del ataque rival.`, "heal");
+        }
+
+        // Rasgo Titán del Vacío Eterno: Ruptura Abisal (anula 50% de escudos activos y atraviesa con daño puro)
+        if (e.trait === "void_shatter" && incomingDmg > 0) {
+          const prevShield = (gameState.status && gameState.status.playerShield) ? gameState.status.playerShield : 0;
+          if (prevShield > 0) {
+            const shattered = Math.max(1, Math.ceil(prevShield * 0.50));
+            gameState.status.playerShield = Math.max(0, prevShield - shattered);
+            spawnFloatingText("player-sprite", `🕳️ -${shattered} RUPTURA [IGNORA ESCUDO]`, "crit");
+            addLog(`🕳️ Ruptura Abisal: ${e.name} destruye el 50% de tu escudo (-${shattered}) e inflige daño puro directo.`, "critical");
+          }
+          const pureVoidDmg = Math.max(2, Math.round(incomingDmg * 0.50));
+          incomingDmg = Math.max(0, incomingDmg - pureVoidDmg);
+          p.hp = Math.max(0, p.hp - pureVoidDmg);
+          trackRunStat("damageTaken", pureVoidDmg);
+          setPlayerSpriteState("hit_crit");
+          spawnFloatingText("player-sprite", `🕳️ -${pureVoidDmg} HP PURO [IGNORA ESCUDO]`, "damage");
+          addLog(`🕳️ Daño del Vacío [IGNORA ESCUDO]: ${pureVoidDmg} de daño puro atraviesan directo a tu vida.`, "damage");
+          updateHud();
+          await sleep(280);
         }
 
         // Subfase 1: Absorción por Escudo azul del jugador
@@ -24826,7 +24900,7 @@ function openFighterInspect(who = "player") {
       p.hp = Math.max(0, p.hp - pDmg);
       trackRunStat("damageTaken", pDmg);
       spawnFloatingText("player-sprite", `☠️ -${pDmg}`, "poison");
-      addLog(`Veneno: Sufres ${pDmg} de daño residual.`, "damage");
+      addLog(`Veneno: Sufres ${pDmg} de daño residual [IGNORA ESCUDO].`, "damage");
       gameState.status.playerPoison = Math.max(0, gameState.status.playerPoison - 1);
       setPlayerSpriteState("hurt");
       playPoisonSound();
@@ -24841,7 +24915,7 @@ function openFighterInspect(who = "player") {
       p.hp = Math.max(0, p.hp - bDmg);
       trackRunStat("damageTaken", bDmg);
       spawnFloatingText("player-sprite", `🔥 -${bDmg}`, "burn");
-      addLog(`Quemadura: Sufres ${bDmg} de daño por fuego residual.`, "damage");
+      addLog(`Quemadura: Sufres ${bDmg} de daño por fuego residual [IGNORA ESCUDO].`, "damage");
       gameState.status.playerBurn = Math.max(0, gameState.status.playerBurn - 1);
       setPlayerSpriteState("hurt");
       playHitSound();
@@ -24855,8 +24929,8 @@ function openFighterInspect(who = "player") {
       await sleep(220);
       p.hp = Math.max(0, p.hp - 3);
       trackRunStat("damageTaken", 3);
-      spawnFloatingText("player-sprite", "🔥 FUEGO -3", "burn");
-      addLog("¡El Dragón Ancestral te quema con su llamarada (-3 HP)!", "damage");
+      spawnFloatingText("player-sprite", "🔥 FUEGO -3 [IGNORA ESCUDO]", "burn");
+      addLog("¡El Dragón Ancestral te quema con su llamarada (-3 HP [IGNORA ESCUDO])!", "damage");
       setPlayerSpriteState("hurt");
       playHitSound();
       updateHud();
@@ -24889,11 +24963,15 @@ function openFighterInspect(who = "player") {
       }
       if (p._diamondsAegisRevive && !p._diamondsAegisUsed) {
         p._diamondsAegisUsed = true;
+        setPlayerSpriteState("dead");
+        updateHud();
+        addLog("🕯️ Tu cuerpo cae inerte... pero un brillo diamantino contiene tu último aliento.", "info");
+        await sleep(750);
         p.hp = 1;
         if (!gameState.status) gameState.status = {};
         gameState.status.playerShield = (gameState.status.playerShield || 0) + 30;
         setPlayerSpriteState("idle");
-        spawnFloatingText("player-sprite", "♦️ ÉGIDA INEXPUGNABLE", "shield");
+        spawnFloatingText("player-sprite", "♦️ ¡SIGUES EN PIE! (1 HP)", "shield");
         addLog("♦️ ¡Égida Inexpugnable (Maestría ♦️)! Sobrevives al golpe letal con 1 HP y +30 de Escudo protector.", "critical");
         try { playShieldSound(); } catch (_) {}
         updateHud();
@@ -24902,11 +24980,33 @@ function openFighterInspect(who = "player") {
       }
       if (hasStarterBlessing("phoenix_grace") && !p.phoenixGraceUsed) {
         p.phoenixGraceUsed = true;
+        setPlayerSpriteState("dead");
+        updateHud();
+        addLog("🕯️ Todo oscurece por un instante... hasta que brasas ocultas reavivan tu pulso.", "info");
+        await sleep(800);
         p.hp = Math.round(p.maxHp * 0.50);
         setPlayerSpriteState("idle");
-        spawnFloatingText("player-sprite", "🔥 GRACIA DEL FÉNIX", "crit");
+        spawnFloatingText("player-sprite", "🔥 ¡RENACIMIENTO! (50% HP)", "crit");
         addLog("🔥 ¡Gracia del Fénix activada! Renaces milagrosamente con el 50% de tu salud.", "critical");
         try { playVictorySound(); } catch (_) {}
+        updateHud();
+        showNextRoundButton();
+        return;
+      }
+      if ((p._phoenixRevive || (typeof hasArtifact === "function" && hasArtifact("phoenix_heart"))) && !gameState._phoenixUsedThisCombat) {
+        gameState._phoenixUsedThisCombat = true;
+        setPlayerSpriteState("dead");
+        updateHud();
+        addLog("🕯️ Silencio sepulcral... algo ardiente palpita dentro de tus cenizas.", "info");
+        await sleep(750);
+        const reviveHp = Math.max(15, Math.round((p.maxHp || 90) * 0.2));
+        p.hp = reviveHp;
+        if (!gameState.status) gameState.status = {};
+        gameState.status.playerShield = (gameState.status.playerShield || 0) + 10;
+        setPlayerSpriteState("idle");
+        spawnFloatingText("player-sprite", `🔥 ¡DESPIERTAS! (+${reviveHp} HP)`, "heal");
+        addLog(`🔥 Corazón de Fénix: ¡Sobrevives al golpe letal con +${reviveHp} HP y +10 Escudo!`, "critical");
+        try { if (typeof playResurrectionSound === "function") playResurrectionSound(); } catch (_) {}
         updateHud();
         showNextRoundButton();
         return;
@@ -24914,11 +25014,15 @@ function openFighterInspect(who = "player") {
       // Reliquia Demoníaca Reloj de Arena de la Parca (_parcaRevive: deja a 1 HP con +25 Escudo al recibir golpe letal)
       if (p._parcaRevive && !p._parcaReviveUsedCombat) {
         p._parcaReviveUsedCombat = true;
+        setPlayerSpriteState("dead");
+        updateHud();
+        addLog("🕯️ El reloj se detiene sobre tu cuerpo inmóvil... y las arenas retroceden.", "info");
+        await sleep(750);
         p.hp = 1;
         if (!gameState.status) gameState.status = {};
         gameState.status.playerShield = (gameState.status.playerShield || 0) + 25;
         setPlayerSpriteState("idle");
-        spawnFloatingText("player-sprite", "⏳ RELOJ DE LA PARCA", "shield");
+        spawnFloatingText("player-sprite", "⏳ ¡VUELVES DEL UMBRAL!", "shield");
         addLog("⏳ Reloj de Arena de la Parca: ¡El tiempo retrocede ante el golpe mortal! Sobrevives con 1 HP y +25 de Escudo protector.", "critical");
         try { playShieldSound(); } catch (_) {}
         updateHud();
@@ -24943,19 +25047,9 @@ function openFighterInspect(who = "player") {
     // Muerte del rival
     if (e.hp <= 0) {
       setEnemySpriteState("dead");
-      // Rasgo Esqueleto: Resurrección (intercepta la muerte antes de la victoria)
+      // Rasgo Esqueleto: Resurrección misteriosa (intercepta la muerte tras breve pausa)
       if (e.trait === "undead" && !e._resurrected && (!gameState.status || !gameState.status.enemyRevived)) {
-        e._resurrected = true;
-        if (!gameState.status) gameState.status = {};
-        gameState.status.enemyRevived = true;
-        e.hp = Math.max(15, Math.round(e.maxHp * 0.35));
-        setEnemySpriteState("idle");
-        spawnFloatingText("enemy-sprite", `💀 ¡RESURRECCIÓN! (+${e.hp} HP)`, "crit");
-        addLog(`💀 ¡RESURRECCIÓN! El ${e.name} vuelve a levantarse recomponiendo sus huesos (+${e.hp} HP).`, "warning");
-        try { if (typeof playResurrectionSound === "function") playResurrectionSound(); } catch (_) {}
-        updateHud();
-        await sleep(1500);
-        showNextRoundButton();
+        await triggerMysteriousEnemyResurrection(e);
         return;
       }
 
@@ -25259,7 +25353,8 @@ function openFighterInspect(who = "player") {
       const suddenMult = 1 + suddenRound;
       try { startSuddenDeathTension(suddenRound); } catch (_) {}
       addLog(`🔥 ¡MUERTE SÚBITA (ASALTO ${suddenRound})! Modo Furia escala a DAÑO x${suddenMult}!`, "critical");
-      showCombatBanner(`🔥 ¡MUERTE SÚBITA x${suddenMult}!`, `¡Asalto ${suddenRound}! Daño x${suddenMult} para ambos bandos.`, "enemy-win");
+      showCombatBanner(`🔥 ¡MUERTE SÚBITA x${suddenMult}!`, `¡Asalto ${suddenRound}! Daño x${suddenMult} para ambos bandos.`, "enemy-win sudden-death-banner", 2400);
+      spawnFloatingText("player-sprite", `🔥 ¡MUERTE SÚBITA x${suddenMult}!`, "sudden-descend");
       playHitSound();
       updateHud();
       showBetScreen(false);
@@ -26381,13 +26476,17 @@ function openFighterInspect(who = "player") {
     const diffKey = gameState.diff || (typeof getGameDifficulty === "function" ? getGameDifficulty() : "normal");
     const cfg = (typeof DIFFICULTY_CONFIGS !== "undefined" && DIFFICULTY_CONFIGS[diffKey]) ? DIFFICULTY_CONFIGS[diffKey] : { pwrBonusFloorDiv: 4, levelPwrBonus: 0 };
 
-    e.maxHp = t.isActBoss ? Math.round(enemyHpFor(t) * 1.25) : enemyHpFor(t);
-  // Suavizado del muro de Piso 9 en Normal (2ª oleada -15% HP) y reto real en Mythic/Nightmare/Endless (v3.0.0)
+    e.maxHp = t.isActBoss ? Math.round(enemyHpFor(t) * 1.35) : enemyHpFor(t);
+  // Tensión táctica creciente desde Piso 2 y reto firme en jefes / dificultades altas
+  if (gameState.floor >= 2 && gameState.floor <= 21) {
+    const stepHpBoost = 1 + Math.min(0.36, (gameState.floor - 1) * 0.025);
+    e.maxHp = Math.round(e.maxHp * stepHpBoost);
+  }
   if (diffKey === "normal" && gameState.floor === 9 && gameState.currentEnemyIndex > 0) {
-    e.maxHp = Math.max(20, Math.round(e.maxHp * 0.85));
+    e.maxHp = Math.max(20, Math.round(e.maxHp * 0.94));
   }
   if ((diffKey === "mythic" || diffKey === "nightmare") && gameState.floor >= 5) {
-    e.maxHp = Math.round(e.maxHp * (diffKey === "nightmare" ? 1.22 : 1.14));
+    e.maxHp = Math.round(e.maxHp * (diffKey === "nightmare" ? 1.24 : 1.15));
   }
   if (gameState.floor > 21) {
     const over = gameState.floor - 21;
@@ -26399,14 +26498,15 @@ function openFighterInspect(who = "player") {
     if (!gameState.status) gameState.status = {};
     gameState.status.enemyRevived = false;
 
-    const floorPwrBonus = Math.floor((gameState.floor - 1) / (cfg.pwrBonusFloorDiv || 4));
+    const pwrDiv = Math.min(cfg.pwrBonusFloorDiv || 4, 2);
+    const floorPwrBonus = Math.floor((gameState.floor - 1) / pwrDiv);
     const levelPwrBonus = cfg.levelPwrBonus ? Math.floor(Math.max(0, (p.level || 1) - 1) / 3) * cfg.levelPwrBonus : 0;
   let highDiffPwr = 0;
   if ((diffKey === "mythic" || diffKey === "nightmare") && gameState.floor >= 5) {
     highDiffPwr = Math.floor((gameState.floor - 3) / (diffKey === "nightmare" ? 2 : 3));
   }
   const endlessPwr = (gameState.floor > 21) ? Math.floor((gameState.floor - 21) * 0.85) : 0;
-  e.pwr = t.pwr + floorPwrBonus + levelPwrBonus + highDiffPwr + endlessPwr;
+  e.pwr = t.pwr + floorPwrBonus + levelPwrBonus + highDiffPwr + endlessPwr + (t.isActBoss ? 2 : 0);
 
   const floorDefBonus = Math.floor((gameState.floor - 1) / 4) + (gameState.floor > 21 ? Math.floor((gameState.floor - 21) * 0.35) : 0);
     e.def = t.def + floorDefBonus;
@@ -26419,6 +26519,9 @@ function openFighterInspect(who = "player") {
     if (gameState.floor >= minFloorForShield) {
       const shieldMult = (diffKey === "normal") ? 2 : (diffKey === "hard" ? 3 : 4);
     enemyStartShield += Math.min(35, (gameState.floor - 3) * shieldMult);
+    }
+    if (t.isActBoss && enemyStartShield < 10) {
+      enemyStartShield += 6;
     }
     if (!gameState.status) gameState.status = {};
     gameState.status.enemyShield = enemyStartShield;

@@ -188,5 +188,17 @@ assert(tokensCss.includes('aspect-ratio: 640 / 720') && tokensCss.includes('.tt-
   tokensCss.includes('touch-action: pan-y') && tokensCss.includes('touch-action: none'),
   'tokens.css define aspect-ratio proporcional, touch-action condicional e inspector fuera del lienzo');
 
+console.log('== Módulo A: combate limpio, crítico balanceado, escudo/void_shatter y dificultad ==');
+assert(game.includes('inCombat: false') && game.includes('gameState.inCombat = true') && game.includes('gameState.inCombat = false'),
+  'gameState.inCombat se inicializa y alterna correctamente en combate');
+assert(game.includes('!/BUST/i.test(txtStr)') && (game.includes('comic-bubble-bust') || game.includes('bubbleVariant = "bust"')),
+  'BUST no se clasifica como crítico por contener "21" ni genera doble globo');
+assert(game.includes('triggerMysteriousEnemyResurrection') && game.includes('void_shatter'),
+  'Resurrección misteriosa y rasgo void_shatter implementados');
+assert(game.includes('capDamage(dmg)') && game.includes('floorSoftCap') && !game.includes('dmg = Math.round(dmg * 1.30); // doble'),
+  'Crítico equilibrado sin doble-dip de berserker/vorpal y conectado con capDamage por piso');
+assert(game.includes('difficulty === "hard"') && game.includes('difficulty === "hell"'),
+  'buildEnemyDeck reconoce claves reales de dificultad hard y hell');
+
 console.log(`\nResultado: ${pass} pass / ${fail} fail`);
 if (fail > 0) process.exit(1);
