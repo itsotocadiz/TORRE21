@@ -10,12 +10,12 @@ const htmlSrc = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'
 const cssSrc = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
 
 // ==========================================
-// 1. FASE 0.1: Apuestas [1, 5, 10, 15, 25] y sin "gratis"
+// 1. FASE 0.1 (evolucionado): Apuesta de Monedas horizontal al inicio de batalla
 // ==========================================
-assert(gameSrc.includes('const BET_OPTIONS = [1, 5, 10, 15, 25];'), 'BET_OPTIONS debe iniciar en 1 HP, sin opción 0');
+assert(htmlSrc.includes('id="bet-gold-slider"'), 'index.html debe ofrecer la barra horizontal de apuesta de monedas');
 assert(!gameSrc.includes('0 HP (gratis)'), 'BET_LABELS no debe incluir "0 HP (gratis)"');
-assert(htmlSrc.includes('onclick="placeBet(1)"'), 'index.html debe ofrecer apuesta mínima de 1 HP');
-assert(!htmlSrc.includes('onclick="placeBet(0)"'), 'index.html no debe ofrecer apuesta de 0 HP');
+assert(gameSrc.includes('gameState.battleGoldBet = amount;'), 'placeBet debe registrar la apuesta de monedas de batalla');
+assert(!htmlSrc.includes('onclick="placeBet(0)"'), 'index.html no debe ofrecer botón legacy de 0 HP');
 
 // ==========================================
 // 2. FASE 0.2: Ataque enemigo animado aun con 0 daño

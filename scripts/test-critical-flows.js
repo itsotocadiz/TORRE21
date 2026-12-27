@@ -35,16 +35,27 @@ function sliceFn(source, name, nextName) {
   return source.slice(start, end > start ? end : start + 12000);
 }
 
-console.log('== Fase 3: apuesta de vida ==');
-assert(game.includes('const BET_OPTIONS = [1, 5, 10, 15, 25];'), 'BET_OPTIONS tiene exactamente 1/5/10/15/25');
-assert(!game.includes('const BET_OPTIONS = [1, 5, 10, 15, 25, 0]'), 'No existe una opción 0 HP en BET_OPTIONS');
+console.log('== Fase 3: apuesta de monedas al inicio de batalla ==');
 const betBlock = html.slice(html.indexOf('id="screen-bet"'), html.indexOf('id="screen-fate-wheel"'));
 
-assert(betBlock.includes('placeBet(1)') && betBlock.includes('placeBet(5)') && betBlock.includes('placeBet(10)') && betBlock.includes('placeBet(15)') && betBlock.includes('placeBet(25)'), '#screen-bet tiene 5 botones de apuesta');
-assert(betBlock.includes('placeBet(1)') && betBlock.includes('placeBet(25)'), 'El bloque de apuesta incluye 1 HP y 25 HP');
-assert(!betBlock.includes('placeBet(0)'), 'No hay opción de apuesta 0 HP en el bloque de apuesta');
-assert(game.includes('if (amount > p.hp)'), 'placeBet rechaza apuestas mayores que el HP del jugador');
-assert(game.includes('p.betAmount = amount'), 'placeBet guarda la apuesta elegida');
+assert(betBlock.includes('id="bet-gold-slider"') && betBlock.includes('type="range"'), '#screen-bet usa una barra horizontal de elección de monedas');
+assert(betBlock.includes('confirmGoldBet()') && betBlock.includes('setGoldBetPreset('), '#screen-bet incluye confirmación y atajos rápidos de monedas');
+assert(!betBlock.includes('placeBet(1)') && !betBlock.includes('1 Poder'), '#screen-bet ya no usa tarjetas de Apuesta de Poder');
+assert(game.includes('if (!forceModal || gameState.battleBetPlaced)'), 'La apuesta de monedas solo aparece una vez al inicio de la batalla');
+assert(game.includes('p.betAmount = 0;') && game.includes('gameState.battleGoldBet = amount;'), 'placeBet desacopla la apuesta del daño y registra las monedas apostadas');
+assert(game.includes('if (amount < 0 || amount > maxGold)'), 'placeBet rechaza apuestas mayores que el oro disponible');
+
+console.log('== Fase 3B: video de introducción y tirachinas único sin regreso ==');
+assert(html.includes('id="screen-intro-video"') && html.includes('assets/video/intro_torre21.mp4'), 'index.html incluye el reproductor del video de introducción');
+assert(!html.includes('id="btn-quick-minigame"'), 'El menú principal ya no permite regresar al minijuego del Tirachinas');
+assert(game.includes('_introMinigameConsumed = true') && game.includes('if (_introMinigameConsumed)'), 'El Tirachinas se bloquea tras el arranque inicial sin posibilidad de regreso');
+assert(game.includes('openIntroVideo(false)') && game.includes('function finishIntroVideo'), 'El splash arranca el video de introducción y al terminar abre el Tirachinas');
+
+console.log('== Fase 3C: globos cómic, habilidades en STATS y Ruleta de Casino ==');
+const styleCss = fs.readFileSync(path.join(root, 'css', 'style.css'), 'utf8');
+assert(game.includes('window.spawnComicBubble = spawnComicBubble') && game.includes('comic-bubble-${bubbleVariant}') && styleCss.includes('.comic-bubble-normal') && styleCss.includes('.comic-bubble-block') && styleCss.includes('.comic-bubble-crit'), 'Globos estilo cómic diferenciados para normal, bloqueo y crítico');
+assert(html.includes('id="inspect-ability-box"') && game.includes('HABILIDAD ACTIVA:') && game.includes('HABILIDAD DEL RIVAL:'), 'El menú STATS explica la habilidad del héroe y la del rival');
+assert(html.includes('id="casino-crypt-balance"') && html.includes('selectCasinoBetType') && game.includes('CASINO_ROULETTE_SLOTS'), 'La Ruleta del Destino (hito) funciona como Ruleta de Casino con Criptas');
 
 console.log('== Fase 3: recompensa post-combate ==');
 const reward = fnSlice('showRewardModal', 'continueAfterReward');
@@ -87,10 +98,9 @@ assert(improvements.includes('✓ RECLAMADO HOY'), 'La recompensa diaria marcada
 assert(improvements.includes('daily-btn-lbl">✓ RECLAMADO HOY') && improvements.includes('daily-btn-lbl">RECLAMAR RECOMPENSA DE HOY'),
   'El botón de recompensa diaria se reescribe con la etiqueta correcta según el estado');
 assert(improvements.includes('Ya reclamaste hoy'), 'El modal de recompensa diaria ya reclamada usa el mensaje correcto');
-assert(html.includes('1 Poder') && html.includes('25 Poder'), 'La apuesta de poder muestra etiquetas de poder, no de HP');
-assert(!betBlock.includes('suicida'), 'La apuesta de poder ya no usa la etiqueta "suicida"');
-assert(game.includes('No pierdes HP por apostar'), 'La pantalla de apuesta explica que no se pierde HP');
-assert(game.includes('suma daño adicional a ambos'), 'La apuesta explica que el exceso suma daño a ambos');
+assert(html.includes('APUESTA DE MONEDAS') && betBlock.includes('bet-gold-slider'), 'La pantalla de apuesta muestra el selector horizontal de monedas');
+assert(!betBlock.includes('suicida'), 'La apuesta ya no usa la etiqueta "suicida"');
+assert(game.includes('No afecta tu daño ni tu vida; solo arriesgas las monedas elegidas.'), 'La pantalla de apuesta explica que solo arriesga monedas');
 assert(html.includes('El juego no muestra anuncios interesantes'), 'La política de privacidad corrige la contradicción de anuncios');
 assert(html.includes('Sin iniciar sesión no se envía nada a servidores'), 'La política aclara el envío solo con Google/Firebase');
 assert(game.includes('Tus jugadas principales'), 'El tutorial ya no dice "Tus 3 Jugadas" como si fuera el total');

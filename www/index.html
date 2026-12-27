@@ -34,6 +34,17 @@
     </div>
   </div>
 
+  <!-- ===== VIDEO ÉPICO DE INTRODUCCIÓN (PIXEL ART + FONDOS EN ACUARELA) ===== -->
+  <div id="screen-intro-video" class="intro-video-screen hidden" role="dialog" aria-modal="true" aria-label="Video de introducción de La Torre del 21" tabindex="-1">
+    <video id="intro-video-player" class="intro-video-player" playsinline preload="metadata" poster="assets/video/intro_poster.jpg">
+      <source src="assets/video/intro_torre21.mp4" type="video/mp4">
+    </video>
+    <div class="intro-video-controls">
+      <button type="button" id="btn-intro-video-mute" class="intro-video-btn" onclick="toggleIntroVideoMute(event)" aria-label="Activar o silenciar sonido del video">🔊</button>
+      <button type="button" id="btn-intro-video-skip" class="intro-video-btn intro-video-skip-btn" onclick="finishIntroVideo(event)" aria-label="Saltar video de introducción">SALTAR ▸</button>
+    </div>
+  </div>
+
   <!-- ===== PRÓLOGO NARRATIVO TIPO CÓMIC DINÁMICO ===== -->
   <div id="screen-comic-prologue" class="comic-prologue-screen hidden" role="group" aria-label="Prólogo cómico" onclick="advanceComicPanel()">
     <div class="comic-container" id="screen-prologue-comic">
@@ -275,8 +286,7 @@
 
           <!-- Accesos secundarios equilibrados -->
           <div class="home-secondary-row">
-            <button type="button" id="btn-quick-story" class="home-sec-btn" onclick="openComicPrologue()" title="Ver cómic introductorio épico"><span>📖</span> <span>HISTORIA</span></button>
-            <button type="button" id="btn-quick-minigame" class="home-sec-btn" onclick="openIntroMinigame()" title="Minijuego del Tirachinas: gana oro y Monedas de Cripta"><span>🎯</span> <span>TIRACHINAS</span></button>
+            <button type="button" id="btn-quick-story" class="home-sec-btn" onclick="openIntroVideo(true)" title="Ver video de introducción épico"><span>🎬</span> <span>HISTORIA</span></button>
           </div>
         </div>
       </div>
@@ -743,6 +753,7 @@
             </tbody>
           </table>
         </div>
+        <div id="inspect-ability-box" class="inspect-ability-box"></div>
       </div>
 
       <div class="inspect-tab-pane hidden" id="inspect-pane-items">
@@ -1580,36 +1591,32 @@
     </div>
   </div>
 
-  <!-- PANTALLA DE APUESTA DE VIDA -->
+  <!-- PANTALLA DE APUESTA DE MONEDAS (SOLO AL INICIO DE LA BATALLA) -->
   <div id="screen-bet" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="bet-title" tabindex="-1">
-    <div class="floor-transition-inner">
-      <div class="floor-icon">⚔️</div>
-      <h2 id="bet-title">APUESTA DE PODER</h2>
+    <div class="floor-transition-inner bet-gold-box">
+      <div class="floor-icon">🪙</div>
+      <h2 id="bet-title">APUESTA DE MONEDAS</h2>
       <p id="bet-desc"></p>
-      <div class="config-group">
-        <div class="bet-cards-row">
-          <div class="card" onclick="placeBet(1)" style="border-color:#45a29e;">
-            <div class="bet-val">1 Poder</div>
-            <div class="bet-sub">prudente</div>
-          </div>
-          <div class="card" onclick="placeBet(5)" style="border-color:#e63946;">
-            <div class="bet-val">5 Poder</div>
-            <div class="bet-sub">poco riesgo</div>
-          </div>
-          <div class="card" onclick="placeBet(10)" style="border-color:#f4a261;">
-            <div class="bet-val">10 Poder</div>
-            <div class="bet-sub">riesgo medio</div>
-          </div>
-          <div class="card" onclick="placeBet(15)" style="border-color:#a8dadc;">
-            <div class="bet-val">15 Poder</div>
-            <div class="bet-sub">arriesgado</div>
-          </div>
-          <div class="card" onclick="placeBet(25)" style="border-color:#ff6b6b;">
-            <div class="bet-val">25 Poder</div>
-            <div class="bet-sub">máximo ataque</div>
-          </div>
+      <div class="bet-gold-readout">
+        <div class="bet-gold-amount-val" id="bet-gold-amount-val">0 🪙</div>
+        <div class="bet-gold-reward-val" id="bet-gold-reward-val">Premio si vences: +0 🪙</div>
+      </div>
+      <div class="bet-slider-wrap">
+        <input type="range" id="bet-gold-slider" class="bet-gold-slider" min="0" max="0" step="1" value="0" aria-label="Cantidad de monedas a apostar en esta batalla" oninput="updateGoldBetPreview(this.value)">
+        <div class="bet-slider-bounds">
+          <span>0 🪙</span>
+          <span id="bet-gold-max-label">0 🪙</span>
         </div>
       </div>
+      <div class="bet-gold-presets">
+        <button type="button" class="bet-preset-btn" onclick="setGoldBetPreset(0)">0</button>
+        <button type="button" class="bet-preset-btn" onclick="setGoldBetPreset(0.25)">25%</button>
+        <button type="button" class="bet-preset-btn" onclick="setGoldBetPreset(0.5)">50%</button>
+        <button type="button" class="bet-preset-btn" onclick="setGoldBetPreset(1)">MÁX</button>
+      </div>
+      <button type="button" id="btn-confirm-gold-bet" class="cs-start-btn" onclick="confirmGoldBet()">
+        ⚔️ APOSTAR Y COMBATIR
+      </button>
     </div>
   </div>
 
@@ -1650,20 +1657,45 @@
         <span id="wheel-countdown-val" class="wheel-timer-val">6</span>
       </div>
 
-      <!-- SELECTOR DE APUESTA DEL DESTINO (v3.3.0 — solo en modo milestone) -->
-      <div id="wheel-bet-picker" class="wheel-bet-picker hidden">
-        <button type="button" class="wbp-btn active" data-tier="safe" onclick="selectWheelBetTier('safe')">
-          <span class="wbp-title">🪙 PRUDENTE</span>
-          <span class="wbp-sub">Gratis • 80% • ×1.0</span>
-        </button>
-        <button type="button" class="wbp-btn" data-tier="bold" onclick="selectWheelBetTier('bold')">
-          <span class="wbp-title">🔥 OSADA</span>
-          <span class="wbp-sub">35 🪙 • 70% • ×1.8</span>
-        </button>
-        <button type="button" class="wbp-btn" data-tier="allin" onclick="selectWheelBetTier('allin')">
-          <span class="wbp-title">👑 TODO AL 21</span>
-          <span class="wbp-sub">75 🪙 • 60% • ×2.5</span>
-        </button>
+      <!-- SELECTOR DE RULETA DE CASINO CON MONEDAS DE METAJUEGO (💀 CRIPTAS) -->
+      <div id="wheel-bet-picker" class="casino-bet-picker hidden">
+        <div class="casino-balance-row">
+          <span>🎰 RULETA DE CRIPTA</span>
+          <span id="casino-crypt-balance" class="casino-crypt-balance">💀 0</span>
+        </div>
+        <div class="casino-type-row">
+          <button type="button" class="casino-type-btn active" data-ctype="red" onclick="selectCasinoBetType('red')">🔴 ROJO ×2</button>
+          <button type="button" class="casino-type-btn" data-ctype="black" onclick="selectCasinoBetType('black')">⚫ NEGRO ×2</button>
+          <button type="button" class="casino-type-btn" data-ctype="green" onclick="selectCasinoBetType('green')">🟢 0 ×12</button>
+          <button type="button" class="casino-type-btn" data-ctype="number" onclick="selectCasinoBetType('number')">🔢 NÚM ×12</button>
+        </div>
+        <div id="casino-number-wrap" class="casino-number-wrap hidden">
+          <label for="casino-number-select" class="casino-num-label">Número (0–12):</label>
+          <select id="casino-number-select" class="casino-number-select" onchange="selectCasinoBetNumber(this.value)">
+            <option value="0">0 (Verde)</option>
+            <option value="1">1 (Rojo)</option>
+            <option value="2">2 (Negro)</option>
+            <option value="3">3 (Rojo)</option>
+            <option value="4">4 (Negro)</option>
+            <option value="5">5 (Rojo)</option>
+            <option value="6">6 (Negro)</option>
+            <option value="7">7 (Rojo)</option>
+            <option value="8">8 (Negro)</option>
+            <option value="9">9 (Rojo)</option>
+            <option value="10">10 (Negro)</option>
+            <option value="11">11 (Rojo)</option>
+            <option value="12">12 (Negro)</option>
+          </select>
+        </div>
+        <div class="casino-wager-row">
+          <span class="casino-wager-label">Apuesta: <b id="casino-wager-val">5 💀</b></span>
+          <div class="casino-wager-btns">
+            <button type="button" class="casino-chip-btn" onclick="setCasinoCryptWager(1)">1💀</button>
+            <button type="button" class="casino-chip-btn active" onclick="setCasinoCryptWager(5)">5💀</button>
+            <button type="button" class="casino-chip-btn" onclick="setCasinoCryptWager(10)">10💀</button>
+            <button type="button" class="casino-chip-btn" onclick="setCasinoCryptWager(25)">25💀</button>
+          </div>
+        </div>
       </div>
 
       <div id="wheel-action-wrapper" style="margin-top:8px;">

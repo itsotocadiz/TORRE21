@@ -3391,6 +3391,12 @@ const GAME_VERSION = "v4.5.1";
   }
   window.spawnFloatingText = spawnFloatingText;
 
+  function spawnComicBubble(targetOrId, text, variant = "normal") {
+    const typeMap = { crit: "crit", block: "shield", normal: "damage" };
+    spawnFloatingText(targetOrId, text, typeMap[variant] || "damage");
+  }
+  window.spawnComicBubble = spawnComicBubble;
+
   function processNextFloatingText() {
     if (floatingTextQueue.length === 0) {
       isProcessingFloatingQueue = false;
@@ -3417,8 +3423,33 @@ const GAME_VERSION = "v4.5.1";
       floatingDirectionIndex++;
 
       const el = document.createElement("div");
-      el.className = `floating-text radial-fan ${type}`;
-      el.innerText = text;
+      const targetIdStr = (typeof targetOrId === "string") ? targetOrId : (target.id || "");
+      const isCombatActor = (targetIdStr === "player-sprite" || targetIdStr === "enemy-sprite");
+      const txtStr = String(text || "");
+      let bubbleVariant = null;
+      if (isCombatActor) {
+        if (type === "crit" || /CR[ÍI]T|VORPAL|21|BLACKJACK|x2/i.test(txtStr)) {
+          bubbleVariant = "crit";
+        } else if (type === "shield" || /BLOQ|ABSORB|ESCUDO|ESQUIV|ANULAD/i.test(txtStr)) {
+          bubbleVariant = "block";
+        } else if (type === "damage" || /^-\d+/.test(txtStr.trim())) {
+          bubbleVariant = "normal";
+        }
+      }
+      if (bubbleVariant) {
+        el.className = `floating-text radial-fan ${type} comic-bubble comic-bubble-${bubbleVariant}`;
+        const hasComicPrefix = /^[¡!💥🛡️⚡🎲]/u.test(txtStr.trim());
+        if (!hasComicPrefix) {
+          if (bubbleVariant === "crit") el.innerText = `💥 ¡CRÍTICO! ${txtStr}`;
+          else if (bubbleVariant === "block") el.innerText = `🛡️ ¡CLANG! ${txtStr}`;
+          else el.innerText = `¡ZAS! ${txtStr}`;
+        } else {
+          el.innerText = txtStr;
+        }
+      } else {
+        el.className = `floating-text radial-fan ${type}`;
+        el.innerText = txtStr;
+      }
       if (el.style) {
         if (typeof el.style.setProperty === "function") {
           el.style.setProperty("--fly-dx", `${pattern.dx}px`);
@@ -9264,6 +9295,8 @@ const GAME_VERSION = "v4.5.1";
         floor: gameState.floor,
         enemyFloor: gameState.enemyFloor || gameState.floor,
         gold: gameState.gold,
+        battleGoldBet: gameState.battleGoldBet || 0,
+        battleBetPlaced: !!gameState.battleBetPlaced,
         killCount: gameState.killCount,
         runStats: gameState.runStats || null,
         shopPurchasesThisFloor: (gameState.player && typeof gameState.player.shopPurchasesThisFloor === "number")
@@ -9386,6 +9419,8 @@ const GAME_VERSION = "v4.5.1";
       gameState.floor = saved.floor;
       gameState.enemyFloor = saved.enemyFloor || saved.floor;
       gameState.gold = saved.gold || 0;
+      gameState.battleGoldBet = saved.battleGoldBet || 0;
+      gameState.battleBetPlaced = !!saved.battleBetPlaced;
       gameState.killCount = saved.killCount || 0;
       gameState.runStats = saved.runStats || gameState.runStats || null;
       gameState.revivesUsed = saved.revivesUsed || 0;
@@ -11234,6 +11269,20 @@ const GAME_VERSION = "v4.5.1";
       }
 
     addLog(`¡${e.name} ha sido derrotado!`, "kill");
+    if (gameState.battleGoldBet && gameState.battleGoldBet > 0) {
+      const wager = gameState.battleGoldBet;
+      const isBossBattle = Boolean(e && (e.isBoss || e.isFinalBoss || e.tier === "boss"));
+      const mult = isBossBattle ? 2.5 : 2;
+      const payout = Math.round(wager * mult);
+      gameState.gold = (gameState.gold || 0) + payout;
+      gameState.battleGoldBet = 0;
+      gameState.battleBetPlaced = false;
+      spawnFloatingText("player-sprite", `🪙 +${payout} APUESTA`, "gold");
+      addLog(`🪙 ¡Apuesta ganada! Apostaste ${wager} y cobras +${payout} monedas (×${mult}).`, "gold");
+    } else {
+      gameState.battleGoldBet = 0;
+      gameState.battleBetPlaced = false;
+    }
     if (e.trait === "dragon" || (e.name && /dragón/i.test(e.name))) unlockAchievement("tower_dragon_slayer");
     playVictorySound();
     await sleep(800);
@@ -19511,6 +19560,29 @@ function openFighterInspect(who = "player") {
       const luckDiff = luckVal - permLuck;
       const luckBuffStr = luckDiff > 0 ? `<b style="color:#2a9d8f;">+${luckDiff}%</b>` : (luckDiff < 0 ? `<b style="color:#e63946;">${luckDiff}%</b>` : "--");
 
+      const abilityBox = document.getElementById("inspect-ability-box");
+      if (abilityBox) {
+        const skillKey = p.activeSkill || (typeof getHeroDefaultStartingSkill === "function" ? getHeroDefaultStartingSkill(p.class) : (hero.startingSkill || "immortal_bulwark"));
+        const skillData = (typeof HERO_SKILLS !== "undefined" && HERO_SKILLS[skillKey]) ? HERO_SKILLS[skillKey] : null;
+        const skillUnlocked = Boolean(p.skillUnlocked || (p.level || 1) >= 6);
+        const skillState = !skillUnlocked
+          ? "🔒 Se desbloquea en Nivel 6"
+          : ((p.skillCooldown || 0) > 0 ? `⏳ Enfriamiento: ${p.skillCooldown} turno(s)` : "⚡ Lista para usar");
+        abilityBox.innerHTML = `
+          <div class="inspect-ability-card">
+            <div class="inspect-ability-head">
+              <span>⚡ HABILIDAD ACTIVA: <b>${skillData ? skillData.name : "Habilidad de Clase"}</b></span>
+              <span class="inspect-ability-state">${skillState}</span>
+            </div>
+            <div class="inspect-ability-desc">${skillData ? skillData.desc : "Habilidad especial de tu clase."}</div>
+          </div>
+          <div class="inspect-ability-card passive">
+            <div class="inspect-ability-head"><span>📜 PASIVA DE CLASE (${hero.name.toUpperCase()})</span></div>
+            <div class="inspect-ability-desc">${hero.desc || "Pasiva única del Heraldo."}</div>
+          </div>
+        `;
+      }
+
       // Renderizar tabla en tbody
       if (tbody) {
         tbody.innerHTML = `
@@ -19572,6 +19644,24 @@ function openFighterInspect(who = "player") {
       }
 
       // Elementos Activos en la Run (v4.3.0: grilla visual clara de ranuras llenas y vacías)
+      const enemyAbilityBox = document.getElementById("inspect-ability-box");
+      if (enemyAbilityBox) {
+        const traitTitle = e.traitName || e.traitShort || (e.trait ? e.trait.toUpperCase() : "Sin rasgo especial");
+        const traitDesc = (typeof getEnemyTraitDescription === "function")
+          ? getEnemyTraitDescription(e)
+          : (e.traitDesc || e.desc || "Combate con reglas clásicas de la Torre.");
+        const affixesHtml = (Array.isArray(e.affixes) && e.affixes.length > 0)
+          ? `<div class="inspect-ability-affixes">${e.affixes.map(a => `<span>${a.icon || "★"} <b>${a.name}:</b> ${a.desc}</span>`).join("<br>")}</div>`
+          : "";
+        enemyAbilityBox.innerHTML = `
+          <div class="inspect-ability-card enemy">
+            <div class="inspect-ability-head"><span>👹 HABILIDAD DEL RIVAL: <b>${traitTitle}</b></span></div>
+            <div class="inspect-ability-desc">${traitDesc}</div>
+            ${affixesHtml}
+          </div>
+        `;
+      }
+
       if (activeItemsSec) activeItemsSec.style.display = "block";
       if (activeItemsEl) {
         const maxSlots = (typeof getMaxArtifactSlots === "function") ? getMaxArtifactSlots() : 5;
@@ -19781,6 +19871,24 @@ function openFighterInspect(who = "player") {
             <td>--</td>
             <td style="text-align:right;font-weight:bold;color:#10b981;">${e.trait === 'thorns' ? '2 daño' : '--'}</td>
           </tr>
+        `;
+      }
+
+      const enemyAbilityBox = document.getElementById("inspect-ability-box");
+      if (enemyAbilityBox) {
+        const traitTitle = e.traitName || e.traitShort || (e.trait ? e.trait.toUpperCase() : "Sin rasgo especial");
+        const traitDesc = (typeof getEnemyTraitDescription === "function")
+          ? getEnemyTraitDescription(e)
+          : (e.traitDesc || e.desc || "Combate con reglas clásicas de la Torre.");
+        const affixesHtml = (Array.isArray(e.affixes) && e.affixes.length > 0)
+          ? `<div class="inspect-ability-affixes">${e.affixes.map(a => `<span>${a.icon || "★"} <b>${a.name}:</b> ${a.desc}</span>`).join("<br>")}</div>`
+          : "";
+        enemyAbilityBox.innerHTML = `
+          <div class="inspect-ability-card enemy">
+            <div class="inspect-ability-head"><span>👹 HABILIDAD DEL RIVAL: <b>${traitTitle}</b></span></div>
+            <div class="inspect-ability-desc">${traitDesc}</div>
+            ${affixesHtml}
+          </div>
         `;
       }
 
@@ -21708,53 +21816,54 @@ function openFighterInspect(who = "player") {
   const BET_LABELS = ["1 poder (prudente)", "5 poder (poco riesgo)", "10 poder (riesgo medio)", "15 poder (arriesgado)", "25 poder (máximo ataque)"];
   const BET_COLORS = ["#45a29e", "#e63946", "#f4a261", "#a8dadc", "#ff6b6b"];
 
+  function _getBattleBetMultiplier(enemy) {
+    return Boolean(enemy && (enemy.isBoss || enemy.isFinalBoss || enemy.tier === "boss")) ? 2.5 : 2;
+  }
+
+  function updateGoldBetPreview(val) {
+    const maxGold = Math.max(0, Math.floor(gameState.gold || 0));
+    const amount = Math.max(0, Math.min(maxGold, Math.floor(Number(val) || 0)));
+    const slider = document.getElementById("bet-gold-slider");
+    if (slider && String(slider.value) !== String(amount)) slider.value = String(amount);
+    const amtEl = document.getElementById("bet-gold-amount-val");
+    if (amtEl) amtEl.innerText = `${amount} 🪙`;
+    const mult = _getBattleBetMultiplier(gameState && gameState.enemy);
+    const reward = amount > 0 ? Math.round(amount * mult) : 0;
+    const rewEl = document.getElementById("bet-gold-reward-val");
+    if (rewEl) {
+      rewEl.innerText = amount > 0
+        ? `Premio si vences: +${reward} 🪙 (×${mult})`
+        : "Combate sin apuesta de monedas (0 riesgo)";
+    }
+    const confirmBtn = document.getElementById("btn-confirm-gold-bet");
+    if (confirmBtn) {
+      confirmBtn.innerText = amount > 0 ? `🪙 APOSTAR ${amount} Y COMBATIR` : "⚔️ COMBATIR SIN APOSTAR";
+    }
+  }
+  window.updateGoldBetPreview = updateGoldBetPreview;
+
+  function setGoldBetPreset(ratio) {
+    const maxGold = Math.max(0, Math.floor(gameState.gold || 0));
+    const target = ratio <= 0 ? 0 : Math.min(maxGold, Math.round(maxGold * ratio));
+    updateGoldBetPreview(target);
+    try { playButtonClickSound(); } catch (_) {}
+  }
+  window.setGoldBetPreset = setGoldBetPreset;
+
+  function confirmGoldBet() {
+    const slider = document.getElementById("bet-gold-slider");
+    const amount = slider ? Math.floor(Number(slider.value) || 0) : 0;
+    placeBet(amount);
+  }
+  window.confirmGoldBet = confirmGoldBet;
+
   function showBetScreen(forceModal = false) {
     if (typeof ensureBattleStateInitialized === "function") ensureBattleStateInitialized();
     const p = gameState.player;
     const e = gameState.enemy;
-    const desc = document.getElementById("bet-desc");
-    const pShield = gameState.status.playerShield || 0;
-    const eShield = gameState.status.enemyShield || 0;
-    const pShieldStr = pShield > 0 ? ` <span style="color:#48cae4;">[🛡️+${pShield}]</span>` : "";
-    const eShieldStr = eShield > 0 ? ` <span style="color:#48cae4;">[🛡️+${eShield}]</span>` : "";
 
-    if (p.handNumber >= TURNS_PER_FLOOR) {
-      document.body.classList.add("sudden-death-active");
-      const suddenRound = p.handNumber - TURNS_PER_FLOOR + 1;
-      const suddenMult = 1 + suddenRound;
-      if (desc) desc.innerHTML = `<div class="sudden-death-badge">🔥 MUERTE SÚBITA — ASALTO ${suddenRound} (¡DAÑO x${suddenMult}!)</div><br>` +
-        `<span style="color:#ff758f;font-size: 11px;letter-spacing:0.5px;">⚡ ¡FRENESÍ ESCALABLE! Daño x${suddenMult} para ambos. ¡Cada asalto suma +1 al multiplicador!</span><br><br>` +
-        `<span style="color:#2a9d8f;">🧑 Tu HP: ${p.hp}/${p.maxHp}${pShieldStr}</span> &nbsp;|&nbsp; ` +
-        `<span style="color:#e63946;">👹 Rival: ${e.hp}/${e.maxHp}${eShieldStr}</span>` +
-        `<div style="margin-top:8px;font-size:11px;color:#ffd166;">⚠️ Más apuesta = más ataque para ti y para el rival. No pierdes HP por apostar.</div>`;
-    } else {
-      document.body.classList.remove("sudden-death-active");
-      if (desc) desc.innerHTML = `<b style="color:#ffd166;font-size: 11px;">MANO ${p.handNumber + 1}/${TURNS_PER_FLOOR}</b><br>` +
-        `Elige cuánto poder apoyar en el ataque contra ${e.name}:<br><br>` +
-        `<span style="color:#2a9d8f;">🧑 Tu HP: ${p.hp}/${p.maxHp}${pShieldStr}</span> &nbsp;|&nbsp; ` +
-        `<span style="color:#e63946;">👹 Rival: ${e.hp}/${e.maxHp}${eShieldStr}</span>` +
-        `<div style="margin-top:8px;font-size:11px;color:#ffd166;">⚠️ Más apuesta = más ataque para ti y para el rival. No pierdes HP por apostar.</div>` +
-        `<div style="margin-top:4px;font-size:11px;color:#94a3b8;">El exceso de la apuesta suma daño adicional a ambos; no se desperdicia.</div>`;
-    }
-    if (p && p.curse === "gambler_pact" && desc) {
-      desc.innerHTML += `<div style="margin-top:6px;font-size: 11px;color:#ffd166;background:rgba(217,119,6,0.15);padding:4px 8px;border-radius:4px;border:1px solid #ffd166;">🎲 Juramento del Tahúr activo: +3 ATQ, +12% Crítico, +15% Suerte. ¡Doblar y ganar restaura +8 HP y da +6 Oro!</div>`;
-    }
-    // update card styles
-    const cards = document.querySelectorAll("#screen-bet .card");
-    cards.forEach((card, i) => {
-      const amt = BET_OPTIONS[i];
-      card.style.borderColor = BET_COLORS[i];
-      if (amt > p.hp) {
-        card.classList.add("disabled");
-        card.removeAttribute("title");
-      } else {
-        card.classList.remove("disabled");
-        card.removeAttribute("title");
-      }
-    });
-
-    // OPCIÓN A: Combate fluido directo sin interrupciones modales de apuesta previa
-    if (!forceModal) {
+    // La apuesta de monedas SOLO aparece una vez al inicio de la batalla (no entre manos)
+    if (!forceModal || gameState.battleBetPlaced) {
       p.betAmount = 0;
       p.turnDoubleDamage = false;
       gameState.phase = "hand";
@@ -21766,37 +21875,68 @@ function openFighterInspect(who = "player") {
       return;
     }
 
+    const maxGold = Math.max(0, Math.floor(gameState.gold || 0));
+    const mult = _getBattleBetMultiplier(e);
+    const desc = document.getElementById("bet-desc");
+    if (desc) {
+      desc.innerHTML = `Elige cuántas monedas apostar al iniciar la batalla contra <b>${e ? e.name : "el rival"}</b>.<br>` +
+        `<span style="color:#ffd166;font-size:11.5px;">Saldo actual: <b>${maxGold} 🪙</b> • Si vences cobras <b>×${mult}</b>.</span>` +
+        `<div style="margin-top:4px;font-size:11px;color:#94a3b8;">No afecta tu daño ni tu vida; solo arriesgas las monedas elegidas.</div>`;
+    }
+
+    const slider = document.getElementById("bet-gold-slider");
+    if (slider) {
+      slider.min = "0";
+      slider.max = String(maxGold);
+      slider.step = "1";
+      slider.value = "0";
+      slider.disabled = (maxGold <= 0);
+    }
+    const maxLbl = document.getElementById("bet-gold-max-label");
+    if (maxLbl) maxLbl.innerText = `${maxGold} 🪙`;
+    updateGoldBetPreview(0);
+
     gameState.phase = "bet";
-    document.getElementById("screen-bet").classList.remove("hidden");
-    document.getElementById("controls").style.display = "none";
+    rememberModalFocus("screen-bet");
+    showModalWithFocus("screen-bet", "#bet-gold-slider");
+    const ctrl = document.getElementById("controls");
+    if (ctrl) ctrl.style.display = "none";
   }
 
   let _isPlacingBet = false;
   function placeBet(amount) {
     if (_isPlacingBet) return;
-    amount = Number(amount);
-    if (!BET_OPTIONS.includes(amount)) {
-      addLog(`Apuesta no válida. Usa una de las opciones: ${BET_OPTIONS.join(" / ")}.`, "warning");
-      return;
-    }
     const p = gameState.player;
     if (!p || !gameState.enemy) return;
-    if (amount > p.hp) {
-      addLog(`No puedes apostar ${amount} HP — tienes solo ${p.hp}.`, "warning");
+    const maxGold = Math.max(0, Math.floor(gameState.gold || 0));
+    amount = Math.floor(Number(amount) || 0);
+    if (amount < 0 || amount > maxGold) {
+      addLog(`Apuesta de monedas no válida. Tienes ${maxGold} 🪙 disponibles.`, "warning");
       return;
     }
-    if (amount > gameState.enemy.hp && amount > 0) {
-      addLog(`El rival tiene ${gameState.enemy.hp} HP; el exceso de tu apuesta suma daño adicional a ambos.`, "warning");
-    }
     _isPlacingBet = true;
-    p.betAmount = amount;
+    // Desacoplado del daño: betAmount queda en 0; solo apuesta económica de monedas
+    p.betAmount = 0;
+    gameState.battleGoldBet = amount;
+    gameState.battleBetPlaced = true;
+    if (amount > 0) {
+      gameState.gold = Math.max(0, maxGold - amount);
+      const mult = _getBattleBetMultiplier(gameState.enemy);
+      addLog(`🪙 Apuesta de batalla: ${amount} monedas (Premio si vences: +${Math.round(amount * mult)} 🪙).`, "gold");
+    } else {
+      addLog(`⚔️ Batalla iniciada sin apuesta de monedas.`, "info");
+    }
     gameState.phase = "hand";
-    document.getElementById("screen-bet").classList.add("hidden");
-    document.getElementById("controls").style.display = "flex";
+    hideModalWithFocus("screen-bet");
+    const ctrl = document.getElementById("controls");
+    if (ctrl) ctrl.style.display = "flex";
+    if (typeof updateHud === "function") updateHud();
+    if (typeof saveMidRunState === "function") saveMidRunState();
     Promise.resolve(startNewHand()).finally(() => {
       _isPlacingBet = false;
     });
   }
+  window.placeBet = placeBet;
 
   /* ============================================================
      INICIAR NUEVA MANO
@@ -24815,6 +24955,72 @@ function openFighterInspect(who = "player") {
   }
   window.pickDestinyCard = pickDestinyCard;
 
+  const CASINO_ROULETTE_SLOTS = [
+    { num: 0, color: "green", label: "0" },
+    { num: 1, color: "red", label: "1" },
+    { num: 2, color: "black", label: "2" },
+    { num: 3, color: "red", label: "3" },
+    { num: 4, color: "black", label: "4" },
+    { num: 5, color: "red", label: "5" },
+    { num: 6, color: "black", label: "6" },
+    { num: 7, color: "red", label: "7" },
+    { num: 8, color: "black", label: "8" },
+    { num: 9, color: "red", label: "9" },
+    { num: 10, color: "black", label: "10" },
+    { num: 11, color: "red", label: "11" },
+    { num: 12, color: "black", label: "12" }
+  ];
+  window.CASINO_ROULETTE_SLOTS = CASINO_ROULETTE_SLOTS;
+
+  let _casinoBetState = { type: "red", number: 7, wager: 5 };
+
+  function updateCasinoRouletteUI() {
+    const bal = (typeof getPlayerCryptCoins === "function") ? getPlayerCryptCoins() : (parseInt(localStorage.getItem("bj_crypt_coins") || "0", 10) || 0);
+    const balEl = document.getElementById("casino-crypt-balance");
+    if (balEl) balEl.innerText = `💀 ${bal} CRIPTAS`;
+    const wagerEl = document.getElementById("casino-wager-val");
+    if (wagerEl) wagerEl.innerText = `${_casinoBetState.wager} 💀`;
+    const numWrap = document.getElementById("casino-number-wrap");
+    if (numWrap) numWrap.classList.toggle("hidden", _casinoBetState.type !== "number");
+    document.querySelectorAll(".casino-type-btn").forEach(b => {
+      b.classList.toggle("active", b.getAttribute("data-ctype") === _casinoBetState.type);
+    });
+    document.querySelectorAll(".casino-chip-btn").forEach(b => {
+      const v = parseInt(b.innerText, 10);
+      b.classList.toggle("active", v === _casinoBetState.wager);
+    });
+    const btn = document.getElementById("btn-spin-wheel");
+    if (btn && gameState && gameState.wheelMode === "milestone") {
+      const targetLabel = _casinoBetState.type === "red"
+        ? "ROJO (×2)"
+        : (_casinoBetState.type === "black" ? "NEGRO (×2)" : (_casinoBetState.type === "green" ? "0 VERDE (×12)" : `Nº ${_casinoBetState.number} (×12)`));
+      btn.innerText = `🎰 GIRAR RULETA (${_casinoBetState.wager} 💀 → ${targetLabel})`;
+    }
+  }
+  window.updateCasinoRouletteUI = updateCasinoRouletteUI;
+
+  function selectCasinoBetType(type) {
+    if (!["red", "black", "green", "number"].includes(type)) return;
+    _casinoBetState.type = type;
+    updateCasinoRouletteUI();
+    try { playButtonClickSound(); } catch (_) {}
+  }
+  window.selectCasinoBetType = selectCasinoBetType;
+
+  function selectCasinoBetNumber(num) {
+    const n = Math.max(0, Math.min(12, parseInt(num, 10) || 0));
+    _casinoBetState.number = n;
+    updateCasinoRouletteUI();
+  }
+  window.selectCasinoBetNumber = selectCasinoBetNumber;
+
+  function setCasinoCryptWager(amount) {
+    _casinoBetState.wager = Math.max(1, parseInt(amount, 10) || 1);
+    updateCasinoRouletteUI();
+    try { playButtonClickSound(); } catch (_) {}
+  }
+  window.setCasinoCryptWager = setCasinoCryptWager;
+
   function showFateWheel(mode) {
     gameState.phase = "fateWheel";
     gameState.wheelMode = mode;
@@ -24864,20 +25070,26 @@ function openFighterInspect(who = "player") {
     if (gameState) gameState._wheelRespun = false;
     const betPicker = document.getElementById("wheel-bet-picker");
     if (mode === "milestone") {
-      if (kicker) kicker.innerText = "✦ APUESTA DEL DESTINO ✦";
-      if (titleEl) titleEl.innerText = "RUEDA DEL DESTINO";
+      if (kicker) kicker.innerText = "✦ CASINO DE LA CRIPTA ✦";
+      if (titleEl) titleEl.innerText = "RULETA DE CASINO";
       if (mkBanner) mkBanner.classList.add("hidden");
       if (wheelContainer) wheelContainer.classList.remove("hidden");
       if (destinyStage) destinyStage.classList.add("hidden");
       if (betPicker) betPicker.classList.remove("hidden");
-      selectWheelBetTier("safe");
-      desc.innerHTML = `Elige tu apuesta antes de girar: <b style="color:#ffd166;">entre más apuestas, mayor multiplicador de premio</b> (sin riesgo de muerte).`;
+      desc.innerHTML = `Apuesta tus <b style="color:#66fcf1;">Monedas de Cripta (💀)</b> al <b>Color (×2)</b> o al <b>Número / 0 Verde (×12)</b>.`;
       if (countdownBox) countdownBox.classList.add("hidden");
       if (btn) {
         btn.classList.remove("hidden");
-        btn.innerText = "🎲 GIRAR RUEDA (GRATIS • ×1.0)";
+        btn.disabled = false;
+        btn.style.opacity = "1";
+        btn.style.pointerEvents = "auto";
         btn.onclick = () => spinFateWheel();
       }
+      if (extraWrapInit) {
+        extraWrapInit.innerHTML = `<button type="button" class="go-btn go-btn-primary" onclick="confirmWheelMilestoneContinue()">🚪 SALIR SIN APOSTAR</button>`;
+        extraWrapInit.classList.remove("hidden");
+      }
+      updateCasinoRouletteUI();
       initWheelCanvas();
     } else {
       if (betPicker) betPicker.classList.add("hidden");
@@ -25007,7 +25219,7 @@ function openFighterInspect(who = "player") {
     const r = Math.min(cx, cy) - 12;
 
     const milestone = (gameState.wheelMode === "milestone");
-    const slices = milestone ? 10 : 8; // 10 sectores en hito (80/20), 8 en salvación de muerte (50/50)
+    const slices = milestone ? CASINO_ROULETTE_SLOTS.length : 8;
     const survivors = 4;
     const sliceAngle = (2 * Math.PI) / slices;
 
@@ -25066,7 +25278,19 @@ function openFighterInspect(who = "player") {
 
       // Gradiente radial para look de madera / metal bruñido
       const grad = ctx.createRadialGradient(cx, cy, 10, cx, cy, r);
-      if (isGoodSlice) {
+      if (milestone) {
+        const slot = CASINO_ROULETTE_SLOTS[i] || CASINO_ROULETTE_SLOTS[0];
+        if (slot.color === "green") {
+          grad.addColorStop(0, "#14532d");
+          grad.addColorStop(1, "#16a34a");
+        } else if (slot.color === "red") {
+          grad.addColorStop(0, "#5c0f19");
+          grad.addColorStop(1, "#dc2626");
+        } else {
+          grad.addColorStop(0, "#0f172a");
+          grad.addColorStop(1, "#1e293b");
+        }
+      } else if (isGoodSlice) {
         grad.addColorStop(0, "#1b4944");
         grad.addColorStop(1, "#2a9d8f");
       } else {
@@ -25084,11 +25308,11 @@ function openFighterInspect(who = "player") {
       ctx.translate(cx, cy);
       ctx.rotate(startAngle + sliceAngle / 2);
       ctx.textAlign = "right";
-      ctx.fillStyle = isGoodSlice ? "#66fcf1" : "#ffd166";
-      ctx.font = milestone ? "bold 9px 'Fredoka', 'Nunito', sans-serif" : "bold 10px 'Fredoka', 'Nunito', sans-serif";
+      ctx.fillStyle = milestone ? "#ffffff" : (isGoodSlice ? "#66fcf1" : "#ffd166");
+      ctx.font = milestone ? "bold 11px 'Fredoka', 'Nunito', sans-serif" : "bold 10px 'Fredoka', 'Nunito', sans-serif";
       ctx.shadowColor = "#000";
       ctx.shadowBlur = 4;
-      const label = milestone ? WHEEL_OUTCOMES[i].label : (isGoodSlice ? "VIDA" : "MUERTE");
+      const label = milestone ? (CASINO_ROULETTE_SLOTS[i] ? CASINO_ROULETTE_SLOTS[i].label : String(i)) : (isGoodSlice ? "VIDA" : "MUERTE");
       ctx.fillText(label, r - 14, 4);
       ctx.restore();
     }
@@ -25159,18 +25383,23 @@ function openFighterInspect(who = "player") {
   async function spinFateWheel() {
     if (wheelAnimating) return;
 
-    // v3.3.0: Cobro de Apuesta del Destino en modo milestone (safe=0, bold=35 oro, allin=75 oro)
+    // Ruleta de Casino (modo milestone): apuesta con Monedas de Cripta (💀) al color o número
     const milestoneNow = (gameState.wheelMode === "milestone");
-    const betCfg = (typeof getActiveWheelBetConfig === "function") ? getActiveWheelBetConfig() : { key: "safe", costGold: 0, mult: 1.0, winPct: 80 };
-    if (milestoneNow && betCfg.costGold > 0) {
-      if ((gameState.gold || 0) < betCfg.costGold) {
+    const wagerCrypt = Math.max(1, _casinoBetState.wager || 1);
+    if (milestoneNow) {
+      const curCrypt = (typeof getPlayerCryptCoins === "function") ? getPlayerCryptCoins() : (parseInt(localStorage.getItem("bj_crypt_coins") || "0", 10) || 0);
+      if (curCrypt < wagerCrypt) {
         if (typeof showGameToast === "function") {
-          showGameToast(`Necesitas ${betCfg.costGold} 🪙 para esta apuesta (o elige Prudente Gratis).`, "warn");
+          showGameToast(`Necesitas ${wagerCrypt} 💀 Criptas (tienes ${curCrypt} 💀). Ajusta tu apuesta o sal sin apostar.`, "warn");
         }
         return;
       }
-      gameState.gold -= betCfg.costGold;
-      updateHud();
+      if (typeof addPlayerCryptCoins === "function") {
+        addPlayerCryptCoins(-wagerCrypt);
+      } else {
+        try { localStorage.setItem("bj_crypt_coins", String(Math.max(0, curCrypt - wagerCrypt))); } catch (_) {}
+      }
+      updateCasinoRouletteUI();
     }
 
     wheelAnimating = true;
@@ -25191,7 +25420,7 @@ function openFighterInspect(who = "player") {
     if (!canvas) { wheelAnimating = false; return; }
     const ctx = canvas.getContext("2d");
     const milestone = (gameState.wheelMode === "milestone");
-    const slices = milestone ? 10 : 8;
+    const slices = milestone ? CASINO_ROULETTE_SLOTS.length : 8;
     const sliceAngle = (2 * Math.PI) / slices;
 
     let rotation = Math.random() * 2 * Math.PI;
@@ -25221,22 +25450,51 @@ function openFighterInspect(who = "player") {
     const rawSlice = (arrowAngle - normalizedRotation + 4 * Math.PI) % (2 * Math.PI);
     let sliceIndex = Math.floor(rawSlice / sliceAngle) % slices;
 
-    // Ajuste de riesgo según Apuesta del Destino en modo milestone (80% / 70% / 60%)
-    if (milestoneNow && betCfg.winPct < 80) {
-      const wonBet = (Math.random() * 100) < betCfg.winPct;
-      sliceIndex = wonBet ? Math.floor(Math.random() * 8) : (8 + Math.floor(Math.random() * 2));
-    }
-
     const p = gameState.player || {};
-    // Conectar el stat de % Suerte (player.luck) para sesgo favorable
     if (gameState.wheelMode === "milestone") {
-      if ((sliceIndex === 8 || sliceIndex === 9) && (p.luck || 0) > 0) {
-        const luckChance = Math.min(0.80, (p.luck || 0) / 40);
-        if (Math.random() < luckChance) {
-          sliceIndex = Math.floor(Math.random() * 8);
-          addLog(`🍀 ¡Tu Suerte de Héroe (${p.luck}%) desvió la Rueda hacia un sector de Bendición!`, "heal");
+      // ---- RULETA DE CASINO (COLOR / NÚMERO con Monedas de Cripta 💀) ----
+      const landed = CASINO_ROULETTE_SLOTS[sliceIndex] || CASINO_ROULETTE_SLOTS[0];
+      let won = false;
+      let mult = 0;
+      if (_casinoBetState.type === "red" && landed.color === "red") { won = true; mult = 2; }
+      else if (_casinoBetState.type === "black" && landed.color === "black") { won = true; mult = 2; }
+      else if (_casinoBetState.type === "green" && landed.color === "green") { won = true; mult = 12; }
+      else if (_casinoBetState.type === "number" && landed.num === _casinoBetState.number) { won = true; mult = 12; }
+
+      const colorBadge = landed.color === "green" ? "🟢" : (landed.color === "red" ? "🔴" : "⚫");
+      if (beam) beam.className = won ? "wheel-light-beam beam-salvation" : "wheel-light-beam beam-annihilation";
+      if (kneeling) kneeling.classList.remove("kneeling-tremble");
+
+      if (won) {
+        const payout = wagerCrypt * mult;
+        if (typeof addPlayerCryptCoins === "function") addPlayerCryptCoins(payout);
+        else {
+          const curC = parseInt(localStorage.getItem("bj_crypt_coins") || "0", 10) || 0;
+          try { localStorage.setItem("bj_crypt_coins", String(curC + payout)); } catch (_) {}
         }
+        result.innerText = `🎉 ¡Cayó ${colorBadge} ${landed.num}! Ganas +${payout} 💀 Criptas (×${mult})`;
+        result.style.color = "#2a9d8f";
+        try { playJackpotCoinsSound(); } catch (_) { try { playVictorySound(); } catch (_) {} }
+        addLog(`🎰 Ruleta de Casino: cayó ${colorBadge} ${landed.num} — ¡Ganas +${payout} 💀 Criptas!`, "gold");
+      } else {
+        result.innerText = `💀 Cayó ${colorBadge} ${landed.num}. Pierdes ${wagerCrypt} 💀 Criptas.`;
+        result.style.color = "#e63946";
+        try { playBustSound(); } catch (_) {}
+        addLog(`🎰 Ruleta de Casino: cayó ${colorBadge} ${landed.num} — Pierdes ${wagerCrypt} 💀 Criptas.`, "damage");
       }
+
+      updateCasinoRouletteUI();
+      updateHud();
+      wheelAnimating = false;
+      btn.disabled = false;
+      btn.style.opacity = "1";
+      btn.style.pointerEvents = "auto";
+      const extraWrap = document.getElementById("wheel-extra-actions");
+      if (extraWrap) {
+        extraWrap.innerHTML = `<button type="button" class="go-btn go-btn-primary" onclick="confirmWheelMilestoneContinue()">✔ CONTINUAR ASCENSO</button>`;
+        extraWrap.classList.remove("hidden");
+      }
+      return;
     } else {
       if (sliceIndex >= 4 && (p.luck || 0) > 0) {
         const luckChance = Math.min(0.70, (p.luck || 0) / 45);
@@ -25247,7 +25505,7 @@ function openFighterInspect(who = "player") {
       }
     }
 
-    if (gameState.wheelMode === "milestone") {
+    if (false) {
       // ---- HITO 80/20 + S1 v4.2.0: Re-Giro opcional por video ----
       const outcome = WHEEL_OUTCOMES[sliceIndex];
       const isBuff = outcome.type === "buff";
@@ -25999,6 +26257,9 @@ function openFighterInspect(who = "player") {
     } catch (_) {}
     const screen = document.getElementById("screen-combat-start");
     if (screen) screen.classList.add("hidden");
+    gameState.battleBetPlaced = false;
+    gameState.battleGoldBet = 0;
+    if (gameState.player) gameState.player.betAmount = 0;
     showBetScreen(true);
   }
   window.confirmStartCombat = confirmStartCombat;
@@ -26593,8 +26854,12 @@ function openFighterInspect(who = "player") {
   /* ============================================================
      CINEMÁTICA DE APERTURA Y SALIDA AL MENÚ
      ============================================================ */
+  let _introMinigameConsumed = false;
+  let _introVideoReplayMode = false;
+
   function startFromIntro(e) {
     if (e && e.stopPropagation) e.stopPropagation();
+    _introMinigameConsumed = true;
     stopIntroMinigame();
 
     if (typeof closeCombatGearModal === "function") closeCombatGearModal();
@@ -26701,6 +26966,77 @@ function openFighterInspect(who = "player") {
   let currentComicPanel = 1;
   const TOTAL_COMIC_PANELS = 7;
 
+  function openIntroVideo(replayMode = false) {
+    _introVideoReplayMode = Boolean(replayMode);
+    const titleEl = document.getElementById("screen-title");
+    if (titleEl) titleEl.classList.add("hidden");
+    const introEl = document.getElementById("screen-intro");
+    if (introEl) introEl.classList.add("hidden");
+    const comicEl = document.getElementById("screen-comic-prologue");
+    if (comicEl) comicEl.classList.add("hidden");
+
+    const screen = document.getElementById("screen-intro-video");
+    const video = document.getElementById("intro-video-player");
+    const muteBtn = document.getElementById("btn-intro-video-mute");
+    if (!screen || !video) {
+      finishIntroVideo();
+      return;
+    }
+
+    try { stopIntroMusic(); } catch (_) {}
+    screen.classList.remove("hidden");
+    video.currentTime = 0;
+    video.muted = (gameState && gameState.audioEnabled === false);
+    if (muteBtn) muteBtn.textContent = video.muted ? "🔇" : "🔊";
+    video.onended = () => finishIntroVideo();
+    video.onerror = () => finishIntroVideo();
+
+    const playPromise = video.play ? video.play() : null;
+    if (playPromise && typeof playPromise.catch === "function") {
+      playPromise.catch(() => {
+        video.muted = true;
+        if (muteBtn) muteBtn.textContent = "🔇";
+        try { video.play().catch(() => {}); } catch (_) {}
+      });
+    }
+  }
+  window.openIntroVideo = openIntroVideo;
+
+  function toggleIntroVideoMute(e) {
+    if (e && e.stopPropagation) e.stopPropagation();
+    const video = document.getElementById("intro-video-player");
+    const muteBtn = document.getElementById("btn-intro-video-mute");
+    if (!video) return;
+    video.muted = !video.muted;
+    if (muteBtn) muteBtn.textContent = video.muted ? "🔇" : "🔊";
+  }
+  window.toggleIntroVideoMute = toggleIntroVideoMute;
+
+  function finishIntroVideo(e) {
+    if (e && e.stopPropagation) e.stopPropagation();
+    const screen = document.getElementById("screen-intro-video");
+    const video = document.getElementById("intro-video-player");
+    if (video) {
+      try { video.pause(); } catch (_) {}
+      video.onended = null;
+      video.onerror = null;
+    }
+    if (screen) screen.classList.add("hidden");
+    try { localStorage.setItem("torre21_prologue_seen", "1"); } catch (_) {}
+
+    if (!_introVideoReplayMode && !_introMinigameConsumed && document.getElementById("screen-intro")) {
+      openIntroMinigame();
+    } else {
+      const titleEl = document.getElementById("screen-title");
+      if (titleEl) titleEl.classList.remove("hidden");
+      if (typeof renderHeroBook === "function") renderHeroBook();
+      if (typeof checkResumeRunButton === "function") checkResumeRunButton();
+      if (typeof updateQuickLaunchBar === "function") updateQuickLaunchBar();
+      try { if (typeof startIntroMusic === "function") startIntroMusic(); } catch (_) {}
+    }
+  }
+  window.finishIntroVideo = finishIntroVideo;
+
   function dismissSplashStudio() {
     if (_splashTimer) {
       clearTimeout(_splashTimer);
@@ -26710,27 +27046,7 @@ function openFighterInspect(who = "player") {
     if (!splash) return;
     try { playBaritaChimeSound(); } catch (_) {}
 
-    let alreadySeen = false;
-    try {
-      alreadySeen = localStorage.getItem("torre21_prologue_seen") === "1";
-      if (!alreadySeen) {
-        const raw = localStorage.getItem(TORRE21_ACTIVE_RUN_KEY) || localStorage.getItem(MID_RUN_STORAGE_KEY);
-        if (raw) {
-          const saved = JSON.parse(raw);
-          if (saved && saved.inRun && saved.player && saved.player.hp > 0) alreadySeen = true;
-        }
-      }
-    } catch (_) {}
-
-    if (alreadySeen) {
-      const titleEl = document.getElementById("screen-title");
-      if (titleEl) titleEl.classList.remove("hidden");
-      if (typeof renderHeroBook === "function") renderHeroBook();
-      if (typeof checkResumeRunButton === "function") checkResumeRunButton();
-      if (typeof updateQuickLaunchBar === "function") updateQuickLaunchBar();
-    } else {
-      openComicPrologue();
-    }
+    openIntroVideo(false);
 
     splash.classList.add("fade-out");
     setTimeout(() => {
@@ -26744,6 +27060,11 @@ function openFighterInspect(who = "player") {
   window.dismissSplashStudio = dismissSplashStudio;
 
   function openIntroMinigame() {
+    if (_introMinigameConsumed) {
+      const titleEl = document.getElementById("screen-title");
+      if (titleEl) titleEl.classList.remove("hidden");
+      return;
+    }
     const titleEl = document.getElementById("screen-title");
     if (titleEl) titleEl.classList.add("hidden");
     const comicEl = document.getElementById("screen-comic-prologue");
