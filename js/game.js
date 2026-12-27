@@ -1916,11 +1916,44 @@ const GAME_VERSION = "v4.5.1";
     ensureAudio();
     if (!audioCtx) return;
     try {
-      playTone(523.25, 0.15, "sine", 0.4);
-      setTimeout(() => playTone(659.25, 0.18, "sine", 0.45), 70);
-      setTimeout(() => playTone(783.99, 0.22, "sine", 0.5), 140);
-      setTimeout(() => playTone(1046.50, 0.35, "triangle", 0.55), 210);
-      setTimeout(() => playTone(1567.98, 0.4, "sine", 0.35), 280);
+      const now = audioCtx.currentTime;
+      // 1. Pad etéreo cálido (acorde mágico Em9)
+      [164.81, 246.94, 329.63, 392.00].forEach((freq) => {
+        const osc = audioCtx.createOscillator();
+        const filter = audioCtx.createBiquadFilter();
+        const g = audioGain(0.16);
+        if (!g) return;
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, now);
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(900, now);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.16, now + 0.18);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 1.45);
+        osc.connect(filter);
+        filter.connect(g);
+        osc.start(now);
+        osc.stop(now + 1.5);
+      });
+
+      // 2. Arpegio de celesta / arpa mágica ascendente (Lidio brillante)
+      const sparkleNotes = [523.25, 659.25, 783.99, 987.77, 1174.66, 1479.98, 1760.00, 2093.00];
+      sparkleNotes.forEach((freq, idx) => {
+        const t0 = now + idx * 0.068;
+        [1, 2.003].forEach((harm, hIdx) => {
+          const osc = audioCtx.createOscillator();
+          const g = audioGain(hIdx === 0 ? 0.28 : 0.10);
+          if (!g) return;
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq * harm, t0);
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.linearRampToValueAtTime(hIdx === 0 ? 0.28 : 0.10, t0 + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + (idx === sparkleNotes.length - 1 ? 0.95 : 0.42));
+          osc.connect(g);
+          osc.start(t0);
+          osc.stop(t0 + 1.0);
+        });
+      });
     } catch (_) {}
   }
   window.playBaritaChimeSound = playBaritaChimeSound;
