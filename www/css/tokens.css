@@ -1630,26 +1630,70 @@ body.reduced-motion .sprite.sprite-hit-crit-enemy {
   grid-column: 3 / 5 !important;
 }
 
-/* 5. ÁRBOL DE TALENTOS INTERACTIVO CON RAMAS SVG LUMINOSAS */
+/* 5. ÁRBOL DE TALENTOS INTERACTIVO CON RAMAS SVG LUMINOSAS + ZOOM/PAN FOTO */
+.talent-tree-overlay {
+  z-index: var(--z-submodal, 10000) !important;
+}
 .talent-tree-card {
-  width: min(95vw, 420px) !important;
+  width: min(96vw, 460px) !important;
   max-height: 92dvh !important;
-  padding: 12px !important;
-  border-radius: 4px !important;
+  padding: 10px 12px !important;
+  border-radius: 6px !important;
   border: 2px solid #ffd166 !important;
   background: linear-gradient(180deg, #101322, #090b14) !important;
   box-shadow: 0 6px 0 #04050a, 0 0 28px rgba(0, 0, 0, 0.85) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px;
+  overflow-y: auto !important;
+  animation: none !important;
+}
+@media (max-width: 360px) {
+  .talent-tree-card {
+    width: 97vw !important;
+    padding: 8px !important;
+  }
+}
+@media (min-width: 768px) {
+  .talent-tree-card {
+    width: min(94vw, 560px) !important;
+    max-width: 560px !important;
+  }
+}
+.talent-tree-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 8px;
+  padding-bottom: 6px;
+  margin-bottom: 4px;
+}
+.talent-tree-header > div:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+#talents-modal-title {
+  font-size: 0.875rem !important;
+  line-height: 1.2;
+}
+#talents-hero-subtitle {
+  font-size: 0.75rem !important;
+  line-height: 1.2;
 }
 #talent-branches-content.talent-branches-grid {
   display: block !important;
   overflow-y: auto;
-  max-height: 66dvh;
+  overflow-x: hidden;
+  flex: 1 1 auto;
+  min-height: 180px;
   padding: 2px 0;
+  -webkit-overflow-scrolling: touch;
 }
 .tt-shell {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 .tt-branch-tabs {
   display: grid;
@@ -1657,7 +1701,8 @@ body.reduced-motion .sprite.sprite-hit-crit-enemy {
   gap: 5px;
 }
 .tt-branch-tab {
-  min-height: 46px;
+  min-height: 44px;
+  height: auto;
   padding: 4px 2px;
   border-radius: 4px;
   border: 2px solid rgba(148, 163, 184, 0.3);
@@ -1682,18 +1727,97 @@ body.reduced-motion .sprite.sprite-hit-crit-enemy {
 .tt-tab-name { font-size: 11px; font-weight: 900; letter-spacing: 0.3px; }
 .tt-tab-pts  { font-size: 11px; color: var(--branch-col, #38bdf8); font-weight: 800; }
 
+.tt-zoom-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.tt-zoom-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tt-zoom-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  background: rgba(15, 23, 42, 0.95);
+  color: #f8fafc;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 900;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.tt-zoom-btn.tt-zoom-fit {
+  font-size: 12px;
+  padding: 0 12px;
+}
+.tt-zoom-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.tt-zoom-pct {
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #cbd5e1;
+  min-width: 44px;
+  text-align: center;
+}
+.tt-zoom-hint {
+  font-size: 0.75rem;
+  color: #94a3b8;
+  flex: 1 1 auto;
+  text-align: right;
+}
+@media (max-width: 480px) {
+  .tt-zoom-hint {
+    display: none;
+  }
+}
+
 .tt-canvas-wrap {
   position: relative;
   width: 100%;
-  height: 292px;
-  border-radius: 4px;
+  aspect-ratio: 640 / 720;
+  border-radius: 6px;
   border: 2px solid rgba(148, 163, 184, 0.28);
   background:
     radial-gradient(circle at 50% 88%, rgba(255, 209, 102, 0.10), transparent 55%),
     radial-gradient(circle at 50% 18%, rgba(102, 252, 241, 0.08), transparent 55%),
     linear-gradient(180deg, #0b0e1a 0%, #13182b 100%);
-  overflow: hidden;
+  overflow: visible;
   box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.65);
+}
+.tt-poe-viewport {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 4px;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.tt-poe-viewport[data-zoomed="true"] {
+  touch-action: none;
+  cursor: grab;
+}
+.tt-poe-viewport[data-dragging="true"] {
+  cursor: grabbing;
+}
+.tt-poe-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-origin: 0 0;
+  will-change: transform;
 }
 .tt-branches-svg {
   position: absolute;
@@ -1721,16 +1845,17 @@ body.reduced-motion .sprite.sprite-hit-crit-enemy {
   font-size: 11px;
   font-weight: 800;
   pointer-events: none;
+  z-index: 6;
 }
 .tt-node {
   position: absolute;
   transform: translate(-50%, -50%);
-  width: 52px;
-  height: 52px;
-  min-width: 48px;
-  min-height: 48px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0;
-  border-radius: 4px;
+  border-radius: 6px;
   border: 2px solid #475569;
   background: #0f172a;
   cursor: pointer;
@@ -1742,13 +1867,13 @@ body.reduced-motion .sprite.sprite-hit-crit-enemy {
   transition: transform 110ms ease, border-color 140ms ease, box-shadow 140ms ease;
 }
 .tt-node.apex {
-  width: 58px;
-  height: 58px;
-  border-width: 3px;
+  width: 46px;
+  height: 46px;
+  border-width: 2.5px;
 }
 .tt-node.locked {
-  opacity: 0.56;
-  filter: grayscale(0.75);
+  opacity: 0.62;
+  filter: grayscale(0.7);
 }
 .tt-node.available {
   border-color: #ffd166;
@@ -1765,40 +1890,53 @@ body.reduced-motion .sprite.sprite-hit-crit-enemy {
   box-shadow: 0 3px 0 #04050a, 0 0 14px rgba(255, 209, 102, 0.6);
 }
 .tt-node.selected {
-  transform: translate(-50%, -50%) scale(1.12);
+  transform: translate(-50%, -50%);
   outline: 2px solid #ffffff;
   outline-offset: 2px;
+  box-shadow: 0 3px 0 #04050a, 0 0 14px rgba(255, 255, 255, 0.45);
   z-index: 5;
 }
+.tt-node:focus-visible {
+  outline: 3px solid #38bdf8;
+  outline-offset: 2px;
+  z-index: 26;
+}
 .tt-node-img {
-  width: 26px !important;
-  height: 26px !important;
+  width: 22px !important;
+  height: 22px !important;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
 }
 .tt-node-rank {
   position: absolute;
-  bottom: -6px;
-  right: -6px;
+  bottom: -5px;
+  right: -5px;
   padding: 1px 4px;
   border-radius: 3px;
   border: 1px solid #04050a;
   background: #0b0e18;
   color: #f8fafc;
   font-family: var(--font-display);
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 900;
+  line-height: 1.1;
 }
 .tt-node.maxed .tt-node-rank {
   background: #ffd166;
   color: #261403;
 }
+.tt-inspector-slot {
+  flex: 0 0 auto;
+}
 .tt-inspector {
-  padding: 10px 12px;
-  border-radius: 4px;
+  padding: 8px 10px;
+  border-radius: 6px;
   border: 2px solid var(--branch-col, #38bdf8);
-  background: rgba(15, 23, 42, 0.94);
+  background: rgba(15, 23, 42, 0.96);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
   text-align: left;
   box-shadow: 0 4px 0 #05070e;
 }
@@ -1813,28 +1951,53 @@ body.reduced-motion .sprite.sprite-hit-crit-enemy {
 }
 .tt-insp-name {
   font-family: var(--font-display);
-  font-size: 12px;
+  font-size: 0.8125rem;
   font-weight: 900;
   color: #f8fafc;
+  overflow-wrap: anywhere;
 }
 .tt-insp-rank {
   color: var(--branch-col, #38bdf8);
 }
 .tt-insp-sub {
-  font-size: 11px;
-  color: #94a3b8;
+  font-size: 0.75rem;
+  color: #cbd5e1;
+  overflow-wrap: anywhere;
 }
 .tt-insp-desc {
-  font-size: 11px;
-  line-height: 1.4;
+  font-size: 0.75rem;
+  line-height: 1.38;
   color: #e2e8f0;
+  overflow-wrap: anywhere;
 }
 .tt-upgrade-cta {
   width: 100%;
   min-height: 44px !important;
-  font-size: 11px !important;
+  height: auto !important;
+  padding: 8px 10px !important;
+  font-size: 0.75rem !important;
   font-weight: 900 !important;
-  border-radius: 4px !important;
+  border-radius: 6px !important;
+  white-space: normal !important;
+  line-height: 1.25 !important;
+}
+body.reduced-motion .tt-node,
+body.reduced-motion .tt-branch-lit,
+body.reduced-motion .tt-poe-stage,
+body.reduced-motion .talent-tree-card {
+  transition: none !important;
+  animation: none !important;
+  filter: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tt-node,
+  .tt-branch-lit,
+  .tt-poe-stage,
+  .talent-tree-card {
+    transition: none !important;
+    animation: none !important;
+    filter: none !important;
+  }
 }
 
 /* ============================================================

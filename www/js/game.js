@@ -68,6 +68,7 @@ const GAME_VERSION = "v4.5.1";
     "screen-fate-wheel",
     "screen-campfire-modal",
     "screen-hero-skin-modal",
+    "modal-hero-talents",
     "screen-privacy",
     "screen-rewarded-ad"
   ];
@@ -143,6 +144,12 @@ const GAME_VERSION = "v4.5.1";
     if (skinModal && !skinModal.classList.contains("hidden") && typeof window.closeHeroSkinModal === "function") {
       e.preventDefault();
       window.closeHeroSkinModal();
+      return;
+    }
+    const talentsModal = document.getElementById("modal-hero-talents");
+    if (talentsModal && !talentsModal.classList.contains("hidden") && typeof window.closeHeroTalentsModal === "function") {
+      e.preventDefault();
+      window.closeHeroTalentsModal();
       return;
     }
     const configModal = document.getElementById("screen-config");
@@ -5996,24 +6003,239 @@ const GAME_VERSION = "v4.5.1";
     return spent;
   }
 
+  const _ttZoomState = { scale: 1, x: 0, y: 0, min: 1, max: 2.5 };
+  let _ttSuppressClickUntil = 0;
+
+  function clampTalentTreeTransform() {
+    const vp = document.querySelector("#modal-hero-talents .tt-poe-viewport");
+    const vw = vp ? vp.clientWidth : 0;
+    const vh = vp ? vp.clientHeight : 0;
+    const s = Math.max(_ttZoomState.min, Math.min(_ttZoomState.max, _ttZoomState.scale || 1));
+    _ttZoomState.scale = s;
+    if (s <= 1.005) {
+      _ttZoomState.scale = 1;
+      _ttZoomState.x = 0;
+      _ttZoomState.y = 0;
+      return;
+    }
+    if (vw > 0 && vh > 0) {
+      const minX = vw * (1 - s);
+      const minY = vh * (1 - s);
+      _ttZoomState.x = Math.min(0, Math.max(minX, _ttZoomState.x));
+      _ttZoomState.y = Math.min(0, Math.max(minY, _ttZoomState.y));
+    }
+  }
+
+  function applyTalentTreeTransform() {
+    clampTalentTreeTransform();
+    const vp = document.querySelector("#modal-hero-talents .tt-poe-viewport");
+    const stage = document.querySelector("#modal-hero-talents .tt-poe-stage");
+    const pctEl = document.getElementById("tt-zoom-pct");
+    const isZoomed = _ttZoomState.scale > 1.005;
+    if (stage) {
+      stage.style.transform = isZoomed
+        ? `translate3d(${_ttZoomState.x.toFixed(1)}px, ${_ttZoomState.y.toFixed(1)}px, 0px) scale(${_ttZoomState.scale.toFixed(3)})`
+        : "translate3d(0px, 0px, 0px) scale(1)";
+    }
+    if (vp) {
+      vp.dataset.zoomed = isZoomed ? "true" : "false";
+      vp.style.touchAction = isZoomed ? "none" : "pan-y";
+    }
+    if (pctEl) {
+      pctEl.innerText = `${Math.round(_ttZoomState.scale * 100)}%`;
+    }
+    const btnIn = document.querySelector('#modal-hero-talents [data-zoom-act="in"]');
+    const btnOut = document.querySelector('#modal-hero-talents [data-zoom-act="out"]');
+    const btnFit = document.querySelector('#modal-hero-talents [data-zoom-act="fit"]');
+    if (btnIn) btnIn.disabled = _ttZoomState.scale >= _ttZoomState.max - 0.01;
+    if (btnOut) btnOut.disabled = !isZoomed;
+    if (btnFit) btnFit.disabled = !isZoomed;
+  }
+
+  function setTalentTreeZoom(nextScale, anchorX, anchorY) {
+    const vp = document.querySelector("#modal-hero-talents .tt-poe-viewport");
+    const vw = vp ? vp.clientWidth : 0;
+    const vh = vp ? vp.clientHeight : 0;
+    const oldScale = _ttZoomState.scale || 1;
+    const clamped = Math.max(_ttZoomState.min, Math.min(_ttZoomState.max, nextScale));
+    if (vw > 0 && vh > 0) {
+      const ax = (typeof anchorX === "number") ? anchorX : vw / 2;
+      const ay = (typeof anchorY === "number") ? anchorY : vh / 2;
+      const lx = (ax - _ttZoomState.x) / oldScale;
+      const ly = (ay - _ttZoomState.y) / oldScale;
+      _ttZoomState.x = ax - lx * clamped;
+      _ttZoomState.y = ay - ly * clamped;
+    }
+    _ttZoomState.scale = clamped;
+    applyTalentTreeTransform();
+  }
+
+  function adjustTalentTreeZoom(delta) {
+    const active = document.activeElement;
+    const prevAct = active && active.dataset ? active.dataset.zoomAct : null;
+    setTalentTreeZoom((_ttZoomState.scale || 1) + delta);
+    try { playButtonClickSound(); } catch (_) {}
+    if (prevAct) {
+      const curBtn = document.querySelector(`#modal-hero-talents [data-zoom-act="${prevAct}"]`);
+      if (curBtn && curBtn.disabled) {
+        const fallback = document.querySelector(`#modal-hero-talents [data-zoom-act="${delta > 0 ? 'out' : 'in'}"]`)
+          || document.querySelector("#modal-hero-talents .inspect-close-btn");
+        if (fallback && typeof fallback.focus === "function") fallback.focus();
+      }
+    }
+  }
+  window.adjustTalentTreeZoom = adjustTalentTreeZoom;
+
+  function resetTalentTreeTransform(playSfx) {
+    _ttZoomState.scale = 1;
+    _ttZoomState.x = 0;
+    _ttZoomState.y = 0;
+    applyTalentTreeTransform();
+    if (playSfx) {
+      try { playButtonClickSound(); } catch (_) {}
+    }
+  }
+  window.resetTalentTreeTransform = resetTalentTreeTransform;
+
+  function bindTalentTreeViewportHandlers(viewport) {
+    if (!viewport || viewport.dataset.panBound === "true") return;
+    viewport.dataset.panBound = "true";
+    const pointers = new Map();
+    let panStart = null;
+    let pinchStart = null;
+    let lastTapTime = 0;
+    let lastTapPos = null;
+
+    viewport.addEventListener("click", (e) => {
+      if (Date.now() < _ttSuppressClickUntil) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
+
+    viewport.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      _ttSuppressClickUntil = 0;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 2) {
+        const pts = [...pointers.values()];
+        const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+        const rect = viewport.getBoundingClientRect();
+        const midX = (pts[0].x + pts[1].x) / 2 - rect.left;
+        const midY = (pts[0].y + pts[1].y) / 2 - rect.top;
+        pinchStart = { dist, scale: _ttZoomState.scale, midX, midY, origX: _ttZoomState.x, origY: _ttZoomState.y };
+        panStart = null;
+        return;
+      }
+      if (pointers.size === 1 && _ttZoomState.scale > 1.005) {
+        panStart = { startX: e.clientX, startY: e.clientY, origX: _ttZoomState.x, origY: _ttZoomState.y, moved: false };
+      }
+    });
+
+    viewport.addEventListener("pointermove", (e) => {
+      if (!pointers.has(e.pointerId)) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 2 && pinchStart) {
+        const pts = [...pointers.values()];
+        const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+        const rect = viewport.getBoundingClientRect();
+        const curMidX = (pts[0].x + pts[1].x) / 2 - rect.left;
+        const curMidY = (pts[0].y + pts[1].y) / 2 - rect.top;
+        const nextScale = Math.max(_ttZoomState.min, Math.min(_ttZoomState.max, pinchStart.scale * (dist / pinchStart.dist)));
+        const lx = (pinchStart.midX - pinchStart.origX) / pinchStart.scale;
+        const ly = (pinchStart.midY - pinchStart.origY) / pinchStart.scale;
+        _ttZoomState.scale = nextScale;
+        _ttZoomState.x = curMidX - lx * nextScale;
+        _ttZoomState.y = curMidY - ly * nextScale;
+        _ttSuppressClickUntil = Date.now() + 220;
+        applyTalentTreeTransform();
+        return;
+      }
+      if (pointers.size === 1 && panStart && _ttZoomState.scale > 1.005) {
+        const dx = e.clientX - panStart.startX;
+        const dy = e.clientY - panStart.startY;
+        if (!panStart.moved && Math.hypot(dx, dy) > 6) {
+          panStart.moved = true;
+          viewport.dataset.dragging = "true";
+        }
+        if (panStart.moved) {
+          _ttZoomState.x = panStart.origX + dx;
+          _ttZoomState.y = panStart.origY + dy;
+          _ttSuppressClickUntil = Date.now() + 80;
+          applyTalentTreeTransform();
+        }
+      }
+    });
+
+    function clearPointer(e) {
+      const wasMoved = panStart && panStart.moved;
+      const wasPinch = !!pinchStart;
+      pointers.delete(e.pointerId);
+      if (pointers.size < 2) pinchStart = null;
+      if (pointers.size === 0) {
+        panStart = null;
+        viewport.dataset.dragging = "false";
+        if (!wasMoved && !wasPinch && _ttZoomState.scale > 1.005 && e.pointerType === "touch") {
+          const now = Date.now();
+          if (lastTapTime && now - lastTapTime < 300 && lastTapPos && Math.hypot(e.clientX - lastTapPos.x, e.clientY - lastTapPos.y) < 28) {
+            lastTapTime = 0;
+            lastTapPos = null;
+            _ttSuppressClickUntil = now + 220;
+            resetTalentTreeTransform(true);
+            return;
+          }
+          lastTapTime = now;
+          lastTapPos = { x: e.clientX, y: e.clientY };
+        }
+      }
+    }
+    viewport.addEventListener("pointerup", clearPointer);
+    viewport.addEventListener("pointercancel", clearPointer);
+
+    viewport.addEventListener("dblclick", (e) => {
+      if (_ttZoomState.scale > 1.005) {
+        e.preventDefault();
+        resetTalentTreeTransform(true);
+      }
+    });
+
+    viewport.addEventListener("wheel", (e) => {
+      if (!e) return;
+      if (Math.abs(e.deltaY) < 1) return;
+      const rect = viewport.getBoundingClientRect();
+      const factor = e.deltaY < 0 ? 1.15 : (1 / 1.15);
+      const next = _ttZoomState.scale * factor;
+      if (e.deltaY < 0 || _ttZoomState.scale > 1.005 || e.ctrlKey) {
+        e.preventDefault();
+        setTalentTreeZoom(next, e.clientX - rect.left, e.clientY - rect.top);
+      }
+    }, { passive: false });
+  }
+
   function openHeroTalentsModal(heroKey) {
     heroKey = heroKey || (typeof HERO_KEYS !== "undefined" && typeof currentHeroBookIndex === "number" && HERO_KEYS[currentHeroBookIndex]) || "knight";
     window._selectedTalentHeroKey = heroKey;
     const modal = document.getElementById("modal-hero-talents");
     if (!modal) return;
+    rememberModalFocus("modal-hero-talents");
+    _ttZoomState.scale = 1;
+    _ttZoomState.x = 0;
+    _ttZoomState.y = 0;
+    modal.style.zIndex = "";
+    modal.setAttribute("aria-hidden", "false");
     renderHeroTalentsUI(heroKey);
-    modal.classList.remove("hidden");
-    modal.style.display = "flex";
-    modal.style.zIndex = "10050";
+    showModalWithFocus("modal-hero-talents", ".inspect-close-btn");
     try { playCardDealSound(); } catch (_) {}
   }
   window.openHeroTalentsModal = openHeroTalentsModal;
 
-  function closeHeroTalentsModal() {
+  function closeHeroTalentsModal(e) {
+    if (e && e.target && e.currentTarget && e.target !== e.currentTarget) return;
     const modal = document.getElementById("modal-hero-talents");
     if (modal) {
-      modal.classList.add("hidden");
-      modal.style.display = "none";
+      resetTalentTreeTransform(false);
+      modal.setAttribute("aria-hidden", "true");
+      hideModalWithFocus("modal-hero-talents");
     }
   }
   window.closeHeroTalentsModal = closeHeroTalentsModal;
@@ -6025,7 +6247,12 @@ const GAME_VERSION = "v4.5.1";
     clubs:    { short: "FORTUNA",   suit: "♣️", color: "#22c55e", glow: "rgba(34,197,94,0.45)",  icons: ["clover", "dice", "coin", "dice", "potion", "chest", "crown"] }
   };
 
-  // Grafo conectado estilo Path of Exile: Núcleo central (200,180) + 4 ramas radiales + puentes entre ramas
+  const POE_STAGE_W = 640;
+  const POE_STAGE_H = 720;
+  const POE_STAGE_CX = 320;
+  const POE_STAGE_CY = 360;
+
+  // Grafo conectado estilo Path of Exile: Núcleo central (320,360) + 4 ramas espaciadas (>=46px entre centros)
   const POE_QUADRANT_DIRS = {
     spades:   { dx: -1, dy: -1 }, // Arriba-Izquierda
     diamonds: { dx:  1, dy: -1 }, // Arriba-Derecha
@@ -6035,24 +6262,19 @@ const GAME_VERSION = "v4.5.1";
 
   function getPoeNodeCoord(branchId, idx) {
     const dir = POE_QUADRANT_DIRS[branchId] || POE_QUADRANT_DIRS.spades;
-    const cx = 200, cy = 180;
     const offsets = [
-      { r: 44,  perp: 0   }, // T1
-      { r: 78,  perp: -26 }, // T2
-      { r: 78,  perp: 26  }, // T3
-      { r: 112, perp: 0   }, // T4
-      { r: 144, perp: -26 }, // T5
-      { r: 144, perp: 26  }, // T6
-      { r: 174, perp: 0   }  // T7 (Keystone)
+      [56,  58],  // T0 (Entrada)
+      [56,  174], // T1
+      [160, 58],  // T2
+      [160, 174], // T3 (Nexo)
+      [160, 294], // T4
+      [262, 174], // T5
+      [262, 296]  // T6 (Keystone / Apex)
     ];
-    const o = offsets[idx] || offsets[0];
-    const ux = dir.dx * 0.7071;
-    const uy = dir.dy * 0.7071;
-    const px = -uy;
-    const py = ux;
+    const pair = offsets[idx] || offsets[0];
     return {
-      x: Math.round(cx + ux * o.r + px * o.perp),
-      y: Math.round(cy + uy * o.r + py * o.perp)
+      x: Math.round(POE_STAGE_CX + dir.dx * pair[0]),
+      y: Math.round(POE_STAGE_CY + dir.dy * pair[1])
     };
   }
 
@@ -6109,6 +6331,16 @@ const GAME_VERSION = "v4.5.1";
     const cont = document.getElementById("talent-branches-content");
     if (!cont) return;
 
+    // Preservar foco actual dentro del modal antes de re-renderizar
+    const activeEl = (typeof document !== "undefined") ? document.activeElement : null;
+    let restoreSelector = null;
+    if (activeEl && activeEl.dataset) {
+      if (activeEl.dataset.nodeId) restoreSelector = `[data-node-id="${activeEl.dataset.nodeId}"]`;
+      else if (activeEl.dataset.branchTab) restoreSelector = `[data-branch-tab="${activeEl.dataset.branchTab}"]`;
+      else if (activeEl.dataset.zoomAct) restoreSelector = `[data-zoom-act="${activeEl.dataset.zoomAct}"]`;
+      else if (activeEl.classList && activeEl.classList.contains("tt-upgrade-cta")) restoreSelector = ".tt-upgrade-cta";
+    }
+
     const activeBranchId = (window._selectedTalentBranchId && TALENT_BRANCHES.some(b => b.id === window._selectedTalentBranchId))
       ? window._selectedTalentBranchId
       : TALENT_BRANCHES[0].id;
@@ -6130,8 +6362,8 @@ const GAME_VERSION = "v4.5.1";
           const m = TALENT_BRANCH_META[b.id] || TALENT_BRANCH_META.spades;
           const spent = getBranchPointsSpent(tree, b);
           const isActive = b.id === activeBranch.id;
-          return `<button type="button" class="tt-branch-tab ${isActive ? 'active' : ''}" style="--branch-col:${m.color};" onclick="selectTalentBranch('${heroKey}', '${b.id}')">
-            <span class="tt-tab-suit">${m.suit}</span>
+          return `<button type="button" class="tt-branch-tab ${isActive ? 'active' : ''}" data-branch-tab="${b.id}" aria-pressed="${isActive ? 'true' : 'false'}" aria-label="Rama ${m.short}, ${spent} puntos invertidos" style="--branch-col:${m.color};" onclick="selectTalentBranch('${heroKey}', '${b.id}')">
+            <span class="tt-tab-suit" aria-hidden="true">${m.suit}</span>
             <span class="tt-tab-name">${m.short}</span>
             <span class="tt-tab-pts">${spent}</span>
           </button>`;
@@ -6139,14 +6371,27 @@ const GAME_VERSION = "v4.5.1";
       </div>
     `;
 
-    // 2. Grafo PoE completo: aristas desde núcleo (200,180) + ramas + puentes inter-rama
+    // 1b. Barra de Zoom estilo visor de fotos (1x a 2.5x, botones 44px)
+    const zoomBarHtml = `
+      <div class="tt-zoom-bar" aria-label="Controles de zoom del árbol">
+        <div class="tt-zoom-controls">
+          <button type="button" class="tt-zoom-btn" data-zoom-act="out" aria-label="Alejar árbol de talentos" onclick="adjustTalentTreeZoom(-0.35)">−</button>
+          <span id="tt-zoom-pct" class="tt-zoom-pct" aria-hidden="true">100%</span>
+          <button type="button" class="tt-zoom-btn" data-zoom-act="in" aria-label="Acercar árbol de talentos" onclick="adjustTalentTreeZoom(0.35)">+</button>
+          <button type="button" class="tt-zoom-btn tt-zoom-fit" data-zoom-act="fit" aria-label="Ajustar árbol al 100%" onclick="resetTalentTreeTransform(true)">Ajustar</button>
+        </div>
+        <span class="tt-zoom-hint">Pellizca o usa + / −</span>
+      </div>
+    `;
+
+    // 2. Grafo PoE completo: aristas desde núcleo (320,360) + ramas + puentes inter-rama
     let edgesSvg = "";
     TALENT_BRANCHES.forEach(br => {
       const m = TALENT_BRANCH_META[br.id] || TALENT_BRANCH_META.spades;
       const bSpent = getBranchPointsSpent(tree, br);
       const t0Pos = getPoeNodeCoord(br.id, 0);
       const t0Rank = (tree.ranks && tree.ranks[br.tiers[0].id]) || 0;
-      edgesSvg += `<path d="M 200 180 L ${t0Pos.x} ${t0Pos.y}" fill="none" stroke="${t0Rank > 0 ? m.color : 'rgba(255,209,102,0.45)'}" stroke-width="${t0Rank > 0 ? 4 : 2.5}" stroke-linecap="round"/>`;
+      edgesSvg += `<path d="M ${POE_STAGE_CX} ${POE_STAGE_CY} L ${t0Pos.x} ${t0Pos.y}" fill="none" stroke="${t0Rank > 0 ? m.color : 'rgba(255,209,102,0.45)'}" stroke-width="${t0Rank > 0 ? 4.5 : 2.8}" stroke-linecap="round"/>`;
       TALENT_TREE_EDGES.forEach(([fromIdx, toIdx]) => {
         const a = getPoeNodeCoord(br.id, fromIdx);
         const b = getPoeNodeCoord(br.id, toIdx);
@@ -6154,8 +6399,8 @@ const GAME_VERSION = "v4.5.1";
         const targetRank = targetTier ? ((tree.ranks && tree.ranks[targetTier.id]) || 0) : 0;
         const unlocked = targetTier ? (bSpent >= (targetTier.reqBranch || 0)) : false;
         const lit = targetRank > 0;
-        const strokeCol = lit ? m.color : (unlocked ? "rgba(255,209,102,0.48)" : "rgba(100,116,139,0.28)");
-        const strokeW = lit ? 4 : (unlocked ? 2.6 : 1.8);
+        const strokeCol = lit ? m.color : (unlocked ? "rgba(255,209,102,0.52)" : "rgba(100,116,139,0.32)");
+        const strokeW = lit ? 4.5 : (unlocked ? 3.0 : 2.0);
         edgesSvg += `<path d="M ${a.x} ${a.y} L ${b.x} ${b.y}" fill="none" stroke="${strokeCol}" stroke-width="${strokeW}" stroke-linecap="round" class="${lit ? 'tt-branch-lit' : ''}"/>`;
       });
     });
@@ -6163,7 +6408,7 @@ const GAME_VERSION = "v4.5.1";
     POE_BRIDGE_LINKS.forEach(([bA, iA, bB, iB]) => {
       const a = getPoeNodeCoord(bA, iA);
       const b = getPoeNodeCoord(bB, iB);
-      edgesSvg += `<path d="M ${a.x} ${a.y} L ${b.x} ${b.y}" fill="none" stroke="rgba(255,209,102,0.25)" stroke-width="1.6" stroke-dasharray="4 3" stroke-linecap="round"/>`;
+      edgesSvg += `<path d="M ${a.x} ${a.y} L ${b.x} ${b.y}" fill="none" stroke="rgba(255,209,102,0.28)" stroke-width="2" stroke-dasharray="6 4" stroke-linecap="round"/>`;
     });
 
     const nodesHtml = TALENT_BRANCHES.map(br => {
@@ -6178,20 +6423,25 @@ const GAME_VERSION = "v4.5.1";
         const isSelected = tier.id === activeTierId;
         const iconKey = m.icons[idx] || "star";
         const stateCls = isMax ? "maxed" : (curRank > 0 ? "invested" : (meetsReq ? "available" : "locked"));
-        const leftPct = ((pos.x / 400) * 100).toFixed(2);
-        const topPct = ((pos.y / 360) * 100).toFixed(2);
+        const stateAria = isMax
+          ? "Dominado"
+          : (curRank > 0 ? "Invertido" : (meetsReq ? "Disponible" : `Bloqueado, requiere ${tier.reqBranch} puntos en ${m.short}`));
+        const leftPct = ((pos.x / POE_STAGE_W) * 100).toFixed(3);
+        const topPct = ((pos.y / POE_STAGE_H) * 100).toFixed(3);
         return `
           <button type="button" class="tt-node tt-poe-node ${stateCls} ${isSelected ? 'selected' : ''} ${idx === 6 ? 'apex' : ''} ${isBranchFocused ? 'focused' : ''}"
+            data-node-id="${tier.id}" aria-pressed="${isSelected ? 'true' : 'false'}"
+            aria-label="${m.short}, ${tier.name}, rango ${curRank} de ${tier.maxRank}, ${stateAria}"
             style="left:${leftPct}%;top:${topPct}%;--branch-col:${m.color};--branch-glow:${m.glow};"
             onclick="selectTalentNode('${heroKey}', '${tier.id}')" title="${tier.name}">
-            <img src="assets/svg/items/item_${iconKey}.svg" class="pixel-item-icon tt-node-img" alt="" width="20" height="20">
-            <span class="tt-node-rank">${isMax ? "★" : `${curRank}/${tier.maxRank}`}</span>
+            <img src="assets/svg/items/item_${iconKey}.svg" class="pixel-item-icon tt-node-img" alt="" width="22" height="22" draggable="false">
+            <span class="tt-node-rank" aria-hidden="true">${isMax ? "★" : `${curRank}/${tier.maxRank}`}</span>
           </button>
         `;
       }).join("");
     }).join("");
 
-    // 3. Inspector Fijo del Nodo Seleccionado
+    // 3. Inspector Fijo del Nodo Seleccionado (fuera del lienzo cuando exista #tt-inspector-slot)
     const selIdx = activeBranch.tiers.findIndex(t => t.id === activeTierId);
     const selTier = activeBranch.tiers[selIdx >= 0 ? selIdx : 0];
     const selRank = (tree.ranks && tree.ranks[selTier.id]) || 0;
@@ -6220,21 +6470,46 @@ const GAME_VERSION = "v4.5.1";
       </div>
     `;
 
+    const inspectorSlot = document.getElementById("tt-inspector-slot");
     cont.innerHTML = `
       <div class="tt-shell">
         ${tabsHtml}
+        ${zoomBarHtml}
         <div class="tt-canvas-wrap tt-poe-wrap" style="--branch-col:${bMeta.color};">
-          <svg class="tt-branches-svg" viewBox="0 0 400 360" preserveAspectRatio="none" aria-hidden="true">
-            <circle cx="200" cy="180" r="18" fill="rgba(15,23,42,0.95)" stroke="#ffd166" stroke-width="2.5"/>
-            <text x="200" y="185" text-anchor="middle" fill="#ffd166" font-size="14">⚔️</text>
-            ${edgesSvg}
-          </svg>
-          <div class="tt-nodes-layer">${nodesHtml}</div>
           <div class="tt-canvas-badge">${bMeta.suit} ${branchSpent} pts • Total ${tree.pointsSpent || 0}</div>
+          <div class="tt-poe-viewport" data-zoomed="false">
+            <div class="tt-poe-stage">
+              <svg class="tt-branches-svg" viewBox="0 0 ${POE_STAGE_W} ${POE_STAGE_H}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+                <circle cx="${POE_STAGE_CX}" cy="${POE_STAGE_CY}" r="22" fill="rgba(15,23,42,0.95)" stroke="#ffd166" stroke-width="3"/>
+                <text x="${POE_STAGE_CX}" y="${POE_STAGE_CY + 6}" text-anchor="middle" fill="#ffd166" font-size="16">⚔️</text>
+                ${edgesSvg}
+              </svg>
+              <div class="tt-nodes-layer">${nodesHtml}</div>
+            </div>
+          </div>
         </div>
-        ${inspectorHtml}
+        ${inspectorSlot ? "" : inspectorHtml}
       </div>
     `;
+    if (inspectorSlot) {
+      inspectorSlot.innerHTML = inspectorHtml;
+    }
+
+    const vpEl = cont.querySelector(".tt-poe-viewport");
+    bindTalentTreeViewportHandlers(vpEl);
+    applyTalentTreeTransform();
+
+    if (restoreSelector) {
+      let target = (inspectorSlot && inspectorSlot.querySelector && inspectorSlot.querySelector(restoreSelector))
+        || (cont.querySelector && cont.querySelector(restoreSelector));
+      if (!target || target.disabled) {
+        target = cont.querySelector(`[data-node-id="${activeTierId}"]`)
+          || document.querySelector("#modal-hero-talents .inspect-close-btn");
+      }
+      if (target && !target.disabled && typeof target.focus === "function") {
+        target.focus({ preventScroll: true });
+      }
+    }
   }
   window.renderHeroTalentsUI = renderHeroTalentsUI;
 

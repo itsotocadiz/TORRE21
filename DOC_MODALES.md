@@ -20,6 +20,7 @@ Registro de los modales que ya usan el patrón común: **foco inicial, trampa de
 | Tienda de Apodo | `screen-nickname-modal` | `nickname-title` | `#nickname-input` | Sí | Sí | 5.49 |
 | Arena PvP | `screen-arena-pvp-modal` | `arena-rank-title` | `.arena-close-btn` | Sí | Sí | 5.49 |
 | Aspectos de Héroe | `screen-hero-skin-modal` | `smc-hero-title` | `.inspect-close-btn` | Sí | Sí | 5.55 |
+| Árbol de Talentos | `modal-hero-talents` | `talents-modal-title` | `.inspect-close-btn` | Sí | Sí | F3 |
 | Configuración | `screen-config` | `config-title` | `.config-btn-back` | Sí | Sí | 5.55 |
 | Política de Privacidad | `screen-privacy` | `privacy-title` | `.inspect-close-btn` | Sí | Sí | 5.55 |
 | Pacto del Abismo | `screen-abyss-pact-modal` | `abyss-pact-title` | `.abyss-reject-btn` | Sí | Sí | 5.55 |

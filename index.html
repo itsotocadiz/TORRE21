@@ -2326,21 +2326,22 @@
 </div>
 
 <!-- MODAL DE ÁRBOL DE TALENTOS PERMANENTE (FASE 5) -->
-<div id="modal-hero-talents" class="overlay hidden modal-overlay-center" onclick="closeHeroTalentsModal(event)">
+<div id="modal-hero-talents" class="overlay hidden modal-overlay-center talent-tree-overlay" role="dialog" aria-modal="true" aria-labelledby="talents-modal-title" aria-hidden="true" tabindex="-1" onclick="closeHeroTalentsModal(event)">
   <div class="talent-tree-card" onclick="event.stopPropagation()">
     <div class="talent-tree-header">
       <div>
-        <div style="font-weight:bold; font-size:14px; color:#38bdf8;">🌳 ÁRBOL DE TALENTOS ELEMENTAL</div>
+        <div id="talents-modal-title" style="font-weight:bold; font-size:14px; color:#38bdf8;">🌳 ÁRBOL DE TALENTOS ELEMENTAL</div>
         <div style="font-size:11.5px; color:#94a3b8; margin-top:2px;" id="talents-hero-subtitle">Progresión Permanente de Clase</div>
       </div>
       <div class="talent-points-pill" id="talents-points-available">✨ 0 PUNTOS</div>
       <span id="hero-talents-pts-badge" style="display:none;">ÁRBOL</span>
-      <button class="inspect-close-btn" onclick="closeHeroTalentsModal()">✕</button>
+      <button type="button" class="inspect-close-btn" aria-label="Cerrar árbol de talentos" onclick="closeHeroTalentsModal()">✕</button>
     </div>
     <div class="talent-branches-grid" id="talent-branches-content">
       <!-- Generado dinámicamente -->
     </div>
-    <div style="display:flex; justify-content:space-between; gap:10px; margin-top:12px;">
+    <div id="tt-inspector-slot" class="tt-inspector-slot" aria-live="polite" aria-atomic="true"></div>
+    <div class="talent-tree-footer" style="display:flex; justify-content:space-between; gap:10px; margin-top:4px;">
       <button type="button" class="pause-conf-btn cancel" onclick="resetHeroTalents()" style="flex:1; min-height:44px;">🔄 RESETEAR</button>
       <button type="button" class="aoc-confirm-btn" onclick="closeHeroTalentsModal()" style="flex:2; min-height:44px;">LISTO</button>
     </div>

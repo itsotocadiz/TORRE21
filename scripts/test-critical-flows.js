@@ -174,5 +174,19 @@ assert(game.includes('🏰 PISO ${curFloor} · ACTO ${curAct}') && game.includes
 assert(game.includes('RASGO · ${') && improvements.includes('las 💀 no cuentan'),
   'Caparazón se etiqueta con RASGO y el Bazar aclara límite de oro vs Criptas');
 
+console.log('== Fase F3: árbol de talentos (layout sin solape, zoom/pan foto y accesibilidad) ==');
+assert(html.includes('id="modal-hero-talents"') && html.includes('aria-labelledby="talents-modal-title"') &&
+  html.includes('id="tt-inspector-slot"') && html.includes('aria-live="polite"'),
+  'index.html declara #modal-hero-talents accesible con inspector externo y aria-live');
+assert(!html.includes('user-scalable=no') && !html.includes('maximum-scale=1'),
+  'viewport meta no bloquea el zoom global de página');
+assert(game.includes('preserveAspectRatio="xMidYMid meet"') && game.includes('POE_STAGE_W = 640') &&
+  game.includes('adjustTalentTreeZoom') && game.includes('resetTalentTreeTransform') &&
+  game.includes('bindTalentTreeViewportHandlers'),
+  'game.js implementa grafo 640x720 sin deformar y zoom/pan estilo foto con botones 44px');
+assert(tokensCss.includes('aspect-ratio: 640 / 720') && tokensCss.includes('.tt-poe-viewport[data-zoomed="true"]') &&
+  tokensCss.includes('touch-action: pan-y') && tokensCss.includes('touch-action: none'),
+  'tokens.css define aspect-ratio proporcional, touch-action condicional e inspector fuera del lienzo');
+
 console.log(`\nResultado: ${pass} pass / ${fail} fail`);
 if (fail > 0) process.exit(1);

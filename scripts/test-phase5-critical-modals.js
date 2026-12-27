@@ -35,6 +35,7 @@ const modals = [
   { id: "screen-card-detail", label: "card-detail-name", name: "Detalle de Carta", focus: ".card-detail-close-btn" },
   { id: "screen-shortcuts", label: "shortcuts-title", name: "Atajos de Teclado", focus: ".shortcuts-close-btn" },
   { id: "screen-hero-skin-modal", label: "smc-hero-title", name: "Aspectos de Héroe", focus: ".inspect-close-btn" },
+  { id: "modal-hero-talents", label: "talents-modal-title", name: "Árbol de Talentos", focus: ".inspect-close-btn" },
   { id: "screen-config", label: "config-title", name: "Configuración", focus: ".config-btn-back" },
   { id: "screen-privacy", label: "privacy-title", name: "Política de Privacidad", focus: ".inspect-close-btn" },
   { id: "screen-abyss-pact-modal", label: "abyss-pact-title", name: "Pacto del Abismo", focus: ".abyss-reject-btn" },
@@ -98,6 +99,8 @@ assert(game.includes('showModalWithFocus("screen-card-detail", ".card-detail-clo
 assert(game.includes('hideModalWithFocus("screen-card-detail")'), "Detalle de carta devuelve el foco al cerrar");
 assert(game.includes('showModalWithFocus("screen-shortcuts", ".shortcuts-close-btn")'), "Ayuda de teclado enfoca su botón de cerrar");
 assert(game.includes('hideModalWithFocus("screen-shortcuts")'), "Ayuda de teclado devuelve el foco al cerrar");
+assert(game.includes('showModalWithFocus("modal-hero-talents", ".inspect-close-btn")'), "Árbol de talentos enfoca su botón de cerrar");
+assert(game.includes('hideModalWithFocus("modal-hero-talents")'), "Árbol de talentos devuelve el foco al cerrar");
 assert(improvements.includes("window.announceStatus = announceStatus"), "Existe un anuncio de estado para acciones asíncronas");
 assert(improvements.includes('Respaldo local guardado; la nube no se pudo sincronizar'), "Sincronización manual anuncia que el respaldo local quedó guardado y que la nube falló");
 assert(improvements.includes('announceStatus("No se pudo completar el respaldo.", true)'), "Sincronización manual anuncia error de forma assertiva");
