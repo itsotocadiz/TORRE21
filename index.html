@@ -1597,12 +1597,10 @@
         <div class="bet-gold-reward-val" id="bet-gold-reward-val">Rival normal (×1.0) · Recompensa estándar</div>
       </div>
       <div class="bet-slider-wrap">
-        <input type="range" id="bet-risk-slider" class="bet-gold-slider bet-risk-slider" min="1" max="4" step="1" value="1" aria-label="Nivel de dificultad y recompensa para esta batalla" oninput="updateBattleRiskPreview(this.value)">
-        <div class="bet-risk-ticks">
-          <button type="button" class="bet-risk-tick active" data-risk="1" onclick="updateBattleRiskPreview(1)">1·Normal</button>
-          <button type="button" class="bet-risk-tick" data-risk="2" onclick="updateBattleRiskPreview(2)">2·Osado</button>
-          <button type="button" class="bet-risk-tick" data-risk="3" onclick="updateBattleRiskPreview(3)">3·Brutal</button>
-          <button type="button" class="bet-risk-tick" data-risk="4" onclick="updateBattleRiskPreview(4)">4·Abisal</button>
+        <input type="range" id="bet-risk-slider" class="bet-gold-slider bet-risk-slider" min="1" max="4" step="0.01" value="1" aria-label="Nivel de dificultad y recompensa para esta batalla" oninput="updateBattleRiskPreview(this.value)">
+        <div class="bet-risk-ends">
+          <span>⚖️ Estándar (×1.0 🪙)</span>
+          <span>🔥 Abisal (×2.1 🪙 · +8 💀)</span>
         </div>
       </div>
       <button type="button" id="btn-confirm-gold-bet" class="cs-start-btn" onclick="confirmBattleRisk()">

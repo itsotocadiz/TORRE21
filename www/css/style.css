@@ -1163,36 +1163,36 @@ header {
 }
 .intro-card-particle {
   position: absolute;
-  width: 32px;
-  height: 46px;
+  width: 28px;
+  height: 40px;
   background: linear-gradient(145deg, #1e293b, #090e1a);
   border: 1.5px solid #66fcf1;
   border-radius: 5px;
   color: #66fcf1;
-  box-shadow: 0 4px 14px rgba(0,0,0,0.65), inset 0 0 6px rgba(255,255,255,0.08);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.65), inset 0 0 5px rgba(255,255,255,0.08);
   pointer-events: none;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  padding: 3px 2px;
+  padding: 2px;
   user-select: none;
   transition: filter 0.15s ease, transform 0.2s ease;
   box-sizing: border-box;
 }
 .intro-card-particle .intro-card-rank {
   font-family: var(--font-pixel, monospace);
-  font-size: 11px;
+  font-size: 9.5px;
   font-weight: bold;
   align-self: flex-start;
   padding-left: 2px;
   line-height: 1;
 }
 .intro-card-particle .intro-card-suit {
-  font-size: 15px;
+  font-size: 13px;
   line-height: 1;
   text-shadow: 0 0 6px currentColor;
-  margin-bottom: 4px;
+  margin-bottom: 3px;
 }
 .intro-card-particle.p1 { top: 38%; left: 8%; animation: cardFloat1 7s ease-in-out infinite; }
 .intro-card-particle.p2 { top: 32%; right: 10%; border-color: #ff758f; color: #ff758f; box-shadow: 0 0 14px rgba(255,117,143,0.55); animation: cardFloat2 8.5s ease-in-out 1s infinite; }
@@ -10856,26 +10856,70 @@ body.sudden-death-active #stage {
   font-weight: 900;
   color: #ffd166;
 }
-.bet-risk-ticks {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 5px;
-  margin-top: 6px;
+.bet-risk-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #2a9d8f 0%, #f4a261 48%, #e63946 100%);
+  outline: none;
+  cursor: pointer;
+  margin: 10px 0 6px;
 }
-.bet-risk-tick {
-  min-height: 40px;
-  border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(255, 255, 255, 0.06);
-  color: #cbd5e1;
+.bet-risk-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff5cc 0%, #ffd166 55%, #e63946 100%);
+  border: 2.5px solid #0b0c10;
+  box-shadow: 0 0 12px rgba(255, 209, 102, 0.85);
+  cursor: grab;
+}
+.bet-risk-slider::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff5cc 0%, #ffd166 55%, #e63946 100%);
+  border: 2.5px solid #0b0c10;
+  box-shadow: 0 0 12px rgba(255, 209, 102, 0.85);
+  cursor: grab;
+}
+.bet-risk-ends {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   font-size: 10.5px;
+  color: #cbd5e1;
   font-weight: 800;
+  margin-top: 2px;
+}
+.shop-surcharge-pill {
+  display: inline-block;
+  margin-top: 3px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(244, 162, 97, 0.2);
+  border: 1px solid #f4a261;
+  color: #ffd166;
+  font-size: 10px;
+  font-weight: 900;
+}
+.shop-gear-up-btn {
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid #66fcf1;
+  background: rgba(102, 252, 241, 0.14);
+  color: #66fcf1;
+  font-size: 10.5px;
+  font-weight: 900;
   cursor: pointer;
 }
-.bet-risk-tick.active {
-  border-color: #ffd166;
-  background: rgba(255, 209, 102, 0.22);
-  color: #ffd166;
+.shop-gear-up-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 .campaign-chapter-card:hover {
   background: rgba(255, 209, 102, 0.08);

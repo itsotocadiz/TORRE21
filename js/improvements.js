@@ -2048,8 +2048,9 @@
 
   function _patchShopPurchaseTracking() {
     const buyFns = [
-      "buyPotion", "buyShieldPotion", "buyReroll", "buyArtifact",
-      "buyCardUpgrade", "buyForgeBoosterPack", "buyGoldenDie", "buyAmulet",
+      "buyPotion", "buyFullElixirPotion", "buyShieldPotion", "buyReroll", "buyArtifact",
+      "buyShowcaseArtifact", "buyShopWeapon", "buyCardUpgrade", "buyForgeBoosterPack",
+      "upgradeEquippedGear", "buyGoldenDie", "buyAmulet",
       "openBoosterPackBySource", "openBoosterPack"
     ];
     buyFns.forEach(fnName => {

@@ -5209,7 +5209,7 @@ const GAME_VERSION = "v4.5.1";
       hp: bonusLvl * 6,
       pwr: Math.floor(bonusLvl / 2),
       def: Math.floor(bonusLvl / 3),
-      gold: bonusLvl * 15,
+      gold: Math.min(25, Math.floor(bonusLvl / 2) * 5),
       potions: bonusLvl >= 1 ? 1 : 0,
       rerolls: bonusLvl >= 2 ? 1 : 0,
       startingSeal: bonusLvl >= 3
@@ -6995,6 +6995,20 @@ const GAME_VERSION = "v4.5.1";
     if (typeof getPrestigeBonuses === "function") {
       const pBon = getPrestigeBonuses(heroKey);
       if (pBon && pBon.luckBonus > 0) runLuck += pBon.luckBonus;
+    }
+
+    // 10.7. MEJORAS DE EQUIPO EN RUN (Bazar Nv.1 -> Nv.3)
+    if (p.gearUpgradeLevels) {
+      const wLv = Math.max(0, Math.min(2, p.gearUpgradeLevels.weapon || 0));
+      if (p.weapon && wLv > 0) { runPwr += wLv * 2; runCrit += wLv * 2; }
+      const aLv = Math.max(0, Math.min(2, p.gearUpgradeLevels.accessory || 0));
+      if (p.accessory && aLv > 0) { runDef += aLv * 1; runMaxHp += aLv * 10; runPwr += aLv; }
+      const artUpMap = p.gearUpgradeLevels.artifacts || {};
+      (p.artifacts || []).forEach(a => {
+        const aid = (typeof a === "object") ? a.id : String(a);
+        const lv = Math.max(0, Math.min(2, artUpMap[aid] || 0));
+        if (lv > 0) { runPwr += lv; runDef += lv; runMaxHp += lv * 5; }
+      });
     }
 
     // 11. BUFFS Y NERFS EN TIEMPO REAL
@@ -10205,8 +10219,8 @@ const GAME_VERSION = "v4.5.1";
       Number(window.introMinigameGold) || 0,
       Number(typeof sessionStorage !== "undefined" ? sessionStorage.getItem("torre21_minigame_gold") : 0) || 0
     );
-    const frenzyBonus = (window.introFrenzyMultiplier > 1 || window._frenzyTowerBenefit) ? 25 : 0;
-    const actGoldBonus = (gameState.chapter > 1) ? (gameState.chapter - 1) * 30 : 0;
+    const frenzyBonus = (window.introFrenzyMultiplier > 1 || window._frenzyTowerBenefit) ? 20 : 0;
+    const actGoldBonus = (gameState.chapter > 1) ? (gameState.chapter - 1) * 15 : 0;
   const prestigeGoldBonus = (typeof getPrestigeBonuses === "function") ? (getPrestigeBonuses(heroKey).startGold || 0) : 0;
   // Economía equilibrada: el oro se gana combatiendo, sin inflación artificial inicial
   gameState.gold = (masteryBonuses.gold || 0) + minigameGold + frenzyBonus + actGoldBonus + prestigeGoldBonus;
@@ -10262,6 +10276,8 @@ const GAME_VERSION = "v4.5.1";
     p.blessing = null;
     // BLOQUE 3: Inicializar registro de compras y mejoras de ascenso
     p.shopBoughtItemsThisFloor = {};
+    p.gearUpgradeLevels = { weapon: 0, accessory: 0, artifacts: {} };
+    p.fullElixirs = 0;
     // BLOQUE 4: Mejoras de ascenso (por pasar de Acto) — solo para la run actual
     p.runAscensionUpgrades = [];
     // HABILIDAD DE COMBATE: Desbloqueo automático al alcanzar Nivel 6+ con habilidad inicial propia; bloqueada en Niveles 1-5
@@ -10963,6 +10979,22 @@ const GAME_VERSION = "v4.5.1";
     const e = gameState.enemy;
 
     if (action === "potion") {
+      const useFullElixir = (p.fullElixirs || 0) > 0 && p.hp < p.maxHp && (p.hp <= Math.round(p.maxHp * 0.45) || (p.potions || 0) <= 0);
+      if (useFullElixir) {
+        triggerHaptic("potion");
+        try { playPotionDrinkSound(); } catch (_) {}
+        p.fullElixirs = Math.max(0, (p.fullElixirs || 0) - 1);
+        const healedFull = Math.max(1, p.maxHp - p.hp);
+        p.hp = p.maxHp;
+        if (gameState.status) {
+          gameState.status.playerPoison = 0;
+          gameState.status.playerBurn = 0;
+        }
+        spawnFloatingText("player-sprite", `✨ ¡ELIXIR +${healedFull} HP (100%)!`, "heal");
+        addLog(`✨ Elixir Completo: ¡Restauras el 100% de tu salud (${p.hp}/${p.maxHp} HP) y purgas estados!`, "heal");
+        updateHud();
+        return;
+      }
       if (p.potions > 0 && p.hp < p.maxHp) {
         triggerHaptic("potion");
         try { playPotionDrinkSound(); } catch (_) {}
@@ -11829,9 +11861,11 @@ const GAME_VERSION = "v4.5.1";
       }
 
     addLog(`¡${e.name} ha sido derrotado!`, "kill");
-    const riskLvl = gameState.battleRiskLevel || 1;
-    const riskCfg = (typeof BATTLE_RISK_TIERS !== "undefined" && BATTLE_RISK_TIERS[riskLvl]) ? BATTLE_RISK_TIERS[riskLvl] : null;
-    if (riskCfg && riskLvl > 1) {
+    const riskLvlRaw = (typeof gameState.battleRiskRaw === "number" ? gameState.battleRiskRaw : gameState.battleRiskLevel) || 1;
+    const riskCfg = (typeof resolveBattleRiskConfig === "function")
+      ? resolveBattleRiskConfig(riskLvlRaw)
+      : ((typeof BATTLE_RISK_TIERS !== "undefined" && BATTLE_RISK_TIERS[Math.round(riskLvlRaw)]) ? BATTLE_RISK_TIERS[Math.round(riskLvlRaw)] : null);
+    if (riskCfg && riskLvlRaw > 1.05) {
       if (riskCfg.cryptReward > 0) {
         if (typeof addPlayerCryptCoins === "function") addPlayerCryptCoins(riskCfg.cryptReward);
         else {
@@ -11843,7 +11877,7 @@ const GAME_VERSION = "v4.5.1";
         const extraExp = Math.round((40 + gameState.floor * 10) * (riskCfg.expBonusPct / 100));
         if (extraExp > 0) await gainExp(extraExp, { deferLevelUp: true });
       }
-      addLog(`⚔️ ¡Desafío ${riskCfg.name} superado! Recompensa: +${riskCfg.cryptReward} 💀 Criptas y +${riskCfg.expBonusPct}% EXP.`, "gold");
+      addLog(`⚔️ ¡Desafío ${riskCfg.name} superado! Recompensa: Oro ×${(riskCfg.goldMult || 1).toFixed(2)}, +${riskCfg.cryptReward} 💀 y +${riskCfg.expBonusPct}% EXP.`, "gold");
     }
     if (e.trait === "dragon" || (e.name && /dragón/i.test(e.name))) unlockAchievement("tower_dragon_slayer");
     playVictorySound();
@@ -11920,10 +11954,14 @@ const GAME_VERSION = "v4.5.1";
     addLog(`🎓 ¡Eliminaste a ${e.name}! Ganaste +${finalKillExp} EXP${boostNote}.`, "critical");
     await gainExp(finalKillExp, { deferLevelUp: true });
 
-    // Recompensas de Oro por baja de rival (economía ajustada para decisiones tácticas reales en el Bazar)
-    const killGold = 6 + Math.min(18, Math.floor(gameState.floor * 1.5));
+    // Recompensas de Oro por baja de rival (escalado por Barra de Riesgo y economía táctica del Bazar)
+    const riskGoldMult = (typeof resolveBattleRiskConfig === "function")
+      ? (resolveBattleRiskConfig((typeof gameState.battleRiskRaw === "number" ? gameState.battleRiskRaw : gameState.battleRiskLevel) || 1).goldMult || 1.0)
+      : 1.0;
+    const baseKillGold = 5 + Math.min(16, Math.floor(gameState.floor * 1.35));
+    const killGold = Math.max(4, Math.round(baseKillGold * riskGoldMult));
     gameState.gold = (gameState.gold || 0) + killGold;
-    addLog(`🪙 Botín de combate: +${killGold} monedas de oro.`, "gold");
+    addLog(`🪙 Botín de combate: +${killGold} monedas de oro${riskGoldMult > 1.04 ? ` (×${riskGoldMult.toFixed(2)} Riesgo)` : ""}.`, "gold");
 
     // Recuperación de oro robado por el Duende Pilluelo
     if (gameState._duendeStolenGold > 0) {
@@ -13387,6 +13425,16 @@ const GAME_VERSION = "v4.5.1";
   }
   window.checkShopGoldLimit = checkShopGoldLimit;
 
+  function getShopPurchaseSurchargeMult() {
+    return getShopPurchasesThisFloor() === 1 ? 1.75 : 1.0;
+  }
+  window.getShopPurchaseSurchargeMult = getShopPurchaseSurchargeMult;
+
+  function getEffectiveGoldPrice(basePrice) {
+    return Math.max(1, Math.round((Number(basePrice) || 0) * getShopPurchaseSurchargeMult()));
+  }
+  window.getEffectiveGoldPrice = getEffectiveGoldPrice;
+
   function recordGoldShopPurchase(itemType) {
     const p = gameState.player;
     const nextCount = getShopPurchasesThisFloor() + 1;
@@ -13731,7 +13779,8 @@ const GAME_VERSION = "v4.5.1";
 
   function buyRelicBoosterPack() {
     const p = gameState.player;
-    const price = 45;
+    const surcharge = (typeof getShopPurchaseSurchargeMult === "function") ? getShopPurchaseSurchargeMult() : 1.0;
+    const price = Math.round(45 * surcharge);
     if (typeof checkShopGoldLimit === "function" && checkShopGoldLimit()) return;
     if (gameState.gold < price) {
       showGameToast(`No posees suficiente oro (cuesta ${price} 🪙). Te faltan ${price - gameState.gold} 🪙.`, "warn");
@@ -15206,23 +15255,33 @@ const GAME_VERSION = "v4.5.1";
   };
   window.RARITY_CONFIG = RARITY_CONFIG;
 
+  function getCardTierMinFloor(rarity) {
+    if (rarity === "legendary") return 15;
+    if (rarity === "epic") return 10;
+    if (rarity === "rare") return 5;
+    return 1;
+  }
+  window.getCardTierMinFloor = getCardTierMinFloor;
+
   function getPackOdds(level, floor) {
     const fl = floor || (gameState && gameState.floor) || 1;
     const lvl = level || (gameState && gameState.player && gameState.player.level) || 1;
     let common, rare, epic, legendary;
-    if (fl <= 3) {
-      common = 70; rare = 25; epic = 5; legendary = 0;
-    } else if (fl <= 8) {
-      common = 45; rare = 40; epic = 13; legendary = 2;
+    if (fl < 5) {
+      common = 100; rare = 0; epic = 0; legendary = 0;
+    } else if (fl < 10) {
+      common = 55; rare = 45; epic = 0; legendary = 0;
+    } else if (fl < 15) {
+      common = 30; rare = 42; epic = 28; legendary = 0;
     } else {
-      common = 25; rare = 45; epic = 22; legendary = 8;
+      common = 18; rare = 36; epic = 32; legendary = 14;
     }
-    // Bono por nivel de héroe: a mayor nivel, mejores accesorios, bendiciones y cartas
-    if (lvl > 1) {
-      const steps = Math.min(14, lvl - 1);
-      const rareBonus = steps * 1.8;
-      const epicBonus = steps * 2.2;
-      const legBonus = steps * 1.0;
+    // Bono por nivel de héroe dentro de los tiers ya desbloqueados por piso (cada 5 pisos)
+    if (lvl > 1 && fl >= 5) {
+      const steps = Math.min(12, lvl - 1);
+      const rareBonus = steps * 1.4;
+      const epicBonus = fl >= 10 ? steps * 1.8 : 0;
+      const legBonus = fl >= 15 ? steps * 1.0 : 0;
       rare += rareBonus;
       epic += epicBonus;
       legendary += legBonus;
@@ -15265,10 +15324,13 @@ const GAME_VERSION = "v4.5.1";
       const playerArts = (gameState.player && gameState.player.artifacts) || [];
       for (let i = 0; i < 3; i++) {
         let targetRarity = rollRarity(lvl, fl);
-        if (i === 0 && forceEpicPity) {
-          targetRarity = Math.random() < 0.2 ? "legendary" : "epic";
+        if (i === 0 && forceEpicPity && fl >= 10) {
+          targetRarity = (fl >= 15 && Math.random() < 0.25) ? "legendary" : "epic";
         }
-        let pool = SHOP_ARTIFACTS.filter(a => (a.rarity || "common") === targetRarity && !usedIds.has(a.id) && !playerArts.includes(a.id));
+        let pool = SHOP_ARTIFACTS.filter(a => (a.rarity || "common") === targetRarity && getCardTierMinFloor(a.rarity || "common") <= fl && !usedIds.has(a.id) && !playerArts.includes(a.id));
+        if (pool.length === 0) {
+          pool = SHOP_ARTIFACTS.filter(a => getCardTierMinFloor(a.rarity || "common") <= fl && !usedIds.has(a.id) && !playerArts.includes(a.id));
+        }
         if (pool.length === 0) {
           pool = SHOP_ARTIFACTS.filter(a => !usedIds.has(a.id) && !playerArts.includes(a.id));
         }
@@ -15295,10 +15357,13 @@ const GAME_VERSION = "v4.5.1";
       const accKeys = Object.keys(AMULET_INFO);
       for (let i = 0; i < 3; i++) {
         let targetRarity = rollRarity(lvl, fl);
-        if (i === 0 && forceEpicPity) {
-          targetRarity = Math.random() < 0.2 ? "legendary" : "epic";
+        if (i === 0 && forceEpicPity && fl >= 10) {
+          targetRarity = (fl >= 15 && Math.random() < 0.25) ? "legendary" : "epic";
         }
-        let pool = accKeys.filter(k => (AMULET_INFO[k].rarity || "common") === targetRarity && !usedIds.has(k));
+        let pool = accKeys.filter(k => (AMULET_INFO[k].rarity || "common") === targetRarity && getCardTierMinFloor(AMULET_INFO[k].rarity || "common") <= fl && !usedIds.has(k));
+        if (pool.length === 0) {
+          pool = accKeys.filter(k => getCardTierMinFloor(AMULET_INFO[k].rarity || "common") <= fl && !usedIds.has(k));
+        }
         if (pool.length === 0) {
           pool = accKeys.filter(k => !usedIds.has(k));
         }
@@ -15339,14 +15404,15 @@ const GAME_VERSION = "v4.5.1";
       const archetypes = generateArchetypeBlessings(lvl, fl, forceEpicPity);
       for (const item of archetypes) items.push(item);
     } else {
-      // SOBRE DE SELLOS MÍSTICOS ORDINARIO: 3 sellos para encantar 1 carta individual
+      // SOBRE DE SELLOS MÍSTICOS ORDINARIO: 3 sellos escalonados por cada 5 pisos y nivel del héroe
       const sealKeys = Object.keys(SEAL_ENCHANTMENTS);
       for (let i = 0; i < 3; i++) {
         let targetRarity = rollRarity(lvl, fl);
-        if (i === 0 && forceEpicPity) {
-          targetRarity = Math.random() < 0.2 ? "legendary" : "epic";
+        if (i === 0 && forceEpicPity && fl >= 10) {
+          targetRarity = (fl >= 15 && Math.random() < 0.25) ? "legendary" : "epic";
         }
-        let pool = sealKeys.filter(k => (SEAL_ENCHANTMENTS[k].rarity || "common") === targetRarity && !usedIds.has(k));
+        let pool = sealKeys.filter(k => (SEAL_ENCHANTMENTS[k].rarity || "common") === targetRarity && getCardTierMinFloor(SEAL_ENCHANTMENTS[k].rarity || "common") <= fl && !usedIds.has(k));
+        if (pool.length === 0) pool = sealKeys.filter(k => getCardTierMinFloor(SEAL_ENCHANTMENTS[k].rarity || "common") <= fl && !usedIds.has(k));
         if (pool.length === 0) pool = sealKeys.filter(k => !usedIds.has(k));
         if (pool.length === 0) pool = sealKeys;
         const chosenKey = pool[Math.floor(Math.random() * pool.length)];
@@ -15549,6 +15615,7 @@ const GAME_VERSION = "v4.5.1";
     }
 
     const shopDiscount = (hasArtifact("merchant_coin") || hasArtifact("golden_horseshoe")) ? 0.8 : 1.0;
+    const surcharge = (typeof getShopPurchaseSurchargeMult === "function") ? getShopPurchaseSurchargeMult() : 1.0;
     let baseCost = 40;
     if (packType === "skills") baseCost = 200;
     else if (packType === "arcane") baseCost = Math.round(55 * shopDiscount);
@@ -15556,7 +15623,7 @@ const GAME_VERSION = "v4.5.1";
     else if (packType === "accessories") baseCost = Math.round(40 * shopDiscount);
 
     const isFree = !!options.free;
-    const packCost = isFree ? 0 : baseCost;
+    const packCost = isFree ? 0 : Math.round(baseCost * surcharge);
 
     // BLOQUE 3: Máximo 2 objetos de oro por piso (no aplica a sobres gratuitos/arcane)
     if (!isFree && typeof checkShopGoldLimit === "function" && checkShopGoldLimit()) return;
@@ -16727,7 +16794,10 @@ const GAME_VERSION = "v4.5.1";
       showGameToast(`¡Ranuras llenas (${p.artifacts.length}/${maxSlots})! Recicla un artefacto en EQUIPO para hacer espacio.`, "warn");
       return;
     }
-    const finalPrice = (typeof customPrice === "number" && customPrice >= 0) ? customPrice : item.price;
+    const shopDiscount = (hasArtifact("merchant_coin") || hasArtifact("golden_horseshoe")) ? 0.8 : 1.0;
+    const finalPrice = (typeof customPrice === "number" && customPrice >= 0)
+      ? customPrice
+      : getEffectiveGoldPrice(Math.round(item.price * shopDiscount));
     if (gameState.gold < finalPrice) {
       if (typeof showGameToast === "function") showGameToast(`Faltan ${finalPrice - gameState.gold} 🪙 para comprar ${item.name}.`, "warning");
       return;
@@ -16781,7 +16851,7 @@ const GAME_VERSION = "v4.5.1";
       return;
     }
     const shopDiscount = (hasArtifact("merchant_coin") || hasArtifact("golden_horseshoe")) ? 0.8 : 1.0;
-    const cost = Math.round((curLvl === 1 ? 35 : 55) * shopDiscount);
+    const cost = getEffectiveGoldPrice(Math.round((curLvl === 1 ? 35 : 55) * shopDiscount));
     if (gameState.gold < cost) {
       if (typeof showGameToast === "function") showGameToast(`Faltan ${cost - gameState.gold} 🪙 para fusionar este sello.`, "warning");
       return;
@@ -16929,17 +16999,22 @@ const GAME_VERSION = "v4.5.1";
     if (descEl) descEl.style.display = "none";
 
     const shopDiscount = (hasArtifact("merchant_coin") || hasArtifact("golden_horseshoe")) ? 0.8 : 1.0;
-    const potionPrice = Math.round(20 * shopDiscount);
-    const shieldPrice = Math.round(18 * shopDiscount);
-    const rerollPrice = Math.round(15 * shopDiscount);
+    const surchargeMult = (typeof getShopPurchaseSurchargeMult === "function") ? getShopPurchaseSurchargeMult() : 1.0;
+    const isSecondPurchaseSurcharge = surchargeMult > 1.01;
+    const potionPrice = Math.round(20 * shopDiscount * surchargeMult);
+    const fullElixirPrice = Math.round(42 * shopDiscount * surchargeMult);
+    const shieldPrice = Math.round(18 * shopDiscount * surchargeMult);
+    const rerollPrice = Math.round(15 * shopDiscount * surchargeMult);
 
     const canP = gameState.gold >= potionPrice;
+    const canFullElixir = (p.level || 1) >= 7 && gameState.gold >= fullElixirPrice;
     const canShield = gameState.gold >= shieldPrice;
     const canR = gameState.gold >= rerollPrice;
 
     // BLOQUE 3: Estado de compra por ítem en este piso (máx 1 por tipo)
     const boughtPotions = (p.shopBoughtItemsThisFloor || {});
     const potionBought = !!boughtPotions["potion"];
+    const fullElixirBought = !!boughtPotions["full_elixir"];
     const shieldBought = !!(boughtPotions["shield"] || boughtPotions["shield_minor"] || boughtPotions["shield_major"]);
     const rerollBought = !!boughtPotions["reroll"];
 
@@ -16952,7 +17027,7 @@ const GAME_VERSION = "v4.5.1";
       const owned = hasArtifact(art.id);
       const setMeta = getArtifactSetMeta(art.id);
       const baseP = Math.round(art.price * shopDiscount);
-      const finalP = entry.flashDeal ? Math.max(10, Math.round(baseP * 0.70)) : baseP;
+      const finalP = Math.round((entry.flashDeal ? Math.max(10, Math.round(baseP * 0.70)) : baseP) * surchargeMult);
       const canBuy = !owned && gameState.gold >= finalP;
       return `
         <div class="shop-card shop-showcase-card ${canBuy ? 'affordable' : 'unaffordable'}" style="border-color:${entry.flashDeal ? '#ffd166' : (setMeta ? setMeta.color : '#475569')};">
@@ -16986,7 +17061,7 @@ const GAME_VERSION = "v4.5.1";
 
     const amuId = showcase.amuletId;
     const amuInfo = amuId && AMULET_INFO[amuId];
-    const amuPrice = amuId ? Math.round((AMULET_PRICES[amuId] || 40) * shopDiscount) : 40;
+    const amuPrice = amuId ? Math.round((AMULET_PRICES[amuId] || 40) * shopDiscount * surchargeMult) : 40;
     const amuOwned = p.accessory === amuId;
     const showcaseAmuletHtml = amuInfo ? `
       <div class="shop-card ${(!amuOwned && gameState.gold >= amuPrice) ? 'affordable' : 'unaffordable'}" style="border-color:#c77dff;">
@@ -17016,7 +17091,7 @@ const GAME_VERSION = "v4.5.1";
 
     const wpnId = showcase.weaponId;
     const wpnInfo = (typeof getWeaponById === "function") ? getWeaponById(wpnId) : null;
-    const wpnPrice = wpnInfo ? Math.round((wpnInfo.price || 30) * shopDiscount) : 30;
+    const wpnPrice = wpnInfo ? Math.round((wpnInfo.price || 30) * shopDiscount * surchargeMult) : 30;
     const wpnOwned = p.weapon === wpnId;
     const showcaseWeaponHtml = wpnInfo ? `
       <div class="shop-card ${(!wpnOwned && gameState.gold >= wpnPrice) ? 'affordable' : 'unaffordable'}" style="border-color:#ff6b6b;">
@@ -17099,6 +17174,29 @@ const GAME_VERSION = "v4.5.1";
         </div>
       </div>
 
+      <!-- ELIXIR COMPLETO DE EMERGENCIA (DESBLOQUEADO EN NIVEL 7+) -->
+      <div class="shop-card ${canFullElixir ? 'affordable' : 'unaffordable'}" style="border-color:${(p.level || 1) >= 7 ? '#ff6b6b' : '#334155'};">
+        <div class="shop-card-left">
+          <div class="shop-item-icon-box potion" style="border-color:#ff6b6b;">✨</div>
+          <div class="shop-item-details">
+            <div class="shop-item-badge" style="background:rgba(255,107,107,0.18);color:#ff758f;border-color:#ff6b6b;">ELIXIR SUPREMO · NV.7+</div>
+            <div class="shop-item-name" style="color:#ffd166;">Elixir Completo (100% HP)</div>
+            <div class="shop-item-desc">Restaura <b>100% de HP</b> y purga Veneno/Quemadura (uso inmediato si tienes &lt; 90% HP o reserva +1★ en batalla).</div>
+            <div class="shop-item-stock">Reserva actual: <b style="color:#ff758f;">${p.fullElixirs || 0} elixir(es)</b></div>
+          </div>
+        </div>
+        <div class="shop-card-right">
+          ${(p.level || 1) < 7
+            ? `<button class="shop-action-btn locked" disabled><span class="shop-btn-price">🔒 NV. 7</span><span class="shop-btn-action">BLOQUEADO</span></button>`
+            : fullElixirBought
+            ? `<button class="shop-action-btn locked shop-locked" disabled><span class="shop-btn-price">🪙 ${fullElixirPrice} ORO</span><span class="shop-btn-action">✓ COMPRADO EN ESTE PISO</span></button>`
+            : canFullElixir
+            ? `<button class="shop-action-btn buy" style="border-color:#ff6b6b;color:#ffd166;" onclick="buyFullElixirPotion()"><span class="shop-btn-price">🪙 ${fullElixirPrice} ORO</span><span class="shop-btn-action">COMPRAR ELIXIR</span></button>`
+            : `<button class="shop-action-btn locked" disabled><span class="shop-btn-price">🪙 ${fullElixirPrice} ORO</span><span class="shop-btn-action">FALTAN ${fullElixirPrice - gameState.gold} 🪙</span></button>`
+          }
+        </div>
+      </div>
+
       <!-- POCIÓN DE ARMADURA UNIFICADA (+15 ESCUDO • v2.8.0) -->
       <div class="shop-card ${canShield ? 'affordable' : 'unaffordable'}">
         <div class="shop-card-left">
@@ -17117,7 +17215,7 @@ const GAME_VERSION = "v4.5.1";
                  <span class="shop-btn-action">✓ COMPRADO EN ESTE PISO</span>
                </button>`
             : canShield
-            ? `<button class="shop-action-btn buy" onclick="buyShieldPotion(15, ${shieldPrice})">
+            ? `<button class="shop-action-btn buy" onclick="buyShieldPotion(15, ${shieldPrice}, true)">
                  <span class="shop-btn-price">🪙 ${shieldPrice} ORO</span>
                  <span class="shop-btn-action">BEBER (+15)</span>
                </button>`
@@ -17191,14 +17289,19 @@ const GAME_VERSION = "v4.5.1";
                ${ownedArtifactsList.map(a => {
                  const sMeta = getArtifactSetMeta(a.id);
                  const sellVal = Math.max(10, Math.round(((a.price) || 30) * 0.5));
+                 const upLv = (p.gearUpgradeLevels && p.gearUpgradeLevels.artifacts && p.gearUpgradeLevels.artifacts[a.id]) || 0;
+                 const upCost = Math.round((upLv === 0 ? 35 : 55) * shopDiscount * surchargeMult);
                  return `
                  <div class="shop-owned-art-row">
                    <div class="shop-owned-art-info">
-                     <span style="font-weight:700;color:#f4f0e8;">${a.icon} ${a.name}</span>
+                     <span style="font-weight:700;color:#f4f0e8;">${a.icon} ${a.name} ${upLv > 0 ? '<b style="color:#66fcf1;">+' + upLv + '</b>' : ''}</span>
                      ${sMeta ? `<span class="shop-set-mini-tag" style="color:${sMeta.color};border-color:${sMeta.color}55;background:${sMeta.color}18;">${sMeta.icon} ${sMeta.name}</span>` : ''}
-                     <div style="font-size: 11px;color:#94a3b8;">${a.desc || ''}</div>
+                     <div style="font-size: 11px;color:#94a3b8;">${a.desc || ''}${upLv > 0 ? ` · Forja: +${upLv} PWR/DEF, +${upLv * 5} HP` : ''}</div>
                    </div>
-                   <button class="shop-sell-art-btn" onclick="sellArtifact('${a.id}')" title="Reciclar artefacto y liberar ranura">♻️ +${sellVal} 🪙</button>
+                   <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;">
+                     ${upLv < 2 ? `<button class="shop-gear-up-btn" onclick="upgradeEquippedGear('artifact', '${a.id}')" ${gameState.gold >= upCost ? '' : 'disabled'}>⬆️ Nv.${upLv + 2} (${upCost} 🪙)</button>` : `<span style="font-size:11px;color:#66fcf1;font-weight:900;">★ MÁX</span>`}
+                     <button class="shop-sell-art-btn" onclick="sellArtifact('${a.id}')" title="Reciclar artefacto y liberar ranura">♻️ +${sellVal} 🪙</button>
+                   </div>
                  </div>`;
                }).join("")}
              </div>`
@@ -17230,8 +17333,11 @@ const GAME_VERSION = "v4.5.1";
         ${(p.weapon && typeof getWeaponById === "function" && getWeaponById(p.weapon))
           ? (() => {
               const cw = getWeaponById(p.weapon);
-              return `<div style="font-size: 11px;color:#cbd5e1;background:#0d1420;border:1px solid #ff6b6b;padding:5px 8px;border-radius:6px;margin-bottom:6px;">
-                ${cw.icon} <b style="color:#ffd166;">${cw.name}</b>: ${cw.desc}
+              const wLv = (p.gearUpgradeLevels && p.gearUpgradeLevels.weapon) || 0;
+              const wCost = Math.round((wLv === 0 ? 35 : 60) * shopDiscount * surchargeMult);
+              return `<div style="font-size: 11px;color:#cbd5e1;background:#0d1420;border:1px solid #ff6b6b;padding:6px 8px;border-radius:6px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                <div>${cw.icon} <b style="color:#ffd166;">${cw.name}${wLv > 0 ? ' Nv.' + (wLv + 1) : ''}</b>: ${cw.desc}${wLv > 0 ? ` <b style="color:#66fcf1;">(+${wLv * 2} PWR · +${wLv * 2}% CRIT)</b>` : ''}</div>
+                ${wLv < 2 ? `<button class="shop-gear-up-btn" onclick="upgradeEquippedGear('weapon')" ${gameState.gold >= wCost ? '' : 'disabled'}>⬆️ Nv.${wLv + 2} (${wCost} 🪙)</button>` : `<span style="color:#66fcf1;font-weight:900;">★ Nv.3 MÁX</span>`}
               </div>`;
             })()
           : `<div style="font-size: 11px;color:#94a3b8;margin-bottom:6px;">Sin arma equipada. Compra un Arma en la Vitrina del Piso.</div>`
@@ -17241,9 +17347,14 @@ const GAME_VERSION = "v4.5.1";
           💍 ACCESORIO DE COMBATE ACTIVO:
         </div>
         ${currentAccInfo 
-          ? `<div style="font-size: 11px;color:#cbd5e1;background:#0d1420;border:1px solid #c77dff;padding:5px 8px;border-radius:6px;">
-               ${currentAccInfo.icon} <b style="color:#c77dff;">${currentAccInfo.name}</b>: ${currentAccInfo.desc}
-             </div>`
+          ? (() => {
+              const aLv = (p.gearUpgradeLevels && p.gearUpgradeLevels.accessory) || 0;
+              const aCost = Math.round((aLv === 0 ? 35 : 60) * shopDiscount * surchargeMult);
+              return `<div style="font-size: 11px;color:#cbd5e1;background:#0d1420;border:1px solid #c77dff;padding:6px 8px;border-radius:6px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                <div>${currentAccInfo.icon} <b style="color:#c77dff;">${currentAccInfo.name}${aLv > 0 ? ' Nv.' + (aLv + 1) : ''}</b>: ${currentAccInfo.desc}${aLv > 0 ? ` <b style="color:#66fcf1;">(+${aLv} PWR/DEF · +${aLv * 10} HP)</b>` : ''}</div>
+                ${aLv < 2 ? `<button class="shop-gear-up-btn" onclick="upgradeEquippedGear('accessory')" ${gameState.gold >= aCost ? '' : 'disabled'}>⬆️ Nv.${aLv + 2} (${aCost} 🪙)</button>` : `<span style="color:#66fcf1;font-weight:900;">★ Nv.3 MÁX</span>`}
+              </div>`;
+            })()
           : `<div style="font-size: 11px;color:#94a3b8;">Sin accesorio equipado actualmente.</div>`
         }
       </div>
@@ -17252,7 +17363,7 @@ const GAME_VERSION = "v4.5.1";
     // Pestaña 3: Sobres Místicos y Cartas Encantadas
     const enchantedMap = p.cardEnchantments || {};
     const enchantedList = Object.keys(enchantedMap);
-    const boosterPrice = Math.round(55 * shopDiscount);
+    const boosterPrice = Math.round(55 * shopDiscount * surchargeMult);
     const canBuyBooster = gameState.gold >= boosterPrice;
 
     let enchantedCardsSummaryHtml = "";
@@ -17276,7 +17387,7 @@ const GAME_VERSION = "v4.5.1";
             const nextPreview = sLvl < 3 && typeof getScaledSealDescription === "function"
               ? getScaledSealDescription(Object.assign({}, seal, { level: sLvl + 1 }), p)
               : "";
-            const upCost = Math.round((sLvl === 1 ? 35 : 55) * shopDiscount);
+            const upCost = Math.round((sLvl === 1 ? 35 : 55) * shopDiscount * surchargeMult);
             const canUp = sLvl < 3 && gameState.gold >= upCost;
             return `
               <div class="shop-seal-upgrade-row">
@@ -17349,7 +17460,7 @@ const GAME_VERSION = "v4.5.1";
             </div>
             <div class="shop-item-name" style="color:#ffd166;">Sobre de Sellos Místicos</div>
             <div class="shop-item-desc">Abre este sobre para revelar 3 <b>Sellos Místicos</b>. Escoge 1 para imbuirlo en <b>1 sola carta</b> durante esta run (o fusiona un sello repetido a Nv.2/Nv.3).</div>
-            <div class="shop-item-stock" style="color:#66fcf1;">✨ Encantamiento de run • Activa sinergias al combinar elementos</div>
+            <div class="shop-item-stock" style="color:#66fcf1;">✨ Tiers de cartas y sellos escalan cada 5 pisos (P.5 Raro · P.10 Épico · P.15 Legendario)</div>
           </div>
         </div>
         <div class="shop-card-right">
@@ -17404,6 +17515,7 @@ const GAME_VERSION = "v4.5.1";
               <span class="shop-wallet-label">ORO DISPONIBLE</span>
               <span class="shop-wallet-val">${gameState.gold} ORO</span>
               <span id="shop-purchase-badge" style="display:inline-block;margin-top:2px;font-size: 11px;font-weight:bold;color:#ffd166;">${typeof getShopPurchasesRemaining === 'function' ? getShopPurchasesRemaining() + '/2 compras con 🪙 (💀 libre)' : '2/2 compras con 🪙'}</span>
+              ${isSecondPurchaseSurcharge ? `<span class="shop-surcharge-pill">⚡ 2.ª compra: +75% recargo</span>` : `<span style="display:inline-block;font-size:11px;color:#94a3b8;">1.ª normal · 2.ª +75%</span>`}
             </div>
           </div>
         </div>
@@ -17789,18 +17901,20 @@ const GAME_VERSION = "v4.5.1";
       showGameToast("¡Capacidad de artefactos al límite (" + p.artifacts.length + "/" + maxSlots + ")! Límite máximo: 5 artefactos.", "warn");
       return;
     }
-    if (gameState.gold < item.price) {
-      addLog("Oro insuficiente: necesitas " + item.price + " oro (tienes " + gameState.gold + ").", "warning");
+    const shopDiscount = (hasArtifact("merchant_coin") || hasArtifact("golden_horseshoe")) ? 0.8 : 1.0;
+    const itemCost = getEffectiveGoldPrice(Math.round(item.price * shopDiscount));
+    if (gameState.gold < itemCost) {
+      addLog("Oro insuficiente: necesitas " + itemCost + " oro (tienes " + gameState.gold + ").", "warning");
       return;
     }
-    gameState.gold -= item.price;
+    gameState.gold -= itemCost;
     if (typeof recordGoldShopPurchase === "function") recordGoldShopPurchase("artifact");
     p.artifacts.push(item.id);
     sanitizePlayerArtifacts(p);
     if (typeof item.apply === "function") item.apply(p);
     playEnchantChimeSound();
     playCoinSound();
-    addLog("🎴 Equipaste " + item.name + " (-" + item.price + " oro). Ranuras: " + p.artifacts.length + "/" + maxSlots + ".", "heal");
+    addLog("🎴 Equipaste " + item.name + " (-" + itemCost + " oro). Ranuras: " + p.artifacts.length + "/" + maxSlots + ".", "heal");
     updateHud();
     showShopModal();
   }
@@ -17817,15 +17931,17 @@ const GAME_VERSION = "v4.5.1";
       addLog("Ya posees esta mejora de carta.", "warning");
       return;
     }
-    if (gameState.gold < item.price) {
-      addLog("Oro insuficiente: necesitas " + item.price + " oro (tienes " + gameState.gold + ").", "warning");
+    const shopDiscount = (hasArtifact("merchant_coin") || hasArtifact("golden_horseshoe")) ? 0.8 : 1.0;
+    const cardUpCost = getEffectiveGoldPrice(Math.round(item.price * shopDiscount));
+    if (gameState.gold < cardUpCost) {
+      addLog("Oro insuficiente: necesitas " + cardUpCost + " oro (tienes " + gameState.gold + ").", "warning");
       return;
     }
-    gameState.gold -= item.price;
+    gameState.gold -= cardUpCost;
     if (typeof recordGoldShopPurchase === "function") recordGoldShopPurchase("card_upgrade");
     p.cardUpgrades.push(item.id);
     playCoinSound();
-    addLog("✨ Fragua: ¡" + item.name + " forjada con éxito! (-" + item.price + " oro).", "critical");
+    addLog("✨ Fragua: ¡" + item.name + " forjada con éxito! (-" + cardUpCost + " oro).", "critical");
     updateHud();
     showShopModal();
   }
@@ -17835,7 +17951,7 @@ const GAME_VERSION = "v4.5.1";
     const p = gameState.player;
     if (!p) return;
     if (typeof checkShopGoldLimit === "function" && checkShopGoldLimit()) return;
-    const forgePackPrice = 50;
+    const forgePackPrice = getEffectiveGoldPrice(50);
     if (gameState.gold < forgePackPrice) {
       addLog("Oro insuficiente: necesitas " + forgePackPrice + " oro.", "warning");
       spawnFloatingText("screen-shop", `⚠️ ORO INSUFICIENTE (${forgePackPrice} 🪙)`, "warning");
@@ -17885,7 +18001,10 @@ const GAME_VERSION = "v4.5.1";
   function buyAmulet(type) {
     const p = gameState.player;
     if (typeof checkShopGoldLimit === "function" && checkShopGoldLimit()) return;
-    const price = AMULET_PRICES[type];
+    const basePrice = AMULET_PRICES[type];
+    const shopDiscount = (typeof hasArtifact === "function" && (hasArtifact("merchant_coin") || hasArtifact("golden_horseshoe"))) ? 0.8 : 1.0;
+    const surchargeMult = (typeof getShopPurchaseSurchargeMult === "function") ? getShopPurchaseSurchargeMult() : 1.0;
+    const price = basePrice ? Math.round(basePrice * shopDiscount * surchargeMult) : 0;
     if (!price || p.accessory === type || gameState.gold < price) return;
     gameState.gold -= price;
     if (typeof recordGoldShopPurchase === "function") recordGoldShopPurchase("amulet");
@@ -17915,7 +18034,10 @@ const GAME_VERSION = "v4.5.1";
     if (typeof checkShopGoldLimit === "function" && checkShopGoldLimit()) return;
     const wpn = (typeof getWeaponById === "function") ? getWeaponById(weaponId) : null;
     if (!wpn || p.weapon === weaponId) return;
-    const finalPrice = (typeof customPrice === "number" && customPrice >= 0) ? customPrice : wpn.price;
+    const shopDiscount = (typeof hasArtifact === "function" && (hasArtifact("merchant_coin") || hasArtifact("golden_horseshoe"))) ? 0.8 : 1.0;
+    const finalPrice = (typeof customPrice === "number" && customPrice >= 0)
+      ? customPrice
+      : getEffectiveGoldPrice(Math.round(wpn.price * shopDiscount));
     if (gameState.gold < finalPrice) {
       if (typeof showGameToast === "function") showGameToast(`Faltan ${finalPrice - gameState.gold} 🪙 para equipar ${wpn.name}.`, "warning");
       return;
@@ -17943,7 +18065,11 @@ const GAME_VERSION = "v4.5.1";
   window.buyShopWeapon = buyShopWeapon;
 
   function buyPotion() {
-    const cost = (hasArtifact("merchant_coin") || hasArtifact("golden_horseshoe")) ? 16 : 20;
+    const baseCost = (typeof hasArtifact === "function" && (hasArtifact("merchant_coin") || hasArtifact("golden_horseshoe"))) ? 16 : 20;
+    const surchargeMult = (typeof getShopPurchaseSurchargeMult === "function")
+      ? getShopPurchaseSurchargeMult()
+      : ((typeof getShopPurchasesThisFloor === "function" && getShopPurchasesThisFloor() === 1) ? 1.75 : 1.0);
+    const cost = Math.round(baseCost * surchargeMult);
     const p = gameState.player;
     if (typeof checkShopGoldLimit === "function" && checkShopGoldLimit()) return;
     if (p && p.shopBoughtItemsThisFloor && p.shopBoughtItemsThisFloor["potion"]) {
@@ -17965,7 +18091,97 @@ const GAME_VERSION = "v4.5.1";
   }
   window.buyPotion = buyPotion;
 
-  function buyShieldPotion(amount, price) {
+  function buyFullElixirPotion() {
+    const p = gameState.player;
+    if (!p) return;
+    if (typeof checkShopGoldLimit === "function" && checkShopGoldLimit()) return;
+    if ((p.level || 1) < 7) {
+      if (typeof showGameToast === "function") showGameToast("🔒 Elixir Completo requiere Nivel 7 o superior.", "warning");
+      return;
+    }
+    if (p.shopBoughtItemsThisFloor && p.shopBoughtItemsThisFloor["full_elixir"]) {
+      showGameToast("⚠️ Ya compraste el Elixir Completo en este piso.", "warning");
+      return;
+    }
+    const shopDiscount = (hasArtifact("merchant_coin") || hasArtifact("golden_horseshoe")) ? 0.8 : 1.0;
+    const cost = getEffectiveGoldPrice(Math.round(42 * shopDiscount));
+    if (gameState.gold < cost) {
+      addLog(`Faltan ${cost - gameState.gold} 🪙 para comprar Elixir Completo.`, "warning");
+      return;
+    }
+    gameState.gold -= cost;
+    if (typeof recordGoldShopPurchase === "function") recordGoldShopPurchase("full_elixir");
+    if (p.hp < Math.round(p.maxHp * 0.90)) {
+      const gained = p.maxHp - p.hp;
+      p.hp = p.maxHp;
+      if (gameState.status) {
+        gameState.status.playerPoison = 0;
+        gameState.status.playerBurn = 0;
+      }
+      addLog(`✨ Bebiste Elixir Completo (-${cost} 🪙): +${gained} HP (100% salud restaurada).`, "heal");
+      if (typeof showGameToast === "function") showGameToast("✨ ¡Salud restaurada al 100%!", "success");
+    } else {
+      p.fullElixirs = (p.fullElixirs || 0) + 1;
+      addLog(`✨ Guardaste +1 Elixir Completo en tu cinturón (-${cost} 🪙). Se activará al estar bajo de salud.`, "heal");
+      if (typeof showGameToast === "function") showGameToast("✨ +1 Elixir Completo guardado.", "success");
+    }
+    try { playPotionDrinkSound(); playCoinSound(); } catch (_) {}
+    saveMidRunState();
+    updateHud();
+    showShopModal("consumables");
+  }
+  window.buyFullElixirPotion = buyFullElixirPotion;
+
+  function upgradeEquippedGear(slot, artId) {
+    const p = gameState.player;
+    if (!p) return;
+    if (typeof checkShopGoldLimit === "function" && checkShopGoldLimit()) return;
+    if (!p.gearUpgradeLevels) p.gearUpgradeLevels = { weapon: 0, accessory: 0, artifacts: {} };
+    const shopDiscount = (hasArtifact("merchant_coin") || hasArtifact("golden_horseshoe")) ? 0.8 : 1.0;
+    let curLv = 0;
+    let label = "";
+    if (slot === "weapon") {
+      if (!p.weapon) return;
+      curLv = p.gearUpgradeLevels.weapon || 0;
+      label = "Arma activa";
+    } else if (slot === "accessory") {
+      if (!p.accessory) return;
+      curLv = p.gearUpgradeLevels.accessory || 0;
+      label = "Accesorio activo";
+    } else if (slot === "artifact" && artId) {
+      if (!p.gearUpgradeLevels.artifacts) p.gearUpgradeLevels.artifacts = {};
+      curLv = p.gearUpgradeLevels.artifacts[artId] || 0;
+      const artObj = SHOP_ARTIFACTS.find(a => a.id === artId);
+      label = artObj ? artObj.name : artId;
+    } else {
+      return;
+    }
+    if (curLv >= 2) {
+      if (typeof showGameToast === "function") showGameToast("¡Este equipo ya alcanzó el Nivel Máximo de forja (Nv.3)!", "info");
+      return;
+    }
+    const baseCost = (slot === "artifact") ? (curLv === 0 ? 35 : 55) : (curLv === 0 ? 35 : 60);
+    const cost = getEffectiveGoldPrice(Math.round(baseCost * shopDiscount));
+    if (gameState.gold < cost) {
+      addLog(`Faltan ${cost - gameState.gold} 🪙 para mejorar ${label}.`, "warning");
+      return;
+    }
+    gameState.gold -= cost;
+    if (typeof recordGoldShopPurchase === "function") recordGoldShopPurchase(`gear_${slot}`);
+    if (slot === "weapon") p.gearUpgradeLevels.weapon = curLv + 1;
+    else if (slot === "accessory") p.gearUpgradeLevels.accessory = curLv + 1;
+    else if (slot === "artifact") p.gearUpgradeLevels.artifacts[artId] = curLv + 1;
+    if (typeof recalculatePlayerStats === "function") recalculatePlayerStats(p);
+    try { playEnchantChimeSound(); playCoinSound(); } catch (_) {}
+    addLog(`🔨 Yunque de Equipo: Mejoraste [${label}] a Nivel ${curLv + 2} (-${cost} 🪙).`, "critical");
+    if (typeof showGameToast === "function") showGameToast(`🔨 ${label} subió a Nv.${curLv + 2}!`, "success");
+    saveMidRunState();
+    updateHud();
+    showShopModal("artifacts");
+  }
+  window.upgradeEquippedGear = upgradeEquippedGear;
+
+  function buyShieldPotion(amount, price, priceIncludesSurcharge) {
     const p = gameState.player;
     if (typeof checkShopGoldLimit === "function" && checkShopGoldLimit()) return;
     const itemKey = (amount === 10) ? "shield_minor" : (amount === 20) ? "shield_major" : "shield";
@@ -17973,25 +18189,34 @@ const GAME_VERSION = "v4.5.1";
       showGameToast("⚠️ Ya has comprado esta poción en este piso.", "warning");
       return;
     }
-    if (gameState.gold >= price) {
-      gameState.gold -= price;
+    const shopDiscount = (typeof hasArtifact === "function" && (hasArtifact("merchant_coin") || hasArtifact("golden_horseshoe"))) ? 0.8 : 1.0;
+    const baseP = (typeof price === "number" && price > 0) ? price : Math.round(18 * shopDiscount);
+    const surchargeMult = priceIncludesSurcharge
+      ? 1.0
+      : ((typeof getShopPurchaseSurchargeMult === "function")
+          ? getShopPurchaseSurchargeMult()
+          : ((typeof getShopPurchasesThisFloor === "function" && getShopPurchasesThisFloor() === 1) ? 1.75 : 1.0));
+    const finalPrice = Math.round(baseP * surchargeMult);
+    if (gameState.gold >= finalPrice) {
+      gameState.gold -= finalPrice;
       if (typeof recordGoldShopPurchase === "function") recordGoldShopPurchase(itemKey);
       gameState.status.playerShield = (gameState.status.playerShield || 0) + amount;
       playPotionDrinkSound();
       playCoinSound();
       triggerHaptic("potion");
       spawnFloatingText("player-sprite", `🛡️ +${amount} ESCUDO`, "shield");
-      addLog(`🛡️ ¡Bebiste Poción de Armadura! +${amount} Escudo azul protector (${gameState.status.playerShield} escudo total).`, "heal");
+      addLog(`🛡️ ¡Bebiste Poción de Armadura (-${finalPrice} 🪙)! +${amount} Escudo azul protector (${gameState.status.playerShield} escudo total).`, "heal");
       updateHud();
       showShopModal();
     } else {
-      addLog(`Faltan ${price - gameState.gold} 🪙 para comprar la Poción de Armadura.`, "warning");
+      addLog(`Faltan ${finalPrice - gameState.gold} 🪙 para comprar la Poción de Armadura.`, "warning");
     }
   }
   window.buyShieldPotion = buyShieldPotion;
 
   function buyReroll() {
-    const cost = (hasArtifact("merchant_coin") || hasArtifact("golden_horseshoe")) ? 12 : 15;
+    const baseCost = (hasArtifact("merchant_coin") || hasArtifact("golden_horseshoe")) ? 12 : 15;
+    const cost = getEffectiveGoldPrice(baseCost);
     const p = gameState.player;
     if (typeof checkShopGoldLimit === "function" && checkShopGoldLimit()) return;
     if (p && p.shopBoughtItemsThisFloor && p.shopBoughtItemsThisFloor["reroll"]) {
@@ -18015,13 +18240,14 @@ const GAME_VERSION = "v4.5.1";
 
   function buyGoldenDie() {
     if (typeof checkShopGoldLimit === "function" && checkShopGoldLimit()) return;
-    if (gameState.gold >= 50 && !gameState.player.hasGoldenDie) {
-      gameState.gold -= 50;
+    const dieCost = getEffectiveGoldPrice(50);
+    if (gameState.gold >= dieCost && !gameState.player.hasGoldenDie) {
+      gameState.gold -= dieCost;
       if (typeof recordGoldShopPurchase === "function") recordGoldShopPurchase("golden_die");
       gameState.player.hasGoldenDie = true;
       playEnchantChimeSound();
       playCoinSound();
-      addLog("Compraste el Dado de Oro Supremo: +3 daño cuando mano > 4.", "critical");
+      addLog(`Compraste el Dado de Oro Supremo: +3 daño cuando mano > 4 (-${dieCost} 🪙).`, "critical");
       updateHud();
       showShopModal();
     }
@@ -18030,13 +18256,14 @@ const GAME_VERSION = "v4.5.1";
 
   function buyHeroSkill(skillId, price) {
     if (typeof checkShopGoldLimit === "function" && checkShopGoldLimit()) return;
-    if (gameState.gold < price) {
+    const finalPrice = getEffectiveGoldPrice(price);
+    if (gameState.gold < finalPrice) {
       if (typeof showGameToast === "function") showGameToast("No tienes suficiente oro.", "warning");
       return;
     }
     const skill = (typeof HERO_SKILLS !== "undefined" && HERO_SKILLS[skillId]) ? HERO_SKILLS[skillId] : null;
     if (!skill) return;
-    gameState.gold -= price;
+    gameState.gold -= finalPrice;
     if (typeof recordGoldShopPurchase === "function") recordGoldShopPurchase("hero_skill");
     gameState.player.activeSkill = skillId;
     gameState.player.skillCooldown = 0;
@@ -20867,7 +21094,8 @@ function openFighterInspect(who = "player") {
 
     const btnPotion = document.getElementById("btn-potion");
     if (btnPotion) {
-      btnPotion.innerHTML = `<img src="assets/svg/ui/icon_potion.svg" class="btn-icon" alt=""><span class="util-lbl">POCIÓN (<span id="ui-potions">${p.potions}</span>)</span><span class="kbd-hint">P</span>`;
+      const elixTxt = (p.fullElixirs || 0) > 0 ? `+${p.fullElixirs}★` : "";
+      btnPotion.innerHTML = `<img src="assets/svg/ui/icon_potion.svg" class="btn-icon" alt=""><span class="util-lbl">POCIÓN (<span id="ui-potions">${p.potions}</span>${elixTxt})</span><span class="kbd-hint">P</span>`;
     }
 
     // Actualizar Estante y Contador de Sinergias Activas en Combate
@@ -22539,36 +22767,70 @@ function openFighterInspect(who = "player") {
   const BET_COLORS = ["#45a29e", "#e63946", "#f4a261", "#a8dadc", "#ff6b6b"];
 
   const BATTLE_RISK_TIERS = {
-    1: { level: 1, name: "ESTÁNDAR",   hpMult: 1.00, pwrBonus: 0, startShield: 0,  standBoost: 0, cryptReward: 0, expBonusPct: 0,  desc: "Rival normal (×1.0) · Recompensa base" },
-    2: { level: 2, name: "DESAFIANTE", hpMult: 1.25, pwrBonus: 2, startShield: 4,  standBoost: 0, cryptReward: 2, expBonusPct: 15, desc: "Rival +25% HP, +2 PWR, +4 Escudo → +2 💀 y +15% EXP" },
-    3: { level: 3, name: "BRUTAL",     hpMult: 1.50, pwrBonus: 3, startShield: 8,  standBoost: 1, cryptReward: 4, expBonusPct: 30, desc: "Rival +50% HP, +3 PWR, +8 Escudo, IA agresiva → +4 💀 y +30% EXP" },
-    4: { level: 4, name: "ABISAL",     hpMult: 1.85, pwrBonus: 5, startShield: 14, standBoost: 1, cryptReward: 8, expBonusPct: 50, desc: "Rival +85% HP, +5 PWR, +14 Escudo, habilidad potenciada → +8 💀 y +50% EXP" }
+    1: { level: 1, name: "ESTÁNDAR",   hpMult: 1.00, pwrBonus: 0, startShield: 0,  standBoost: 0, goldMult: 1.00, cryptReward: 0, expBonusPct: 0,  desc: "Rival normal (×1.0) · Oro ×1.0 · Recompensa base" },
+    2: { level: 2, name: "DESAFIANTE", hpMult: 1.25, pwrBonus: 2, startShield: 4,  standBoost: 0, goldMult: 1.30, cryptReward: 2, expBonusPct: 15, desc: "Rival +25% HP, +2 PWR, +4 🛡️ → Oro ×1.30 · +2 💀 · +15% EXP" },
+    3: { level: 3, name: "BRUTAL",     hpMult: 1.50, pwrBonus: 3, startShield: 8,  standBoost: 1, goldMult: 1.65, cryptReward: 4, expBonusPct: 30, desc: "Rival +50% HP, +3 PWR, +8 🛡️, oleada → Oro ×1.65 · +4 💀 · +30% EXP" },
+    4: { level: 4, name: "ABISAL",     hpMult: 1.85, pwrBonus: 5, startShield: 14, standBoost: 1, goldMult: 2.10, cryptReward: 8, expBonusPct: 50, desc: "Rival +85% HP, +5 PWR, +14 🛡️, élite → Oro ×2.10 · +8 💀 · +50% EXP" }
   };
   window.BATTLE_RISK_TIERS = BATTLE_RISK_TIERS;
 
+  function resolveBattleRiskConfig(rawVal) {
+    const raw = Math.max(1, Math.min(4, Number(rawVal) || 1));
+    const lo = Math.floor(raw);
+    const hi = Math.min(4, lo + 1);
+    const t = raw - lo;
+    const a = BATTLE_RISK_TIERS[lo] || BATTLE_RISK_TIERS[1];
+    const b = BATTLE_RISK_TIERS[hi] || a;
+    const nearest = BATTLE_RISK_TIERS[Math.round(raw)] || a;
+    const lerp = (x, y) => x + (y - x) * t;
+    const hpMult = Number(lerp(a.hpMult, b.hpMult).toFixed(2));
+    const pwrBonus = Math.round(lerp(a.pwrBonus, b.pwrBonus));
+    const startShield = Math.round(lerp(a.startShield, b.startShield));
+    const standBoost = raw >= 2.5 ? 1 : 0;
+    const goldMult = Number(lerp(a.goldMult, b.goldMult).toFixed(2));
+    const cryptReward = Math.round(lerp(a.cryptReward, b.cryptReward));
+    const expBonusPct = Math.round(lerp(a.expBonusPct, b.expBonusPct));
+    const hpPct = Math.round((hpMult - 1) * 100);
+    const desc = (raw <= 1.04)
+      ? BATTLE_RISK_TIERS[1].desc
+      : `Rival +${hpPct}% HP, +${pwrBonus} PWR${startShield ? `, +${startShield} 🛡️` : ""} → Oro ×${goldMult.toFixed(2)} · +${cryptReward} 💀 · +${expBonusPct}% EXP`;
+    return {
+      raw,
+      level: Math.round(raw),
+      name: nearest.name,
+      hpMult,
+      pwrBonus,
+      startShield,
+      standBoost,
+      goldMult,
+      cryptReward,
+      expBonusPct,
+      desc
+    };
+  }
+  window.resolveBattleRiskConfig = resolveBattleRiskConfig;
+
   function updateBattleRiskPreview(levelVal) {
-    const lvl = Math.max(1, Math.min(4, Math.floor(Number(levelVal) || 1)));
-    const cfg = BATTLE_RISK_TIERS[lvl] || BATTLE_RISK_TIERS[1];
+    const cfg = resolveBattleRiskConfig(levelVal);
     const slider = document.getElementById("bet-risk-slider");
-    if (slider && String(slider.value) !== String(lvl)) slider.value = String(lvl);
+    if (slider && Math.abs((Number(slider.value) || 1) - cfg.raw) > 0.02) {
+      slider.value = String(cfg.raw);
+    }
     const titleEl = document.getElementById("bet-gold-amount-val");
-    if (titleEl) titleEl.innerText = `RIESGO ${lvl} · ${cfg.name}`;
+    if (titleEl) titleEl.innerText = `RIESGO ${cfg.raw.toFixed(1)} · ${cfg.name}`;
     const rewEl = document.getElementById("bet-gold-reward-val");
     if (rewEl) rewEl.innerText = cfg.desc;
-    document.querySelectorAll(".bet-risk-tick").forEach(btn => {
-      btn.classList.toggle("active", parseInt(btn.getAttribute("data-risk"), 10) === lvl);
-    });
     const confirmBtn = document.getElementById("btn-confirm-gold-bet");
     if (confirmBtn) {
-      confirmBtn.innerText = lvl === 1 ? "⚔️ COMBATIR (ESTÁNDAR)" : `🔥 ACEPTAR DESAFÍO ${cfg.name}`;
+      confirmBtn.innerText = cfg.raw <= 1.04 ? "⚔️ COMBATIR (ESTÁNDAR)" : `🔥 ACEPTAR DESAFÍO ${cfg.name} (×${cfg.goldMult.toFixed(2)} 🪙)`;
     }
   }
   window.updateBattleRiskPreview = updateBattleRiskPreview;
 
   function confirmBattleRisk() {
     const slider = document.getElementById("bet-risk-slider");
-    const lvl = slider ? Math.floor(Number(slider.value) || 1) : 1;
-    placeBet(lvl);
+    const raw = slider ? (Number(slider.value) || 1) : 1;
+    placeBet(raw);
   }
   window.confirmBattleRisk = confirmBattleRisk;
 
@@ -22615,14 +22877,16 @@ function openFighterInspect(who = "player") {
     const p = gameState.player;
     const e = gameState.enemy;
     if (!p || !e) return;
-    const lvl = Math.max(1, Math.min(4, Math.floor(Number(riskLevel) || 1)));
-    const cfg = BATTLE_RISK_TIERS[lvl] || BATTLE_RISK_TIERS[1];
+    const cfg = resolveBattleRiskConfig(riskLevel);
+    const raw = cfg.raw;
+    const lvl = cfg.level;
     _isPlacingBet = true;
     p.betAmount = 0;
     gameState.battleRiskLevel = lvl;
+    gameState.battleRiskRaw = raw;
     gameState.battleBetPlaced = true;
     gameState.inCombat = true;
-    if (lvl > 1) {
+    if (raw > 1.04) {
       e.maxHp = Math.round((e.maxHp || 30) * cfg.hpMult);
       e.hp = e.maxHp;
       e.pwr = (e.pwr || 5) + cfg.pwrBonus;
@@ -22633,8 +22897,8 @@ function openFighterInspect(who = "player") {
         e.standThreshold = Math.min(19, (e.standThreshold || 17) + cfg.standBoost);
       }
       // Desafíos altos (lvl 3-4) pueden sumar oleadas extra (hasta 6) en pisos no-jefe
-      if (lvl >= 3 && gameState.floorEnemies && !e.isActBoss && !e.isBoss && gameState.floor > 1) {
-        const extraWaves = (lvl >= 4) ? 2 : 1;
+      if (raw >= 2.75 && gameState.floorEnemies && !e.isActBoss && !e.isBoss && gameState.floor > 1) {
+        const extraWaves = (raw >= 3.6) ? 2 : 1;
         const basePool = gameState.floorEnemies.slice();
         while (gameState.floorEnemies.length < Math.min(6, basePool.length + extraWaves)) {
           const cloneSrc = basePool[gameState.floorEnemies.length % basePool.length];
@@ -22643,7 +22907,7 @@ function openFighterInspect(who = "player") {
           }));
         }
       }
-      addLog(`🔥 Desafío ${cfg.name} activado: ${e.name} sube a ${e.maxHp} HP, ${e.pwr} PWR y +${cfg.startShield} Escudo (+${cfg.cryptReward} 💀 y +${cfg.expBonusPct}% EXP al vencer).`, "critical");
+      addLog(`🔥 Desafío ${cfg.name} activado: ${e.name} sube a ${e.maxHp} HP, ${e.pwr} PWR y +${cfg.startShield} Escudo (Oro ×${cfg.goldMult.toFixed(2)}, +${cfg.cryptReward} 💀 y +${cfg.expBonusPct}% EXP al vencer).`, "critical");
     } else {
       addLog(`⚔️ Batalla en dificultad Estándar.`, "info");
     }
@@ -27112,8 +27376,8 @@ function openFighterInspect(who = "player") {
     // Velocidades en px/frame
     vx: 0,
     vy: 0,
-    // Radio de colisión del medallón (diámetro 92px -> radio 46px)
-    radius: 46,
+    // Radio físico fiel al medallón visual (diámetro 54px -> radio 27px)
+    radius: 27,
     // Posición de anclaje (reposo inicial)
     anchorX: 0,
     anchorY: 0,
@@ -27265,8 +27529,8 @@ function openFighterInspect(who = "player") {
     // Animación de pop y explosión de la carta
     cardEl.classList.add("card-hit-pop");
 
-    // Respawn lento por defecto (2.3s); rápido (0.65s) solo al activar botón x2
-    const respawnDelay = (window.introFrenzyMultiplier >= 2) ? 650 : 2300;
+    // Respawn lento por defecto (2.8s) para que usar el botón x2 (0.55s) marque la diferencia
+    const respawnDelay = (window.introFrenzyMultiplier >= 2) ? 550 : 2800;
     setTimeout(() => {
       const randTop = 16 + Math.floor(Math.random() * 46);
       const randLeft = 8 + Math.floor(Math.random() * 74);
@@ -27477,17 +27741,17 @@ function openFighterInspect(who = "player") {
 
       // Lanzamiento: Tirachinas si se estiró hacia atrás, o Flick si se deslizó hacia adelante
       if (pullDist > 16) {
-        const slingshotPower = 0.28;
+        const slingshotPower = 0.24;
         introMinigameState.vx = -pullDx * slingshotPower;
         introMinigameState.vy = -pullDy * slingshotPower;
       } else if (flickSpeed > 0.35) {
-        introMinigameState.vx = flickVx * 18;
-        introMinigameState.vy = flickVy * 18;
+        introMinigameState.vx = flickVx * 15;
+        introMinigameState.vy = flickVy * 15;
       }
 
       const launchSpeed = Math.hypot(introMinigameState.vx, introMinigameState.vy);
       if (launchSpeed > 2.2) {
-        const maxSpd = 26;
+        const maxSpd = 21;
         if (launchSpeed > maxSpd) {
           introMinigameState.vx = (introMinigameState.vx / launchSpeed) * maxSpd;
           introMinigameState.vy = (introMinigameState.vy / launchSpeed) * maxSpd;
@@ -27597,7 +27861,7 @@ function openFighterInspect(who = "player") {
           const cardCy = cardRect.top + cardRect.height / 2 - sceneRect.top;
 
           const dist = Math.hypot(introMinigameState.x - cardCx, introMinigameState.y - cardCy);
-          const hitRadius = R + 26;
+          const hitRadius = R + 16;
 
           if (dist < hitRadius) {
             const nx = (introMinigameState.x - cardCx) / (dist || 1);
@@ -29548,6 +29812,7 @@ function openFighterInspect(who = "player") {
           clearInterval(frenzyTimer);
           frenzyTimer = null;
           window.introFrenzyMultiplier = 1;
+          window._frenzyTowerBenefit = false;
           if (introSceneEl) introSceneEl.classList.remove("intro-frenzy-active");
           if (btn) btn.classList.remove("active");
           updateIntroFrenzyButtonLabel();

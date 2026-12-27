@@ -39,7 +39,7 @@ console.log('== Fase 3: barra de dificultad/riesgo al inicio de batalla ==');
 const betBlock = html.slice(html.indexOf('id="screen-bet"'), html.indexOf('id="screen-fate-wheel"'));
 
 assert(betBlock.includes('id="bet-risk-slider"') && betBlock.includes('confirmBattleRisk()'), '#screen-bet ofrece barra selectora de dificultad y recompensa de batalla');
-assert(betBlock.includes('updateBattleRiskPreview(1)') && betBlock.includes('updateBattleRiskPreview(4)'), '#screen-bet incluye los 4 niveles de riesgo táctico');
+assert(betBlock.includes('min="1" max="4" step="0.01"') && betBlock.includes('updateBattleRiskPreview(this.value)'), '#screen-bet ofrece barra continua de riesgo de 1 a 4 sin bloques');
 assert(!betBlock.includes('placeBet(1)') && !betBlock.includes('1 Poder'), '#screen-bet ya no usa tarjetas de Apuesta de Poder');
 assert(game.includes('if (!forceModal || gameState.battleBetPlaced)'), 'El selector de dificultad solo aparece una vez al inicio de la batalla');
 assert(game.includes('p.betAmount = 0;') && game.includes('gameState.battleRiskLevel = lvl;'), 'placeBet aplica el nivel de riesgo sin inflar oro infinito ni romper daño');
@@ -169,7 +169,7 @@ assert(!game.includes('meta[heroKey].talentPoints = (meta[heroKey].talentPoints 
   'gainExp no duplica puntos de talento en heroMeta (1 punto real por nivel)');
 assert(game.includes('VER / COMPARAR EN STATS') && game.includes('_justUnlockedSkill'),
   'Desbloqueo de habilidad Nv.6 permite abrir detalle en STATS');
-assert(game.includes('🏰 PISO ${curFloor} · ACTO ${curAct}') && game.includes('RIESGO ${lvl} · ${cfg.name}'),
+assert(game.includes('🏰 PISO ${curFloor} · ACTO ${curAct}') && (game.includes('RIESGO ${lvl} · ${cfg.name}') || game.includes('RIESGO ${cfg.raw.toFixed(1)} · ${cfg.name}')),
   '#screen-bet muestra Piso/Acto y etiqueta RIESGO en lugar de NIVEL');
 assert(game.includes('RASGO · ${') && improvements.includes('las 💀 no cuentan'),
   'Caparazón se etiqueta con RASGO y el Bazar aclara límite de oro vs Criptas');
@@ -199,6 +199,24 @@ assert(game.includes('capDamage(dmg)') && game.includes('floorSoftCap') && !game
   'Crítico equilibrado sin doble-dip de berserker/vorpal y conectado con capDamage por piso');
 assert(game.includes('difficulty === "hard"') && game.includes('difficulty === "hell"'),
   'buildEnemyDeck reconoce claves reales de dificultad hard y hell');
+
+console.log('== Módulo B: economía táctica, barra continua de riesgo, elixir Nv.7, mejoras de equipo, tirachinas y tiers ==');
+assert(game.includes('getShopPurchaseSurchargeMult') && game.includes('1.75') &&
+  game.includes('getEffectiveGoldPrice'),
+  'Bazar cobra 1.ª compra a precio normal y 2.ª compra con recargo +75%');
+assert(game.includes('gold: Math.min(25, Math.floor(bonusLvl / 2) * 5)'),
+  'getMasteryBonuses acota el oro inicial por maestría para evitar inflación temprana');
+assert(game.includes('buyFullElixirPotion') && game.includes('upgradeEquippedGear') &&
+  game.includes('p.gearUpgradeLevels'),
+  'Elixir Completo Nv.7+ y mejora de equipo en run conectados al Bazar y recalculatePlayerStats');
+assert(betBlock.includes('step="0.01"') && !betBlock.includes('bet-risk-tick') &&
+  game.includes('resolveBattleRiskConfig') && game.includes('goldMult: 2.10'),
+  'Barra de riesgo continua (sin bloques fijos) con multiplicador de oro en BATTLE_RISK_TIERS');
+assert(game.includes('radius: 27') && game.includes('window._frenzyTowerBenefit = false;\n          if (introSceneEl)'),
+  'Tirachinas ajusta hitbox real (27px) y caduca _frenzyTowerBenefit al terminar los 10s');
+assert(game.includes('getCardTierMinFloor') && game.includes('if (rarity === "rare") return 5;') &&
+  game.includes('if (rarity === "epic") return 10;') && game.includes('if (rarity === "legendary") return 15;'),
+  'Tiers de cartas y sellos escalan estrictamente cada 5 pisos (P.5 / P.10 / P.15)');
 
 console.log(`\nResultado: ${pass} pass / ${fail} fail`);
 if (fail > 0) process.exit(1);
