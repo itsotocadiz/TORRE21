@@ -132,5 +132,22 @@ assert(game.includes('EN_TRANSLATION_INCOMPLETE') && game.includes('La traducci�
 assert(html.includes("object-src 'none'") && !html.includes("'unsafe-eval'"),
   'El CSP quita unsafe-eval y añade object-src/base-uri');
 
+console.log('== Fase 6: motor de ataque, Muerte Súbita, stats y estados breves ==');
+const multDeclIdx = game.indexOf('const multCard = p.playerHand && p.playerHand.find(c => c && c.operator === "mult");');
+const multUseIdx = game.indexOf('const totalAtkMult = Number(');
+assert(multDeclIdx > 0 && multUseIdx > multDeclIdx,
+  'resolveHandResult declara const multCard antes de usarlo en totalAtkMult (sin TDZ)');
+assert(game.includes('function getSuddenDeathContext(') && game.includes('suddenMult') &&
+  game.includes('Math.round(rawPlayerAtk * buffMultiplier * activeStreakMult * critMultiplier * activeSuddenMult)'),
+  'El ataque del jugador y el HUD comparten getSuddenDeathContext y aplican suddenMult antes de DEF');
+assert(game.includes('p._tranceGainBonus = 0;') && !game.includes('baseDodge += Math.floor(extraDex * 1.0);'),
+  'recalculatePlayerStats resetea acumuladores derivados y no triplica DEX en Esquiva');
+assert(game.includes('const intBonusMult = 1 + ((p.arcaneBonusPct || 0) / 100);'),
+  'El atributo INT (arcaneBonusPct) escala bonos de cartas y afinidades en combate');
+assert(game.includes('const addEndlessBuff = (pl, key, val) =>') && game.includes('pl._runBuffs[key]'),
+  'Los cofres y mejoras de Endless persisten sus bonos en _runBuffs al recalcular stats');
+assert(game.includes('case "stun":') && game.includes('explainCombatStatus(\'stun\', true)') && game.includes('case "open_wound":'),
+  'updateStatusBadges y explainCombatStatus explican brevemente parálisis/aturdimiento y estados de combate');
+
 console.log(`\nResultado: ${pass} pass / ${fail} fail`);
 if (fail > 0) process.exit(1);

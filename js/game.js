@@ -3557,46 +3557,74 @@ const GAME_VERSION = "v4.5.1";
 
   function explainCombatStatus(type, isEnemy = false) {
     try { playButtonClickSound(); } catch (_) {}
-    const target = isEnemy ? "Rival" : "Héroe";
+    const target = isEnemy ? "Rival" : "Tú";
     const st = gameState.status || {};
+    const _brief = (msg) => {
+      if (typeof showGameToast === "function") showGameToast(msg, "info");
+      else if (typeof showGameAlert === "function") showGameAlert(msg, "ESTADO");
+    };
     switch (type) {
       case "shield": {
         const val = isEnemy ? (st.enemyShield || 0) : (st.playerShield || 0);
-        showGameAlert(`🛡️ Escudo protector (${val} pts).\nAbsorbe el daño de los ataques antes de que afecte a los puntos de vida directos.`, `ESCUDO (${target.toUpperCase()})`);
+        _brief(`🛡️ Escudo (${val}): absorbe ${val} de daño antes que el HP.`);
         break;
       }
       case "poison": {
         const val = isEnemy ? (st.enemyPoison || 0) : (st.playerPoison || 0);
-        showGameAlert(`☠️ Veneno residual (${val} acumulado).\nInflige daño directo al inicio de cada mano y se reduce gradualmente.`, `VENENO (${target.toUpperCase()})`);
+        _brief(`☠️ Veneno (${val}): ${target} pierde HP al iniciar cada mano.`);
         break;
       }
       case "burn": {
         const val = isEnemy ? (st.enemyBurn || 0) : (st.playerBurn || 0);
-        showGameAlert(`🔥 Quemadura activa (${val} acumulada).\nConsume salud adicional en cada ronda de combate.`, `QUEMADURA (${target.toUpperCase()})`);
+        _brief(`🔥 Quemadura (${val}): inflige ${val} de daño por ronda.`);
+        break;
+      }
+      case "stun": {
+        _brief(`⚡ Aturdido / Parálisis: ${target === "Rival" ? "el rival pierde" : "pierdes"} el próximo contraataque.`);
         break;
       }
       case "fury": {
-        showGameAlert("⚡ Golpe Traicionero x2.\n¡El próximo impacto que asestes infligirá el doble de daño!", "FURIA / GOLPE CRÍTICO");
+        _brief(`⚡ Doblar x2: tu próximo ataque inflige el doble de daño.`);
+        break;
+      }
+      case "blind": {
+        _brief(`🌫️ Cegado: -10% Crítico temporal.`);
+        break;
+      }
+      case "clumsy": {
+        _brief(`🦶 Torpe: -10% Esquiva temporal.`);
+        break;
+      }
+      case "open_wound": {
+        _brief(`🩹 Herida Abierta: -1 DEF y anula Vampirismo.`);
+        break;
+      }
+      case "rune_shell": {
+        _brief(`🔮 Coraza Rúnica: +1 Espinas al recibir golpes.`);
         break;
       }
       case "pact_thorn": {
-        showGameAlert("🌵 Pacto de la Espina activo.\nCada vez que pulsas 'Pedir Carta' recibes 3 de daño directo por la maldición, pero tienes +1 PWR permanente de ataque.", "PACTO DEL ABISMO: ESPINA");
+        _brief(`🌵 Espina: -3 HP al pedir carta (+1 PWR).`);
         break;
       }
       case "pact_no_potions": {
-        showGameAlert("🚫 Pacto de las Tinieblas activo.\nNo puedes consumir pociones durante este piso a cambio de Oro y Salud.", "PACTO DEL ABISMO: TINIEBLAS");
+        _brief(`🚫 Tinieblas: pociones bloqueadas en este piso.`);
         break;
       }
       case "pact_no_reroll": {
-        showGameAlert("🎲 Pacto del Tiempo activo.\nNo puedes usar Reroll de dados durante este piso a cambio de pociones y Oro.", "PACTO DEL ABISMO: TIEMPO");
+        _brief(`🎲 Pacto Tiempo: Reroll bloqueado en este piso.`);
         break;
       }
       case "pact_gold_blood": {
-        showGameAlert("🩸 Sangre por Oro activo.\nPierdes 3 HP al comenzar cada mano, pero ganar la mano te recompensa con +2 de Oro adicional.", "PACTO DEL ABISMO: SANGRE POR ORO");
+        _brief(`🩸 Sangre x Oro: -3 HP al iniciar mano, +2 🪙 al ganar.`);
         break;
       }
       case "pact_seer": {
-        showGameAlert("👁️ Ojo del Vidente activo.\nLa carta oculta del rival se mantiene siempre revelada durante toda tu ascensión.", "PACTO DEL ABISMO: OJO VIDENTE");
+        _brief(`👁️ Ojo Vidente: revela siempre la carta oculta rival.`);
+        break;
+      }
+      default: {
+        _brief(`✦ Estado activo en combate.`);
         break;
       }
     }
@@ -3630,6 +3658,10 @@ const GAME_VERSION = "v4.5.1";
       if (p && p.turnDoubleDamage) pMap.set("fury_x2", `<div class="status-badge fury" onclick="explainCombatStatus('fury', false)" title="Ataque x2 activo">⚡ x2</div>`);
       if (st.playerPoison > 0) pMap.set("poison", `<div class="status-badge poison" onclick="explainCombatStatus('poison', false)" title="Veneno residual">☠️ ${st.playerPoison}</div>`);
       if (st.playerBurn > 0) pMap.set("burn", `<div class="status-badge burn" onclick="explainCombatStatus('burn', false)" title="Quemadura activa">🔥 ${st.playerBurn}</div>`);
+      if (st.playerBlind) pMap.set("blind", `<div class="status-badge pact-curse" onclick="explainCombatStatus('blind', false)" title="Cegado (-10% Crít)">🌫️ -10%</div>`);
+      if (st.playerClumsy) pMap.set("clumsy", `<div class="status-badge pact-curse" onclick="explainCombatStatus('clumsy', false)" title="Torpe (-10% Esquiva)">🦶 -10%</div>`);
+      if (st.playerOpenWound) pMap.set("open_wound", `<div class="status-badge pact-curse" onclick="explainCombatStatus('open_wound', false)" title="Herida abierta">🩹 HERIDA</div>`);
+      if (st.playerRuneShell) pMap.set("rune_shell", `<div class="status-badge pact-buff" onclick="explainCombatStatus('rune_shell', false)" title="Coraza rúnica (+1 Espinas)">🔮 +1</div>`);
       if (p && p._pactThornPedir) pMap.set("pact_thorn", `<div class="status-badge thorn" onclick="explainCombatStatus('pact_thorn', false)" title="Espina: -3 HP al pedir">🌵 -3</div>`);
       if (p && p._pactNoPotions) pMap.set("pact_nopot", `<div class="status-badge pact-curse" onclick="explainCombatStatus('pact_no_potions', false)" title="Sin pociones">🚫 🧪</div>`);
       if (p && p._pactNoReroll) pMap.set("pact_norr", `<div class="status-badge pact-curse" onclick="explainCombatStatus('pact_no_reroll', false)" title="Sin reroll">🚫 🎲</div>`);
@@ -3640,7 +3672,7 @@ const GAME_VERSION = "v4.5.1";
 
     if (eBadges) {
       const eMap = new Map();
-      if (st.enemyStunned) eMap.set("stun", `<div class="status-badge stun" title="Aturdido: pierde su contraataque">⚡ ATURDIDO</div>`);
+      if (st.enemyStunned || (st.enemyStunRounds || 0) > 0) eMap.set("stun", `<div class="status-badge stun" onclick="explainCombatStatus('stun', true)" style="cursor:pointer;" title="Aturdido: pierde su contraataque">⚡ ATURDIDO</div>`);
       if (st.enemyPoison > 0) eMap.set("poison", `<div class="status-badge poison" onclick="explainCombatStatus('poison', true)" title="Veneno rival">☠️ ${st.enemyPoison}</div>`);
       if (st.enemyBurn > 0) eMap.set("burn", `<div class="status-badge burn" onclick="explainCombatStatus('burn', true)" title="Quemadura rival">🔥 ${st.enemyBurn}</div>`);
       eBadges.innerHTML = Array.from(eMap.values()).join("");
@@ -4510,25 +4542,34 @@ const GAME_VERSION = "v4.5.1";
   }
   window.updateDnDOddsHUD = updateDnDOddsHUD;
 
+  function getSuddenDeathContext(player) {
+    const handNum = (player && typeof player.handNumber === "number") ? player.handNumber : 0;
+    const limit = (typeof TURNS_PER_FLOOR === "number") ? TURNS_PER_FLOOR : 5;
+    const isSuddenDeath = handNum >= limit;
+    const suddenRound = isSuddenDeath ? (handNum - limit + 1) : 0;
+    const suddenMult = isSuddenDeath ? (1 + suddenRound) : 1;
+    return { isSuddenDeath, suddenRound, suddenMult };
+  }
+  window.getSuddenDeathContext = getSuddenDeathContext;
+
   function calculateExactTacticalDamage(player, enemy, playerHand = [], isDouble = false) {
-    if (!player) return { dmg: 0, isCrit: false, critMult: 1.0, baseAtk: 0, flatBonus: 0, rawAtk: 0, buffMultiplier: 1.0, totalAttack: 0 };
+    if (!player) return { dmg: 0, isCrit: false, critMult: 1.0, baseAtk: 0, flatBonus: 0, rawAtk: 0, buffMultiplier: 1.0, totalAttack: 0, suddenMult: 1, isSuddenDeath: false };
     const score = calculateHandScore(playerHand || []);
     if (score > 21) {
-      return { dmg: 0, isCrit: false, critMult: 1.0, isBust: true, baseAtk: player.pwr || 14, flatBonus: 0, rawAtk: 0, buffMultiplier: 1.0, totalAttack: 0, score };
+      return { dmg: 0, isCrit: false, critMult: 1.0, isBust: true, baseAtk: player.pwr || 14, flatBonus: 0, rawAtk: 0, buffMultiplier: 1.0, totalAttack: 0, score, suddenMult: 1, isSuddenDeath: false };
     }
 
     // 1. Ataque Base del Personaje
     const baseAtk = player.pwr || 14;
 
-    // 2. Bonos Planos de Cartas/Sellos/Reliquias/Afinidades
+    // 2. Bonos Planos de Cartas/Sellos/Reliquias/Afinidades/Armas
     let flatBonus = 0;
 
-    // Atributos RPG: Modificador de Fuerza (STR)
+    // Atributos RPG: Modificador de Fuerza (STR) e INT (% daño místico en cartas/sellos)
     const strMod = (player.attributes && player.attributes.str > 10) ? Math.floor((player.attributes.str - 10) / 2) : 0;
     flatBonus += strMod;
-
-    // Bonos planos de cartas/sellos en mano
-    flatBonus += (player.cardBonusDamage || 0);
+    const intMult = 1 + ((player.arcaneBonusPct || 0) / 100);
+    flatBonus += Math.round((player.cardBonusDamage || 0) * intMult);
 
     // Afinidad Elemental de Picas (♠)
     let spadeBonus = 0;
@@ -4536,19 +4577,26 @@ const GAME_VERSION = "v4.5.1";
     if (hasSpadeAffinity) {
       const spadeRank = (player._spadesRank || 1);
       (playerHand || []).forEach(c => {
-        if (c && (c.suit === "♠" || c.suit === "spades")) spadeBonus += (spadeRank + 2);
+        if (c && (c.suit === "♠" || c.suit === "spades")) spadeBonus += Math.round((spadeRank + 2) * intMult);
       });
       if (player._spadesEclipseBonus) spadeBonus += player._spadesEclipseBonus;
     }
     flatBonus += spadeBonus;
 
+    // Arma equipada
+    if (player.weapon && typeof getWeaponById === "function") {
+      const eqWpn = getWeaponById(player.weapon);
+      if (eqWpn && eqWpn.spadeDmg && Array.isArray(playerHand) && playerHand.some(c => c && (c.suit === "♠" || c.suit === "spades"))) {
+        flatBonus += eqWpn.spadeDmg;
+      }
+    }
+
     // Reliquias y accesorios
     if (typeof hasArtifact === "function") {
-      if (hasArtifact("warriors_ring")) flatBonus += 3;
+      if (hasArtifact("warriors_ring")) flatBonus += 1;
       if (hasArtifact("fury_bracer") && player.furyBracerStreak) flatBonus += player.furyBracerStreak;
     }
     const curAcc = player.accessory || player.equippedAccessory || player.activeAccessory;
-    if (curAcc === "mercury_band") flatBonus += 2;
     if (curAcc === "lead_glove" || curAcc === "lead_gauntlet") {
       const hasLow = (playerHand || []).some(c => c && [2, 3, 4, 5].includes(Number(c.value) || Number(c.rank)));
       if (hasLow) flatBonus += 2;
@@ -4556,26 +4604,27 @@ const GAME_VERSION = "v4.5.1";
         flatBonus += 3;
       }
     }
-    if (player.gem === "topaz") flatBonus += 2;
+    if ((player._talisman21Bonus || curAcc === "talisman_21") && score === 21) {
+      flatBonus += Math.max(5, Math.round(baseAtk * 0.25));
+    }
+    if (player.gem === "topaz") flatBonus += 1;
     if (player._synergyBonusPwr) flatBonus += player._synergyBonusPwr;
 
     const rawAtk = baseAtk + flatBonus;
 
-    // 3. Porcentaje de Buffs - Porcentaje de Nerfs
+    // 3. Porcentaje de Buffs (Fiebre del 21 + Racha + Talentos/Bendiciones)
     let buffPct = 0;
     const gs = window.gameState;
-    if (gs && gs.playerStreak >= 3) {
-      buffPct += 1.0; // Racha On Fire x2.0 (+100%)
-    } else if (gs && gs.playerStreak === 2) {
-      buffPct += 0.5; // Racha On Fire x1.5 (+50%)
-    }
+    const feverMult = (typeof getFeverMultiplier === "function") ? getFeverMultiplier(player) : 1.0;
+    if (feverMult > 1.0) buffPct += (feverMult - 1.0);
     if (player._spadesVorpalBonus && (score === 20 || score === 21)) {
-      buffPct += player._spadesVorpalBonus; // +15%
+      buffPct += player._spadesVorpalBonus;
     }
     if (typeof hasStarterBlessing === "function" && hasStarterBlessing("berserker_rage") && (score === 20 || score === 21)) {
-      buffPct += 0.30; // +30%
+      buffPct += 0.30;
     }
     const buffMultiplier = Math.max(0.1, 1 + buffPct);
+    const streakMult = (gs && gs.playerStreak >= 3) ? 2.0 : ((gs && gs.playerStreak === 2) ? 1.5 : 1.0);
 
     // 4. Multiplicador Crítico (21/Blackjack siempre es Crítico; otras manos según critChance)
     let isCrit = false;
@@ -4587,11 +4636,14 @@ const GAME_VERSION = "v4.5.1";
       critMult = isNatBJ ? 2.5 : 2.0;
     }
 
-    // 5. Multiplicador de Doblar
+    // 5. Doblar, naipe multiplicador y Muerte Súbita (simétrica con el rival antes de DEF)
     const doubleMult = (isDouble || player.turnDoubleDamage) ? 2.0 : 1.0;
+    const multCard = (playerHand || []).find(c => c && c.operator === "mult");
+    const cardMult = multCard ? 2.0 : 1.0;
+    const { isSuddenDeath, suddenRound, suddenMult } = getSuddenDeathContext(player);
 
     // Daño Total antes de armadura
-    const totalAttack = Math.round(rawAtk * buffMultiplier * doubleMult * (isCrit ? critMult : 1.0));
+    const totalAttack = Math.round(rawAtk * buffMultiplier * streakMult * doubleMult * cardMult * suddenMult * (isCrit ? critMult : 1.0));
 
     // Mitigación por Defensa Rival
     const effectiveEnemyDef = enemy ? Math.max(0, (enemy.def || 0) - (player.sharpArmorPierce || 0)) : 0;
@@ -4607,7 +4659,12 @@ const GAME_VERSION = "v4.5.1";
       flatBonus,
       rawAtk,
       buffMultiplier,
+      streakMult,
       doubleMult,
+      cardMult,
+      isSuddenDeath,
+      suddenRound,
+      suddenMult,
       effectiveEnemyDef
     };
   }
@@ -4775,38 +4832,45 @@ const GAME_VERSION = "v4.5.1";
   window.unlockRelicInCodex = unlockRelicInCodex;
 
   function calculateTacticalAttackRange(player, enemy, playerHand = [], isDouble = false) {
-    if (!player) return { minDmg: 0, maxDmg: 0, text: "⚔️ ATAQUE: 0", score: 0 };
+    if (!player) return { minDmg: 0, maxDmg: 0, text: "⚔️ ATAQUE: 0", score: 0, suddenMult: 1, isSuddenDeath: false };
     const score = calculateHandScore(playerHand || []);
     if (score > 21) {
-      return { minDmg: 0, maxDmg: 0, text: "⚔️ ATAQUE: 0 (BUST)", isBust: true, score };
+      return { minDmg: 0, maxDmg: 0, text: "⚔️ ATAQUE: 0 (BUST)", isBust: true, score, suddenMult: 1, isSuddenDeath: false };
     }
 
     // 1. Ataque Base del Personaje
     const baseAtk = player.pwr || 14;
 
-    // 2. Bonos Planos
+    // 2. Bonos Planos (sincronizados con resolveHandResult)
     let flatBonus = 0;
     const strMod = (player.attributes && player.attributes.str > 10) ? Math.floor((player.attributes.str - 10) / 2) : 0;
     flatBonus += strMod;
-    flatBonus += (player.cardBonusDamage || 0);
+    const intMult = 1 + ((player.arcaneBonusPct || 0) / 100);
+    flatBonus += Math.round((player.cardBonusDamage || 0) * intMult);
 
     let spadeBonus = 0;
     const hasSpadeAffinity = !!(player && player.affinitySpades);
     if (hasSpadeAffinity) {
       const spadeRank = (player._spadesRank || 1);
       (playerHand || []).forEach(c => {
-        if (c && (c.suit === "♠" || c.suit === "spades")) spadeBonus += (spadeRank + 2);
+        if (c && (c.suit === "♠" || c.suit === "spades")) spadeBonus += Math.round((spadeRank + 2) * intMult);
       });
       if (player._spadesEclipseBonus) spadeBonus += player._spadesEclipseBonus;
     }
     flatBonus += spadeBonus;
 
+    if (player.weapon && typeof getWeaponById === "function") {
+      const eqWpn = getWeaponById(player.weapon);
+      if (eqWpn && eqWpn.spadeDmg && Array.isArray(playerHand) && playerHand.some(c => c && (c.suit === "♠" || c.suit === "spades"))) {
+        flatBonus += eqWpn.spadeDmg;
+      }
+    }
+
     if (typeof hasArtifact === "function") {
-      if (hasArtifact("warriors_ring")) flatBonus += 3;
+      if (hasArtifact("warriors_ring")) flatBonus += 1;
       if (hasArtifact("fury_bracer") && player.furyBracerStreak) flatBonus += player.furyBracerStreak;
     }
     const curAcc = player.accessory || player.equippedAccessory || player.activeAccessory;
-    if (curAcc === "mercury_band") flatBonus += 2;
     if (curAcc === "lead_glove" || curAcc === "lead_gauntlet") {
       const hasLow = (playerHand || []).some(c => c && [2, 3, 4, 5].includes(Number(c.value) || Number(c.rank)));
       if (hasLow) flatBonus += 2;
@@ -4814,19 +4878,19 @@ const GAME_VERSION = "v4.5.1";
         flatBonus += 3;
       }
     }
-    if (player.gem === "topaz") flatBonus += 2;
+    if ((player._talisman21Bonus || curAcc === "talisman_21") && score === 21) {
+      flatBonus += Math.max(5, Math.round(baseAtk * 0.25));
+    }
+    if (player.gem === "topaz") flatBonus += 1;
     if (player._synergyBonusPwr) flatBonus += player._synergyBonusPwr;
 
     const rawAtk = baseAtk + flatBonus;
 
-    // 3. Porcentaje de Buffs
+    // 3. Porcentaje de Buffs (Fiebre del 21 + Racha + Talentos/Bendiciones)
     let buffPct = 0;
     const gs = window.gameState;
-    if (gs && gs.playerStreak >= 3) {
-      buffPct += 1.0;
-    } else if (gs && gs.playerStreak === 2) {
-      buffPct += 0.5;
-    }
+    const feverMult = (typeof getFeverMultiplier === "function") ? getFeverMultiplier(player) : 1.0;
+    if (feverMult > 1.0) buffPct += (feverMult - 1.0);
     if (player._spadesVorpalBonus && (score === 20 || score === 21)) {
       buffPct += player._spadesVorpalBonus;
     }
@@ -4834,24 +4898,30 @@ const GAME_VERSION = "v4.5.1";
       buffPct += 0.30;
     }
     const buffMultiplier = Math.max(0.1, 1 + buffPct);
+    const streakMult = (gs && gs.playerStreak >= 3) ? 2.0 : ((gs && gs.playerStreak === 2) ? 1.5 : 1.0);
 
-    // 4. Doblar
+    // 4. Doblar, naipe multiplicador y Muerte Súbita (antes de DEF rival)
     const doubleMult = (isDouble || player.turnDoubleDamage) ? 2.0 : 1.0;
+    const multCard = (playerHand || []).find(c => c && c.operator === "mult");
+    const cardMult = multCard ? 2.0 : 1.0;
+    const { isSuddenDeath, suddenRound, suddenMult } = getSuddenDeathContext(player);
 
     // Mitigación por Defensa Rival
     const effectiveEnemyDef = enemy ? Math.max(0, (enemy.def || 0) - (player.sharpArmorPierce || 0)) : 0;
 
-    // Ataque Normal (Crítico x1.0)
-    const normalAttack = Math.round(rawAtk * buffMultiplier * doubleMult);
-    const minDmg = Math.max(0, normalAttack - effectiveEnemyDef);
+    // Ataque Normal (Crítico x1.0) y Crítico (x2.0 o x2.5 BJ natural)
+    const baseScaled = rawAtk * buffMultiplier * streakMult * doubleMult * cardMult * suddenMult;
+    const minDmg = (score === 21)
+      ? Math.max(0, Math.round(baseScaled * ((playerHand || []).length === 2 ? 2.5 : 2.0)) - effectiveEnemyDef)
+      : Math.max(0, Math.round(baseScaled) - effectiveEnemyDef);
 
-    // Ataque Crítico (Crítico x2.0 / x2.5 BJ)
-    const critMult = 2.0;
-    const critAttack = Math.round(rawAtk * buffMultiplier * doubleMult * critMult);
-    const maxDmg = Math.max(0, critAttack - effectiveEnemyDef);
+    const critMult = ((playerHand || []).length === 2 && score === 21) ? 2.5 : 2.0;
+    const maxDmg = Math.max(0, Math.round(baseScaled * critMult) - effectiveEnemyDef);
 
-    const critChance = (typeof recalculatePlayerStats === "function" ? (recalculatePlayerStats(player), player.critChance) : player.critChance) || 0;
-    const prefix = (doubleMult > 1.0) ? "⚡ ATAQUE x2:" : "⚔️ ATAQUE:";
+    if (typeof recalculatePlayerStats === "function") recalculatePlayerStats(player);
+    const prefix = isSuddenDeath
+      ? `🔥 FURIA x${suddenMult}:`
+      : ((doubleMult > 1.0) ? "⚡ ATAQUE x2:" : "⚔️ ATAQUE:");
     const label = `${prefix} ${minDmg}`;
 
     return {
@@ -4863,7 +4933,12 @@ const GAME_VERSION = "v4.5.1";
       flatBonus,
       rawAtk,
       buffMultiplier,
+      streakMult,
       doubleMult,
+      cardMult,
+      isSuddenDeath,
+      suddenRound,
+      suddenMult,
       effectiveEnemyDef
     };
   }
@@ -4960,6 +5035,9 @@ const GAME_VERSION = "v4.5.1";
           if (curScore > 21) {
             pIntentEl.className = "player-intent-badge bust";
             pIntentEl.innerText = "💀 BUST";
+          } else if (rangeData.isSuddenDeath) {
+            pIntentEl.className = "player-intent-badge doubled";
+            pIntentEl.innerText = `🔥 x${rangeData.suddenMult} • ⚔️ ${rangeData.minDmg}`;
           } else if (isDoubled) {
             pIntentEl.className = "player-intent-badge doubled";
             pIntentEl.innerText = `⚡ x2 • ⚔️ ${rangeData.minDmg}`;
@@ -6204,12 +6282,13 @@ const GAME_VERSION = "v4.5.1";
     const heroKey = p.classKey || p.class || "knight";
     const heroCfg = HERO_DATA[heroKey] || HERO_DATA[p.class] || HERO_DATA.knight;
 
-    // 1. STATS RPG BASE DEL HÉROE (incluyendo Esquiva por DEX)
+    // Resetear acumuladores derivados antes de recalcular (evita suma infinita en _tranceGainBonus)
+    p._tranceGainBonus = 0;
+    p._talisman21Bonus = false;
+    p._dawnFloorHeal = 0;
+
+    // 1. STATS RPG BASE DEL HÉROE
     let baseDodge = (typeof heroCfg.dodgeChance === "number") ? heroCfg.dodgeChance : 0;
-    const dexAttrVal = (p.attributes && typeof p.attributes.dex === "number") ? p.attributes.dex : 10;
-    if (dexAttrVal > 10) {
-      baseDodge += Math.min(20, Math.floor((dexAttrVal - 10) * 0.5));
-    }
     let baseLuck = (typeof heroCfg.luck === "number") ? heroCfg.luck : 0;
     let baseLifesteal = (typeof heroCfg.lifesteal === "number") ? heroCfg.lifesteal : 0;
     let baseThorns = (typeof heroCfg.thorns === "number") ? heroCfg.thorns : 0;
@@ -6291,11 +6370,10 @@ const GAME_VERSION = "v4.5.1";
       if (ranks["clubs_4"]) p._clubsFloorRerolls = (ranks["clubs_4"] * 1);
     }
 
-    // 4. ATRIBUTOS RPG ESCALADOS (DEX / INT)
+    // 4. ATRIBUTOS RPG ESCALADOS (DEX Crítico / INT Suerte — Esquiva ya viene de _ab.dodgeBonus sin duplicar)
     if (p.attributes) {
       if (p.attributes.dex > 10) {
         const extraDex = p.attributes.dex - 10;
-        baseDodge += Math.floor(extraDex * 1.0);
         baseCrit += Math.floor(extraDex * 1.5);
       }
       if (p.attributes.int > 10) {
@@ -16142,7 +16220,7 @@ const GAME_VERSION = "v4.5.1";
   };
   const AMULET_INFO = {
     amber_amulet: { icon: "💍", name: "AMULETO ÁMBAR", short: "ÁMBAR", desc: "+1 HP al inicio de cada piso", rarity: "common", tier: 1 },
-    lead_gauntlet: { icon: "🥊", name: "GUANTE DE PLOMO", short: "PLOMO", desc: "Tus cartas de valor bajo cuentan como mínimo 3", rarity: "common", tier: 1 },
+    lead_gauntlet: { icon: "🥊", name: "GUANTE DE PLOMO", short: "PLOMO", desc: "+2 PWR y +2 Escudo con cartas bajas (2–5); +3 PWR vs aturdido", rarity: "common", tier: 1 },
     spiked_belt: { icon: "⛓️", name: "CINTURÓN CON PÚAS", short: "PÚAS", desc: "Devuelves 2 de daño al rival cuando recibes daño", rarity: "rare", tier: 2 },
     steel_helm: { icon: "⛑️", name: "CASCO DE ACERO", short: "CASCO", desc: "+1 de DEF permanente", rarity: "epic", tier: 3 },
     blood_amulet: { icon: "🩸", name: "AMULETO DE SANGRE", short: "SANGRE", desc: "+6 HP al liquidar rivales", rarity: "epic", tier: 3 },
@@ -18084,7 +18162,7 @@ const GAME_VERSION = "v4.5.1";
     let bonusDef = (p.turnShieldBonus || 0) + (p.duplaDef || 0) + (p.accessory === "mercury_band" ? 1 : 0);
     if (p._synergyBonusDef) bonusDef += p._synergyBonusDef;
 
-    const critPct = p.critChance || 25;
+    const critPct = (typeof p.critChance === "number") ? p.critChance : 0;
     const dodgePct = Math.min(45, (p.dodgeChance || 0));
     const lifestealPct = p.lifesteal || 0;
     const thornsPct = p.thorns || 0;
@@ -23384,7 +23462,8 @@ function openFighterInspect(who = "player") {
       }
 
       const baseAtkComponent = p.pwr || 14;
-      const flatBonuses = bonus + (p.cardBonusDamage || 0);
+      const intBonusMult = 1 + ((p.arcaneBonusPct || 0) / 100);
+      const flatBonuses = bonus + Math.round((p.cardBonusDamage || 0) * intBonusMult);
       let rawPlayerAtk = baseAtkComponent + flatBonuses;
 
       // 2. Porcentaje de Buffs + FIEBRE DEL 21 + CONJUNTOS DE ARTEFACTOS (v2.7.0)
@@ -23461,8 +23540,10 @@ function openFighterInspect(who = "player") {
         }
       }
 
-      // Daño total antes de mitigación
-      let totalPlayerAttack = Math.round(rawPlayerAtk * buffMultiplier * critMultiplier);
+      // Daño total antes de mitigación (Furia/Muerte Súbita y Racha multiplican el ataque bruto antes de DEF, simétrico con el rival)
+      const activeStreakMult = (typeof streakMult === "number" && streakMult > 1.0) ? streakMult : 1.0;
+      const activeSuddenMult = isSuddenDeath ? suddenMult : 1;
+      let totalPlayerAttack = Math.round(rawPlayerAtk * buffMultiplier * activeStreakMult * critMultiplier * activeSuddenMult);
       let dmg = Math.max(0, totalPlayerAttack - effectiveEnemyDef);
 
       // Vampirismo / Robo de Alma (Stat Lifesteal)
@@ -23494,16 +23575,16 @@ function openFighterInspect(who = "player") {
         else if (s === "♣" || s === "clubs") suitClubs++;
       });
 
-      const affinityCosmicMult = p._handCosmicAffinityDouble ? 2 : 1;
+      const affinityCosmicMult = (p._handCosmicAffinityDouble ? 2 : 1) * intBonusMult;
       if (suitSpades > 0 && ((spadesRank > 0 && p.affinitySpades) || p._spadesEclipseBonus)) {
         const perSpade = (spadesRank > 0 ? (spadesRank + 1) : 2) + (p._spadesEclipseBonus || 0);
-        const pierceDmg = suitSpades * perSpade * affinityCosmicMult;
+        const pierceDmg = Math.round(suitSpades * perSpade * affinityCosmicMult);
         dmg += pierceDmg;
         spawnFloatingText("enemy-sprite", `🗡️ -${pierceDmg} PERFORACIÓN ♠`, "crit");
         addLog(`🗡️ Afinidad de Picas (♠ Nivel ${spadesRank}): +${pierceDmg} daño de corte perforante (${suitSpades} cartas${p._spadesEclipseBonus ? ' • Eclipse +3' : ''}).`, "critical");
       }
       if (suitDiamonds > 0 && diamondsRank > 0 && p.affinityDiamonds) {
-        let dShield = suitDiamonds * (diamondsRank + 1) * affinityCosmicMult;
+        let dShield = Math.round(suitDiamonds * (diamondsRank + 1) * affinityCosmicMult);
         if (p._diamondsAceShield && (p.playerHand || []).some(c => (c.suit === "♦" || c.suit === "diamonds") && (c.value === 11 || c.rank === "A"))) {
           dShield += p._diamondsAceShield;
           addLog("♦️ Fortaleza de Ases: +10 Escudo protector adicional por As de Diamantes.", "heal");
@@ -23514,7 +23595,7 @@ function openFighterInspect(who = "player") {
       }
       if (suitHearts > 0 && ((heartsRank > 0 && p.affinityHearts) || p._heartsTideBonus)) {
         const perHeart = (heartsRank > 0 ? (heartsRank + 1) : 2) + (p._heartsTideBonus || 0);
-        let hHeal = suitHearts * perHeart * affinityCosmicMult;
+        let hHeal = Math.round(suitHearts * perHeart * affinityCosmicMult);
         if (p._heartsDoubleTide && suitHearts >= 2) {
           hHeal *= 2;
           spawnFloatingText("player-sprite", "🌊 MAREA CARMESÍ x2", "heal");
@@ -23527,10 +23608,10 @@ function openFighterInspect(who = "player") {
       }
       if (suitClubs > 0 && clubsRank > 0 && p.affinityClubs) {
         const goldMult = (p._cloverNebulaMult || 1) * affinityCosmicMult;
-        const cGold = suitClubs * (clubsRank + 1) * goldMult;
+        const cGold = Math.round(suitClubs * (clubsRank + 1) * goldMult);
         gameState.gold = (gameState.gold || 0) + cGold;
         spawnFloatingText("player-sprite", `🪙 +${cGold} ORO ♣`, "gold");
-        addLog(`♣️ Afinidad de Tréboles (♣ Nivel ${clubsRank}): +${cGold} Oro de fortuna mística (${suitClubs} cartas${goldMult > 1 ? ' • x' + goldMult : ''}).`, "gold");
+        addLog(`♣️ Afinidad de Tréboles (♣ Nivel ${clubsRank}): +${cGold} Oro de fortuna mística (${suitClubs} cartas${goldMult > 1 ? ' • x' + goldMult.toFixed(2) : ''}).`, "gold");
       }
 
       // Sentencia de Muerte (Talento spades_7)
@@ -23740,15 +23821,13 @@ function openFighterInspect(who = "player") {
         addLog("🩸 Reina de Corazones Sangrienta: +8 HP restaurados por mano ganadora.", "heal");
       }
 
-      if (isSuddenDeath && dmg > 0) {
-        dmg *= suddenMult;
-        spawnFloatingText("player-sprite", `🔥 DAÑO x${suddenMult} FURIA`, "crit");
-        addLog(`🔥 ¡FURIA ASALTO ${suddenRound}! Tu impacto se multiplica x${suddenMult}: ¡${dmg} de daño demoledor!`, "critical");
+      if (isSuddenDeath && totalPlayerAttack > 0) {
+        spawnFloatingText("player-sprite", `🔥 FURIA x${suddenMult}`, "crit");
+        addLog(`🔥 ¡FURIA ASALTO ${suddenRound}! Ataque bruto multiplicado x${suddenMult} → ${dmg} daño tras DEF.`, "critical");
       }
 
       if (typeof streakMult !== "undefined" && streakMult > 1.0 && dmg > 0) {
-        dmg = Math.round(dmg * streakMult);
-        addLog(`🔥 ¡RACHA ON FIRE (x${streakMult})! Daño fulminante amplificado = ${dmg} daño.`, "critical");
+        addLog(`🔥 ¡RACHA ON FIRE (x${streakMult})!`, "critical");
       }
 
       if (dmg === 0) {
@@ -23781,19 +23860,19 @@ function openFighterInspect(who = "player") {
         setPlayerSpriteState("windup");
         await sleep(65);
         setPlayerSpriteState("strike");
-        const suddenTag = isSuddenDeath ? ` [🔥FURIA x${suddenMult}]` : "";
-        const critTag = isCrit ? ` [⚡CRÍTICO x${critMultiplier}]` : "";
-        const totalAtkMult = Number((buffMultiplier * critMultiplier * (p.turnDoubleDamage ? 2 : 1) * (typeof streakMult === "number" ? streakMult : 1) * (multCard ? 2 : 1)).toFixed(2));
-        if (totalAtkMult > 1.05 && typeof spawnComicBubble === "function") {
-          spawnComicBubble("player-sprite", `⚡ ×${totalAtkMult}`, isCrit ? "crit" : "normal");
-        }
-        addLog(`⚔️ ¡${p.name} atacó por ${dmg} de daño${critTag}!`, "heal");
         const multCard = p.playerHand && p.playerHand.find(c => c && c.operator === "mult");
         if (multCard) {
           dmg = Math.round(dmg * 2);
           addLog(`⚡ ${multCard.name || 'Naipe Multiplicador'}: ¡Impacto x2 potenciado! Daño = ${dmg}.`, "critical");
           spawnFloatingText("player-sprite", "⚡ x2 DAÑO", "crit");
         }
+        const suddenTag = isSuddenDeath ? ` [🔥FURIA x${suddenMult}]` : "";
+        const critTag = isCrit ? ` [⚡CRÍTICO x${critMultiplier}]` : "";
+        const totalAtkMult = Number((buffMultiplier * critMultiplier * (p.turnDoubleDamage ? 2 : 1) * (typeof streakMult === "number" ? streakMult : 1) * (multCard ? 2 : 1) * (isSuddenDeath ? suddenMult : 1)).toFixed(2));
+        if (totalAtkMult > 1.05 && typeof spawnComicBubble === "function") {
+          spawnComicBubble("player-sprite", `⚡ ×${totalAtkMult}`, isCrit ? "crit" : "normal");
+        }
+        addLog(`⚔️ ¡${p.name} atacó por ${dmg} de daño${critTag}${suddenTag}!`, "heal");
 
         // Rasgo Gárgola / Valquiria: Piel Pétrea / Baluarte
         if ((e.trait === "stone" || e.trait === "bulwark") && dmg > 0) {
@@ -34716,26 +34795,31 @@ function openEndlessInitialChests(heroKey, onReady) {
   const p = gameState && gameState.player;
   if (!p) { if (typeof onReady === "function") onReady(); return; }
 
+  const addEndlessBuff = (pl, key, val) => {
+    pl._runBuffs = pl._runBuffs || {};
+    pl._runBuffs[key] = (pl._runBuffs[key] || 0) + val;
+  };
+
   const weaponsByHero = {
     knight: [
-      { id: "end_blade", name: "Mandoble del Bastión", icon: "⚔️", desc: "+4 PWR y +6 Escudo inicial", apply: pl => { pl.pwr += 4; gameState.status.playerShield = (gameState.status.playerShield || 0) + 6; } },
-      { id: "end_hammer", name: "Martillo Solar", icon: "🔨", desc: "+3 PWR y +2 DEF", apply: pl => { pl.pwr += 3; pl.def += 2; } },
-      { id: "end_halberd", name: "Alabarda Real", icon: "🛡️", desc: "+25 HP Máx y +3 PWR", apply: pl => { pl.maxHp += 25; pl.hp += 25; pl.pwr += 3; } }
+      { id: "end_blade", name: "Mandoble del Bastión", icon: "⚔️", desc: "+4 PWR y +6 Escudo inicial", apply: pl => { addEndlessBuff(pl, "pwr", 4); gameState.status.playerShield = (gameState.status.playerShield || 0) + 6; } },
+      { id: "end_hammer", name: "Martillo Solar", icon: "🔨", desc: "+3 PWR y +2 DEF", apply: pl => { addEndlessBuff(pl, "pwr", 3); addEndlessBuff(pl, "def", 2); } },
+      { id: "end_halberd", name: "Alabarda Real", icon: "🛡️", desc: "+25 HP Máx y +3 PWR", apply: pl => { addEndlessBuff(pl, "hp", 25); addEndlessBuff(pl, "pwr", 3); pl.hp += 25; } }
     ],
     rogue: [
-      { id: "end_daggers", name: "Dagas Gemelas", icon: "🗡️", desc: "+5 PWR y +8% Crítico", apply: pl => { pl.pwr += 5; pl.critChance = (pl.critChance || 0) + 8; } },
-      { id: "end_katana", name: "Filo Espectral", icon: "⚡", desc: "+4 PWR y +8% Esquiva", apply: pl => { pl.pwr += 4; pl.dodgeChance = (pl.dodgeChance || 0) + 8; } },
-      { id: "end_rapier", name: "Estoque Carmesí", icon: "🩸", desc: "+4 PWR y +8% Vampirismo", apply: pl => { pl.pwr += 4; pl.lifesteal = (pl.lifesteal || 0) + 8; } }
+      { id: "end_daggers", name: "Dagas Gemelas", icon: "🗡️", desc: "+5 PWR y +8% Crítico", apply: pl => { addEndlessBuff(pl, "pwr", 5); addEndlessBuff(pl, "crit", 8); } },
+      { id: "end_katana", name: "Filo Espectral", icon: "⚡", desc: "+4 PWR y +8% Esquiva", apply: pl => { addEndlessBuff(pl, "pwr", 4); addEndlessBuff(pl, "dodge", 8); } },
+      { id: "end_rapier", name: "Estoque Carmesí", icon: "🩸", desc: "+4 PWR y +8% Vampirismo", apply: pl => { addEndlessBuff(pl, "pwr", 4); addEndlessBuff(pl, "lifesteal", 8); } }
     ],
     monk: [
-      { id: "end_staff", name: "Báculo del Loto", icon: "🧘", desc: "+4 PWR y +15 HP Máx", apply: pl => { pl.pwr += 4; pl.maxHp += 15; pl.hp += 15; } },
-      { id: "end_cestus", name: "Guanteletes de Jade", icon: "🥊", desc: "+5 PWR y +6% Esquiva", apply: pl => { pl.pwr += 5; pl.dodgeChance = (pl.dodgeChance || 0) + 6; } },
-      { id: "end_beads", name: "Rosario Celestial", icon: "✨", desc: "+3 PWR y +10% Crítico", apply: pl => { pl.pwr += 3; pl.critChance = (pl.critChance || 0) + 10; } }
+      { id: "end_staff", name: "Báculo del Loto", icon: "🧘", desc: "+4 PWR y +15 HP Máx", apply: pl => { addEndlessBuff(pl, "pwr", 4); addEndlessBuff(pl, "hp", 15); pl.hp += 15; } },
+      { id: "end_cestus", name: "Guanteletes de Jade", icon: "🥊", desc: "+5 PWR y +6% Esquiva", apply: pl => { addEndlessBuff(pl, "pwr", 5); addEndlessBuff(pl, "dodge", 6); } },
+      { id: "end_beads", name: "Rosario Celestial", icon: "✨", desc: "+3 PWR y +10% Crítico", apply: pl => { addEndlessBuff(pl, "pwr", 3); addEndlessBuff(pl, "crit", 10); } }
     ],
     necromancer: [
-      { id: "end_scythe", name: "Guadaña de Almas", icon: "💀", desc: "+4 PWR y +10% Vampirismo", apply: pl => { pl.pwr += 4; pl.lifesteal = (pl.lifesteal || 0) + 10; } },
-      { id: "end_grimoire", name: "Códice Umbrío", icon: "📖", desc: "+5 PWR y +6% Crítico", apply: pl => { pl.pwr += 5; pl.critChance = (pl.critChance || 0) + 6; } },
-      { id: "end_staff_necro", name: "Cetro de Cripta", icon: "🔮", desc: "+20 HP Máx y +4 PWR", apply: pl => { pl.maxHp += 20; pl.hp += 20; pl.pwr += 4; } }
+      { id: "end_scythe", name: "Guadaña de Almas", icon: "💀", desc: "+4 PWR y +10% Vampirismo", apply: pl => { addEndlessBuff(pl, "pwr", 4); addEndlessBuff(pl, "lifesteal", 10); } },
+      { id: "end_grimoire", name: "Códice Umbrío", icon: "📖", desc: "+5 PWR y +6% Crítico", apply: pl => { addEndlessBuff(pl, "pwr", 5); addEndlessBuff(pl, "crit", 6); } },
+      { id: "end_staff_necro", name: "Cetro de Cripta", icon: "🔮", desc: "+20 HP Máx y +4 PWR", apply: pl => { addEndlessBuff(pl, "hp", 20); addEndlessBuff(pl, "pwr", 4); pl.hp += 20; } }
     ]
   };
   const weaponChoices = weaponsByHero[heroKey] || weaponsByHero.knight;
@@ -34751,9 +34835,9 @@ function openEndlessInitialChests(heroKey, onReady) {
   }));
 
   const cardPacks = [
-    { id: "pack_spades", name: "10 Cartas de Asalto", icon: "♠️", desc: "10 cartas aleatorias potenciadas (+2 daño/crítico)", apply: pl => { pl.cardBonusDamage = (pl.cardBonusDamage || 0) + 2; pl.critChance = (pl.critChance || 0) + 5; } },
-    { id: "pack_hearts", name: "10 Cartas de Sangre", icon: "♥️", desc: "10 cartas aleatorias de vitalidad (+18 HP y +5% vampirismo)", apply: pl => { pl.maxHp += 18; pl.hp += 18; pl.lifesteal = (pl.lifesteal || 0) + 5; } },
-    { id: "pack_diamonds", name: "10 Cartas de Bastión", icon: "♦️", desc: "10 cartas aleatorias defensivas (+3 DEF y +8 Escudo)", apply: pl => { pl.def += 3; gameState.status.playerShield = (gameState.status.playerShield || 0) + 8; } }
+    { id: "pack_spades", name: "10 Cartas de Asalto", icon: "♠️", desc: "10 cartas aleatorias potenciadas (+2 daño/crítico)", apply: pl => { addEndlessBuff(pl, "pwr", 2); addEndlessBuff(pl, "crit", 5); } },
+    { id: "pack_hearts", name: "10 Cartas de Sangre", icon: "♥️", desc: "10 cartas aleatorias de vitalidad (+18 HP y +5% vampirismo)", apply: pl => { addEndlessBuff(pl, "hp", 18); pl.hp += 18; addEndlessBuff(pl, "lifesteal", 5); } },
+    { id: "pack_diamonds", name: "10 Cartas de Bastión", icon: "♦️", desc: "10 cartas aleatorias defensivas (+3 DEF y +8 Escudo)", apply: pl => { addEndlessBuff(pl, "def", 3); gameState.status.playerShield = (gameState.status.playerShield || 0) + 8; } }
   ];
 
   // Paso 1: Cofre de Arma -> Paso 2: Cofre de Accesorio -> Paso 3: Cofre de 10 Cartas Mágicas
@@ -34774,13 +34858,18 @@ window.openEndlessInitialChests = openEndlessInitialChests;
 
 function openEndlessUpgradeChest(onDone) {
   const p = gameState && gameState.player;
+  const addUp = (pl, key, val) => {
+    pl._runBuffs = pl._runBuffs || {};
+    pl._runBuffs[key] = (pl._runBuffs[key] || 0) + val;
+  };
   const opts = [
-    { name: "Forja de Arma (+3 PWR)", icon: "⚔️", desc: "Mejora tu arma equipada (+3 Ataque permanente).", apply: pl => { pl.pwr += 3; } },
-    { name: "Templado de Accesorio (+2 DEF / +12 HP)", icon: "💍", desc: "Refuerza tu defensa y salud máxima.", apply: pl => { pl.def += 2; pl.maxHp += 12; pl.hp += 12; } },
-    { name: "Grimorio Mágico (+6% Crít / +5% Esquiva)", icon: "🃏", desc: "Infunde tus 10 cartas con precisión y reflejos.", apply: pl => { pl.critChance = (pl.critChance || 0) + 6; pl.dodgeChance = (pl.dodgeChance || 0) + 5; } }
+    { name: "Forja de Arma (+3 PWR)", icon: "⚔️", desc: "Mejora tu arma equipada (+3 Ataque permanente).", apply: pl => { addUp(pl, "pwr", 3); } },
+    { name: "Templado de Accesorio (+2 DEF / +12 HP)", icon: "💍", desc: "Refuerza tu defensa y salud máxima.", apply: pl => { addUp(pl, "def", 2); addUp(pl, "hp", 12); pl.hp += 12; } },
+    { name: "Grimorio Mágico (+6% Crít / +5% Esquiva)", icon: "🃏", desc: "Infunde tus 10 cartas con precisión y reflejos.", apply: pl => { addUp(pl, "crit", 6); addUp(pl, "dodge", 5); } }
   ];
   openEndlessDraftModal(`♾️ PISO ${gameState.floor} • MEJORA CADA 3 PISOS`, "COFRE DE MEJORA ENDLESS", opts, (picked) => {
     if (picked && picked.apply && p) picked.apply(p);
+    if (typeof recalculatePlayerStats === "function" && p) recalculatePlayerStats(p);
     updateHud();
     if (typeof onDone === "function") onDone();
   });
