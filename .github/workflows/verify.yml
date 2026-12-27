@@ -26,5 +26,8 @@ jobs:
       - name: Instalar dependencias
         run: npm ci
 
+      - name: Sincronizar copias (raíz -> www -> Android)
+        run: node scripts/sync-all.js
+
       - name: Ejecutar verificación completa
         run: npm run verify
