@@ -84,6 +84,7 @@ console.log('\n== 4. visibilitychange ==');
 check('suspende el AudioContext al ocultar', /visibilitychange[\s\S]{0,400}audioCtx\.suspend\s*\(/.test(gameSrc));
 check('reanuda al volver a primer plano', /visibilitychange[\s\S]{0,700}audioCtx\.resume\s*\(/.test(gameSrc));
 check('sigue guardando la partida al ocultar', /visibilitychange[\s\S]{0,300}saveMidRunState\s*\(\s*\)/.test(gameSrc));
+check('Capacitor appStateChange suspende y reanuda audioCtx en segundo plano', /appStateChange[\s\S]{0,400}audioCtx\.suspend\s*\([\s\S]{0,400}audioCtx\.resume\s*\(/.test(gameSrc));
 
 /* ---------- 5. Motor de música por archivos ---------- */
 console.log('\n== 5. Motor de música (carga, canal, fallback) ==');

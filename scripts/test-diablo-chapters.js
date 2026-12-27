@@ -117,6 +117,18 @@ wp = window.getCampaignWaypoints();
 assert.strictEqual(wp.normal, 6, "Waypoint desbloqueado a Capítulo 6 en Normal");
 console.log("  PASS  getCampaignWaypoints / unlockCampaignWaypoint: Persistencia correcta en storage");
 
+// 7. Auto-heal con clases actuales (monk/necromancer), botón accesible y respaldo nube
+localStorage.removeItem("bj_campaign_waypoints_v1");
+localStorage.setItem("bj_victory_monk_normal", "1");
+window.autoHealCampaignWaypointsForFloor(1, "normal");
+assert.strictEqual(window.getCampaignWaypoints().normal, 7, "Victoria con monk en normal desbloquea todos los waypoints");
+localStorage.removeItem("bj_victory_monk_normal");
+assert(gameSrc.includes('<button type="button" class="campaign-chapter-card'), "Las tarjetas de capítulo deben ser botones accesibles");
+const impSrc = fs.readFileSync(path.join(__dirname, '..', 'js', 'improvements.js'), 'utf8');
+assert(impSrc.includes('campaignWaypoints: JSON.parse(localStorage.getItem("bj_campaign_waypoints_v1")'), "Los waypoints de campaña se incluyen en el respaldo nube");
+assert(impSrc.includes('if (remote.campaignWaypoints && typeof remote.campaignWaypoints === "object"'), "Los waypoints de campaña se fusionan por máximo al sincronizar");
+console.log("  PASS  Auto-heal con clases reales, accesibilidad de tarjetas y sync de waypoints verificados");
+
 console.log("\n---------------------------------------");
 console.log("RESULTADO: Todos los tests de Campaña Diablo II pasaron con éxito.\n");
 process.exit(0);

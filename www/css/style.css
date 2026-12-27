@@ -10118,13 +10118,84 @@ body.sudden-death-active #stage {
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 6px;
   padding: 5px 4px;
+  min-height: 44px;
+  width: 100%;
+  color: inherit;
+  font: inherit;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
   cursor: pointer;
   transition: all 0.2s ease;
+}
+.campaign-chapter-card:focus-visible {
+  outline: 2px solid #ffd166;
+  outline-offset: 2px;
+}
+.hero-attr-header {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 6px;
+}
+.hero-attr-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.hero-attr-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.32);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.hero-attr-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+}
+.hero-attr-name {
+  font-size: 11.5px;
+  color: #f8fafc;
+}
+.hero-attr-bonus {
+  font-size: 11px;
+  color: #66fcf1;
+}
+.hero-attr-plus-btn {
+  min-width: 44px;
   min-height: 44px;
+  border-radius: 8px;
+  border: 1px solid #ffd166;
+  background: rgba(255, 209, 102, 0.14);
+  color: #ffd166;
+  font-weight: 800;
+  cursor: pointer;
+}
+.hero-attr-plus-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.combat-dnd-odds-pill {
+  margin: 0 auto 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.86);
+  border: 1px solid rgba(102, 252, 241, 0.35);
+  color: #e2e8f0;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.combat-dnd-odds-pill.hidden {
+  display: none !important;
 }
 .campaign-chapter-card:hover {
   background: rgba(255, 209, 102, 0.08);

@@ -15,6 +15,7 @@ assert(improSrc.includes('function saveAccountProfile'), 'improvements.js debe i
 assert(improSrc.includes('function handleGoogleAuthToggle'), 'improvements.js debe implementar handleGoogleAuthToggle');
 assert(improSrc.includes('function syncProgressToCloud'), 'improvements.js debe implementar syncProgressToCloud');
 assert(improSrc.includes('function manualCloudSync'), 'improvements.js debe implementar manualCloudSync');
+assert(improSrc.includes('function getLastCloudSyncState'), 'improvements.js debe exponer getLastCloudSyncState para estado de error/reintento');
 
 // 2. Verificación de UI en index.html
 assert(htmlSrc.includes('id="user-profile-chip"'), 'index.html debe tener el chip de usuario en la pantalla de título');

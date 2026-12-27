@@ -659,7 +659,12 @@
       `;
     }).join("");
 
-    modal.classList.remove("hidden");
+    if (typeof window.rememberModalFocus === "function") window.rememberModalFocus("screen-abyss-pact-modal");
+    if (typeof window.showModalWithFocus === "function") {
+      window.showModalWithFocus("screen-abyss-pact-modal", ".abyss-reject-btn");
+    } else {
+      modal.classList.remove("hidden");
+    }
     try {
       if (typeof startAbyssMusic === "function") startAbyssMusic();
       if (typeof playCurseSound === "function") playCurseSound();
@@ -919,9 +924,15 @@
     }
     if (skipBtn) skipBtn.onclick = () => {
       window._onRewardedAdSuccess = null;
-      modal.classList.add("hidden");
+      if (typeof window.hideModalWithFocus === "function") window.hideModalWithFocus("screen-rewarded-ad");
+      else modal.classList.add("hidden");
     };
-    modal.classList.remove("hidden");
+    if (typeof window.rememberModalFocus === "function") window.rememberModalFocus("screen-rewarded-ad");
+    if (typeof window.showModalWithFocus === "function") {
+      window.showModalWithFocus("screen-rewarded-ad", ".rad-btn-skip");
+    } else {
+      modal.classList.remove("hidden");
+    }
   }
   window.showRewardedAdModal = showRewardedAdModal;
 
@@ -1717,6 +1728,20 @@
         });
         if (achievementsChanged) localStorage.setItem("bj_achievements_v1", JSON.stringify(curAchievements));
       }
+      if (remote.campaignWaypoints && typeof remote.campaignWaypoints === "object" && !Array.isArray(remote.campaignWaypoints)) {
+        let localWp = { normal: 1, hard: 1, mythic: 1, nightmare: 1, hell: 1 };
+        try { localWp = Object.assign(localWp, JSON.parse(localStorage.getItem("bj_campaign_waypoints_v1") || "{}") || {}); } catch (_) {}
+        let wpChanged = false;
+        ["normal", "hard", "mythic", "nightmare", "hell"].forEach(diffKey => {
+          const rVal = Math.min(7, Math.max(1, parseInt(remote.campaignWaypoints[diffKey], 10) || 1));
+          const lVal = Math.min(7, Math.max(1, parseInt(localWp[diffKey], 10) || 1));
+          if (rVal > lVal) {
+            localWp[diffKey] = rVal;
+            wpChanged = true;
+          }
+        });
+        if (wpChanged) localStorage.setItem("bj_campaign_waypoints_v1", JSON.stringify(localWp));
+      }
     } catch (_) {}
   }
 
@@ -1935,7 +1960,8 @@
         permanentArmory: JSON.parse(localStorage.getItem("bj_permanent_armory_v1") || "{}"),
         heroDecks: JSON.parse(localStorage.getItem("torre21_hero_decks") || "{}"),
         arenaLoadout: JSON.parse(localStorage.getItem("bj_arena_loadout_v1") || "{}"),
-        achievements: JSON.parse(localStorage.getItem("bj_achievements_v1") || "{}")
+        achievements: JSON.parse(localStorage.getItem("bj_achievements_v1") || "{}"),
+        campaignWaypoints: JSON.parse(localStorage.getItem("bj_campaign_waypoints_v1") || "{}")
       };
 
       localStorage.setItem(CLOUD_BACKUP_KEY, JSON.stringify(progressPayload));
@@ -1951,21 +1977,33 @@
   }
   window.syncProgressToCloud = syncProgressToCloud;
 
+  let _lastCloudSyncState = { status: "idle", cloud: false, localSaved: false, error: null, timestamp: 0 };
+  function getLastCloudSyncState() {
+    return Object.assign({}, _lastCloudSyncState);
+  }
+  window.getLastCloudSyncState = getLastCloudSyncState;
+
   // v4.5.2: la sincronización manual ahora espera la nube y avisa si falla,
   // sin perder el respaldo local ni decir "enviado" cuando no lo está.
   async function syncProgressToCloudAsync() {
     const payload = syncProgressToCloud();
-    if (!payload) return { ok: false, cloud: false, error: "backup" };
+    if (!payload) {
+      _lastCloudSyncState = { status: "error", cloud: false, localSaved: false, error: "backup", timestamp: Date.now() };
+      return { ok: false, cloud: false, error: "backup" };
+    }
     const prof = getAccountProfile();
     if (!prof.linked || prof.uid === "guest" ||
         !window.TorreCloudService ||
         typeof window.TorreCloudService.syncUserProgressCloud !== "function") {
+      _lastCloudSyncState = { status: "local_only", cloud: false, localSaved: true, error: "not-linked", timestamp: Date.now() };
       return { ok: true, cloud: false, error: "not-linked" };
     }
     try {
       await window.TorreCloudService.syncUserProgressCloud(prof.uid, payload);
+      _lastCloudSyncState = { status: "synced", cloud: true, localSaved: true, error: null, timestamp: Date.now() };
       return { ok: true, cloud: true };
     } catch (e) {
+      _lastCloudSyncState = { status: "cloud_error", cloud: false, localSaved: true, error: "sync", timestamp: Date.now() };
       return { ok: true, cloud: false, error: "sync" };
     }
   }
@@ -2357,12 +2395,21 @@
      FASE 5 - POLÍTICA DE PRIVACIDAD (obligatoria para Play Store)
      ============================================================ */
   function openPrivacyPolicy() {
+    if (typeof window.rememberModalFocus === "function") window.rememberModalFocus("screen-privacy");
+    if (typeof window.showModalWithFocus === "function") {
+      window.showModalWithFocus("screen-privacy", ".inspect-close-btn");
+      return;
+    }
     const el = document.getElementById("screen-privacy");
     if (el) el.classList.remove("hidden");
   }
   window.openPrivacyPolicy = openPrivacyPolicy;
 
   function closePrivacyPolicy() {
+    if (typeof window.hideModalWithFocus === "function") {
+      window.hideModalWithFocus("screen-privacy");
+      return;
+    }
     const el = document.getElementById("screen-privacy");
     if (el) el.classList.add("hidden");
   }

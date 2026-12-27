@@ -33,7 +33,20 @@ const modals = [
   { id: "screen-gamble-forge", label: "gamble-forge-title", name: "El Yunque de la Fragua", focus: ".gamble-forge-leave-btn" },
   { id: "screen-deck-viewer", label: "deck-viewer-title", name: "Visor de Baraja", focus: ".deck-close-action" },
   { id: "screen-card-detail", label: "card-detail-name", name: "Detalle de Carta", focus: ".card-detail-close-btn" },
-  { id: "screen-shortcuts", label: "shortcuts-title", name: "Atajos de Teclado", focus: ".shortcuts-close-btn" }
+  { id: "screen-shortcuts", label: "shortcuts-title", name: "Atajos de Teclado", focus: ".shortcuts-close-btn" },
+  { id: "screen-hero-skin-modal", label: "smc-hero-title", name: "Aspectos de Héroe", focus: ".inspect-close-btn" },
+  { id: "screen-config", label: "config-title", name: "Configuración", focus: ".config-btn-back" },
+  { id: "screen-privacy", label: "privacy-title", name: "Política de Privacidad", focus: ".inspect-close-btn" },
+  { id: "screen-abyss-pact-modal", label: "abyss-pact-title", name: "Pacto del Abismo", focus: ".abyss-reject-btn" },
+  { id: "screen-rewarded-ad", label: "rewarded-ad-title", name: "Anuncio Recompensado", focus: ".rad-btn-skip" },
+  { id: "screen-levelup", label: "levelup-title", name: "Subida de Nivel", focus: "" },
+  { id: "screen-ascension-upgrade", label: "ascension-upgrade-title", name: "Mejora de Ascenso", focus: "" },
+  { id: "screen-event", label: "event-title", name: "Evento", focus: "" },
+  { id: "screen-combat-loot", label: "combat-loot-title", name: "Botín de Combate", focus: "" },
+  { id: "screen-starter-blessing", label: "starter-blessing-title", name: "Bendición Inicial", focus: "" },
+  { id: "screen-bet", label: "bet-title", name: "Apuesta de Poder", focus: "" },
+  { id: "screen-fate-wheel", label: "wheel-title", name: "Rueda del Destino", focus: "" },
+  { id: "screen-campfire-modal", label: "campfire-title", name: "Hoguera Ancestral", focus: "" }
 ];
 
 console.log("== Fase 5.46: modales críticos accesibles ==");

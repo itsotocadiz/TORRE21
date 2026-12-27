@@ -113,6 +113,33 @@ const hp10 = window.enemyHpFor(goblin);
 assert.strictEqual(hp1, hp10, `HP de rival en Normal piso 1 NO escala por nivel del jugador (${hp1} vs ${hp10})`);
 console.log("  PASS  Anti Rubber-Banding: Normal piso 1 mantiene HP sin inflarse por nivel del héroe");
 
+// 6. Sin pérdida por truncamiento al asignar de 1 en 1 + idempotencia de recalculatePlayerStats
+window.gameState.player = {
+  class: 'knight',
+  classKey: 'knight',
+  level: 1,
+  maxHp: 90,
+  hp: 90,
+  pwr: 10,
+  def: 3,
+  dodgeChance: 0,
+  attributes: { str: 14, dex: 10, vit: 14, int: 8, freePoints: 4 }
+};
+assert.strictEqual(window.assignHeroAttribute('str', 1), true);
+assert.strictEqual(window.assignHeroAttribute('str', 1), true);
+const bAfterTwoOnes = window.getHeroAttributeBonuses(window.gameState.player.attributes, 'knight');
+assert.strictEqual(bAfterTwoOnes.pwrBonus, 1, 'Dos asignaciones de +1 STR deben otorgar +1 PWR sin perder decimales');
+window.recalculatePlayerStats(window.gameState.player);
+const snapHp = window.gameState.player.maxHp;
+const snapPwr = window.gameState.player.pwr;
+window.recalculatePlayerStats(window.gameState.player);
+assert.strictEqual(window.gameState.player.maxHp, snapHp, 'recalculatePlayerStats debe ser idempotente en maxHp');
+assert.strictEqual(window.gameState.player.pwr, snapPwr, 'recalculatePlayerStats debe ser idempotente en pwr');
+const gameSrc = fs.readFileSync(path.join(__dirname, '..', 'js', 'game.js'), 'utf8');
+assert(gameSrc.includes('p.attributes.freePoints = (p.attributes.freePoints || 0) + 5;'), 'Subir de nivel debe otorgar +5 freePoints reales');
+assert(gameSrc.includes('assignHeroAttributeFromSheet'), 'La Ficha del Héroe debe exponer asignación interactiva de atributos');
+console.log("  PASS  Asignación +1 sin truncamiento, idempotencia de stats y UI en Ficha del Héroe verificadas");
+
 console.log("\n---------------------------------------");
 console.log("RESULTADO: Todos los tests de Crecimiento y Atributos RPG pasaron con éxito.\n");
 process.exit(0);

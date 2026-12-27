@@ -1434,8 +1434,8 @@ El proyecto cuenta con **compilación continua automatizada (CI/CD)** mediante G
 
 ### Verificación Integral (Obligatoria)
 ```powershell
-& npm.cmd run verify      # Ejecuta las 42 suites de pruebas + check de integridad + sincronización
-& npm.cmd test            # Ejecuta únicamente las 42 suites de pruebas unitarias
+& npm.cmd run verify      # Ejecuta las 63 suites de pruebas + smoke DOM + check de integridad + sincronización
+& npm.cmd test            # Ejecuta únicamente las 63 suites de pruebas unitarias
 node scripts/check-integrity.js  # Auditoría estricta de assets, IDs del DOM y reglas duras
 ```
 

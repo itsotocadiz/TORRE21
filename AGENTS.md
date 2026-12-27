@@ -3,13 +3,13 @@
 ## Verificación (obligatoria tras cualquier cambio)
 
 ```powershell
-& npm.cmd run verify      # tests (50 suites) + check-integrity + sync --check
+& npm.cmd run verify      # tests (63 suites) + smoke DOM + check-integrity + sync --check
 & npm.cmd test            # solo tests
 node scripts\check-integrity.js
 node scripts\sync-all.js  # copia raíz -> www/ -> android/public
 ```
 
-`verify` debe salir con **exit 0, 0 errores / 0 advertencias, 50/50 suites**.
+`verify` debe salir con **exit 0, 0 errores / 0 advertencias, 63/63 suites**.
 
 ## Reglas duras
 

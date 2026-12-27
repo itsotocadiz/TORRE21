@@ -133,6 +133,16 @@ const didSave = typeof window.checkSavingThrow("bust") === "boolean";
 assert.strictEqual(didSave, true, 'checkSavingThrow devuelve un resultado booleano válido');
 console.log("  PASS  Tirada de Salvación (Saving Throw): Mecánica funcional basada en DEX e INT");
 
+// 5. Cableado en combate real y HUD de probabilidades
+const htmlSrc = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const gameSrc = fs.readFileSync(path.join(__dirname, '..', 'js', 'game.js'), 'utf8');
+assert(htmlSrc.includes('id="combat-dnd-odds-pill"'), 'index.html debe incluir el indicador táctico #combat-dnd-odds-pill');
+assert(typeof window.updateDnDOddsHUD === 'function', 'updateDnDOddsHUD debe estar exportada en window');
+assert(gameSrc.includes('updateDnDOddsHUD()'), 'updateHud debe invocar updateDnDOddsHUD()');
+assert(gameSrc.includes('checkSavingThrow("bust")'), 'resolveHandResult debe invocar checkSavingThrow("bust") en pifia');
+assert(gameSrc.includes('resolveDnDBlackjackRound(p.playerScore'), 'resolveHandResult debe integrar resolveDnDBlackjackRound');
+console.log("  PASS  HUD de probabilidades en tiempo real, D&D en combate y Salvación en Bust cableados");
+
 console.log("\n---------------------------------------");
 console.log("RESULTADO: Todos los tests de Combate D&D + Blackjack pasaron con éxito.\n");
 process.exit(0);

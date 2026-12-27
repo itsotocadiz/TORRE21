@@ -638,11 +638,11 @@
   </div>
 
   <!-- MODAL DE SUBIDA DE NIVEL (LEVEL UP) -->
-  <div id="screen-levelup" class="overlay hidden">
+  <div id="screen-levelup" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="levelup-title" tabindex="-1">
     <div class="levelup-card-modal">
       <div class="levelup-header">
         <div class="levelup-icon">⭐</div>
-        <h2>¡SUBIDA DE NIVEL!</h2>
+        <h2 id="levelup-title">¡SUBIDA DE NIVEL!</h2>
         <div class="levelup-sub">Tu Jack asciende al <b id="levelup-lvl-num" style="color:#ffd166;">NIVEL 2</b>. ¡Elige una bendición permanente!</div>
       </div>
       <div class="levelup-choices" id="levelup-choices">
@@ -652,9 +652,9 @@
   </div>
 
   <!-- MODAL DE MEJORA DE ASCENSO (AL PASAR DE ACTO — EXCLUSIVA POR LA RUN) -->
-  <div id="screen-ascension-upgrade" class="overlay hidden" onclick="closeAscensionUpgradeModal(event)">
+  <div id="screen-ascension-upgrade" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="ascension-upgrade-title" tabindex="-1" onclick="closeAscensionUpgradeModal(event)">
     <div class="ascension-upgrade-modal" onclick="event.stopPropagation()">
-      <div class="ascension-header">⚡ ¡ACTO SUPERADO! ELIGE TU MEJORA DE ASCENSO</div>
+      <div id="ascension-upgrade-title" class="ascension-header">⚡ ¡ACTO SUPERADO! ELIGE TU MEJORA DE ASCENSO</div>
       <div class="ascension-sub">Selecciona 1 de 3 mejoras que aumentan tus poderes durante <b>esta ascensión</b> (se reinician al comenzar una nueva run).</div>
       <div class="levelup-choices" id="ascension-upgrade-choices">
         <!-- Generado dinámicamente -->
@@ -666,8 +666,8 @@
   </div>
 
   <!-- PANTALLA DE CONFIGURACIÓN -->
-  <div id="screen-config" class="overlay hidden">
-    <h2 class="sm">⚙️ CONFIGURACIÓN</h2>
+  <div id="screen-config" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="config-title" tabindex="-1">
+    <h2 id="config-title" class="sm">⚙️ CONFIGURACIÓN</h2>
     <div id="config-body"></div>
     <div id="config-footer-actions" class="config-footer-actions">
       <button onclick="closeConfig()" class="config-btn-back">◀ VOLVER AL MENÚ</button>
@@ -675,14 +675,14 @@
   </div>
 
   <!-- PANTALLA DE EVENTO (recompensas, maldiciones, shop, game over, victoria) -->
-  <div id="screen-event" class="overlay hidden">
+  <div id="screen-event" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="event-title" tabindex="-1">
     <h2 id="event-title">SALA DE ALCANCE</h2>
     <p id="event-desc" style="font-size:11px;margin-bottom:15px;"></p>
     <div id="event-options" class="cards-container"></div>
   </div>
 
   <!-- MODAL DEL PACTO DEL ABISMO (ALTAR OSCURO REDISEÑADO) -->
-  <div id="screen-abyss-pact-modal" class="abyss-modal-overlay hidden">
+  <div id="screen-abyss-pact-modal" class="abyss-modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="abyss-pact-title" tabindex="-1">
     <div class="abyss-modal-card">
       <div class="abyss-fog-layer"></div>
       <div class="abyss-figure-container">
@@ -691,7 +691,7 @@
           <span class="abyss-candle">🕯️</span>
           <span class="abyss-candle">🕯️</span>
         </div>
-        <div class="abyss-header-title">PACTO DEL ABISMO</div>
+        <div id="abyss-pact-title" class="abyss-header-title">PACTO DEL ABISMO</div>
         <div class="abyss-lore-dialogue">«El Abismo te observa desde las sombras de la Torre... ¿Cuál es tu precio, Jack?»</div>
       </div>
 
@@ -771,7 +771,7 @@
   </div>
 
   <!-- MODAL / MENÚ DE RESUMEN DE VICTORIA Y BOTÍN POSCOMBATE (v1.8.2) -->
-  <div id="screen-combat-loot" class="overlay hidden">
+  <div id="screen-combat-loot" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="combat-loot-title" tabindex="-1">
     <div class="combat-loot-modal" onclick="event.stopPropagation()">
       <div class="combat-loot-header">
         <div class="combat-loot-badge">🏆 ¡VICTORIA EN COMBATE!</div>
@@ -1484,10 +1484,10 @@
   </div>
 
   <!-- MODAL ASTRAL: ELECCIÓN DE BENDICIÓN INICIAL DEL DESTINO (PRE-PISO 1) -->
-  <div id="screen-starter-blessing" class="overlay hidden">
+  <div id="screen-starter-blessing" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="starter-blessing-title" tabindex="-1">
     <div class="starter-blessing-box">
       <div class="starter-blessing-badge">✨ CÁMARA DEL DESTINO • PISO 1</div>
-      <h2 class="starter-blessing-title">ELOGIO DE LA TORRE</h2>
+      <h2 id="starter-blessing-title" class="starter-blessing-title">ELOGIO DE LA TORRE</h2>
       <div class="starter-blessing-sub">
         Los Arcanos Ancestrales te ofrecen su favor. Elige <b>1 Bendición</b> para incrustar en tu medallón durante esta ascensión:
       </div>
@@ -1581,10 +1581,10 @@
   </div>
 
   <!-- PANTALLA DE APUESTA DE VIDA -->
-  <div id="screen-bet" class="overlay hidden">
+  <div id="screen-bet" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="bet-title" tabindex="-1">
     <div class="floor-transition-inner">
       <div class="floor-icon">⚔️</div>
-      <h2>APUESTA DE PODER</h2>
+      <h2 id="bet-title">APUESTA DE PODER</h2>
       <p id="bet-desc"></p>
       <div class="config-group">
         <div class="bet-cards-row">
@@ -1614,7 +1614,7 @@
   </div>
 
   <!-- PANTALLA DE RUEDA / ALTAR DE 5 CARTAS DEL DESTINO (SHOW YOUR DESTINY) -->
-  <div id="screen-fate-wheel" class="overlay hidden">
+  <div id="screen-fate-wheel" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="wheel-title" tabindex="-1">
     <div class="floor-transition-inner wheel-theatre-inner" style="max-width:390px;">
       <div id="wheel-kicker" class="destiny-kicker">✦ UMBRAL DE LA MUERTE ✦</div>
       <h2 id="wheel-title" class="destiny-main-title">RUEDA DEL DESTINO</h2>
@@ -1692,6 +1692,8 @@
   <div id="controls">
     <!-- BANNER DISCRETO DE SINERGIAS ACTIVAS -->
     <div id="active-synergies-shelf" class="active-synergies-shelf hidden"></div>
+    <!-- INDICADOR TÁCTICO D&D EN TIEMPO REAL (% SEGURO / % CRÍTICO 19-21) -->
+    <div id="combat-dnd-odds-pill" class="combat-dnd-odds-pill hidden" aria-live="polite"></div>
 
     <div class="action-grid action-grid-compact action-grid-v25" id="action-grid">
       <button id="btn-hero-skill" class="btn-hero-skill btn-skill-full" onclick="triggerHeroSkill()" title="Activa la Habilidad de tu Héroe"><span class="skill-icon" id="hero-skill-icon"><img src="assets/svg/items/item_star.svg" class="btn-icon pixel-item-icon" alt=""></span><span class="skill-label" id="hero-skill-label">HABILIDAD</span><span class="skill-status-pill" id="hero-skill-status">LISTA ⚡</span><span class="kbd-hint">Q</span></button>
@@ -1719,7 +1721,7 @@
 </div>
 
 <!-- ===== MODAL DE LA FOGATA ANCESTRAL (REFUGIO Y DESCANSO) ===== -->
-<div id="screen-campfire-modal" class="overlay hidden campfire-overlay">
+<div id="screen-campfire-modal" class="overlay hidden campfire-overlay" role="dialog" aria-modal="true" aria-labelledby="campfire-title" tabindex="-1">
   <div class="campfire-scene-card">
     <div class="campfire-night-sky">
       <div class="campfire-stars"></div>
@@ -1735,7 +1737,7 @@
       <img src="assets/svg/knight_idle.svg" id="campfire-hero-img" class="campfire-hero-img" alt="Héroe descansando">
       <div class="campfire-warm-halo"></div>
     </div>
-    <div class="campfire-title">LA HOGUERA ANCESTRAL</div>
+    <div id="campfire-title" class="campfire-title">LA HOGUERA ANCESTRAL</div>
     <div class="campfire-desc" id="campfire-desc-text">
       El calor de las brasas reconforta tu espíritu. Elige cómo deseas prepararte para el siguiente piso:
     </div>
@@ -2150,14 +2152,14 @@
 </div>
 
 <!-- ===== MODAL SELECTOR DE TRAJES / ASPECTOS (SKINS) ===== -->
-<div id="screen-hero-skin-modal" class="overlay hidden skin-modal-overlay modal-overlay-center" onclick="closeHeroSkinModal()">
+<div id="screen-hero-skin-modal" class="overlay hidden skin-modal-overlay modal-overlay-center" role="dialog" aria-modal="true" aria-labelledby="smc-hero-title" tabindex="-1" onclick="closeHeroSkinModal()">
   <div class="skin-modal-card" onclick="event.stopPropagation()">
     <div class="smc-header">
       <div style="display:flex;align-items:center;gap:6px;">
         <span class="smc-crown">👑</span>
         <h2 class="smc-title" id="smc-hero-title">ASPECTOS DE HÉROE</h2>
       </div>
-      <button class="inspect-close-btn" onclick="closeHeroSkinModal()">✕</button>
+      <button type="button" class="inspect-close-btn" aria-label="Cerrar aspectos de héroe" onclick="closeHeroSkinModal()">✕</button>
     </div>
     <div class="smc-desc" id="smc-hero-desc" style="font-size: 11.5px;color:#cbd5e1;margin-bottom:10px;text-align:left;line-height:1.4;">
       Elige la vestidura sagrada de tu Jack. Se desbloquean al completar la Torre o con tributos de Cripta 💀.
@@ -2170,11 +2172,11 @@
 </div>
 
 <!-- ===== PANTALLA DE POLÍTICA DE PRIVACIDAD (REQUERIDA PARA TIENDAS DE APLICACIONES) ===== -->
-<div id="screen-privacy" class="overlay hidden">
+<div id="screen-privacy" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="privacy-title" tabindex="-1">
   <div class="tutorial-card" style="max-width:520px;">
     <div class="tutorial-header">
-      <h2>🔒 POLÍTICA DE PRIVACIDAD Y DATOS</h2>
-      <button class="inspect-close-btn" onclick="closePrivacyPolicy()">✕</button>
+      <h2 id="privacy-title">🔒 POLÍTICA DE PRIVACIDAD Y DATOS</h2>
+      <button type="button" class="inspect-close-btn" aria-label="Cerrar política de privacidad" onclick="closePrivacyPolicy()">✕</button>
     </div>
     <div class="tutorial-content" style="max-height:64vh;overflow-y:auto;text-align:left;padding:14px 8px;">
       <p style="font-size: 11.5px;color:#e2e8f0;line-height:1.55;margin-bottom:10px;">
@@ -2245,10 +2247,10 @@
 <script src="js/core/midwest-emo-synth.js"></script>
 <script src="js/core/cloud-service.js"></script>
 <!-- ===== ANUNCIO RECOMPENSADO MODAL ===== -->
-<div id="screen-rewarded-ad" class="overlay hidden" style="z-index:10000;align-items:center;justify-content:center;display:flex;background:rgba(0,0,0,0.92);">
+<div id="screen-rewarded-ad" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="rewarded-ad-title" tabindex="-1" style="z-index:10000;align-items:center;justify-content:center;display:flex;background:rgba(0,0,0,0.92);">
   <div style="background:linear-gradient(160deg,#1a1f2e,#0d1117);border:1.5px solid rgba(255,209,102,0.45);border-radius:16px;padding:24px 20px 20px;max-width:320px;width:90vw;text-align:center;">
     <div class="rad-icon" style="font-size:40px;margin-bottom:8px;">X</div>
-    <div class="rad-label" style="font-family:var(--font-display);font-size:17px;font-weight:800;color:#ffd166;margin-bottom:6px;">RECOMPENSA</div>
+    <div id="rewarded-ad-title" class="rad-label" style="font-family:var(--font-display);font-size:17px;font-weight:800;color:#ffd166;margin-bottom:6px;">RECOMPENSA</div>
     <div class="rad-desc" style="font-size:12px;color:#c5c6c7;margin-bottom:16px;">Ver anuncio para obtener tu recompensa</div>
     <button class="rad-btn-watch frt-btn-next" style="margin-bottom:8px;min-height:44px;">VER ANUNCIO (GRATIS)</button>
     <button class="rad-btn-skip" style="width:100%;min-height:44px;padding:10px;background:transparent;border:1px solid rgba(197,198,199,0.25);color:#94a3b8;border-radius:8px;cursor:pointer;font-family:var(--font-ui);font-size:12px;">Ahora no</button>

@@ -56,7 +56,20 @@ const GAME_VERSION = "v4.5.1";
     "screen-deck-viewer",
     "screen-daily-login",
     "screen-shortcuts",
-    "screen-first-run-tutorial"
+    "screen-first-run-tutorial",
+    "screen-levelup",
+    "screen-ascension-upgrade",
+    "screen-config",
+    "screen-event",
+    "screen-abyss-pact-modal",
+    "screen-combat-loot",
+    "screen-starter-blessing",
+    "screen-bet",
+    "screen-fate-wheel",
+    "screen-campfire-modal",
+    "screen-hero-skin-modal",
+    "screen-privacy",
+    "screen-rewarded-ad"
   ];
 
   function rememberModalFocus(id) {
@@ -118,6 +131,24 @@ const GAME_VERSION = "v4.5.1";
     if (tutorial && !tutorial.classList.contains("hidden")) {
       e.preventDefault();
       _closeTutorialAndContinue(e);
+      return;
+    }
+    const privacy = document.getElementById("screen-privacy");
+    if (privacy && !privacy.classList.contains("hidden") && typeof window.closePrivacyPolicy === "function") {
+      e.preventDefault();
+      window.closePrivacyPolicy();
+      return;
+    }
+    const skinModal = document.getElementById("screen-hero-skin-modal");
+    if (skinModal && !skinModal.classList.contains("hidden") && typeof window.closeHeroSkinModal === "function") {
+      e.preventDefault();
+      window.closeHeroSkinModal();
+      return;
+    }
+    const configModal = document.getElementById("screen-config");
+    if (configModal && !configModal.classList.contains("hidden") && typeof closeConfig === "function") {
+      e.preventDefault();
+      closeConfig();
     }
   });
 
@@ -4120,37 +4151,106 @@ const GAME_VERSION = "v4.5.1";
   }
   window.initHeroAttributes = initHeroAttributes;
 
-  function assignHeroAttribute(attr, points = 1) {
-    const p = (window.gameState && window.gameState.player);
-    if (!p) return false;
-    if (!p.attributes) p.attributes = initHeroAttributes(p, p.class);
-    points = Math.min(points, p.attributes.freePoints || 0);
-    if (points <= 0) return false;
-    if (p.attributes[attr] === undefined) p.attributes[attr] = 10;
-    p.attributes[attr] += points;
-    p.attributes.freePoints -= points;
+  function getHeroAttributeBonuses(attrs, heroClass) {
+    const base = initHeroAttributes(null, heroClass || "knight");
+    const cur = attrs || base;
+    const dStr = Math.max(0, (Number(cur.str) || base.str) - base.str);
+    const dDex = Math.max(0, (Number(cur.dex) || base.dex) - base.dex);
+    const dVit = Math.max(0, (Number(cur.vit) || base.vit) - base.vit);
+    const dInt = Math.max(0, (Number(cur.int) || base.int) - base.int);
+    return {
+      hpBonus: dVit * 12,
+      pwrBonus: Math.floor(dStr * 0.5),
+      defBonus: Math.floor(dDex * 0.3),
+      dodgeBonus: Math.min(20, Math.floor(dDex * 0.5)),
+      arcanePct: dInt * 8
+    };
+  }
+  window.getHeroAttributeBonuses = getHeroAttributeBonuses;
 
-    // Escalado compuesto inmediato según el atributo potenciado
-    if (attr === "vit") {
-      const hpGain = points * 12;
-      p.maxHp += hpGain;
-      p.hp = Math.min(p.maxHp, p.hp + hpGain);
-      if (typeof spawnFloatingText === "function") spawnFloatingText("player-sprite", `+${hpGain} HP MÁX`, "heal");
-    } else if (attr === "str") {
-      p.pwr += Math.floor(points * 0.5);
-      if (typeof spawnFloatingText === "function") spawnFloatingText("player-sprite", `+${Math.floor(points * 0.5)} PWR`, "crit");
-    } else if (attr === "dex") {
-      p.def += Math.floor(points * 0.3);
-      if (typeof spawnFloatingText === "function") spawnFloatingText("player-sprite", `+${Math.floor(points * 0.3)} DEF`, "shield");
-    } else if (attr === "int") {
-      if (typeof spawnFloatingText === "function") spawnFloatingText("player-sprite", `+${points * 8}% ARCANO`, "magic");
+  function assignHeroAttribute(attr, points = 1, heroKeyOverride = null) {
+    const validAttrs = ["str", "dex", "vit", "int"];
+    if (!validAttrs.includes(attr)) return false;
+    const p = (window.gameState && window.gameState.player);
+    const targetHeroKey = heroKeyOverride || (p && (p.classKey || p.class)) || null;
+    const isActivePlayer = Boolean(p && (!heroKeyOverride || (p.classKey || p.class) === heroKeyOverride));
+
+    if (isActivePlayer) {
+      if (!p.attributes) p.attributes = initHeroAttributes(p, p.class);
+      points = Math.min(points, p.attributes.freePoints || 0);
+      if (points <= 0) return false;
+      const before = getHeroAttributeBonuses(p.attributes, p.classKey || p.class);
+      if (p.attributes[attr] === undefined) p.attributes[attr] = 10;
+      p.attributes[attr] += points;
+      p.attributes.freePoints -= points;
+      const after = getHeroAttributeBonuses(p.attributes, p.classKey || p.class);
+
+      const hpGain = after.hpBonus - before.hpBonus;
+      const pwrGain = after.pwrBonus - before.pwrBonus;
+      const defGain = after.defBonus - before.defBonus;
+      const dodgeGain = after.dodgeBonus - before.dodgeBonus;
+
+      if (hpGain > 0) {
+        p.maxHp += hpGain;
+        p.hp = Math.min(p.maxHp, p.hp + hpGain);
+        if (typeof spawnFloatingText === "function") spawnFloatingText("player-sprite", `+${hpGain} HP MÁX`, "heal");
+      }
+      if (pwrGain > 0) {
+        p.pwr += pwrGain;
+        if (typeof spawnFloatingText === "function") spawnFloatingText("player-sprite", `+${pwrGain} PWR`, "crit");
+      }
+      if (defGain > 0) {
+        p.def += defGain;
+        if (typeof spawnFloatingText === "function") spawnFloatingText("player-sprite", `+${defGain} DEF`, "shield");
+      }
+      if (dodgeGain > 0) {
+        p.dodgeChance = (p.dodgeChance || 0) + dodgeGain;
+      }
+      p.arcaneBonusPct = after.arcanePct;
+      if (attr === "int" && typeof spawnFloatingText === "function") {
+        spawnFloatingText("player-sprite", `+${points * 8}% ARCANO`, "magic");
+      }
+
+      try {
+        if (typeof getHeroMeta === "function" && typeof saveHeroMeta === "function" && targetHeroKey) {
+          const meta = getHeroMeta();
+          if (meta[targetHeroKey]) {
+            meta[targetHeroKey].attributes = Object.assign({}, p.attributes);
+            saveHeroMeta(meta);
+          }
+        }
+      } catch (_) {}
+
+      if (typeof updateHud === "function") updateHud();
+      if (typeof playTone === "function") playTone(587.3, 0.08, "triangle", 0.3);
+      return true;
     }
 
-    if (typeof updateHud === "function") updateHud();
-    if (typeof playTone === "function") playTone(587.3, 0.08, "triangle", 0.3);
-    return true;
+    // Asignación fuera de run desde la Ficha del Héroe (persiste en heroMeta)
+    if (targetHeroKey && typeof getHeroMeta === "function" && typeof saveHeroMeta === "function") {
+      const meta = getHeroMeta();
+      const hMeta = meta[targetHeroKey] || {};
+      const attrs = hMeta.attributes ? Object.assign({}, hMeta.attributes) : initHeroAttributes(null, targetHeroKey);
+      points = Math.min(points, attrs.freePoints || 0);
+      if (points <= 0) return false;
+      attrs[attr] = (attrs[attr] || 10) + points;
+      attrs.freePoints -= points;
+      hMeta.attributes = attrs;
+      meta[targetHeroKey] = hMeta;
+      saveHeroMeta(meta);
+      if (typeof playTone === "function") playTone(587.3, 0.08, "triangle", 0.3);
+      return true;
+    }
+    return false;
   }
   window.assignHeroAttribute = assignHeroAttribute;
+
+  function assignHeroAttributeFromSheet(heroKey, attr) {
+    if (assignHeroAttribute(attr, 1, heroKey)) {
+      if (typeof openHeroSheet === "function") openHeroSheet(heroKey);
+    }
+  }
+  window.assignHeroAttributeFromSheet = assignHeroAttributeFromSheet;
 
   function getHeroAttributes() {
     return (window.gameState && window.gameState.player && window.gameState.player.attributes) || null;
@@ -4317,6 +4417,27 @@ const GAME_VERSION = "v4.5.1";
     return Math.round((critCards.length / deck.length) * 100);
   }
   window.calculateCritChance = calculateCritChance;
+
+  function updateDnDOddsHUD() {
+    const pill = document.getElementById("combat-dnd-odds-pill");
+    if (!pill) return;
+    const p = (typeof gameState !== "undefined" && gameState.player) ? gameState.player : null;
+    const hand = (p && Array.isArray(p.playerHand)) ? p.playerHand : [];
+    const show = Boolean(gameState && gameState.inCombat && p && !p.stand && !p.bust && hand.length > 0 && (p.playerScore || 0) < 21);
+    if (!show) {
+      pill.classList.add("hidden");
+      pill.textContent = "";
+      return;
+    }
+    const deck = (typeof playerDrawPile !== "undefined" && Array.isArray(playerDrawPile) && playerDrawPile.length > 0)
+      ? playerDrawPile
+      : ((typeof drawPile !== "undefined" && Array.isArray(drawPile)) ? drawPile : []);
+    const safePct = calculateSafeHitChance(hand, deck);
+    const critPct = calculateCritChance(hand, deck);
+    pill.textContent = `🎲 Seguro: ${safePct}% • Crít (19–21): ${critPct}%`;
+    pill.classList.remove("hidden");
+  }
+  window.updateDnDOddsHUD = updateDnDOddsHUD;
 
   function calculateExactTacticalDamage(player, enemy, playerHand = [], isDouble = false) {
     if (!player) return { dmg: 0, isCrit: false, critMult: 1.0, baseAtk: 0, flatBonus: 0, rawAtk: 0, buffMultiplier: 1.0, totalAttack: 0 };
@@ -5374,8 +5495,10 @@ const GAME_VERSION = "v4.5.1";
     // Verificar si la dificultad ya tiene la campaña completada o victorias previas en la torre
     const campaignDiffWon = (localStorage.getItem(`bj_campaign_completed_${diff}`) === "true");
     const towerWinsOnDiff = parseInt(localStorage.getItem(`bj_victory_knight_${diff}`) || "0", 10) +
-                            parseInt(localStorage.getItem(`bj_victory_mage_${diff}`) || "0", 10) +
                             parseInt(localStorage.getItem(`bj_victory_rogue_${diff}`) || "0", 10) +
+                            parseInt(localStorage.getItem(`bj_victory_monk_${diff}`) || "0", 10) +
+                            parseInt(localStorage.getItem(`bj_victory_necromancer_${diff}`) || "0", 10) +
+                            parseInt(localStorage.getItem(`bj_victory_mage_${diff}`) || "0", 10) +
                             parseInt(localStorage.getItem(`bj_victory_paladin_${diff}`) || "0", 10) +
                             parseInt(localStorage.getItem(`bj_victory_necro_${diff}`) || "0", 10);
     if (campaignDiffWon || towerWinsOnDiff > 0) {
@@ -5487,12 +5610,12 @@ const GAME_VERSION = "v4.5.1";
       const floorRange = (ch.startFloor && ch.endFloor) ? `P.${ch.startFloor}-${ch.endFloor}` : `Acto ${ch.number}`;
 
       return `
-        <div class="campaign-chapter-card ${statusClass}" onclick="startCampaignRun('${curDiff}', ${ch.number})" title="Acto ${ch.number}: ${ch.name} (${floorRange})">
+        <button type="button" class="campaign-chapter-card ${statusClass}" onclick="startCampaignRun('${curDiff}', ${ch.number})" aria-disabled="${isUnlocked ? "false" : "true"}" aria-label="Acto ${ch.number}: ${ch.name}, Jefe ${ch.bossName}, ${floorRange}, ${statusText}" title="Acto ${ch.number}: ${ch.name} (${floorRange})">
           <div class="campaign-ch-num">${ch.suit} ACTO ${ch.number}</div>
           <div class="campaign-ch-name">${ch.name}</div>
           <div class="campaign-ch-boss">Jefe: ${ch.bossName.split(' ')[0]} (${floorRange})</div>
           <div class="campaign-ch-wp">${statusText}</div>
-        </div>
+        </button>
       `;
     }).join("");
   }
@@ -6001,7 +6124,20 @@ const GAME_VERSION = "v4.5.1";
         baseMaxHp += (_hm.legacyHp || 0) * 3;
         basePwr += (_hm.legacyPwr || 0) * 1;
         baseDef += (_hm.legacyDef || 0) * 1;
+        if (!p.attributes && _hm.attributes) {
+          p.attributes = Object.assign({}, _hm.attributes);
+        }
       }
+    }
+
+    // 2.6. ATRIBUTOS RPG (STR / DEX / VIT / INT) — cálculo idempotente por delta sobre base de clase
+    if (p.attributes && typeof getHeroAttributeBonuses === "function") {
+      const _ab = getHeroAttributeBonuses(p.attributes, heroKey);
+      baseMaxHp += _ab.hpBonus;
+      basePwr += _ab.pwrBonus;
+      baseDef += _ab.defBonus;
+      baseDodge += _ab.dodgeBonus;
+      p.arcaneBonusPct = _ab.arcanePct;
     }
 
     // 3. AUDITORÍA TOTAL DE LOS 28 NODOS DEL ÁRBOL DE TALENTOS (PERMANENTES)
@@ -7071,19 +7207,15 @@ const GAME_VERSION = "v4.5.1";
     const titleEl = document.getElementById("smc-hero-title");
     if (titleEl) titleEl.innerText = `${hero.name.toUpperCase()} • VESTIDURAS`;
     renderHeroSkinGrid(currentSkinModalHero);
-    modal.classList.remove("hidden");
-    modal.style.display = "flex";
+    rememberModalFocus("screen-hero-skin-modal");
     modal.style.zIndex = "10050";
+    showModalWithFocus("screen-hero-skin-modal", ".inspect-close-btn");
     try { playButtonClickSound(); } catch (_) {}
   }
   window.openHeroSkinModal = openHeroSkinModal;
 
   function closeHeroSkinModal() {
-    const modal = document.getElementById("screen-hero-skin-modal");
-    if (modal) {
-      modal.classList.add("hidden");
-      modal.style.display = "none";
-    }
+    hideModalWithFocus("screen-hero-skin-modal");
     if (typeof renderHeroBook === "function") renderHeroBook();
   }
   window.closeHeroSkinModal = closeHeroSkinModal;
@@ -7843,6 +7975,42 @@ const GAME_VERSION = "v4.5.1";
               ${statRow('🩸', '% VAMPIRISMO', (hero.lifesteal || 0) + '%', (hero.lifesteal || 0) + '%')}
               ${statRow('🍀', '% SUERTE', (hero.luck || 0) + '%', (hero.luck || 0) + '%')}
             `}
+          </div>
+
+          <div class="hero-sheet-section">
+            <div class="hero-sheet-section-title">🧬 ATRIBUTOS RPG (STR / DEX / VIT / INT)</div>
+            ${(() => {
+              const fallbackAttrs = { str: 10, dex: 10, vit: 10, int: 10, freePoints: 0 };
+              const sheetAttrs = (typeof gameState !== "undefined" && gameState.player && (gameState.player.classKey || gameState.player.class) === heroKey && gameState.player.attributes)
+                ? gameState.player.attributes
+                : (hMeta.attributes ? hMeta.attributes : (typeof initHeroAttributes === "function" ? initHeroAttributes(null, heroKey) : fallbackAttrs));
+              const ab = (typeof getHeroAttributeBonuses === "function")
+                ? getHeroAttributeBonuses(sheetAttrs, heroKey)
+                : { hpBonus: 0, pwrBonus: 0, defBonus: 0, dodgeBonus: 0, arcanePct: 0 };
+              const fp = sheetAttrs.freePoints || 0;
+              const rows = [
+                { key: "str", icon: "💪", label: "STR (Fuerza)", val: sheetAttrs.str, bonus: `+${ab.pwrBonus} PWR` },
+                { key: "dex", icon: "🏹", label: "DEX (Destreza)", val: sheetAttrs.dex, bonus: `+${ab.defBonus} DEF · +${ab.dodgeBonus}% Esq.` },
+                { key: "vit", icon: "❤️", label: "VIT (Vitalidad)", val: sheetAttrs.vit, bonus: `+${ab.hpBonus} HP Máx` },
+                { key: "int", icon: "🔮", label: "INT (Arcano)", val: sheetAttrs.int, bonus: `+${ab.arcanePct}% Arcano` }
+              ];
+              return `
+                <div class="hero-attr-header">
+                  <span class="talent-points-pill">✨ ${fp} PUNTOS LIBRES</span>
+                </div>
+                <div class="hero-attr-grid" id="hero-sheet-attr-grid">
+                  ${rows.map(r => `
+                    <div class="hero-attr-row">
+                      <div class="hero-attr-info">
+                        <span class="hero-attr-name">${r.icon} ${r.label}: <b>${r.val}</b></span>
+                        <span class="hero-attr-bonus">${r.bonus}</span>
+                      </div>
+                      <button type="button" class="hero-attr-plus-btn" ${fp <= 0 ? "disabled" : ""} aria-label="Asignar 1 punto a ${r.label}" onclick="assignHeroAttributeFromSheet('${heroKey}', '${r.key}')">+1</button>
+                    </div>
+                  `).join("")}
+                </div>
+              `;
+            })()}
           </div>
 
           <div class="hero-sheet-section">
@@ -19905,6 +20073,7 @@ function openFighterInspect(who = "player") {
     updateHUDHandNumber();
 
     if (typeof updateTacticalDamagePredictor === "function") updateTacticalDamagePredictor();
+    if (typeof updateDnDOddsHUD === "function") updateDnDOddsHUD();
   }
 
   /* ============================================================
@@ -21292,7 +21461,8 @@ function openFighterInspect(who = "player") {
       }
     }
 
-    document.getElementById("screen-config").classList.remove("hidden");
+    rememberModalFocus("screen-config");
+    showModalWithFocus("screen-config", ".config-btn-back");
   }
 
   function changeVolume(val) {
@@ -21368,7 +21538,7 @@ function openFighterInspect(who = "player") {
 
   function resumeGameFromConfig() {
     try { playButtonClickSound(); } catch (_) {}
-    document.getElementById("screen-config").classList.add("hidden");
+    hideModalWithFocus("screen-config");
   }
   window.resumeGameFromConfig = resumeGameFromConfig;
 
@@ -21410,7 +21580,7 @@ function openFighterInspect(who = "player") {
 
   function closeConfig() {
     try { playButtonClickSound(); } catch (_) {}
-    document.getElementById("screen-config").classList.add("hidden");
+    hideModalWithFocus("screen-config");
     const titleScreen = document.getElementById("screen-title");
     const isRunActive = Boolean(gameState.player && gameState.player.hp > 0 && (gameState.floor > 1 || gameState.inCombat));
     if (titleScreen && !isRunActive) {
@@ -21911,12 +22081,14 @@ function openFighterInspect(who = "player") {
       p.nextLevelExp = needed;
 
       if (!p.attributes) p.attributes = initHeroAttributes(p, p.class);
+      p.attributes.freePoints = (p.attributes.freePoints || 0) + 5;
       p.talentPoints = (p.talentPoints || 0) + 1;
       try {
         const meta = (typeof getHeroMeta === "function") ? getHeroMeta() : {};
         const heroKey = p.classKey || p.class || "knight";
         if (meta[heroKey]) {
           meta[heroKey].talentPoints = (meta[heroKey].talentPoints || 0) + 1;
+          meta[heroKey].attributes = Object.assign({}, p.attributes);
           saveHeroMeta(meta);
         }
       } catch (_) {}
@@ -22646,6 +22818,30 @@ function openFighterInspect(who = "player") {
       // FASE 1: ATAQUE DEL JUGADOR (FÓRMULA TRANSPARENTE: PWR + APUESTA - DEF)
       // -------------------------------------------------------------
       let effectiveEnemyDef = e.def;
+
+      // Evaluación táctica D&D + Blackjack (tier de impacto y escuelas de pintas)
+      if (typeof resolveDnDBlackjackRound === "function") {
+        const dndInfo = resolveDnDBlackjackRound(p.playerScore || 0, e.enemyScore || 0, p.playerHand || [], e.enemyHand || [], {
+          pwr: p.pwr || 12,
+          def: e.def || 0,
+          isPlayer: true
+        });
+        const tierNames = {
+          natural_bj: "CRÍTICO VORPAL (BJ)",
+          crit21: "NAT 20 (21 EXACTO)",
+          pierce: "PERFORANTE (19-20)",
+          hit: "IMPACTO (15-18)",
+          glance: "ROCE (<15)"
+        };
+        const tierTxt = tierNames[dndInfo.tier] || "IMPACTO";
+        if (dndInfo.diamondShield > 0 && gameState.status) {
+          gameState.status.playerShield = (gameState.status.playerShield || 0) + Math.min(6, dndInfo.diamondShield);
+        }
+        if (dndInfo.heartHeal > 0) {
+          p.hp = Math.min(p.maxHp, p.hp + Math.min(6, dndInfo.heartHeal));
+        }
+        addLog(`🎲 D&D [${tierTxt}] • ♠+${dndInfo.spadeBonus} ♦+${Math.min(6, dndInfo.diamondShield)} ♥+${Math.min(6, dndInfo.heartHeal)} ♣+${dndInfo.clubOverdrive}%`, "info");
+      }
 
       // HABILIDAD SUPREMA DE CLASE: ÚNICAMENTE CON 21 EN LA PRIMERA MANO
       if (isNatural21) {
@@ -23416,6 +23612,11 @@ function openFighterInspect(who = "player") {
         rawDmg = Math.ceil(rawDmg / 2);
         addLog("👻 Baraja Espectral del Archimago: El daño de BUST se reduce a la mitad.", "heal");
         spawnFloatingText("player-sprite", "👻 BUST / 2", "shield");
+      }
+
+      // Tirada de Salvación D&D (DEX + INT) en BUST: mitiga 30% del daño de pifia sin anular el riesgo
+      if (p.bust && rawDmg > 0 && typeof checkSavingThrow === "function" && checkSavingThrow("bust")) {
+        rawDmg = Math.max(1, Math.round(rawDmg * 0.7));
       }
 
       // Manto del Vacío (_voidVeilDodge: 25% de probabilidad de anular el contraataque rival)

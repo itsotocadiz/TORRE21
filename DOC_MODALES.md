@@ -19,6 +19,23 @@ Registro de los modales que ya usan el patrón común: **foco inicial, trampa de
 | Atajos de Teclado | `screen-shortcuts` | `shortcuts-title` | `.shortcuts-close-btn` | Sí | Sí | 5.46 |
 | Tienda de Apodo | `screen-nickname-modal` | `nickname-title` | `#nickname-input` | Sí | Sí | 5.49 |
 | Arena PvP | `screen-arena-pvp-modal` | `arena-rank-title` | `.arena-close-btn` | Sí | Sí | 5.49 |
+| Aspectos de Héroe | `screen-hero-skin-modal` | `smc-hero-title` | `.inspect-close-btn` | Sí | Sí | 5.55 |
+| Configuración | `screen-config` | `config-title` | `.config-btn-back` | Sí | Sí | 5.55 |
+| Política de Privacidad | `screen-privacy` | `privacy-title` | `.inspect-close-btn` | Sí | Sí | 5.55 |
+| Pacto del Abismo | `screen-abyss-pact-modal` | `abyss-pact-title` | `.abyss-reject-btn` | Sí | Sí | 5.55 |
+| Anuncio Recompensado | `screen-rewarded-ad` | `rewarded-ad-title` | `.rad-btn-skip` | Sí | Sí | 5.55 |
+| Subida de Nivel | `screen-levelup` | `levelup-title` | Trap global | Sí | N/A | 5.55 |
+| Mejora de Ascenso | `screen-ascension-upgrade` | `ascension-upgrade-title` | Trap global | Sí | N/A | 5.55 |
+| Evento / Recompensa | `screen-event` | `event-title` | Trap global | Sí | N/A | 5.55 |
+| Botín de Combate | `screen-combat-loot` | `combat-loot-title` | Trap global | Sí | N/A | 5.55 |
+| Bendición Inicial | `screen-starter-blessing` | `starter-blessing-title` | Trap global | Sí | N/A | 5.55 |
+| Apuesta de Poder | `screen-bet` | `bet-title` | Trap global | Sí | N/A | 5.55 |
+| Rueda / Altar del Destino | `screen-fate-wheel` | `wheel-title` | Trap global | Sí | N/A | 5.55 |
+| Hoguera Ancestral | `screen-campfire-modal` | `campfire-title` | Trap global | Sí | N/A | 5.55 |
+
+## Pantallas y paneles NO modales (no deben llevar `role="dialog"`)
+
+- `screen-splash-studio`, `screen-comic-prologue`, `screen-intro`, `screen-title`, `screen-floor-transition`, `screen-act-cinematic`, `screen-arena-loadout`.
 
 ## Diálogos con rol fuera del registro automático
 
